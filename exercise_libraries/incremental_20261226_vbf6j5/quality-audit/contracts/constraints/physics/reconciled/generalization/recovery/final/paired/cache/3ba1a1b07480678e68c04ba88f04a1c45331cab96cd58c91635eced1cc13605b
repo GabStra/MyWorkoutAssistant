@@ -1,0 +1,97 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Dumbbell Romanian Deadlift to Shrug",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_GLUTEAL",
+          "BACK_TRAPEZIUS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_HAMSTRING",
+          "BACK_LOWER_BACK",
+          "FRONT_FOREARM"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Half-Kneeling Single-Arm Cable Chest Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_CHEST"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_DELTOIDS",
+          "FRONT_TRICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Seated Floor Single-Arm Cable Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_UPPER_BACK",
+          "BACK_TRAPEZIUS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_LOWER_BACK",
+          "FRONT_BICEPS",
+          "BACK_FOREARM"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Seated Incline Cable Single-Arm Lateral Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS"
+        ],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_5",
+      "definition": {
+        "name": "Seated Single-Arm Cable Scapular Protraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [],
+        "secondaryMuscleGroups": [],
+        "exerciseCategory": "ISOLATION"
+      }
+    }
+  ]
+}

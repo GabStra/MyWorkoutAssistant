@@ -1,0 +1,50 @@
+{
+  "M0": {
+    "family": "hanging knee flexion hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["hamstrings"],
+    "setupCue": "Wear the weight vest on the torso and hang from the rings with both hands, arms extended.",
+    "executionCue": "Bend the knees to draw the heels toward the buttocks and hold, keeping the body braced, then lower with control.",
+    "jointAction": "The knee joint holds a flexed position with the heels drawn toward the buttocks.",
+    "commonMistake": "Swinging the body or letting the hips flex to assist the knee bend.",
+    "progression": ["load", "duration", "leverage"]
+  },
+  "M1": {
+    "family": "hanging knee flexion hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["hamstrings"],
+    "setupCue": "Hang from pull-up station with both hands overhead, knees fully bent so heels rise behind thighs, weight vest worn on torso.",
+    "executionCue": "Brace the bent knees and hold the hanging position without straightening the legs.",
+    "jointAction": "knee hold",
+    "commonMistake": "Allowing the knees to gradually extend or swinging during the hold.",
+    "progression": ["load", "duration", "leverage"]
+  },
+  "M2": {
+    "family": "hanging knee raise hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["abs"],
+    "setupCue": "Hang from pull-up station with both hands overhead, knees bent and lifted toward chest, weight vest worn on torso.",
+    "executionCue": "Brace the lifted knees and hold the hanging position without lowering the legs.",
+    "jointAction": "hip hold",
+    "commonMistake": "Letting the legs drop or using momentum to maintain the knee position.",
+    "progression": ["load", "duration", "leverage"]
+  },
+  "M3": {
+    "family": "hanging knee raise hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["abs"],
+    "setupCue": "Wear the weight vest on the torso and hang from the rings with both hands, arms extended.",
+    "executionCue": "Raise the knees toward the chest and hold the flexed position, keeping the body braced, then lower with control.",
+    "jointAction": "The hip joint holds a flexed position with the knees drawn toward the chest.",
+    "commonMistake": "Swinging the torso or letting the knees drift down during the hold.",
+    "progression": ["load", "duration", "leverage"]
+  }
+}

@@ -1,0 +1,488 @@
+[
+  {
+    "id": "d00749a7-4505-54db-a501-c946e946979c",
+    "profile": {
+      "position": "standing",
+      "moving": "whole",
+      "torso": "rises",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "two",
+      "grip": "fixed",
+      "retention": "gripped",
+      "path": "vertical",
+      "contacts": [
+        "feet",
+        "ground"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "equipment": {
+      "source": "gravity",
+      "coupling": "free",
+      "count": 2,
+      "capabilities": [],
+      "supports": []
+    },
+    "status": "PASS",
+    "reasons": [],
+    "initialProfile": {
+      "position": "standing",
+      "moving": "whole",
+      "torso": "rises",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "two",
+      "grip": "fixed",
+      "retention": "gripped",
+      "path": "vertical",
+      "contacts": [
+        "feet",
+        "ground"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "observations": {
+      "objects": "two",
+      "security": "held"
+    }
+  },
+  {
+    "id": "f392a9b4-3fbd-55b0-86ce-a4f3aac9d2e1",
+    "profile": {
+      "position": "seated",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "fixed",
+      "retention": "gripped",
+      "path": "vertical",
+      "contacts": [
+        "seat",
+        "feet"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "equipment": {
+      "source": "anchor",
+      "coupling": "line",
+      "count": 1,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "supports": [
+        [
+          "ADJUSTABLE_BENCH",
+          "BENCH",
+          "INCLINE_BENCH",
+          "FLAT_BENCH"
+        ]
+      ]
+    },
+    "status": "PASS",
+    "reasons": [],
+    "initialProfile": {
+      "position": "seated",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "fixed",
+      "retention": "gripped",
+      "path": "vertical",
+      "contacts": [
+        "seat",
+        "feet"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "observations": {
+      "paths": "shared",
+      "impact": "continuous"
+    }
+  },
+  {
+    "id": "d730334b-e4a6-58a2-9eb5-3fd6adf4c005",
+    "profile": {
+      "position": "seated",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "one",
+      "retention": "gripped",
+      "path": "arc",
+      "contacts": [
+        "seat",
+        "feet"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "equipment": {
+      "source": "anchor",
+      "coupling": "line",
+      "count": 1,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "supports": [
+        [
+          "ADJUSTABLE_BENCH",
+          "BENCH",
+          "INCLINE_BENCH",
+          "FLAT_BENCH"
+        ]
+      ]
+    },
+    "status": "PASS",
+    "reasons": [],
+    "initialProfile": {
+      "position": "seated",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "one",
+      "retention": "gripped",
+      "path": "arc",
+      "contacts": [
+        "seat",
+        "feet"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "observations": {
+      "paths": "separate",
+      "impact": "continuous"
+    }
+  },
+  {
+    "id": "44c4678c-c50b-5747-b2b9-fddf5d293941",
+    "profile": {
+      "position": "seated",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "one",
+      "retention": "gripped",
+      "path": "horizontal",
+      "contacts": [
+        "ground",
+        "seat"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "equipment": {
+      "source": "anchor",
+      "coupling": "line",
+      "count": 1,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "supports": []
+    },
+    "status": "PASS",
+    "reasons": [],
+    "initialProfile": {
+      "position": "seated",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "one",
+      "retention": "gripped",
+      "path": "horizontal",
+      "contacts": [
+        "ground",
+        "seat"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "observations": {
+      "paths": "separate"
+    }
+  },
+  {
+    "id": "ae0580b2-3ad4-561c-8214-4acc7865d10e",
+    "profile": {
+      "position": "seated",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "fixed",
+      "retention": "gripped",
+      "path": "horizontal",
+      "contacts": [
+        "seat",
+        "feet"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "equipment": {
+      "source": "anchor",
+      "coupling": "line",
+      "count": 1,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "supports": [
+        [
+          "ADJUSTABLE_BENCH",
+          "BENCH",
+          "INCLINE_BENCH",
+          "FLAT_BENCH"
+        ]
+      ]
+    },
+    "status": "PASS",
+    "reasons": [],
+    "initialProfile": {
+      "position": "seated",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "fixed",
+      "retention": "gripped",
+      "path": "horizontal",
+      "contacts": [
+        "seat",
+        "feet"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "observations": {
+      "paths": "shared",
+      "impact": "continuous"
+    }
+  },
+  {
+    "id": "a3d911fd-8ba3-54e7-a738-1b6f0adf315a",
+    "profile": {
+      "position": "seated",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "one",
+      "retention": "gripped",
+      "path": "horizontal",
+      "contacts": [
+        "seat",
+        "feet"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "equipment": {
+      "source": "anchor",
+      "coupling": "line",
+      "count": 1,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "supports": [
+        [
+          "ADJUSTABLE_BENCH",
+          "BENCH",
+          "INCLINE_BENCH",
+          "FLAT_BENCH"
+        ]
+      ]
+    },
+    "status": "PASS",
+    "reasons": [],
+    "initialProfile": {
+      "position": "seated",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "one",
+      "retention": "gripped",
+      "path": "horizontal",
+      "contacts": [
+        "seat",
+        "feet"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "observations": {
+      "paths": "shared",
+      "impact": "continuous"
+    }
+  },
+  {
+    "id": "48c8ba61-b351-56ac-8967-b450ecfa2f44",
+    "profile": {
+      "position": "prone",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "one",
+      "retention": "gripped",
+      "path": "arc",
+      "contacts": [
+        "chest",
+        "feet"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "equipment": {
+      "source": "gravity",
+      "coupling": "free",
+      "count": 1,
+      "capabilities": [],
+      "supports": [
+        [
+          "ADJUSTABLE_BENCH",
+          "BENCH",
+          "INCLINE_BENCH",
+          "FLAT_BENCH"
+        ]
+      ]
+    },
+    "status": "PASS",
+    "reasons": [],
+    "initialProfile": {
+      "position": "prone",
+      "moving": "arms",
+      "torso": "supported",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "one",
+      "retention": "gripped",
+      "path": "arc",
+      "contacts": [
+        "chest",
+        "feet"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "observations": {
+      "objects": "one",
+      "security": "held",
+      "impact": "continuous"
+    }
+  },
+  {
+    "id": "13a195a1-6a40-59d5-aaa3-ae5b3a720eee",
+    "profile": {
+      "position": "standing",
+      "moving": "arms",
+      "torso": "braced",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "one",
+      "retention": "gripped",
+      "path": "diagonal",
+      "contacts": [
+        "ground",
+        "hands"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "equipment": {
+      "source": "anchor",
+      "coupling": "line",
+      "count": 1,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "supports": []
+    },
+    "status": "PASS",
+    "reasons": [],
+    "initialProfile": {
+      "position": "standing",
+      "moving": "arms",
+      "torso": "braced",
+      "effort": "dynamic",
+      "attachment": "hands",
+      "quantity": "one",
+      "grip": "one",
+      "retention": "gripped",
+      "path": "diagonal",
+      "contacts": [
+        "ground",
+        "hands"
+      ],
+      "features": [
+        "none"
+      ]
+    },
+    "observations": {
+      "paths": "separate"
+    }
+  }
+]

@@ -1,0 +1,95 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Cable Seated Single-Arm Concentration Curl",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_BICEPS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_FOREARM"
+        ],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Cable Seated Single-Arm Shrug",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_TRAPEZIUS"
+        ],
+        "secondaryMuscleGroups": [],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Half-Kneeling Single-Arm Cable Lat Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_LOWER_BACK",
+          "FRONT_BICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Seated Single-Arm Cable Lat Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_LOWER_BACK",
+          "FRONT_BICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_5",
+      "definition": {
+        "name": "Two-Hand Dumbbell Prone Flat Bench Scapular Retraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_TRAPEZIUS"
+        ],
+        "exerciseCategory": "ISOLATION"
+      }
+    }
+  ]
+}

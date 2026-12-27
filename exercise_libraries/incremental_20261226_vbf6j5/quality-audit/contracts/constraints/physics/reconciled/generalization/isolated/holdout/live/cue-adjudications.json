@@ -1,0 +1,29 @@
+{
+  "b8d8c891-80d3-5fa0-b8c7-940ba38ccb63": {
+    "objections": {
+      "executionCue": "prescribes keeping elbows straight while moving arms against a downward load, which conflicts with scapular retraction and indicates shoulder/arm effort."
+    },
+    "facts": {
+      "missing_equipment_role": {
+        "S4": "bench_flat"
+      },
+      "floor_requires_equipment": {
+        "posture": "prone",
+        "floorAvailable": true
+      },
+      "fixed_elbow_prevents_translation": {
+        "shoulderGirdleComponent": "up",
+        "handComponentWithFixedArm": "up"
+      }
+    },
+    "votes": [
+      {
+        "claim": "cannot_be_classified",
+        "objectionQuote": "prescribes keeping elbows straight while moving arms against a downward load",
+        "cueQuote": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+        "reason": "The rejection does not depend on one of the specified factual premises; it raises a separate concern about the execution cue causing shoulder/arm effort, so it is other."
+      }
+    ],
+    "cleared": false
+  }
+}

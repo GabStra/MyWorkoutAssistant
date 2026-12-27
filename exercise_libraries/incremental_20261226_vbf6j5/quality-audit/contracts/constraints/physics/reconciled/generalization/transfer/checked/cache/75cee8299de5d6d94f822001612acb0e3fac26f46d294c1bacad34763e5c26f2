@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "objects": "one",
+    "security": "held"
+  },
+  "M1": {
+    "objects": "two",
+    "security": "held",
+    "impact": "continuous"
+  },
+  "M2": {
+    "objects": "one",
+    "security": "held",
+    "impact": "continuous"
+  }
+}

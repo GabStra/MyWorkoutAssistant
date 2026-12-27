@@ -1,0 +1,5970 @@
+[
+  {
+    "id": "c9325a6e-2b5c-5f32-848a-6d8c2c0b338a",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "knees",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "shoulder"
+    }
+  },
+  {
+    "id": "e66d1b6d-2b86-5314-9dc7-52ba208e396a",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "shoulder"
+    }
+  },
+  {
+    "id": "a9ae135f-92e2-507d-b553-ca9364176af1",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Rigid connection prevents independent hand paths"
+    ],
+    "geometry": {
+      "path": "parallel"
+    },
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Sit on the adjustable bench and hinge forward, grip the single barbell with both hands and arms extended. Pull the bar toward the lower ribs by flexing the elbows and extending the shoulders, squeeze the shoulder blades, then lower slowly to full arm extension.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "grip",
+      "height": "vertical",
+      "support": "limbs",
+      "grip": "fixed",
+      "pivot": "hips",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "Sitting on a bench while hinging forward creates torso contact that reduces the need for a braced leg stance, but the row remains a plausible pull toward the lower ribs using elbow flexion and shoulder extension.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "joint",
+        "reason": "Described as a seated, bench-supported concentration row, but jointAction and cues call for hinged, unsupported trunk; squat/row stance does not match back extension and elbow flexion as listed."
+      },
+      "independent": {
+        "issue": "support",
+        "reason": "Seated concentration row implies bench/seated support, but demand 'unsupported_trunk' and setup 'hinge forward' conflict; closest token: support."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "unknown",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "029f9c91-f3ec-56a2-9889-3e8edfea21fa",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "shoulders",
+      "availableHands": "both",
+      "retention": "stabilized",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Confirm load clearance past the support"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "staggered",
+      "described": "staggered"
+    },
+    "proposal": {
+      "technique": "Stand on one foot with the other foot on the bench and a barbell on the upper back. Hinge at the hip, keeping the spine neutral and driving the hips back, then return upright to the start.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "stabilized",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "fixed",
+      "pivot": "feet",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A rear-foot-elevated split stance on an adjustable bench leaves the front leg loaded in a hip hinge with the barbell on the upper back, which is a plausible unilateral Bulgarian split good morning and loads the hamstrings and glutes as described.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "hip"
+    }
+  },
+  {
+    "id": "9fe671da-f972-599e-b911-f8803a40653a",
+    "status": "REVIEW",
+    "reasons": [
+      "Name says conventional stance with sumo grip, yet setup specifies wide feet, toes out, and grip inside legs, which is a sumo stance, not a conventional stance."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "identity",
+        "reason": "Name says conventional stance with sumo grip, yet setup specifies wide feet, toes out, and grip inside legs, which is a sumo stance, not a conventional stance."
+      },
+      "independent": {
+        "issue": "identity",
+        "reason": "Name says conventional stance with sumo grip (inside legs); setup says feet wide, toes out, grip inside legs = sumo stance, conflicting with 'conventional' identity."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [
+      "Name says conventional stance with sumo grip, yet setup specifies wide feet, toes out, and grip inside legs, which is a sumo stance, not a conventional stance."
+    ],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "a05d7316-0611-566b-9b48-b08e1e7e8f97",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "support",
+        "reason": "Primary is front delts, but the chosen kneeling_supported support and lowerBack stabilizer do not match the stated unsupported-trunk demand and ribs-down pressing instruction."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "3b672c65-1d2e-56e6-9d93-5add7bddf4b4",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish LANDMINE_ATTACHMENT."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "feet",
+      "support": "free",
+      "location": "chest",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "pivot"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      },
+      "confirmed": {
+        "necessary": [
+          "pivot"
+        ]
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish LANDMINE_ATTACHMENT."
+    ],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "6227bfbb-c297-5117-ac0d-28133d6b0247",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "none",
+      "support": "free",
+      "location": "shoulders",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Primary includes front deltoids, but the fixed overhead bar requires sustained shoulder flexion with no active shoulder movement during the lunge; the delts act isometrically as stabilizers, not prime movers."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "eb25ecf7-ef16-53dd-b348-ede405230344",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "none",
+      "support": "free",
+      "location": "torso",
+      "availableHands": "neither",
+      "retention": "pinch",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Verify external load retention without a secure grip or mounting"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "symmetric",
+      "described": "symmetric"
+    },
+    "proposal": {
+      "technique": "Stand tall in the rack with the single barbell cradled in both elbow crooks against the torso, elbows high. Break hips and knees to squat down under control, then extend both hips and knees to stand tall, keeping the torso vertical and elbows high throughout. Rack supports only the unloaded start.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "stabilized",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "none",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "Cradling a barbell in the elbow crooks and squatting with an upright torso is a feasible Zercher squat setup, since the rack only supports the unloaded bar and no suspended load or wearable resistance is claimed.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "fb787984-9175-5039-ad6a-78a3a3bccce1",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify transverse implement clearance past the seat",
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "none",
+      "support": "surface",
+      "location": "chest",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Verify transverse implement clearance past the seat",
+      "Confirm load clearance past the support"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "symmetric",
+      "described": "symmetric"
+    },
+    "proposal": {
+      "technique": "Lie back on the inclined bench with chest elevated; grip the single barbell with both palms facing you and wrists neutral. Lower the bar under control to the upper chest, then press it up to elbow extension.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "grip",
+      "height": "stationary",
+      "support": "surface",
+      "grip": "independent",
+      "pivot": "shoulders",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "other"
+    },
+    "checks": {
+      "assessment": "Reverse-grip incline pressing on a supported bench is biomechanically plausible, with the barbell providing load through shoulder horizontal adduction and elbow extension while the bench supports the torso.",
+      "compatible": true
+    },
+    "unresolved": [
+      "Verify transverse implement clearance past the seat"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Reverse/supinated grip shifts prime mover to upper chest, not front deltoid; listed FRONT_CHEST is a coarse region tag, but it is not the prime mover in a reverse-grip incline press."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "9e87eb79-0309-52d4-8c9b-c70f581fc242",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "none",
+      "support": "free",
+      "location": "shoulders",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Supinated reverse-grip overhead press recruits more anterior deltoid and upper chest; FRONT_DELTOIDS is plausible as the primary target, though triceps are a major contributor."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "ec6ba33f-bbea-5354-9ced-d118496410c9",
+    "status": "REVIEW",
+    "reasons": [
+      "External support under the torso conflicts with the unsupported-trunk demand."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "none",
+      "support": "limbs",
+      "location": "chest",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Single-arm floor press with elbow at side is primarily a triceps movement; FRONT_CHEST is not the primary mover given the setup."
+      },
+      "independent": {
+        "issue": "support",
+        "reason": "Unilateral barbell floor press on the floor contradicts EXECUTIONCUE requiring triceps to touch floor: with one hand on bar, both lateral triceps are not balanced and elbow-to-floor contact is not symmetric; floor support and unilateral loading imply trunk rotation, conflicting with setup cue elbow at side."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "contactConflicts": [
+      "External support under the torso conflicts with the unsupported-trunk demand."
+    ]
+  },
+  {
+    "id": "52d846fc-9368-5552-a135-b9167061289b",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR.",
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "shoulders",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "mixed"
+      },
+      "confirmed": {
+        "necessary": [
+          "bar"
+        ]
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish PULL_UP_BAR.",
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "25d7a842-9c43-500d-8008-ef988951237b",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR.",
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "shoulders",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Overhead squat has FRONT_QUADRICEPS as a prime mover, but FRONT_DELTOIDS are not prime movers\u2014shoulders are isometrically stabilizing the overhead bar."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "mixed"
+      },
+      "confirmed": {
+        "necessary": [
+          "bar"
+        ]
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish PULL_UP_BAR.",
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "8b7265e5-d76e-5ecb-b73b-d66b9cf1ae31",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR.",
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "feet",
+      "support": "free",
+      "location": "shoulders",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Cuban press includes external rotation and abduction; BACK_DELTOIDS are not prime movers, while front deltoid and external rotators drive the movement."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "hand"
+      },
+      "confirmed": {
+        "necessary": [
+          "bar"
+        ]
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish PULL_UP_BAR.",
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "d9dbde82-329a-5a4d-a936-1f43a4dfe946",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      },
+      "confirmed": {
+        "necessary": [
+          "bar"
+        ]
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "hip"
+    }
+  },
+  {
+    "id": "3b6af472-fb79-571c-9ab1-700fbde10844",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "skill",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "surface",
+      "location": "shoulders",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "one",
+      "timing": "sequential",
+      "torso": "changing",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "3a940801-ff32-5d85-aeec-00963f2b37fe",
+    "status": "REVIEW",
+    "reasons": [
+      "Incomplete source profile"
+    ],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "none",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "No valid movement profile after retry"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "absent",
+      "torso": "pivots",
+      "resistance": "conditioning",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "unilateral",
+      "described": "symmetric"
+    },
+    "proposal": {
+      "technique": "Lie on side with elbow under shoulder on flat bench, legs stacked. Lift hips into side plank, then rotate torso toward floor and return to side plank without dropping hips. Bodyweight only; one hand grips or stabilizes nothing.",
+      "quantity": "none",
+      "hands": "neither",
+      "retention": "none",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "none",
+      "pivot": "feet",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "Rotating the torso toward the floor while supported on forearm and feet is a plausible bodyweight side-plank rotation that loads the obliques, with only the last descriptive clause being redundant rather than contradictory.",
+      "compatible": true
+    },
+    "unresolved": [
+      "Incomplete source profile"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "variable",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "spine"
+    }
+  },
+  {
+    "id": "59321921-456a-5920-b678-4434ed01a5ef",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "torso",
+      "availableHands": "one",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "shoulder"
+    }
+  },
+  {
+    "id": "3cbabc17-ea7d-5045-96f5-fe38c9454348",
+    "status": "REVIEW",
+    "reasons": [
+      "One working arm is described but laterality is bilateral."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Cable behind the back still resists frontal-plane abduction, so middle deltoid is the prime mover; back deltoid is not the primary target listed."
+      },
+      "independent": {
+        "issue": "support",
+        "reason": "stand side-on with cable behind back in far hand"
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "shoulder"
+    },
+    "contactConflicts": [
+      "One working arm is described but laterality is bilateral."
+    ]
+  },
+  {
+    "id": "08e35128-6867-5408-8dc2-320a7c33deab",
+    "status": "REVIEW",
+    "reasons": [
+      "External support under the torso conflicts with the unsupported-trunk demand."
+    ],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "torso",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "unknown",
+        "arm": "unknown",
+        "load": "unknown"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "unknown",
+      "timing": "unknown",
+      "torso": "supported",
+      "workingArm": "alternating",
+      "assistance": "unknown",
+      "driver": "spine"
+    },
+    "contactConflicts": [
+      "External support under the torso conflicts with the unsupported-trunk demand."
+    ]
+  },
+  {
+    "id": "55f3cc42-b86e-5f91-906d-2a4fabcb1d88",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "pelvis",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "none",
+      "sharedGrip": "yes",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "rope"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "hip"
+    }
+  },
+  {
+    "id": "d5b63a38-3898-5e1d-ae10-fcaebe831516",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "sequential",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "shoulder"
+    }
+  },
+  {
+    "id": "e4dae10f-698e-5285-bcda-0d3d5cad27bc",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "limbs",
+      "location": "other",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "none",
+      "sharedGrip": "yes",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "rope"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "spine"
+    }
+  },
+  {
+    "id": "f48aadc3-4722-5d57-8a3c-1337058648c8",
+    "status": "REVIEW",
+    "reasons": [
+      "Only trunk muscles are primary targets for a loaded shoulder action. Verify the prime mover."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "shoulders",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "obstructed"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "straight_bar"
+        ],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Primary is listed as lower back, but shoulder extension makes lats/teres major the prime movers; lower back is only a stabilizer."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "shoulder"
+    },
+    "contactConflicts": [
+      "Only trunk muscles are primary targets for a loaded shoulder action. Verify the prime mover."
+    ]
+  },
+  {
+    "id": "8e4c162b-f2c7-5bfe-b04b-16f1afcd53e9",
+    "status": "REVIEW",
+    "reasons": [
+      "Only trunk muscles are primary targets for a loaded shoulder action. Verify the prime mover."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "shoulders",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "straight_bar"
+        ],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Primary is listed as lower back, but the described shoulder extension is driven by lats/teres major; lower back is merely stabilizing."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "hand"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "shoulder"
+    },
+    "contactConflicts": [
+      "Only trunk muscles are primary targets for a loaded shoulder action. Verify the prime mover."
+    ]
+  },
+  {
+    "id": "84572b05-df4d-50da-ba43-d2ff68c8ceeb",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "rope"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "ca24d653-5f49-5fc8-976e-6384b35f739b",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "knees",
+      "support": "surface",
+      "location": "knee",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [
+          "straight_bar"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "hand"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "unknown"
+    }
+  },
+  {
+    "id": "8c15636e-00f9-52b4-a6d2-1cc471cc1b23",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "hips",
+      "support": "surface",
+      "location": "chest",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      }
+    },
+    "contractReasons": []
+  },
+  {
+    "id": "74596b66-17ef-5401-9547-35ff9d2277fe",
+    "status": "REVIEW",
+    "reasons": [
+      "The name says lateral raise to overhead, which is shoulder abduction/flexion; lists deltoids as primary but omits supraspinatus as a key abductor, and overhead raises may not be plausible with sternocleidomastoid\u2014however the clearest issue is over-broad target listing without further description."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "identity",
+        "reason": "The name says lateral raise to overhead, which is shoulder abduction/flexion; lists deltoids as primary but omits supraspinatus as a key abductor, and overhead raises may not be plausible with sternocleidomastoid\u2014however the clearest issue is over-broad target listing without further description."
+      },
+      "independent": {
+        "issue": "identity",
+        "reason": "Lateral raise targets medial deltoids, not front/back; 'Overhead' also contradicts lateral raise motion."
+      }
+    },
+    "contractReasons": [
+      "The name says lateral raise to overhead, which is shoulder abduction/flexion; lists deltoids as primary but omits supraspinatus as a key abductor, and overhead raises may not be plausible with sternocleidomastoid\u2014however the clearest issue is over-broad target listing without further description."
+    ]
+  },
+  {
+    "id": "679efbc7-fe7d-5c35-9772-41cacbc81e8c",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "proposal": {
+      "technique": "Stand over two floor dumbbells, feet hip-width, flat back, torso hinged horizontal; grip both handles. Drive hips and knees to lift both to full standing, arms straight; return under control to the floor.",
+      "quantity": "two",
+      "hands": "both",
+      "retention": "grip",
+      "height": "vertical",
+      "support": "free",
+      "grip": "independent",
+      "pivot": "hips",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A hinged horizontal-torso floor deadlift with both dumbbells driven by hip and knee extension to standing and returned to the floor is mechanically plausible, though dumbbells cannot replicate the rigid bar and fixed path of a true Pendlay-style deadlift.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      }
+    },
+    "contractReasons": []
+  },
+  {
+    "id": "d72d6152-a6b7-5753-9b09-9fa866e80e33",
+    "status": "REVIEW",
+    "reasons": [
+      "No linked impact-rated platform"
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Confirm load clearance past the support"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "proposal": {
+      "technique": "Lie prone on incline bench, chest supported and torso rigid. Hold one dumbbell in each hand, arms hanging under tension. Row both handles toward the ribcage, then lower to start. No torso motion; loads track with the hands.",
+      "quantity": "two",
+      "hands": "both",
+      "retention": "grip",
+      "height": "stationary",
+      "support": "surface",
+      "grip": "independent",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "elevated_impact"
+    },
+    "checks": {
+      "assessment": "Prone chest-supported position keeps the torso rigid while the arms hang and row dumbbells toward the ribcage, matching the prescribed back and arm musculature with plausible load tracking.",
+      "compatible": true
+    },
+    "unresolved": [
+      "No linked impact-rated platform"
+    ],
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      }
+    },
+    "contractReasons": []
+  },
+  {
+    "id": "1ac82124-79e5-5795-8d76-d0230ed90d2c",
+    "status": "REJECT",
+    "reasons": [
+      "No secure hand control for each free load",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Proposed hand support conflicts with the original contacts",
+      "Verify external load retention without a secure grip or mounting",
+      "The same phase requires 2 supporting and 1 additional gripping hands."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "suspended",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "pinch",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2",
+      "No linked impact-rated platform",
+      "Selected quantity is not established by the execution constraints",
+      "Verify load retention throughout the motion"
+    ],
+    "contacts": {
+      "identity": "contradicts",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "pinched",
+      "torso": "suspended_hold",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "proposal": {
+      "technique": "Hang from the bar with two hands, feet clear, knees slightly bent, and pinch one dumbbell between the thighs. Brace the trunk and pull the chest toward the bar to shoulder extension and adduction with elbow flexion; lower to full hang.",
+      "quantity": "two",
+      "hands": "both",
+      "retention": "pinch",
+      "height": "vertical",
+      "support": "suspended",
+      "grip": "fixed",
+      "pivot": "hands",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A bodyweight pull-up with a dumbbell pinched between the thighs is physically plausible: the bar supplies the overhead support, the arms generate shoulder extension/adduction and elbow flexion to lift the body, and the adducted legs can retain the dumbbell, though the load is only an isometric thigh pinch and the trunk stays braced rather than dynamically resisting with a wearable load.",
+      "compatible": true
+    },
+    "unresolved": [
+      "No secure hand control for each free load",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Proposed hand support conflicts with the original contacts",
+      "Verify external load retention without a secure grip or mounting"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "mixed"
+      },
+      "confirmed": {
+        "necessary": [
+          "single"
+        ]
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "contactConflicts": [
+      "The same phase requires 2 supporting and 1 additional gripping hands."
+    ]
+  },
+  {
+    "id": "1c27c96c-46a9-5d66-9e5f-40c86dcbae1c",
+    "status": "REVIEW",
+    "reasons": [
+      "A ring inverted row with feet planted is biomechanically feasible, but the described dumbbell use cannot be performed because both hands are occupied gripping the rings, leaving no way to hold or secure a dumbbell.",
+      "No secure hand control for each free load",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Proposed hand support conflicts with the original contacts"
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "suspended",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "pinch",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Selected quantity is not established by the execution constraints",
+      "Verify load retention throughout the motion"
+    ],
+    "contacts": {
+      "identity": "contradicts",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "unknown",
+      "torso": "supported",
+      "resistance": "unknown",
+      "clearance": "normal"
+    },
+    "proposal": {
+      "technique": "Hang by both hands from two mutually tensioned gymnastic rings, feet planted, torso leaning back toward the rings; retract shoulder blades, pull chest to the rings by bending elbows, then lower to full arm extension. A dumbbell cannot be gripped or secured without a third hand.",
+      "quantity": "two",
+      "hands": "neither",
+      "retention": "none",
+      "height": "vertical",
+      "support": "suspended",
+      "grip": "converging",
+      "pivot": "hands",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A ring inverted row with feet planted is biomechanically feasible, but the described dumbbell use cannot be performed because both hands are occupied gripping the rings, leaving no way to hold or secure a dumbbell.",
+      "compatible": false
+    },
+    "unresolved": [
+      "A ring inverted row with feet planted is biomechanically feasible, but the described dumbbell use cannot be performed because both hands are occupied gripping the rings, leaving no way to hold or secure a dumbbell.",
+      "No secure hand control for each free load",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Proposed hand support conflicts with the original contacts"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "demand",
+        "reason": "Row on rings is suspended, yet 'unsupported_trunk' and hanging preparation/demands do not match feet-supported horizontal-row body position."
+      },
+      "independent": {
+        "issue": "resistance",
+        "reason": "Dumbbell Ring Inverted Row implies dumbbell resistance, incompatible with BODY_WEIGHT tracking and hanging ring pull described."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      },
+      "confirmed": {
+        "necessary": [
+          "single"
+        ]
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "06cc5cdb-54e1-5dd1-bcf2-ea1ddaab6976",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Confirm load clearance past the support"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "proposal": {
+      "technique": "Sit upright against the bench back, feet on the ground, holding two dumbbells at shoulder height with palms facing inward. Press overhead while rotating palms forward; reverse on the way down. Both hands grip the dumbbells throughout.",
+      "quantity": "two",
+      "hands": "both",
+      "retention": "grip",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "independent",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "Seated upright on a bench back, the shoulders can flex and abduct while the elbows extend and the forearms rotate from neutral to forward, so the dumbbell press is mechanically feasible.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "2f89d46e-f940-51fd-b2f6-23ec798d142a",
+    "status": "REJECT",
+    "reasons": [
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "hips",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2",
+      "Selected quantity is not established by the execution constraints",
+      "Confirm load clearance past the support"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Sit upright on the bench with two dumbbells, one in each hand, held near the chest; brace the trunk and rotate about the spine, moving the dumbbells alternately side to side while the hips and bench contact remain stable.",
+      "quantity": "two",
+      "hands": "both",
+      "retention": "grip",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "independent",
+      "pivot": "hips",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "Sitting upright on a bench with two dumbbells can support a braced trunk rotation about the spine while the hips and bench contact stay stable, so the main action is feasible despite the change from one dumb\u00adbell to two.",
+      "compatible": true
+    },
+    "unresolved": [
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      },
+      "confirmed": {
+        "necessary": [
+          "single"
+        ]
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "spine"
+    }
+  },
+  {
+    "id": "4d94a0f8-c03c-53a7-be3b-4cc97b3d0033",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "either",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "4f297999-37da-502a-a460-b583e1d1f8d0",
+    "status": "REJECT",
+    "reasons": [
+      "Stationary handles do not establish resistance from the tracked weight",
+      "No secure hand control for each free load",
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "rigid",
+      "translation": "horizontal",
+      "pivot": "knees",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "unknown",
+      "independentLoads": "unknown",
+      "sharedGrip": "unknown",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [],
+      "requiredIndependentLoads": null,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2",
+      "Selected quantity is not established by the execution constraints"
+    ],
+    "contacts": {
+      "identity": "contradicts",
+      "impact": "absent",
+      "roller": "hands",
+      "control": "support_only",
+      "torso": "stationary",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Kneel on both knees, grip the ab wheel handles, and brace with a neutral spine as the wheel starts under the shoulders. Roll forward by shoulder flexion with trunk anti-extension, then return by shoulder extension and abdominal pull. Two dumbbells are listed, but the hands grip only the wheel; no hand secures either dumbbell.",
+      "quantity": "two",
+      "hands": "neither",
+      "retention": "none",
+      "height": "horizontal",
+      "support": "limbs",
+      "grip": "fixed",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "Adding dumbbells is inert if the hands grip only the wheel, and the shoulder mechanics should be flexion/elevation on the way out and extension on the way back, but the core rollout remains physically plausible as an ab wheel movement.",
+      "compatible": true
+    },
+    "unresolved": [
+      "Stationary handles do not establish resistance from the tracked weight",
+      "No secure hand control for each free load",
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "unknown"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "76312dee-db44-5b76-8f7b-69ac4cc04a9d",
+    "status": "REVIEW",
+    "reasons": [
+      "The dumbbells are only pinched between the thighs and not loaded in the hands, so they add no external resistance to the dip, making the 'weighted' dip ineffective.",
+      "No secure hand control for each free load",
+      "One working hand cannot independently control the pair",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Verify external load retention without a secure grip or mounting",
+      "Linked equipment does not establish DIP_HANDLES.",
+      "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "limbs",
+      "location": "none",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Selected quantity is not established by the execution constraints",
+      "Verify load retention throughout the motion"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "pinched",
+      "torso": "supported",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Two dumbbells held by their handles between the thighs, pinched and steadied against the thighs. Grip parallel bars and lift the body with chest up and shoulders down. Lower by bending elbows, then extend elbows and shoulders to the top while the torso stays braced.",
+      "quantity": "two",
+      "hands": "both",
+      "retention": "pinch",
+      "height": "vertical",
+      "support": "suspended",
+      "grip": "one",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "other"
+    },
+    "checks": {
+      "assessment": "The dumbbells are only pinched between the thighs and not loaded in the hands, so they add no external resistance to the dip, making the 'weighted' dip ineffective.",
+      "compatible": false
+    },
+    "unresolved": [
+      "The dumbbells are only pinched between the thighs and not loaded in the hands, so they add no external resistance to the dip, making the 'weighted' dip ineffective.",
+      "No secure hand control for each free load",
+      "One working hand cannot independently control the pair",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Verify external load retention without a secure grip or mounting"
+    ],
+    "contract": {
+      "requirements": {
+        "supports": [
+          "parallel_support"
+        ],
+        "connections": [],
+        "hand_loads": "unknown"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "unknown",
+        "arm": "behind",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": [
+          "parallel_support"
+        ]
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish DIP_HANDLES.",
+      "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+    ],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "87498f27-9cbe-5b65-ac3a-a2b797d48079",
+    "status": "REVIEW",
+    "reasons": [
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "horizontal",
+      "pivot": "knees",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "unknown",
+      "independentLoads": "unknown",
+      "sharedGrip": "unknown",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [],
+      "requiredIndependentLoads": null,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Selected quantity is not established by the execution constraints"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "pivots",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Kneeling, ankles secured, torso straight, hold one dumbbell in each hand at the chest; lower from vertical toward horizontal by eccentric hamstring action, chest traveling forward about the knees, then return with assistance.",
+      "quantity": "two",
+      "hands": "both",
+      "retention": "grip",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "fixed",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A kneeling Nordic curl with ankles secured allows eccentric hamstring loading of the body and dumbbells, and holding one dumbbell in each hand at the chest is a stable conventional carrying position; returning with assistance preserves feasibility.",
+      "compatible": true
+    },
+    "unresolved": [
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "knee_anchor"
+        ],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "unspecified",
+      "driver": "knee"
+    }
+  },
+  {
+    "id": "cc93f810-5d52-569b-aaeb-5ccfcb93d6dc",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "variable",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "ankle"
+    }
+  },
+  {
+    "id": "d53dae66-92ed-574a-93c7-9c827f97b572",
+    "status": "REVIEW",
+    "reasons": [
+      "Both hands support the body. Identify the separate assisting contact or a release phase."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "hips",
+      "support": "suspended",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar",
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "joint",
+        "reason": "Setup says hang from pull-up station, yet execution curls pelvis to raise legs toward torso; a hanging leg raise uses hip flexors with trunk fixed, not trunk flexion against a fixed support."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "unspecified",
+      "driver": "multiple"
+    },
+    "contactConflicts": [
+      "Both hands support the body. Identify the separate assisting contact or a release phase."
+    ]
+  },
+  {
+    "id": "aa6b82a0-a10c-5076-b2d1-82f3a9f023c3",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "hips",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "variable",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "hip"
+    }
+  },
+  {
+    "id": "5947b299-7d49-5f24-b64e-04c73dfb84b8",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "knees",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "contract": {
+      "requirements": {
+        "supports": [
+          "knee_anchor",
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "resistance",
+        "reason": "Nordic curl is controlled eccentric knee extension against body weight; cue says knee flexion with hips extended, contradicting the actual lowering action."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "knee"
+    }
+  },
+  {
+    "id": "7d3b0c4f-2c4c-5169-8eef-3d529b37d173",
+    "status": "REVIEW",
+    "reasons": [
+      "Both hands support the body. Identify the separate assisting contact or a release phase."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "suspended",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar",
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "unspecified",
+      "driver": "multiple"
+    },
+    "contactConflicts": [
+      "Both hands support the body. Identify the separate assisting contact or a release phase."
+    ]
+  },
+  {
+    "id": "baaf7d42-5e69-5950-89ba-550e79f88a52",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "3af5d7a0-39e3-5013-8561-19eb18c72486",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "f75b2de1-4868-515e-8e6f-66d443aee437",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "9d74a0f5-ac1a-5d67-af76-baf328fd78f8",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "5801a214-0e62-5694-aec3-1af6a4b1a636",
+    "status": "REVIEW",
+    "reasons": [
+      "Check the receiving phase between the leg drive and standing overhead lockout."
+    ],
+    "profile": {
+      "purpose": "skill",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "receive_overhead"
+      }
+    },
+    "definitionConcerns": [
+      "Check the receiving phase between the leg drive and standing overhead lockout."
+    ],
+    "equipmentQuestions": [],
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Rear deltoids are not prime movers in an overhead snatch; hip/knee extensors and shoulder flexors drive it, with rear delts largely stabilizing."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "c90af485-8e16-5746-8c2c-cfbd6765963c",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "8bf5e6d0-8e38-5acc-bb11-d155e455c1d0",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "hips",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Front deltoids are not prime movers in a Turkish get-up; the loaded arm is held isometrically overhead while trunk and leg muscles drive the sequence."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "one",
+      "timing": "sequential",
+      "torso": "changing",
+      "workingArm": "one",
+      "assistance": "unspecified",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "ffd498b7-9805-56b6-8a94-f88fff27c53c",
+    "status": "REVIEW",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "profile": {
+      "purpose": "mobility",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "wedge_under"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "hand",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "f57c5fb2-dd2e-5f94-9e4b-d61867767f3f",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "horizontal",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "shoulders",
+      "availableHands": "one",
+      "retention": "stabilized",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "0f612346-f8db-5ac6-9e8e-1ebe710b65db",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "shoulders",
+      "availableHands": "one",
+      "retention": "stabilized",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "714c138d-28d8-5b1b-add3-955dd15c0e18",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "shoulders",
+      "availableHands": "one",
+      "retention": "stabilized",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "8ba64068-a305-576c-8f79-355133428ad0",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "shoulders",
+      "availableHands": "one",
+      "retention": "stabilized",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "definitionConcerns": [],
+    "equipmentQuestions": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "1b156e62-568a-558c-94f1-888d5eb67738",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "42c705b7-f0da-5189-9bd9-4a686e7b3c49",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "In a lateral lunge the bending-leg adductors lengthen eccentrically rather than acting as prime movers; hip extensors of the bent leg drive return, so front quads/glutes dominate."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "566358fe-5bf2-5944-883a-14c4322d3cd3",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "unknown",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": []
+  },
+  {
+    "id": "12dbf25b-3e10-5765-9183-10b1fe43b028",
+    "status": "REVIEW",
+    "reasons": [
+      "Support is listed as suspended, but the ring is only grasped lightly for balance while both feet are planted on the floor; there is no suspended support."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Insufficient confirmed hands to control the load"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "staggered",
+      "described": "unilateral"
+    },
+    "proposal": {
+      "technique": "Split stance; one hand holds one dumbbell overhead, other lightly grips a suspended ring under tension. Lower by hip and knee flexion, then drive through front foot to extension; keep overhead arm vertical and ring hand securing balance.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "grip",
+      "height": "vertical",
+      "support": "suspended",
+      "grip": "one",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A split stance with a vertical overhead dumbbell held by one arm while the other hand lightly stabilizes on a tensioned suspended ring is mechanically consistent, allowing controlled hip and knee flexion/extension without requiring the ring to supply dynamic resistance.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "support",
+        "reason": "Support is listed as suspended, but the ring is only grasped lightly for balance while both feet are planted on the floor; there is no suspended support."
+      },
+      "independent": {
+        "issue": "support",
+        "reason": "support='suspended' vs ring 'lightly grasp for balance' plus grounded front-foot drive; rings are balance assistance, not primary support."
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [
+      "Support is listed as suspended, but the ring is only grasped lightly for balance while both feet are planted on the floor; there is no suspended support."
+    ],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "b22c008b-17cc-5717-9425-0621b3537731",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "e7914220-d7af-5157-9630-9afd9076d2cf",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "definitionConcerns": [],
+    "equipmentQuestions": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "4482dc63-8d97-5ffd-a01e-4d314fcb499c",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "horizontal",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Insufficient confirmed hands to control the load"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "unilateral",
+      "described": "staggered"
+    },
+    "proposal": {
+      "technique": "Stand facing away from the rack; one hand grips the dumbbell at the side while the free hand supports on the rack. Step back to lower under control, then drive through the front foot to return.",
+      "quantity": "one",
+      "hands": "one",
+      "retention": "grip",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "fixed",
+      "pivot": "feet",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "rolling_feet"
+    },
+    "checks": {
+      "assessment": "A free hand braced on a rack supplies stable support without carrying the dumbbell, so the unilateral reverse lunge and front-leg drive are biomechanically plausible.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "874802a5-2e81-528b-b262-b769cabdb60d",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Insufficient confirmed hands to control the load"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "staggered",
+      "described": "staggered"
+    },
+    "proposal": {
+      "technique": "From a staggered stance with the rear knee lowered toward the floor, brace one hand lightly on the rack and hold one dumbbell in the other hand. Drive through the front foot to extend the front hip and knee, then descend under control. The dumbbell is held by its handle throughout.",
+      "quantity": "one",
+      "hands": "one",
+      "retention": "grip",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "fixed",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A staggered split squat with one hand lightly braced on the rack and a dumbbell held in the other hand is mechanically plausible; the front leg drives hip and knee extension while the rear knee lowers toward the floor, and the rack provides only light balance support rather than load.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "3ae6f48b-d70c-5d3f-bdcf-0f612aa48f52",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS.",
+      "Linked equipment does not establish LANDMINE_ATTACHMENT.",
+      "Bike is machine-supported with seated hips and bars; demands 'unsupported_trunk' mislabels the seated support, though trunk bracing is still needed."
+    ],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "hips",
+      "support": "surface",
+      "location": "none",
+      "availableHands": "both",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "unknown"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture",
+          "pivot"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "demand",
+        "reason": "Bike is machine-supported with seated hips and bars; demands 'unsupported_trunk' mislabels the seated support, though trunk bracing is still needed."
+      },
+      "independent": {
+        "issue": "demand",
+        "reason": "Seated spin bike with pelvis supported by saddle and feet on pedals is not unsupported_trunk; support/demand incompatible."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": [
+          "foot_fixture",
+          "pivot"
+        ]
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS.",
+      "Linked equipment does not establish LANDMINE_ATTACHMENT.",
+      "Bike is machine-supported with seated hips and bars; demands 'unsupported_trunk' mislabels the seated support, though trunk bracing is still needed."
+    ],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "5c9bde4c-00da-5950-ad6a-52780c39ba58",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS.",
+      "Linked equipment does not establish LANDMINE_ATTACHMENT."
+    ],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "pelvis",
+      "availableHands": "both",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture",
+          "pivot"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "resistance",
+        "reason": "Tracking is countup while resistance increases, and cue says control is lost 'as resistance drops' \u2014 contradicts a descending-resistance spin."
+      },
+      "independent": {
+        "issue": "resistance",
+        "reason": "Name and description state descending resistance while jointAction says resistance is increasing; conflicting resistance progression."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": [
+          "foot_fixture",
+          "pivot"
+        ]
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS.",
+      "Linked equipment does not establish LANDMINE_ATTACHMENT."
+    ],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "62d091fc-009a-5e63-b07c-aeb12a989f4c",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS.",
+      "Linked equipment does not establish LANDMINE_ATTACHMENT."
+    ],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "pelvis",
+      "availableHands": "both",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture",
+          "pivot"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "demand",
+        "reason": "Seated machine cycling provides saddle and handlebar support, so 'unsupported_trunk' mischaracterizes required stabilization."
+      },
+      "independent": {
+        "issue": "support",
+        "reason": "Demands 'unsupported_trunk' conflicts with seated preparation on a spin bike; the saddle and handlebars support the trunk."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": [
+          "foot_fixture",
+          "pivot"
+        ]
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS.",
+      "Linked equipment does not establish LANDMINE_ATTACHMENT."
+    ],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "1db70f07-1026-56b4-8419-28917a446fa9",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "pelvis",
+      "availableHands": "both",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture",
+          "pivot"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "99e6c1b7-34ff-5f16-93fd-c1144e50fe5a",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "pelvis",
+      "availableHands": "both",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture",
+          "pivot"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "af03e124-8519-50d3-af28-0f4e903fcdcd",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "skill",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "pelvis",
+      "availableHands": "both",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture",
+          "pivot"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "917947d8-263a-5818-a987-44329f0a7c6e",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "pelvis",
+      "availableHands": "both",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture",
+          "pivot"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "a9b7e9ab-aee6-58fd-9130-a05c5d51ef3e",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "bfd5f3cc-3ede-59af-b517-d9c16717ab7b",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "horizontal",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "f7148f16-4a10-5568-a499-2f32f86aec77",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "horizontal",
+      "pivot": "knees",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "knee"
+    }
+  },
+  {
+    "id": "43501b9f-9d44-58c4-a414-26bb483c8771",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "hand",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "ec2d2e70-6a87-5b38-a413-dbd0a75bc273",
+    "status": "REVIEW",
+    "reasons": [
+      "A torso-mounted load does not directly oppose the recorded limb motion",
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "hips",
+      "support": "surface",
+      "location": "torso",
+      "availableHands": "both",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "unspecified",
+      "described": "symmetric"
+    },
+    "proposal": {
+      "technique": "Lie supine on the flat bench wearing the mounted vest, gripping behind the head or the bench edge. Raise the legs while curling the pelvis toward the ribs, then lower under control. The chest stays horizontal on the bench as the hips and spine flex and extend.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "mounted",
+      "height": "horizontal",
+      "support": "surface",
+      "grip": "one",
+      "pivot": "hips",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A flat bench supports the torso so the weighted vest loads the trunk against gravity while the legs move, and hip flexion with posterior pelvic tilt/spinal flexion is plausible with bench-edge or behind-head grip for stability.",
+      "compatible": true
+    },
+    "unresolved": [
+      "A torso-mounted load does not directly oppose the recorded limb motion",
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "leg_hold",
+        "torso": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "The descent is resisted by eccentric hip flexors (iliopsoas/rectus femoris); the movement is hip flexion with curl-up, so front abs are not the primary movers."
+      },
+      "independent": {
+        "issue": "identity",
+        "reason": "Weighted vest adds external resistance, so tracking BODY_WEIGHT conflicts with the loaded identity."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    }
+  },
+  {
+    "id": "5da784ca-bfaa-539e-8a64-18d20839cb49",
+    "status": "REVIEW",
+    "reasons": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "limbs",
+      "location": "torso",
+      "availableHands": "one",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments",
+      "Direct resistance from the torso load is unconfirmed"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Hinge forward with torso held rigid, forearm braced on squat rack. Wear the one mounted weighted vest; chest and load stay forward-inclined. Pull elbows back toward ribs, squeeze shoulder blades, then lower slowly.",
+      "quantity": "one",
+      "hands": "one",
+      "retention": "mounted",
+      "height": "stationary",
+      "support": "surface",
+      "grip": "none",
+      "pivot": "hips",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A rigid forward-inclined torso braced on the rack keeps the weighted vest supported by the torso while the free arm(s) perform a conventional bent-over row with elbow flexion and scapular retraction, so the movement is feasible as written.",
+      "compatible": true
+    },
+    "unresolved": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "moving"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "The vest load hangs from the torso and resists elbow flexion/scapular retraction; the upper back is a listed prime mover, which is plausible for a row."
+      },
+      "independent": {
+        "issue": "tracking",
+        "reason": "Tracking BODY_WEIGHT conflicts with external load from the weighted vest; the load is not body weight."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "hand",
+      "driver": "elbow"
+    }
+  },
+  {
+    "id": "b78a8133-7327-57d1-9029-3fbff088060e",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "suspended",
+      "location": "torso",
+      "availableHands": "neither",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "lever": {
+        "task": "other",
+        "torso": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "static"
+    }
+  },
+  {
+    "id": "503316a6-deeb-54e8-bfd9-fbed629ee5da",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify that the garment and all removable loads stay secured during inversion."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "unknown",
+      "pivot": "hands",
+      "support": "suspended",
+      "location": "torso",
+      "availableHands": "neither",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Direct resistance from the torso load is unconfirmed"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Wear one mounted vest; grip two rings, straight arms, chest-height rings, lean back with feet planted and rigid torso. Pull chest toward rings by elbow flexion and scapular retraction; chest travels toward rings while torso pivots at feet. Lower with control.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "mounted",
+      "height": "vertical",
+      "support": "suspended",
+      "grip": "fixed",
+      "pivot": "feet",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A weighted inverted row on rings with planted feet requires the torso to stay rigid under tension as the elbows flex and shoulder blades retract toward the rings, so the described pull is biomechanically consistent.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "moving"
+      }
+    },
+    "definitionConcerns": [],
+    "equipmentQuestions": [
+      "Verify that the garment and all removable loads stay secured during inversion."
+    ],
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Inverted row is driven by elbow flexors and scapular retractors plus lats; lower back and trapezius as simultaneous primary movers are questionable, though conventional back tags are coarse."
+      },
+      "independent": {
+        "issue": "support",
+        "reason": "Preparation 'hanging' and support 'suspended' imply a dead hang, but the lean-back straight-arm setup is a supported inverted row, not suspension. Incompatible support/preparation fields."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "elbow"
+    }
+  },
+  {
+    "id": "2f8cf050-497d-584a-a7de-e4229c8375db",
+    "status": "REVIEW",
+    "reasons": [
+      "The ankle-secured Nordic curl is physically plausible, but a vest on the stationary torso cannot add eccentric resistance to the knee flexion, so it is not a valid weighted version of the movement.",
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "unknown",
+      "pivot": "knees",
+      "support": "surface",
+      "location": "torso",
+      "availableHands": "both",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Direct resistance from the torso load is unconfirmed"
+    ],
+    "contacts": {
+      "identity": "contradicts",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Kneel with ankles secured by the Nordic setup and hips extended, torso upright; one securely worn weighted vest loads the stationary torso. Bend at the knees to lower the rigid torso forward toward the floor, then return to the starting upright kneel; the vest does not resist the moving legs directly.",
+      "quantity": "one",
+      "hands": "neither",
+      "retention": "mounted",
+      "height": "stationary",
+      "support": "limbs",
+      "grip": "none",
+      "pivot": "hips",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "The ankle-secured Nordic curl is physically plausible, but a vest on the stationary torso cannot add eccentric resistance to the knee flexion, so it is not a valid weighted version of the movement.",
+      "compatible": false
+    },
+    "unresolved": [
+      "The ankle-secured Nordic curl is physically plausible, but a vest on the stationary torso cannot add eccentric resistance to the knee flexion, so it is not a valid weighted version of the movement.",
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ],
+    "definitionEvidence": {
+      "lever": {
+        "task": "other",
+        "torso": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "unknown",
+      "timing": "unknown",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "unspecified",
+      "driver": "knee"
+    }
+  },
+  {
+    "id": "84a147f9-a9ac-53f6-91ad-4e30e82e1d61",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "unknown",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "torso",
+      "availableHands": "neither",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments",
+      "Direct resistance from the torso load is unconfirmed"
+    ],
+    "contacts": {
+      "identity": "incomplete",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "under_support"
+    },
+    "proposal": {
+      "technique": "Wear one mounted vest; plant both hands on the squat rack bar with feet on the ground, torso rigid. Lower chest toward the bar with elbows tracking back, then press away to start without sagging; vest load stays secured to torso.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "mounted",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "fixed",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "A weighted vest adds load to the torso during a rack-bar push-up, and planting the hands on a stable bar with feet on the ground permits the described elbow-back lowering and press without torso sag.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "stationary_four_point"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "elbow"
+    }
+  }
+]

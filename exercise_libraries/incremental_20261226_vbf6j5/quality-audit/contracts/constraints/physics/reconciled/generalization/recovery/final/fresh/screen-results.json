@@ -1,0 +1,360 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Barbell Squat to Shrug",
+      "setupCue": "Stand holding one barbell with both hands at thigh level.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by scapula elevation."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "scapula",
+          "motion": "elevate",
+          "plane": "frontal",
+          "target": "traps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "verify",
+    "novel": true,
+    "reason": "A straight bar across the thighs must clear both advancing knees. The cues leave unclear whether the descent permits a quad-led squat or becomes a hinge.",
+    "noveltyReason": "Dumbbell Squat to Shrug — A rigid bar spanning both knees constrains the squat path in a way separate side loads do not.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Dumbbell Squat to Shrug"
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Barbell Romanian Deadlift to Shrug",
+      "setupCue": "Stand holding one barbell with both hands at thigh level.",
+      "executionCue": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+      "jointAction": "Hip extension followed by scapula elevation."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "scapula",
+          "motion": "elevate",
+          "plane": "frontal",
+          "target": "traps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The bar returns to thigh height as the hips extend, allowing a separate standing shrug and shoulder reset.",
+    "noveltyReason": "Dumbbell Romanian Deadlift to Shrug — Linking the hands preserves the same gravity-loaded hinge and standing shrug in the same order.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Dumbbell Romanian Deadlift to Shrug"
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Cable Kneeling Rope Overhead Triceps Extension",
+      "setupCue": "Kneel gripping the cable rope with both hands with elbows bent and the pulley high.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load down, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "problem",
+    "novel": false,
+    "reason": "The high pulley and downward extension describe a pushdown. The setup gives no overhead arm position or torso angle to reconcile that path with the name.",
+    "noveltyReason": "Cable Kneeling Rope Overhead Triceps Extension — Exact name match, including posture and attachment.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Cable Kneeling Rope Overhead Triceps Extension"
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Cable Seated Rope Row",
+      "setupCue": "Sit on a flat bench gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load back, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The flat bench supports sitting and the front cable resists pulling the rope toward the ribs through shoulder extension and elbow flexion.",
+    "noveltyReason": "Cable Seated Row — The rope changes the handhold while preserving the seated horizontal pull.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Cable Seated Row"
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Single-Arm Seated Incline Dumbbell Shrug",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with one hand.",
+      "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "One arm can hang beside the incline bench so elevation of that shoulder lifts the dumbbell clear of the seat.",
+    "noveltyReason": "Seated Incline Dumbbell Shrug — Loading only one shoulder makes elevation unilateral and adds an asymmetric load against the supported torso.",
+    "held": false,
+    "difference": "limb",
+    "closest": "Seated Incline Dumbbell Shrug"
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Two-Hand Seated Incline Dumbbell Front Raise",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The incline bench braces the torso and both hands can lift the dumbbell forward from above the thighs through shoulder flexion.",
+    "noveltyReason": "Seated Incline Dumbbell Front Raise — The shared grip preserves the same support, shoulder motion and gravitational resistance.",
+    "held": false,
+    "difference": "support",
+    "closest": "Seated Two-Hand Dumbbell Front Raise"
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Two-Hand Seated Incline Dumbbell Shrug",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with both hands.",
+      "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "With the back reclined, a shared dumbbell can rest on the lap. The setup leaves unclear how both hands keep it suspended throughout the short shrug.",
+    "noveltyReason": "Seated Incline Dumbbell Shrug — Sharing one dumbbell changes the grip while preserving incline support and bilateral elevation.",
+    "held": false,
+    "difference": "support",
+    "closest": "Seated Two-Hand Dumbbell Shrug"
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Two-Hand Supine Dumbbell Scapular Protraction",
+      "setupCue": "Lie face up on a flat bench holding one dumbbell with both hands with arms extended in front of your chest.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula protraction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The flat bench supports the torso while straight arms transmit a small upward reach against gravity as the shoulder blades spread.",
+    "noveltyReason": "Two-Hand Dumbbell Supine Scapular Protraction — The same two-handed supine reach is described with the words reordered.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Two-Hand Dumbbell Supine Scapular Protraction"
+  }
+]

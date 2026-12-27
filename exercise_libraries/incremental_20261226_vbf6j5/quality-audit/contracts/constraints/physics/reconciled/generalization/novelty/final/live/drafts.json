@@ -1,0 +1,75 @@
+[
+  {
+    "name": "Cable Kneeling Single-Arm Scapular Protraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "6be6a97a-aa86-5cfd-9923-09e9edb3c620"
+  },
+  {
+    "name": "Dumbbell Incline Seated Shoulder Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "ec3cfb05-84c3-5500-9800-4551b1c8ca01"
+  },
+  {
+    "name": "Dumbbell Incline Seated Wrist Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_FOREARM"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "09f659e7-2d90-56c0-8e41-51b4192e947e"
+  },
+  {
+    "name": "Kneeling Dumbbell Front Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "63319a17-520b-507e-a429-901cb713bdbe"
+  },
+  {
+    "name": "Two-Hand Dumbbell Bent-Over Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "c14ce469-5a2c-58c0-b9c5-c0700515e036"
+  }
+]

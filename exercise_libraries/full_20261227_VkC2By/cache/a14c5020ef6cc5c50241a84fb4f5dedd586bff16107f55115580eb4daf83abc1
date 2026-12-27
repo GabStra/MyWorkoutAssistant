@@ -1,0 +1,137 @@
+{
+  "P6": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "down",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight_down",
+            "end": "bent_down",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent_down",
+            "end": "straight_down",
+            "pivot": "moving"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P7": {
+    "position": "standing",
+    "contact": "rope",
+    "anchor": "down",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "ankle",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "plantarflexed"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "ankle",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "plantarflexed",
+            "end": "neutral"
+          }
+        ]
+      }
+    ],
+    "conflict": "The setup uses a low pulley and the execution raises the heels while drawing the load via an ankle action; the rope's loaded endpoint is not clearly moved up, so the load remains stationary while the heels rise."
+  },
+  "P8": {
+    "position": "standing",
+    "contact": "handle",
+    "anchor": "down",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "flexed"
+          },
+          {
+            "joint": "knee",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight_level",
+            "end": "bent_level",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "flexed",
+            "end": "neutral"
+          },
+          {
+            "joint": "knee",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent_level",
+            "end": "straight_level",
+            "pivot": "moving"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

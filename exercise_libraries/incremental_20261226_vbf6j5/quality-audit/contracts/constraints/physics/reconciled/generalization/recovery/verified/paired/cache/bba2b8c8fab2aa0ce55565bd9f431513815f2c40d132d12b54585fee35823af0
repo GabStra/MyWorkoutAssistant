@@ -1,0 +1,24 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Dumbbell Romanian Deadlift to Shrug",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_GLUTEAL",
+          "BACK_HAMSTRING",
+          "FRONT_TRAPEZIUS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_LOWER_BACK",
+          "BACK_FOREARM"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND"
+      }
+    }
+  ]
+}

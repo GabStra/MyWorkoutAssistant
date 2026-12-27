@@ -1,0 +1,248 @@
+[
+  {
+    "id": "1b6a6185-8276-5d63-9eef-3e67211c7c77",
+    "name": "Adjustable Bench Incline Ring Row",
+    "keep": false,
+    "reason": "Elevated Ring Row. Same bench-elevated ring row with no distinct support specified."
+  },
+  {
+    "id": "b4beda7b-6556-537a-93f0-358512612b8e",
+    "name": "Adjustable Bench Ring Dip",
+    "keep": true,
+    "reason": "Bench assistance changes the support available during a ring dip."
+  },
+  {
+    "id": "71558554-d1c4-5e9f-a945-b46efa25c765",
+    "name": "Barbell Band-Resisted Bench Press",
+    "keep": true,
+    "reason": "Bands change the resistance profile of the press."
+  },
+  {
+    "id": "1793860c-9792-524e-aa79-ffad3409080c",
+    "name": "Barbell Bear Complex",
+    "keep": true,
+    "reason": "The multi-lift sequence combines cleans, squats and presses through front and back rack positions."
+  },
+  {
+    "id": "f9015ba6-a971-5656-9f12-e0adfe70b99d",
+    "name": "Barbell Overhead Farmer Carry",
+    "keep": false,
+    "reason": "Barbell Overhead Carry. Same overhead barbell transport."
+  },
+  {
+    "id": "13a33ad8-d36a-5929-82a2-18973e626597",
+    "name": "Barbell Overhead Leg Raise",
+    "keep": true,
+    "reason": "An overhead barbell hold adds loading to the leg raise."
+  },
+  {
+    "id": "68ae2035-e0a4-541d-b889-3d8e451aa0f5",
+    "name": "Barbell Pause Squat",
+    "keep": false,
+    "reason": "Barbell Back Squat. Pause changes timing only."
+  },
+  {
+    "id": "c9719d2a-1c16-51a2-af76-153e0bea6761",
+    "name": "Barbell Rack Pull From Below the Knee",
+    "keep": false,
+    "reason": "Barbell Rack Pull. Below-knee pin height refines the existing partial deadlift."
+  },
+  {
+    "id": "e9365b09-6a33-5e61-bc91-5daaf4576831",
+    "name": "Barbell Reverse-Grip Bent-Over Row",
+    "keep": false,
+    "reason": "Barbell Bent-Over Row. Only the grip changes."
+  },
+  {
+    "id": "38694c37-7a5e-5dc9-9412-16c47e445022",
+    "name": "Barbell Staggered-Stance Romanian Deadlift",
+    "keep": false,
+    "reason": "Barbell Romanian Deadlift. Staggered stance retains the bilateral hip hinge."
+  },
+  {
+    "id": "2076e737-05ad-57c3-9d28-9a9ea5874780",
+    "name": "Barbell Tempo Bench Press",
+    "keep": false,
+    "reason": "Barbell Bench Press. Tempo changes timing only."
+  },
+  {
+    "id": "33956196-c9b0-554b-90ce-c0ab23ccbb0b",
+    "name": "Cable Ankle Dorsiflexion",
+    "keep": true,
+    "reason": "Resisted ankle dorsiflexion is distinct from calf raises."
+  },
+  {
+    "id": "4702b0a7-5204-5427-b3d1-5950729d1371",
+    "name": "Cable Ankle Plantarflexion",
+    "keep": false,
+    "reason": "Cable Calf Raise. Same resisted plantarflexion with no alternative support specified."
+  },
+  {
+    "id": "3f247e84-a69b-53ac-8f4e-d6239e8b447d",
+    "name": "Cable Dip",
+    "keep": true,
+    "reason": "Cable loading distinguishes the dip from bench and ring dips."
+  },
+  {
+    "id": "b71e7a5a-9724-5097-b5fe-0e57024fbed4",
+    "name": "Cable Farmer Carry",
+    "keep": true,
+    "reason": "Cable tension changes the loading of the carry."
+  },
+  {
+    "id": "8773f152-87e5-58b7-bf11-95a55147a68d",
+    "name": "Cable Hip Abduction",
+    "keep": true,
+    "reason": "Cable resistance for lateral hip abduction."
+  },
+  {
+    "id": "ccc8a937-58f1-54ff-9959-f9db8d23bf1d",
+    "name": "Cable Hip Adduction",
+    "keep": true,
+    "reason": "Cable resistance for medial hip adduction."
+  },
+  {
+    "id": "581a20b8-3bf0-556a-85ea-c148395b062e",
+    "name": "Cable Kneeling Crunch",
+    "keep": false,
+    "reason": "Cable Crunch. Kneeling is the conventional cable crunch setup."
+  },
+  {
+    "id": "234d565f-7ae5-500d-acc9-0ed503e3acda",
+    "name": "Cable Overhead Squat",
+    "keep": true,
+    "reason": "Overhead cable tension changes the squat loading position."
+  },
+  {
+    "id": "8338cfed-cfed-5625-92fd-0c1a633fa251",
+    "name": "Cable Pullover Press",
+    "keep": true,
+    "reason": "Adds a pressing action to the cable pullover."
+  },
+  {
+    "id": "d5f21bd0-d601-5675-8461-2507d483a094",
+    "name": "Cable Scapular Retraction",
+    "keep": true,
+    "reason": "Isolates scapular retraction instead of a full elbow-flexing row."
+  },
+  {
+    "id": "2a3f8ba9-bec4-536d-afaa-6aea511590c1",
+    "name": "Cable Wrist Extension",
+    "keep": false,
+    "reason": "Cable Reverse Wrist Curl. Reverse wrist curls train the same wrist extension."
+  },
+  {
+    "id": "15cbfe67-c395-57bc-b716-6e3f7ccc2838",
+    "name": "Dumbbell Bear Crawl",
+    "keep": true,
+    "reason": "Handheld dumbbells change the load and hand support during crawling."
+  },
+  {
+    "id": "91f0de04-15d4-5028-a4e9-57b20902bdc2",
+    "name": "Dumbbell Bench Pull",
+    "keep": true,
+    "reason": "Bench pull denotes a prone flat seal row with paired dumbbells, distinct from the incline row."
+  },
+  {
+    "id": "afd8e7e0-8294-5584-82d6-d5418d771b28",
+    "name": "Dumbbell Chest Supported Row",
+    "keep": false,
+    "reason": "Dumbbell Incline Row. Generic chest-supported row already covered by the paired incline row. No separate flat setup specified."
+  },
+  {
+    "id": "c10cffd4-750a-5f0d-97ab-abcd29fed1c3",
+    "name": "Dumbbell Dumbbell Bulgarian Split Squat",
+    "keep": false,
+    "reason": "Dumbbell Bulgarian Split Squat (Single Dumbbell, Adjustable Bench). Repeated equipment word adds no new action."
+  },
+  {
+    "id": "317b64e0-98c9-5f28-a6ae-2554ed552487",
+    "name": "Dumbbell Incline Triceps Extension",
+    "keep": true,
+    "reason": "Inclined support changes the upper-arm relationship to the torso during extension."
+  },
+  {
+    "id": "387855f9-e65f-528a-8834-562bc54d0a50",
+    "name": "Dumbbell Lateral Raise with Vest",
+    "keep": true,
+    "reason": "Vest adds torso loading to hand-held lateral raises."
+  },
+  {
+    "id": "ca653bac-0a66-5825-9ce1-c6dec79b291b",
+    "name": "Dumbbell Seated Shoulder Press",
+    "keep": false,
+    "reason": "Dumbbell Shoulder Press. Existing paired press already requires the adjustable bench."
+  },
+  {
+    "id": "52bc368e-e212-5267-b895-323769a40c65",
+    "name": "Dumbbell Waiter Carry",
+    "keep": false,
+    "reason": "Dumbbell Overhead Carry. Waiter carry is overhead transport with the same paired load."
+  },
+  {
+    "id": "a4cdca1c-9bf9-55d5-ba7a-ed8613037c93",
+    "name": "Single-Arm Dumbbell Bench Pull",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Seal Row. Bench pull and seal row denote the same prone supported pull."
+  },
+  {
+    "id": "c7f0f517-88e6-5ecd-b4c9-4dff3fd71d35",
+    "name": "Single-Arm Dumbbell Flat Bench Press (Neutral Grip)",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Bench Press. Only the grip changes."
+  },
+  {
+    "id": "ba77e7ef-89c8-5b9d-bd73-5d4e0e37fa23",
+    "name": "Single-Arm Dumbbell Incline Bench Fly",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Incline Fly. Bench wording describes the existing inclined fly."
+  },
+  {
+    "id": "e312c77c-e608-5732-af14-fc6e9d002872",
+    "name": "Single-Arm Dumbbell Overhead Triceps Extension",
+    "keep": true,
+    "reason": "Explicit unilateral elbow extension differs from the shared two-hand single-dumbbell extension."
+  },
+  {
+    "id": "4e1934c2-1518-5a68-a23e-2e305d52652f",
+    "name": "Single-Arm Dumbbell Prone Incline Curl",
+    "keep": true,
+    "reason": "Prone support puts the arm forward of the torso, unlike a reclined incline curl. Existing spider curl uses a pair."
+  },
+  {
+    "id": "53b25fb0-79a0-509b-a69b-0805561f24b5",
+    "name": "Single-Arm Dumbbell Rear Lunge",
+    "keep": false,
+    "reason": "Dumbbell Reverse Lunge (Single Dumbbell). Rear and reverse describe the same single-dumbbell lunge."
+  },
+  {
+    "id": "5ce0af83-8370-5bdd-950a-2a112fab9524",
+    "name": "Single-Arm Dumbbell Seated Hammer Curl",
+    "keep": true,
+    "reason": "Bench seating adds pelvic support to the unsupported single-arm hammer curl."
+  },
+  {
+    "id": "c603708a-0582-5a22-800f-7b222a53693c",
+    "name": "Single-Arm Dumbbell Seated Z Press",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Z Press. Z press already denotes a seated press. No separate support action specified."
+  },
+  {
+    "id": "0537904a-a853-5904-934c-a92589e37e64",
+    "name": "Single-Arm Dumbbell Step-Up",
+    "keep": false,
+    "reason": "Dumbbell Step-Up (Single Dumbbell, Adjustable Bench). Existing step-up already uses one dumbbell and a bench."
+  },
+  {
+    "id": "00aa5201-2ecc-5203-8862-34985a3cbc82",
+    "name": "Single-Arm Incline Dumbbell Bench Press (Neutral Grip)",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Incline Bench Press. Only the grip changes."
+  },
+  {
+    "id": "df0ff28e-be43-539a-a5f4-66b070b199cb",
+    "name": "Weighted Vest Wall Plank",
+    "keep": true,
+    "reason": "Wall contact changes support and body angle during the loaded plank."
+  }
+]

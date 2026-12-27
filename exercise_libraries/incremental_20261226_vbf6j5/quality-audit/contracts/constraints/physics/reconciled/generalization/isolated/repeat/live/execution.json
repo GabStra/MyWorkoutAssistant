@@ -1,0 +1,427 @@
+[
+  {
+    "id": "68829147-d6de-5dad-831f-05834929e05d",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "unknown",
+      "translation": "unknown",
+      "pivot": "none",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "support",
+        "reason": "Half-kneeling with a high pulley behind the claim is unstable/near-unloaded; cable resistance and 'press forward and down' fight horizontal adduction via a high pulley, contradicting the press identity."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "cable",
+        "anchor": "above",
+        "support": "floor",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "above",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": "back",
+      "travel": "forward",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "opposes",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "cef9d16c-3916-5cfe-8b8e-1f172952e2ee",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "horizontal",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [
+          "rope"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "variable",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "unknown",
+        "mode": "compound",
+        "resistance": "cable",
+        "anchor": "ahead",
+        "support": "bench",
+        "working": "translate",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "unknown",
+        "mode": "compound",
+        "force": "ahead",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": true,
+        "objectMotion": "translate",
+        "torso": "back_pad"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": "forward",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "unknown",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "d853af9d-a235-53d3-a67c-fdf08cf84272",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "unknown",
+      "pivot": "none",
+      "support": "surface",
+      "location": "none",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "support",
+        "reason": "Incline bench setup gives no way to anchor or counter the high pulley; the pulling arm would be pulled forward/up, and an incline bench does not support a seated cable pulldown."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "oblique",
+        "mode": "dynamic",
+        "resistance": "cable",
+        "anchor": "above",
+        "support": "bench",
+        "working": "translate",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "oblique",
+        "mode": "dynamic",
+        "force": "above",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": true,
+        "objectMotion": "translate",
+        "torso": "back_pad"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": "up",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "oblique",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "fdc8563c-1d09-58e2-a9d2-52409ca5753b",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "chest",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "variable",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "changing",
+        "mode": "dynamic",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "bench",
+        "working": "lift",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "chest_pad"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "changing",
+        "mode": "dynamic",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": true,
+        "objectMotion": "lift",
+        "torso": "chest_pad"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "changing",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  }
+]

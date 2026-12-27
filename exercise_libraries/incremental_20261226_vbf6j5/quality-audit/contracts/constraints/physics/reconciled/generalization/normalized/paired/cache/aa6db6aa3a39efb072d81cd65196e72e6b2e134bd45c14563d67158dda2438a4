@@ -1,0 +1,103 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Dumbbell Romanian Deadlift to Shrug",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "muscleGroups": [
+          "BACK_GLUTEAL",
+          "BACK_HAMSTRING",
+          "BACK_TRAPEZIUS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_LOWER_BACK",
+          "FRONT_FOREARM"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Incline Bench Seated Low-Pulley Rope Shoulder Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "muscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_TRICEPS",
+          "FRONT_TRICEPS",
+          "FRONT_CHEST"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Seated Incline Cable Single-Arm Lateral Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "exerciseCategory": "ISOLATION",
+        "muscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_TRAPEZIUS",
+          "FRONT_TRAPEZIUS"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Single-Arm Dumbbell Prone Incline Scapular Retraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "exerciseCategory": "ISOLATION",
+        "muscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_TRAPEZIUS"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_5",
+      "definition": {
+        "name": "Standing Single-Arm Low-to-High Cable Chest Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "muscleGroups": [
+          "FRONT_CHEST"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_DELTOIDS",
+          "BACK_TRICEPS",
+          "FRONT_TRICEPS"
+        ]
+      }
+    }
+  ]
+}

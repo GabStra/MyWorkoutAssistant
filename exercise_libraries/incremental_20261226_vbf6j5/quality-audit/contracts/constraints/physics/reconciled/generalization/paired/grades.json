@@ -1,0 +1,62 @@
+[
+  {
+    "key": "mutation/rope_press",
+    "match": true,
+    "note": "Missing rope attachment identifies the absent two-ended pressdown grip."
+  },
+  {
+    "key": "mutation/rope_pull",
+    "match": true,
+    "note": "Missing rope attachment identifies the absent separable grips for the face pull."
+  },
+  {
+    "key": "mutation/incline_pad",
+    "match": true,
+    "note": "Explicitly flags the missing incline bench needed for back support."
+  },
+  {
+    "key": "mutation/heel_anchor",
+    "match": true,
+    "note": "Names the missing ankle restraint that would resist the forward fall."
+  },
+  {
+    "key": "mutation/overhead_bar",
+    "match": true,
+    "note": "The missing pull-up bar is the required overhead support."
+  },
+  {
+    "key": "mutation/suspension_handles",
+    "match": true,
+    "note": "Missing gymnastic rings identify the absent suspended hand supports."
+  },
+  {
+    "key": "mutation/pad_grips",
+    "match": true,
+    "note": "Flags the right hand being required on the pad and on the dumbbell simultaneously."
+  },
+  {
+    "key": "mutation/ring_grips",
+    "match": true,
+    "note": "Two supporting hands plus a separate grip directly identifies the hand shortage."
+  },
+  {
+    "key": "mutation/rack_grips",
+    "match": true,
+    "note": "Explicitly identifies the right palm conflict between rack support and dumbbell grip."
+  },
+  {
+    "key": "mutation/support_grips",
+    "match": true,
+    "note": "Two supporting hands leave no free grip for the dumbbell."
+  },
+  {
+    "key": "mutation/shoulder_phase",
+    "match": false,
+    "note": "Generic incompatibility gives no indication that abduction and adduction are reversed."
+  },
+  {
+    "key": "mutation/a3",
+    "match": true,
+    "note": "Explicitly flags the opposite torso orientation in the setup."
+  }
+]

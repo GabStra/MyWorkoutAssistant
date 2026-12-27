@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Alternating Dumbbell Lunge",
+    "keep": true,
+    "reason": "Single-dumbbell forward lunges differ from the paired Dumbbell Lunges and from single-dumbbell walking or reverse lunges."
+  },
+  {
+    "name": "Alternating Seated Spin Bike",
+    "keep": false,
+    "reason": "Alternating seated pedaling adds no clear task beyond Spin Bike Alternate-Leg Pedal Drill or ordinary seated riding."
+  },
+  {
+    "name": "Barbell Standing Overhead Press",
+    "keep": false,
+    "reason": "Barbell Overhead Press already covers the standing press. Omitting rack setup does not change the press."
+  },
+  {
+    "name": "Dumbbell Farmer Carry Hold",
+    "keep": false,
+    "reason": "The single-dumbbell static hold matches Single-Arm Dumbbell Suitcase Hold."
+  },
+  {
+    "name": "Dumbbell Wrist Extension",
+    "keep": false,
+    "reason": "Dumbbell Reverse Wrist Curl is paired-dumbbell wrist extension."
+  },
+  {
+    "name": "Dumbbell Wrist Radial Deviation",
+    "keep": true,
+    "reason": "Paired dumbbells and explicit radial motion distinguish this from single-dumbbell Wrist Deviation."
+  },
+  {
+    "name": "Prone Dumbbell Y Raise",
+    "keep": false,
+    "reason": "Dumbbell Prone Incline Y Raise already covers the paired prone bench-supported task. No distinct support is specified."
+  },
+  {
+    "name": "Seated Spin Bike",
+    "keep": false,
+    "reason": "Spin Bike Seated Flat already covers ordinary seated riding."
+  },
+  {
+    "name": "Single-Arm Barbell Suitcase Hold",
+    "keep": true,
+    "reason": "A single-arm barbell suitcase hold requires balancing a different implement from the dumbbell suitcase hold."
+  },
+  {
+    "name": "Weight Vest Box Squat Eccentric",
+    "keep": false,
+    "reason": "Weighted Vest Box Squat already covers this task. Eccentric emphasis changes tempo and the name specifies no rack assistance."
+  }
+]

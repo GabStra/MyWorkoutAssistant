@@ -1,0 +1,6 @@
+[
+ {"key":"structured/1","match":true,"note":"Identifies the pair versus single mismatch."},
+ {"key":"structured/4","match":true,"note":"Identifies the missing second load."},
+ {"key":"structured/6","match":true,"note":"Flags the single load against the pair."},
+ {"key":"structured/10","match":false,"note":"The rack assistance warning does not identify the missing box."}
+]

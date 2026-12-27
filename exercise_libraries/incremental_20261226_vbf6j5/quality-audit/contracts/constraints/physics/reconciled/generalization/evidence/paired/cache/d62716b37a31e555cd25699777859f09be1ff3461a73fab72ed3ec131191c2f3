@@ -1,0 +1,98 @@
+{
+  "P13": {
+    "position": "kneeling",
+    "contact": "handle",
+    "anchor": ["back", "level"],
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "forward",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "adduct",
+            "plane": "transverse",
+            "start": "neutral",
+            "end": "flexed"
+          },
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent",
+            "end": "straight",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "back",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight",
+            "end": "bent",
+            "pivot": "moving"
+          },
+          {
+            "joint": "shoulder",
+            "motion": "abduct",
+            "plane": "transverse",
+            "start": "flexed",
+            "end": "neutral"
+          }
+        ]
+      }
+    ],
+    "conflict": "The specified starting contact is at chest level while the pulley is behind the subject; a horizontal cable behind the subject cannot directly apply a forward press without an additional redirecting structure, which is not specified."
+  },
+  "P14": {
+    "position": "standing",
+    "contact": "rope",
+    "anchor": "down",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight",
+            "end": "bent",
+            "pivot": "fixed_below"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent",
+            "end": "straight",
+            "pivot": "fixed_below"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

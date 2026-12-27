@@ -1,0 +1,160 @@
+{
+  "P12": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "moving",
+      "start": "below",
+      "end": "above",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal"},
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal"},
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P13": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "moving",
+      "start": "below",
+      "end": "above",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "scapula", "motion": "elevate", "plane": "frontal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "scapula", "motion": "depress", "plane": "frontal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P14": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "moving",
+      "start": "below",
+      "end": "above",
+      "startShape": "bent",
+      "endShape": "straight",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

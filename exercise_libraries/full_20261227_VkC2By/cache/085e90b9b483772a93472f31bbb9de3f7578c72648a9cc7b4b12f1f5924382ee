@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "elbow flexion",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "support": ["unsupported"],
+    "laterality": ["unilateral"],
+    "demands": ["unsupported_trunk", "grip"],
+    "stabilizers": ["shoulders", "abs", "forearms"],
+    "focus": ["biceps"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Elbow flexion with neutral forearm rotation.",
+    "setupCue": "Stand tall holding one dumbbell with a neutral grip, arm at your side.",
+    "executionCue": "Keep the upper arm still and curl the dumbbell by bending only the elbow.",
+    "commonMistake": "Swinging the torso or letting the elbow drift forward to lift the weight."
+  }
+}

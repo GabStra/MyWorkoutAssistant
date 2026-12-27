@@ -1,0 +1,354 @@
+[
+  {
+    "id": "5994fcfa-7dbb-5c8b-b746-87c74a2819e8",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "obstructed"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [
+          "rope"
+        ],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Elevating the shoulders is trapezius elevation (upper/back traps, levator). FRONT_TRAPEZIUS elevates the scapula only via clavicle—its prime action is scapular protraction, not shrug elevation."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "shoulder"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "cable",
+        "anchor": "ahead",
+        "support": "bench",
+        "working": "lift",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "ahead",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": true,
+        "objectMotion": "lift",
+        "torso": "back_pad"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "80c654d3-11b9-5afd-b552-53b71bf3aae4",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "elbow"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "forearm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "cable",
+        "anchor": "ahead",
+        "support": "none",
+        "working": "lift",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "forearm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "ahead",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "back_pad"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "795664d2-c7e0-5696-ba08-075d37c1244f",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "FRONT_TRAPEZIUS protracts the scapula; the shrug phase is scapular elevation, driven by upper/back trapezius and levator scapulae, so listing front traps as a prime mover contradicts the stated joint action."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "sequential",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "below",
+        "support": "none",
+        "working": "lift",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "motion": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "hold",
+          "elbow_return": "hold",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "working",
+          "legSide": "both"
+        },
+        "claim": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "extend",
+          "hip_return": "unknown",
+          "knee_first": "unknown",
+          "knee_return": "unknown",
+          "armSide": "unknown",
+          "legSide": "unknown"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  }
+]

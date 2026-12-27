@@ -1,0 +1,934 @@
+{
+  "format": "myworkoutassistant.exercise-library",
+  "schemaVersion": 2,
+  "exerciseDefinitions": [
+    {
+      "name": "Dumbbell Bench Triceps Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "98323b3f-7942-57dd-b4a0-c02dfd1c287a"
+    },
+    {
+      "name": "Dumbbell Kneeling Triceps Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "8643f671-54ee-5af4-b77c-08a0c1108bfd"
+    },
+    {
+      "name": "Dumbbell Prone Incline Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "FRONT_BICEPS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "4b1b548d-9a61-5923-9ec2-c53a6a27dd21"
+    },
+    {
+      "name": "Dumbbell Prone Wrist Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_FOREARM",
+        "FRONT_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "99dbe108-0bd6-5dfd-9f0d-598ffa14bbbc"
+    },
+    {
+      "name": "Incline Dumbbell Bench Press (Eccentric)",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "4d835b2d-ee7c-58c2-a789-fc7f008a2e2b"
+    }
+  ],
+  "exerciseMovements": [],
+  "equipments": [
+    {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        }
+      ],
+      "barWeight": 10.0,
+      "sleeveLength": 270,
+      "capabilities": [
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ]
+    },
+    {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "type": "WEIGHTVEST",
+      "name": "Weight Vest",
+      "availableWeights": [
+        {
+          "weight": 1.0
+        },
+        {
+          "weight": 2.0
+        },
+        {
+          "weight": 3.0
+        },
+        {
+          "weight": 4.0
+        },
+        {
+          "weight": 5.0
+        },
+        {
+          "weight": 6.0
+        },
+        {
+          "weight": 7.0
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.0
+        },
+        {
+          "weight": 12.0
+        },
+        {
+          "weight": 13.0
+        },
+        {
+          "weight": 14.0
+        },
+        {
+          "weight": 15.0
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 17.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 19.0
+        },
+        {
+          "weight": 20.0
+        }
+      ]
+    },
+    {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        }
+      ],
+      "sleeveLength": 170,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [
+    {
+      "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+      "type": "ACCESSORY",
+      "name": "Nordic Curl Setup",
+      "capabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    {
+      "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+      "type": "ACCESSORY",
+      "name": "Ab Wheel",
+      "capabilities": [
+        "CORE_ROLLER"
+      ]
+    },
+    {
+      "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+      "type": "ACCESSORY",
+      "name": "Pull-Up Station",
+      "capabilities": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+      "type": "ACCESSORY",
+      "name": "Rings",
+      "capabilities": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "type": "ACCESSORY",
+      "name": "Adjustable Bench",
+      "capabilities": [
+        "ADJUSTABLE_BENCH",
+        "BENCH",
+        "INCLINE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+      "type": "ACCESSORY",
+      "name": "Squat Rack",
+      "capabilities": [
+        "RACKED_BAR_SUPPORT"
+      ]
+    }
+  ],
+  "generationFailures": [],
+  "semanticDiscards": [],
+  "reviewStatus": "PENDING",
+  "sourceExerciseDefinitions": [
+    {
+      "name": "Dumbbell Bench Triceps Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "98323b3f-7942-57dd-b4a0-c02dfd1c287a"
+    },
+    {
+      "name": "Dumbbell Kneeling Triceps Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "8643f671-54ee-5af4-b77c-08a0c1108bfd"
+    },
+    {
+      "name": "Dumbbell Prone Incline Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_LOWER_BACK",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "FRONT_BICEPS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "c0f62fb2-8d05-5343-89cb-99c8d7dd855b"
+    },
+    {
+      "name": "Dumbbell Prone Wrist Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_FOREARM",
+        "FRONT_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "99dbe108-0bd6-5dfd-9f0d-598ffa14bbbc"
+    },
+    {
+      "name": "Incline Dumbbell Bench Press (Eccentric)",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "4d835b2d-ee7c-58c2-a789-fc7f008a2e2b"
+    }
+  ],
+  "physicalPlans": {
+    "98323b3f-7942-57dd-b4a0-c02dfd1c287a": {
+      "candidate": {
+        "name": "Dumbbell Bench Triceps Extension",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell bench triceps extension",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "LOW",
+        "warmupDemand": "LOW"
+      },
+      "plan": {
+        "target": "triceps",
+        "plane": "sagittal",
+        "position": "supine",
+        "pattern": "extension",
+        "laterality": "bilateral",
+        "joint": "elbow",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "LOW",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "extension"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "triceps"
+        ],
+        "setupCue": "Lie supine on flat bench holding one dumbbell in each hand above chest, elbows bent.",
+        "executionCue": "Extend elbows to press dumbbells upward, then bend elbows to lower with control.",
+        "jointAction": "elbow extension."
+      }
+    },
+    "8643f671-54ee-5af4-b77c-08a0c1108bfd": {
+      "candidate": {
+        "name": "Dumbbell Kneeling Triceps Extension",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell kneeling triceps extension",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "LOW",
+        "warmupDemand": "LOW"
+      },
+      "plan": {
+        "target": "triceps",
+        "plane": "sagittal",
+        "position": "kneeling",
+        "pattern": "extension",
+        "laterality": "bilateral",
+        "joint": "elbow",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "LOW",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "extension"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "triceps"
+        ],
+        "setupCue": "Kneel beside flat bench, place elbows on bench, hold one dumbbell in each hand behind head with elbows bent.",
+        "executionCue": "Extend elbows to raise dumbbells until arms straight, then lower with control to bent position.",
+        "jointAction": "Elbow extension."
+      }
+    },
+    "c0f62fb2-8d05-5343-89cb-99c8d7dd855b": {
+      "candidate": {
+        "name": "Dumbbell Prone Incline Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell prone incline row",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "LOW",
+        "warmupDemand": "LOW"
+      },
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "prone",
+        "pattern": "row",
+        "laterality": "bilateral",
+        "joint": "shoulder",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "LOW",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "row"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "shoulders"
+        ],
+        "setupCue": "Lie prone on incline bench with chest supported, one dumbbell in each hand hanging down.",
+        "executionCue": "Pull both dumbbells upward toward shoulders by bending elbows, then lower with control.",
+        "jointAction": "shoulder extension."
+      }
+    },
+    "99dbe108-0bd6-5dfd-9f0d-598ffa14bbbc": {
+      "candidate": {
+        "name": "Dumbbell Prone Wrist Curl",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell prone wrist curl",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "LOW",
+        "warmupDemand": "LOW"
+      },
+      "plan": {
+        "target": "forearms",
+        "plane": "frontal",
+        "position": "prone",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "wrist",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "LOW",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "frontal"
+        ],
+        "focus": [
+          "forearms"
+        ],
+        "setupCue": "Lie prone on flat bench with forearms on bench, wrists past edge, hold one dumbbell in each hand overhand.",
+        "executionCue": "Flex wrists to raise dumbbells, then lower slowly to starting position.",
+        "jointAction": "Wrist flexion."
+      }
+    },
+    "4d835b2d-ee7c-58c2-a789-fc7f008a2e2b": {
+      "candidate": {
+        "name": "Incline Dumbbell Bench Press (Eccentric)",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell incline bench press (eccentric)",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "chest",
+        "plane": "sagittal",
+        "position": "supine",
+        "pattern": "horizontal_press",
+        "laterality": "bilateral",
+        "joint": "shoulder",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "eccentric",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "down"
+      },
+      "cues": {
+        "patterns": [
+          "horizontal_press"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "chest"
+        ],
+        "setupCue": "Lie supine on incline bench with one dumbbell in each hand at upper chest, arms extended.",
+        "executionCue": "Lower both dumbbells toward upper chest under control, then press back to start.",
+        "jointAction": "shoulder horizontal abduction."
+      }
+    }
+  }
+}

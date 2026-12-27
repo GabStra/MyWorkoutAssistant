@@ -1,0 +1,37 @@
+[
+  {
+    "name": "Cable Single-Arm Incline Bench Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "a4889ca4-038b-582c-a917-a955c482fcff"
+  },
+  {
+    "name": "Incline Seated Cable Rope Row",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "28fe97a7-3d74-5ffd-b627-1237c2b24f19"
+  }
+]

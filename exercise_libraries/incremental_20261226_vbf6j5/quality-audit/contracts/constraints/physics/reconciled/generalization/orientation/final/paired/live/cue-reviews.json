@@ -1,0 +1,32 @@
+{
+  "2edbe267-6566-59e5-8fd6-c3e8c8b8697b": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "eea05a57-7be5-525d-9001-8d51ffd8b326": {
+    "setupCue": "unsupported: an incline dumbbell press uses two dumbbells, one per hand, not one dumbbell held with both hands",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "85f0d218-24fa-5593-84e3-f9132d88287c": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "833d85f2-16da-5e05-a290-79521e38bbd7": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "ae034409-df9a-5555-bed2-e9ef112647c4": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "48c8ba61-b351-56ac-8967-b450ecfa2f44": {
+    "setupCue": "ok",
+    "executionCue": "unsupported: a prone incline bench position and forward-reaching arm do not establish that a handheld dumbbell moves upward against resistance during scapular retraction, and the cue claims loaded arm reversal",
+    "jointAction": "ok"
+  }
+}

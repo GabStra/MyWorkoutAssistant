@@ -1,0 +1,88 @@
+[
+  {
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_GLUTEAL",
+      "FRONT_TRICEPS",
+      "BACK_TRICEPS",
+      "FRONT_ABS",
+      "FRONT_OBLIQUES"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "61eabfaa-917b-5e7a-8a1b-5da1007d294b"
+  },
+  {
+    "name": "Dumbbell Squat to Curl",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "FRONT_BICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "eb96d79e-33a6-5e86-aba5-f665ac11f2af"
+  },
+  {
+    "name": "Kneeling Barbell Wrist Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_FOREARM",
+      "FRONT_FOREARM"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "dca7d4fc-227d-513a-96ba-db111da0c546"
+  },
+  {
+    "name": "Kneeling Cable Single-Arm Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "BACK_LOWER_BACK"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "846f01a2-a154-5144-91d7-a257a6f21e1e"
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Floor Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRICEPS",
+      "BACK_TRICEPS",
+      "FRONT_CHEST",
+      "FRONT_ABS",
+      "FRONT_OBLIQUES"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "f0e79bf4-e844-51cf-8ced-71e2e506f1bc"
+  }
+]

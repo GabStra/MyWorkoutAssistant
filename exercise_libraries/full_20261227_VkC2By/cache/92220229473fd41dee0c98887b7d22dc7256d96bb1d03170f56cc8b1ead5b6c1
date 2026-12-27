@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "family": "wrist extension",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["forearms"],
+    "setupCue": "Kneel holding one barbell with both hands with forearms level and palms down.",
+    "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+    "jointAction": "Wrist extension.",
+    "commonMistake": "Using momentum or lifting the forearms off the support instead of moving only at the wrist.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

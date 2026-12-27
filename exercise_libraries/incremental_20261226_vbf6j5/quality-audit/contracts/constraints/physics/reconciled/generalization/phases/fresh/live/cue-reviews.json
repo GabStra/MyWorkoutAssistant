@@ -1,0 +1,32 @@
+{
+  "5b57f12f-db2d-50dc-9ac0-5919c7b4006b": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "019dc1dd-c348-5308-8b8e-d0f0cf3024d6": {
+    "setupCue": "Contradictory setup: standing with trunk extended and both hands on an ab wheel is not the standing plank position; it describes a rollout/extended position while the plan is an isometric hold.",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "46ed6471-53d6-5644-92bc-9939ec9d017b": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "bd062058-6f9c-577d-9ffb-a42847951252": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "3e565bb0-3109-5b08-a735-252d6a4eb704": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "94b1b34c-4c14-5c3f-8f61-ccfe22bf51ef": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  }
+}

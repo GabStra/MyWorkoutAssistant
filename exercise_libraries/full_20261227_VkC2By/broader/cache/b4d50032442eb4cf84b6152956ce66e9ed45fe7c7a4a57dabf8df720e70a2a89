@@ -1,0 +1,44 @@
+{
+  "slots": {
+    "M0": {
+      "name": "Dumbbell Burpee",
+      "workingHands": "both",
+      "supportHands": "both",
+      "supportSite": "hands",
+      "trunkTask": "moving",
+      "connection": "grip"
+    },
+    "M1": {
+      "name": "Dumbbell Floor Fly",
+      "workingHands": "both",
+      "supportHands": "unknown",
+      "supportSite": "unknown",
+      "trunkTask": "unknown",
+      "connection": "grip"
+    },
+    "M2": {
+      "name": "Dumbbell Step-Up",
+      "workingHands": "both",
+      "supportHands": "zero",
+      "supportSite": "feet",
+      "trunkTask": "moving",
+      "connection": "grip"
+    },
+    "M3": {
+      "name": "Dumbbell Wrist Curl",
+      "workingHands": "both",
+      "supportHands": "both",
+      "supportSite": "trunk",
+      "trunkTask": "resting",
+      "connection": "grip"
+    },
+    "M4": {
+      "name": "Single-Arm Dumbbell Bulgarian Split Squat",
+      "workingHands": "one",
+      "supportHands": "zero",
+      "supportSite": "feet",
+      "trunkTask": "moving",
+      "connection": "grip"
+    }
+  }
+}

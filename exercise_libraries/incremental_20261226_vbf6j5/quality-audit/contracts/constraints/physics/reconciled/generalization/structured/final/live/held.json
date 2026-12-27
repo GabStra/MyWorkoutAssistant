@@ -1,0 +1,41 @@
+[
+  {
+    "id": "b56360a6-36d6-562f-9ee4-a4744abd998b",
+    "name": "Bodyweight Squat with Weight Vest",
+    "reasons": [
+      "setupCue",
+      "executionCue",
+      "jointAction"
+    ]
+  },
+  {
+    "id": "f083bfb7-3e09-59a6-b19c-909ce6e8d368",
+    "name": "Dumbbell Offset Standing Crunch",
+    "reasons": [
+      "setupCue",
+      "executionCue",
+      "jointAction"
+    ]
+  },
+  {
+    "id": "886fea3d-e395-514e-8d42-8d645bff1fc1",
+    "name": "One-Arm Dumbbell Incline Chest-Supported Row",
+    "reasons": [
+      "executionCue"
+    ]
+  },
+  {
+    "id": "5a3ca470-5964-5679-b3d9-6586c1451315",
+    "name": "Supine Dumbbell Triceps Extension",
+    "reasons": [
+      "executionCue"
+    ]
+  },
+  {
+    "id": "3995d6e8-94de-5022-b00e-d9f697f27379",
+    "name": "Weight Vest Inverted Row on Rings",
+    "reasons": [
+      "executionCue"
+    ]
+  }
+]

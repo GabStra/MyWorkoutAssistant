@@ -1,0 +1,202 @@
+{
+  "P12": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "far",
+      "end": "near",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P13": {
+    "position": "seated",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "far",
+      "end": "near",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P14": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "far",
+      "end": "near",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal"},
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal"},
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P15": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "far",
+      "end": "near",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal"},
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal"},
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

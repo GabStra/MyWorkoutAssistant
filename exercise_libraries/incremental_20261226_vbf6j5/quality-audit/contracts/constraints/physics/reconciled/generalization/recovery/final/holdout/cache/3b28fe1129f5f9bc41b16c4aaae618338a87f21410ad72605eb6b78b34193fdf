@@ -1,0 +1,21 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Two-Hand Dumbbell Incline Supine Scapular Protraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_CHEST"
+        ],
+        "secondaryMuscleGroups": [],
+        "exerciseCategory": "ISOLATION"
+      }
+    }
+  ]
+}

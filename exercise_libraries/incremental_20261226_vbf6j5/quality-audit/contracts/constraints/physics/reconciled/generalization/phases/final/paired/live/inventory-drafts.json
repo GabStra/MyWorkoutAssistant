@@ -1,0 +1,212 @@
+[
+  {
+    "name": "Bent-Over Single-Arm Dumbbell Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "8349417e-dfba-5c9f-aca8-6e2950ec03ec"
+  },
+  {
+    "name": "Cable Single-Arm Horizontal Abduction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "5aa73e19-b072-5a8a-b88c-246cafac20a3"
+  },
+  {
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_GLUTEAL",
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "183541cd-575b-52d7-a2ed-6eac5514d05e"
+  },
+  {
+    "name": "Dumbbell Squat to Curl",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "FRONT_BICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "eb96d79e-33a6-5e86-aba5-f665ac11f2af"
+  },
+  {
+    "name": "Dumbbell Squat to Overhead Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_GLUTEAL",
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "ffb8b5e6-bda0-55ef-8f9f-7096ad896df4"
+  },
+  {
+    "name": "Kneeling Barbell Wrist Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_FOREARM"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "29148e83-8b19-5176-bc54-f0bfb29ee5aa"
+  },
+  {
+    "name": "Kneeling Cable Single-Arm Front Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "017386dc-6122-55ca-aa09-1f0a3eab7a1d"
+  },
+  {
+    "name": "Kneeling Cable Single-Arm Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS",
+      "BACK_DELTOIDS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "da08b32a-0db7-5f5e-bfeb-5632ea7b5d6f"
+  },
+  {
+    "name": "Prone Dumbbell Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS",
+      "BACK_DELTOIDS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "71d9cdf9-a0d9-5a8c-ac0a-cab670b5681c"
+  },
+  {
+    "name": "Seated Barbell Shoulder Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRICEPS",
+      "BACK_TRICEPS",
+      "FRONT_CHEST"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "935c914f-c03b-5aad-84c9-cd4f04cf7709"
+  },
+  {
+    "name": "Single-Arm Dumbbell Curl and Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_BICEPS",
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "f662848f-a72a-5979-b948-4f9ec520253a"
+  },
+  {
+    "name": "Single-Arm Dumbbell Prone Bench Row",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_LOWER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "BACK_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "b0e9c55d-d644-5fdd-9098-e8ce4eaf6a40"
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Floor Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "5c8239cd-126c-5771-a85b-f2636c4dfdd1"
+  }
+]

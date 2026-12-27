@@ -1,0 +1,26 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "target",
+    "reason": "Elbow-back row with shoulder extension/flexion and elbow flexion makes lats and rhomboids/mid traps prime movers; lower back resists rather than drives the pull."
+  },
+  "M3": {
+    "issue": "target",
+    "reason": "Overhead shoulder flexion/vertical pressing is driven by anterior deltoid and triceps; posterior deltoid is an antagonist, not a prime mover."
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "none",
+    "reason": ""
+  }
+}

@@ -1,0 +1,235 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Incline Seated Cable Single-Arm Pulldown",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand overhead and the pulley high.",
+      "executionCue": "Draw your elbow down toward your sides, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A high pulley can resist pulling one elbow down from overhead with the torso reclined and the arm clear of the pad.",
+    "noveltyReason": "Seated Single-Arm Cable Lat Pulldown — The same seated overhead pull is cued with no required change in force direction or torso contact.",
+    "reconstruction": "PASS",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Single-Arm Lat Pulldown"
+    ]
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Incline Seated Cable Rope Row",
+      "setupCue": "Sit on an inclined bench gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load back, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A front pulley resists the two-handed pull toward the ribs. The bench seat and planted feet can stabilize the row.",
+    "noveltyReason": "Cable Seated Row — The rope changes grip, and the cue establishes no distinct chest support or pull angle.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "a2bf6239-a255-5bc7-878a-065650df83b8",
+    "reasons": []
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Seated Cable Single-Arm Chest Press",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand at chest level and the pulley behind you.",
+      "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "seated",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The rear cable resists the forward press. The seated lifter can brace through the feet and resist rotation without a backrest.",
+    "noveltyReason": "Cable Single-Arm Chest Press — A flat bench carries body weight and limits lower-body drive during the asymmetric press.",
+    "reconstruction": "PASS",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Single-Arm Chest Press"
+    ]
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Cable Single-Arm Incline Bench Press",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand at chest level and the pulley behind you.",
+      "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "seated",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "With the cable beside the backrest, a rear pulley resists the forward press and the incline pad supports the torso.",
+    "noveltyReason": "Cable Incline Bench Press — Loading only one side creates a rotational demand absent from a symmetric incline press.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "a4889ca4-038b-582c-a917-a955c482fcff",
+    "reasons": []
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Cable Half-Kneeling High-to-Low Single-Arm Chest Press",
+      "setupCue": "Kneel gripping the cable handle with one hand at chest level and the high pulley behind you.",
+      "executionCue": "Press the load forward and down from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "kneeling",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward",
+      "extension": {
+        "kind": "diagonal",
+        "anchor": [
+          "back",
+          "up"
+        ],
+        "travel": [
+          "forward",
+          "down"
+        ]
+      }
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A high rear pulley opposes the forward and downward press. Half-kneeling is practical, though only the title specifies the split base.",
+    "noveltyReason": "Cable Single-Arm High-to-Low Chest Press — The same diagonal press is already present. Kneeling alone adds no distinct action to the cue.",
+    "reconstruction": "PASS",
+    "stage": "Before emission",
+    "id": null,
+    "reasons": [
+      "No kneeling support is provided; the only listed support is an unattached high pulley, so the half-kneeling position lacks a stability base."
+    ]
+  }
+]

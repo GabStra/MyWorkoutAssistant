@@ -1,0 +1,210 @@
+[
+  {
+    "name": "Barbell Kneeling Overhead Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRICEPS",
+      "BACK_DELTOIDS",
+      "FRONT_CHEST"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "76d089b9-2336-50cf-a11e-2b13899ab3e9"
+  },
+  {
+    "name": "Dumbbell Incline Seated Overhead Triceps Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_TRICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRICEPS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "ead5e03a-ed29-5ee9-9511-2b6c0de1d5c1"
+  },
+  {
+    "name": "Dumbbell Kneeling Shoulder Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "FRONT_TRICEPS",
+      "BACK_TRICEPS",
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "e48f6c80-98b8-5bec-8ec2-6648f878b654"
+  },
+  {
+    "name": "Dumbbell Seated Incline Lateral Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_DELTOIDS",
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "f36f663e-7e60-5d03-847b-5f635a596fe4"
+  },
+  {
+    "name": "Kneeling Dumbbell Front Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "eef36232-1d8d-5339-81e9-b29344246187"
+  },
+  {
+    "name": "Kneeling Dumbbell Shrug",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_TRAPEZIUS",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "d716ee13-5ef1-5687-a0fb-2faa7a505484"
+  },
+  {
+    "name": "Seated Incline Dumbbell Front Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "b57c8653-5e9f-55d1-b0ed-ba828c04eec5"
+  },
+  {
+    "name": "Seated Incline Dumbbell Overhead Triceps Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_TRICEPS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "9794fc6a-45b2-5b1a-b508-9666bfe5d5f7"
+  },
+  {
+    "name": "Seated Spin Bike Pedaling",
+    "exerciseType": "COUNTUP",
+    "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "FRONT_CALVES"
+    ],
+    "exerciseCategory": null,
+    "id": "ede1ff82-f2ab-5650-9ba2-c2960dddddc8"
+  },
+  {
+    "name": "Single-Arm Dumbbell Front Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "9673c462-cbb1-5ff1-a2c6-f67a5b1f27d0"
+  },
+  {
+    "name": "Single-Arm Dumbbell Lateral Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS",
+      "BACK_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "cb366ff8-90dc-53a9-b8a4-4a19d23a07fe"
+  },
+  {
+    "name": "Single-Arm Dumbbell Ring-Assisted Split Squat",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "860fedac-30a1-40fa-bfff-269484fa246b"
+    ],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_ADDUCTORS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "9dcc0e8e-7e08-5fad-ab52-649dc53bf72d"
+  },
+  {
+    "name": "Standing Spin Bike Pedaling",
+    "exerciseType": "COUNTUP",
+    "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_CALVES",
+      "FRONT_CALVES"
+    ],
+    "exerciseCategory": null,
+    "id": "81c9f69c-88d2-591a-8943-b8067c821ac9"
+  }
+]

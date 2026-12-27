@@ -1,0 +1,49 @@
+[
+  {
+    "name": "Cable Bent-Over Single-Arm Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "d2640224-aea1-5919-a1e5-777ab4c71ee9"
+  },
+  {
+    "name": "Two-Hand Dumbbell Incline Supine Scapular Protraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "822c10c5-479f-5b24-bf76-dfca50c9d30a"
+  },
+  {
+    "name": "Two-Hand Dumbbell Prone Flat Bench Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "9b483ac9-4141-5761-a378-9b5122d810ef"
+  }
+]

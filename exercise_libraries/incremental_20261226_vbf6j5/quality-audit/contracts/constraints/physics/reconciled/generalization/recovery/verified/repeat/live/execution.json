@@ -1,0 +1,330 @@
+[
+  {
+    "id": "60211fb3-50ab-5bb1-be86-fe074d0ce5ea",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "horizontal",
+      "pivot": "hips",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Bent-over row primary movers are shoulder extensors (lats, posterior deltoid) and elbow flexors, not the lower back; the lower back is an isometric stabilizer."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "resistance": "cable",
+        "anchor": "below",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "force": "below",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "unknown",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "a4889ca4-038b-582c-a917-a955c482fcff",
+    "status": "REVIEW",
+    "reasons": [
+      "Incline bench-horizontal press with the cable pulley behind you requires the upper arm to travel forward and across the body, not back against a resisting load; the described setup cannot load horizontal adduction."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "horizontal",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [
+          "straight_bar"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "support",
+        "reason": "Incline bench-horizontal press with the cable pulley behind you requires the upper arm to travel forward and across the body, not back against a resisting load; the described setup cannot load horizontal adduction."
+      },
+      "independent": {
+        "issue": "support",
+        "reason": "Incline bench press is inclined support; description places pulley behind and cues pressing forward, contradicting the horizontal adduction pattern and transverse plane."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [
+      "Incline bench-horizontal press with the cable pulley behind you requires the upper arm to travel forward and across the body, not back against a resisting load; the described setup cannot load horizontal adduction."
+    ],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "cable",
+        "anchor": "behind",
+        "support": "bench",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "behind",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "back_pad"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": "back",
+      "travel": "forward",
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "opposes",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "cef9d16c-3916-5cfe-8b8e-1f172952e2ee",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "horizontal",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [
+          "rope"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "variable",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "unknown",
+        "mode": "compound",
+        "resistance": "cable",
+        "anchor": "ahead",
+        "support": "bench",
+        "working": "translate",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "unknown",
+        "mode": "compound",
+        "force": "ahead",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": true,
+        "objectMotion": "translate",
+        "torso": "back_pad"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": "forward",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "unknown",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  }
+]

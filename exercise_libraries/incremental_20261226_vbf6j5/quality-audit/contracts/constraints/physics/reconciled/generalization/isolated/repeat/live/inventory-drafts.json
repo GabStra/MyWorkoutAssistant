@@ -1,0 +1,77 @@
+[
+  {
+    "name": "Cable Half-Kneeling High-to-Low Single-Arm Chest Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "68829147-d6de-5dad-831f-05834929e05d"
+  },
+  {
+    "name": "Incline Seated Cable Rope Row",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "28fe97a7-3d74-5ffd-b627-1237c2b24f19"
+  },
+  {
+    "name": "Incline Seated Cable Single-Arm Pulldown",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_LOWER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "BACK_TRAPEZIUS",
+      "BACK_TRICEPS",
+      "FRONT_BICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "a4c139ee-d449-5e1b-9844-5fb79b566b04"
+  },
+  {
+    "name": "Two-Hand Dumbbell Prone Incline Row",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_DELTOIDS",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_LOWER_BACK",
+      "FRONT_BICEPS",
+      "FRONT_FOREARM"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "ef2d9cd3-ddfb-53ee-b3d5-38978dedeab1"
+  }
+]

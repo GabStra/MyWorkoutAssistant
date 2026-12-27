@@ -1,0 +1,54 @@
+{
+  "M0": {
+    "family": "hip flexion hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["abs"],
+    "stabilizers": ["forearms", "shoulders", "back"],
+    "progression": ["load", "duration", "leverage"],
+    "jointAction": "Hip flexion held isometrically.",
+    "setupCue": "Hang from the pull-up bar with both hands with your thighs raised in front wearing a weight vest.",
+    "executionCue": "Keep your hips flexed and your legs still. Keep your torso steady.",
+    "commonMistake": "Letting the torso swing or the hips drift into extension instead of holding a steady brace."
+  },
+  "M1": {
+    "family": "knee flexion hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["hamstrings"],
+    "stabilizers": ["forearms", "shoulders", "back"],
+    "progression": ["load", "duration", "leverage"],
+    "jointAction": "Knee flexion held isometrically.",
+    "setupCue": "Hang from the pull-up bar with both hands with your heels drawn back wearing a weight vest.",
+    "executionCue": "Keep your knees bent and your thighs still. Keep your torso steady.",
+    "commonMistake": "Allowing the knees to straighten or the thighs to swing while holding the position."
+  },
+  "M2": {
+    "family": "lunge",
+    "patterns": ["lunge"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["glutes", "quads"],
+    "stabilizers": ["adductors", "abs", "lowerBack"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Hip and knee extension.",
+    "setupCue": "Stand in a split stance with weight on the front foot wearing a weight vest.",
+    "executionCue": "Bend both knees, then push through your front foot to rise under control.",
+    "commonMistake": "Letting the front knee cave inward or the torso lean forward excessively during the descent."
+  },
+  "M3": {
+    "family": "knee flexion hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["hamstrings"],
+    "stabilizers": ["forearms", "shoulders", "back"],
+    "progression": ["load", "duration", "leverage"],
+    "jointAction": "Knee flexion held isometrically.",
+    "setupCue": "Hang from rings with both hands with your heels drawn back wearing a weight vest.",
+    "executionCue": "Keep your knees bent and your thighs still. Keep your torso steady.",
+    "commonMistake": "Letting the rings drift apart or the torso swing instead of maintaining a steady hang."
+  }
+}

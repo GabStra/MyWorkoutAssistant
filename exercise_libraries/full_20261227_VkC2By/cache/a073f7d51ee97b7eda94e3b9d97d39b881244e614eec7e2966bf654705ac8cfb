@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "elbow extension",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["triceps"],
+    "stabilizers": ["abs", "shoulders"],
+    "setupCue": "Stand holding one dumbbell with one hand, elbow bent and upper arm fixed overhead.",
+    "executionCue": "Straighten the elbow to move the load up without shifting the upper arm, then lower with control.",
+    "jointAction": "Elbow extension.",
+    "commonMistake": "Letting the upper arm drift or using trunk momentum instead of isolating elbow extension.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Weight Vest Romanian Deadlift",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 65,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+        "movementKey": "weight vest romanian deadlift",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE",
+        "muscleGroups": [
+          "BACK_HAMSTRING",
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_LOWER_BACK"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Weight Vest Squat",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 85,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+        "movementKey": "weight vest squat",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH",
+        "muscleGroups": [
+          "FRONT_QUADRICEPS",
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_ADDUCTORS",
+          "BACK_LOWER_BACK"
+        ]
+      }
+    }
+  ]
+}

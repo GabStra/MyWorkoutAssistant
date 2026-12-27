@@ -1,0 +1,41 @@
+{
+  "M0": {
+    "segment": "upper_arm",
+    "joint": "shoulder",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "cable",
+    "anchor": "below",
+    "support": "none",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "back_pad"
+  },
+  "M1": {
+    "segment": "multiple",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "cable",
+    "anchor": "below",
+    "support": "none",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "back_pad"
+  },
+  "M2": {
+    "segment": "trunk",
+    "joint": "trunk",
+    "axis": "vertical",
+    "mode": "brace",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "none",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "chest_pad"
+  }
+}

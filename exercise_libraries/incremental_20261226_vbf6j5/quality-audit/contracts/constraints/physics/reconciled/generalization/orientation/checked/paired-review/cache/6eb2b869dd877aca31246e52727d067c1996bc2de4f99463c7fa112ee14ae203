@@ -1,0 +1,54 @@
+{
+  "M0": {
+    "family": "row",
+    "patterns": ["row"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["back", "lowerBack"],
+    "stabilizers": ["shoulders", "biceps"],
+    "jointAction": "Shoulder extension and elbow flexion.",
+    "setupCue": "Sit tall on the floor with legs extended, gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+    "commonMistake": "Rotating the torso or shrugging the shoulder instead of driving the elbow back.",
+    "progression": ["load", "reps", "leverage", "range_of_motion"]
+  },
+  "M1": {
+    "family": "isolation",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["chest"],
+    "stabilizers": ["shoulders"],
+    "jointAction": "Scapula protraction.",
+    "setupCue": "Sit on an inclined bench gripping the cable rope with both hands with arms extended in front of your chest and the pulley behind you.",
+    "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load forward, then reverse without swinging your arms.",
+    "commonMistake": "Bending the elbows or leaning forward so the arms do the work instead of the shoulder blades.",
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M2": {
+    "family": "isolation",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["chest"],
+    "stabilizers": ["shoulders"],
+    "jointAction": "Scapula protraction.",
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+    "executionCue": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load forward, then reverse without swinging your arm.",
+    "commonMistake": "Bending the elbow or rotating the torso to pull the handle instead of protracting the shoulder blade.",
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M3": {
+    "family": "isolation",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["back"],
+    "stabilizers": ["traps"],
+    "jointAction": "Scapula retraction.",
+    "setupCue": "Lie face down on an inclined bench holding one dumbbell with one hand with arm reaching forward.",
+    "executionCue": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+    "commonMistake": "Bending the elbow or lifting the chest off the bench to raise the dumbbell.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

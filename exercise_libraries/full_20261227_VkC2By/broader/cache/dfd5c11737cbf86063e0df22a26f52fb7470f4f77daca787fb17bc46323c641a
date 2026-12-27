@@ -1,0 +1,7 @@
+{
+  "M0": {"necessary": ["straight_bar"]},
+  "M1": {"necessary": ["straight_bar"]},
+  "M2": {"necessary": ["straight_bar"]},
+  "M3": {"necessary": ["ankle_cuff"]},
+  "M4": {"necessary": ["ankle_cuff"]}
+}

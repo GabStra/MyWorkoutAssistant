@@ -1,0 +1,41 @@
+{
+  "P0": {
+    "position": "seated",
+    "contact": "handle",
+    "anchor": "back",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "forward",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "protract",
+            "plane": "transverse",
+            "start": "retracted",
+            "end": "protracted"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "back",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "retract",
+            "plane": "transverse",
+            "start": "protracted",
+            "end": "retracted"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

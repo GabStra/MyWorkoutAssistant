@@ -1,0 +1,42 @@
+[
+  {
+    "key": "structured/1",
+    "name": "Alternating Dumbbell Lunge",
+    "expected": "The lunge requires one dumbbell in each hand, but the gear supplies only one.",
+    "actual": [
+      "Independent hand travel cannot share a single load",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Check hand-held load count against the linked implement (pair)."
+    ]
+  },
+  {
+    "key": "structured/4",
+    "name": "Dumbbell Farmer Carry Hold",
+    "expected": "The bilateral timed hold requires two dumbbells, but the gear supplies only one.",
+    "actual": [
+      "Proposed quantity changes the tracked implement count",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Movement uses 2 implement(s), inventory tracks 1",
+      "Check hand-held load count against the linked implement (pair)."
+    ]
+  },
+  {
+    "key": "structured/6",
+    "name": "Dumbbell Wrist Radial Deviation",
+    "expected": "The setup uses a single dumbbell switched between hands, but the gear specifies a pair.",
+    "actual": [
+      "A shared load was replaced by two independent paths. Verify that distinction",
+      "No secure hand control for each free load",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Check hand-held load count against the linked implement (single)."
+    ]
+  },
+  {
+    "key": "structured/10",
+    "name": "Weight Vest Box Squat Eccentric",
+    "expected": "No box or bench is listed for the box squat, and the rack only provides hand balance.",
+    "actual": [
+      "Hands on the rack for balance makes the squat assisted, while tracking as BODY_WEIGHT understates the vest load; rack support also reduces unsupported trunk demand."
+    ]
+  }
+]

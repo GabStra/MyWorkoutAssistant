@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Stand tall with two dumbbells, one gripped in each hand at sides. Step sideways, lower hips over bent lead leg as chest stays upright, then push back to start; weights track with hands.",
+    "quantity": "two",
+    "hands": "both",
+    "retention": "grip",
+    "height": "vertical",
+    "support": "free",
+    "grip": "independent",
+    "pivot": "feet",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "P0": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight_down",
+            "end": "bent_down",
+            "pivot": "fixed_below"
+          }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "flexed"
+          },
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent_down",
+            "end": "straight_up",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "flexed",
+            "end": "neutral"
+          },
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight_up",
+            "end": "bent_down",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent_down",
+            "end": "straight_down",
+            "pivot": "fixed_below"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

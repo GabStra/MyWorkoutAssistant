@@ -1,0 +1,42 @@
+{
+  "M0": {
+    "family": "Scapular protraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "focus": ["chest"],
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand, arm extended in front of your chest, pulley behind you.",
+    "executionCue": "Keep elbow straight. Glide shoulder blade away from spine to move load forward, then reverse without swinging arm.",
+    "jointAction": "Scapula protraction.",
+    "commonMistake": "Bending the elbow or swinging the arm instead of moving only the shoulder blade."
+  },
+  "M1": {
+    "family": "Vertical press",
+    "patterns": ["vertical_press"],
+    "planes": ["sagittal"],
+    "focus": ["shoulders"],
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand at shoulder level and the pulley low.",
+    "executionCue": "Press overhead, moving the load up, then return with control.",
+    "jointAction": "Shoulder flexion and elbow extension.",
+    "commonMistake": "Arching the lower back or using momentum to press the load."
+  },
+  "M2": {
+    "family": "Scapular retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "focus": ["back"],
+    "setupCue": "Lie face down on an inclined bench holding one dumbbell with one hand, arm reaching forward.",
+    "executionCue": "Keep elbow straight. Glide shoulder blade toward spine to move load up, then reverse without swinging arm.",
+    "jointAction": "Scapula retraction.",
+    "commonMistake": "Bending the elbow or lifting the chest off the bench instead of moving only the shoulder blade."
+  },
+  "M3": {
+    "family": "Horizontal press",
+    "patterns": ["horizontal_press"],
+    "planes": ["transverse"],
+    "focus": ["chest"],
+    "setupCue": "Stand gripping the cable handle with one hand at chest level and the low pulley behind you.",
+    "executionCue": "Press load forward and up from chest level, drawing upper arm across chest as you extend elbow. Reverse under control.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "commonMistake": "Rotating the torso or shrugging the shoulder instead of keeping the arm path controlled."
+  }
+}

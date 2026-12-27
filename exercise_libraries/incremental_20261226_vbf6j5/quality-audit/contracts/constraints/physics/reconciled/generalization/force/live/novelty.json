@@ -1,0 +1,507 @@
+[
+  {
+    "name": "Ab Wheel Incline Rollout",
+    "keep": true,
+    "reason": "Inclining the wheel path on a bench differs from elevating the feet."
+  },
+  {
+    "name": "Ab Wheel Standing Pike Rollout",
+    "keep": false,
+    "reason": "Standing describes the existing ab wheel pike rollout."
+  },
+  {
+    "name": "Barbell Bench-Supported Prone Row",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Barbell Hip Thrust with Feet on Bench",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Barbell Kneeling Landmine Press",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Barbell Landmine Press",
+    "keep": true,
+    "reason": "Unqualified upright landmine press adds a bilateral option beyond kneeling and single-arm presses."
+  },
+  {
+    "name": "Barbell Landmine Romanian Deadlift",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Barbell Landmine Rotation",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Barbell Landmine Squat",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Barbell Overhead Leg Raise",
+    "keep": true,
+    "reason": "Adds bench support to the previously unsupported barbell leg raise."
+  },
+  {
+    "name": "Barbell Pause Squat",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Barbell Rack Pull From Below the Knee",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Barbell Rack-Supported Standing Rollout",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Barbell Single-Arm Landmine Press",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Barbell Squat Rack Support Hold",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Bench Single-Arm Dumbbell Row",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Row already uses an adjustable bench."
+  },
+  {
+    "name": "Bench Supported Inverted Row",
+    "keep": true,
+    "reason": "The bench-supported row uses a fixed pull-up station instead of suspended rings."
+  },
+  {
+    "name": "Cable Kneeling Crunch",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Kneeling Hip Flexion",
+    "keep": true,
+    "reason": "Kneeling changes the base of support for resisted hip flexion."
+  },
+  {
+    "name": "Cable Kneeling Pallof Press",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Kneeling Serratus Punch",
+    "keep": true,
+    "reason": "Knee support removes standing leg drive during scapular protraction."
+  },
+  {
+    "name": "Cable Kneeling Woodchop",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Prone Hamstring Curl",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Prone Straight-Arm Pulldown",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Standing Ankle Dorsiflexion",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Standing Ankle Plantarflexion",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Standing Hip Abduction",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Standing Hip Adduction",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Standing Hip Extension",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Standing Hip External Rotation",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Cable Standing Shoulder Extension",
+    "keep": false,
+    "reason": "Standing is the default cable shoulder extension setup."
+  },
+  {
+    "name": "Cable Wrist Extension",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Dumbbell Bear Crawl",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Dumbbell Belt Squat",
+    "keep": true,
+    "reason": "Belt loading transfers squat resistance to the pelvis."
+  },
+  {
+    "name": "Dumbbell Bench-Supported Rear Delt Row",
+    "keep": true,
+    "reason": "Adds bench support to the single-dumbbell rear delt row."
+  },
+  {
+    "name": "Dumbbell Chest-Supported Incline Row",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Incline Row already uses a single dumbbell and bench."
+  },
+  {
+    "name": "Dumbbell Chest-Supported Incline Triceps Extension",
+    "keep": true,
+    "reason": "Prone chest support changes the arm path compared with a conventional back-supported incline extension."
+  },
+  {
+    "name": "Dumbbell Hanging Lateral Raise",
+    "keep": true,
+    "reason": "Hanging support changes the body suspension during the raise."
+  },
+  {
+    "name": "Dumbbell Incline Bench Reverse Fly",
+    "keep": false,
+    "reason": "Alias of Dumbbell Incline Reverse Fly."
+  },
+  {
+    "name": "Dumbbell Incline Pullover",
+    "keep": true,
+    "reason": "Incline support and paired dumbbells differ from the single-dumbbell pullover."
+  },
+  {
+    "name": "Dumbbell Lateral Step-Up to Single-Leg RDL",
+    "keep": true,
+    "reason": "Combines a lateral ascent with a single-leg hinge."
+  },
+  {
+    "name": "Dumbbell Overhead Reverse Lunge",
+    "keep": true,
+    "reason": "Uses two overhead dumbbells instead of one offset load."
+  },
+  {
+    "name": "Dumbbell Prone Incline Hammer Curl",
+    "keep": false,
+    "reason": "Neutral grip variant of the paired dumbbell spider curl."
+  },
+  {
+    "name": "Dumbbell Prone Incline Press",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Dumbbell Rack Pull From Knee Height",
+    "keep": true,
+    "reason": "Paired dumbbells and rack-height start differ from the barbell rack pull and floor deadlift."
+  },
+  {
+    "name": "Dumbbell Renegade Press",
+    "keep": true,
+    "reason": "Adds pressing from the renegade position rather than rowing."
+  },
+  {
+    "name": "Dumbbell Reverse Hypers on Bench",
+    "keep": true,
+    "reason": "The prior bench reverse hyper uses one dumbbell and this uses a pair."
+  },
+  {
+    "name": "Dumbbell Split Squat Jump",
+    "keep": false,
+    "reason": "Same split-position jump as Dumbbell Jump Lunge."
+  },
+  {
+    "name": "Dumbbell Squat Snatch",
+    "keep": true,
+    "reason": "Receiving the snatch in a full squat adds a distinct catch requirement."
+  },
+  {
+    "name": "Dumbbell Standing Hip Hinge to Row",
+    "keep": true,
+    "reason": "Repeated hinge into row adds a moving hip phase to the fixed bent-over row."
+  },
+  {
+    "name": "Ring Kneeling Ab Rollout",
+    "keep": false,
+    "reason": "Alias of Ring Kneeling Rollout."
+  },
+  {
+    "name": "Ring Pike Push-Up",
+    "keep": true,
+    "reason": "Adds inverted pressing in a pike position on rings."
+  },
+  {
+    "name": "Ring Reverse Plank Hold",
+    "keep": true,
+    "reason": "Reverse body orientation changes the demands of a ring plank."
+  },
+  {
+    "name": "Ring Single-Leg Bulgarian Split Squat",
+    "keep": true,
+    "reason": "Adds rear-foot bench elevation to a ring-assisted split squat."
+  },
+  {
+    "name": "Ring Support Turn-Out",
+    "keep": true,
+    "reason": "Repetition-based active ring turn-out differs from maintaining a static turned-out support."
+  },
+  {
+    "name": "Single-Arm Dumbbell Bottoms-Up Overhead Hold",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Arm Dumbbell Front-Rack Reverse Lunge",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Arm Dumbbell Front-Rack Step-Up",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Bulgarian Split Squat",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Lateral Lunge",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Reverse Lunge",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Triceps Extension",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Arm Dumbbell Prone Incline Curl",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Arnold Press",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Hammer Curl",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Z Press",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Z Press already uses the floor-seated setup."
+  },
+  {
+    "name": "Single-Arm Dumbbell Suitcase Hold",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Single-Dumbbell Half-Kneeling Woodchop",
+    "keep": true,
+    "reason": "Half-kneeling fixes one knee to the ground during the rotational chop."
+  },
+  {
+    "name": "Spin Bike Alternating Seated and Standing Sprint",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Seated-to-Standing Jumps."
+  },
+  {
+    "name": "Spin Bike Cadence Ladder",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Tempo Cadence Drills."
+  },
+  {
+    "name": "Spin Bike High-Cadence Sprint Surge",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike High-Cadence Sprint Intervals."
+  },
+  {
+    "name": "Spin Bike Hill Repeat Surge",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Hill Climb."
+  },
+  {
+    "name": "Spin Bike Resistance Ladder",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Progressive Resistance Build."
+  },
+  {
+    "name": "Spin Bike Rolling Tempo Ride",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Over-Under Intervals."
+  },
+  {
+    "name": "Spin Bike Seated Attack Position",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Seated Flat."
+  },
+  {
+    "name": "Spin Bike Seated Endurance Time Trial",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Threshold Time Trial."
+  },
+  {
+    "name": "Spin Bike Seated Recovery Spin",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Recovery Spin."
+  },
+  {
+    "name": "Spin Bike Standing Attack Position",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Standing Flat."
+  },
+  {
+    "name": "Spin Bike Standing Endurance Ride",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Standing Flat."
+  },
+  {
+    "name": "Spin Bike Standing Low-Cadence Grind",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Standing Climb."
+  },
+  {
+    "name": "Spin Bike Two-Up Seated to Standing Surge",
+    "keep": false,
+    "reason": "Programming or posture variation of Spin Bike Seated-to-Standing Jumps."
+  },
+  {
+    "name": "Squat Rack Assisted Bench Press Isolation",
+    "keep": true,
+    "reason": "Adds a rack-assisted bodyweight press using the bench."
+  },
+  {
+    "name": "Squat Rack Assisted Nordic Hamstring Curl Eccentric",
+    "keep": true,
+    "reason": "Adds rack assistance to a bodyweight Nordic curl."
+  },
+  {
+    "name": "Squat Rack Assisted Pull-Up",
+    "keep": true,
+    "reason": "Adds rack assistance to station pull-ups without a barbell load."
+  },
+  {
+    "name": "Squat Rack Assisted Ring Dip",
+    "keep": true,
+    "reason": "Adds rack assistance to ring dips."
+  },
+  {
+    "name": "Squat Rack Assisted Ring Push-Up",
+    "keep": true,
+    "reason": "Adds rack assistance to ring push-ups."
+  },
+  {
+    "name": "Squat Rack Assisted Ring Row",
+    "keep": true,
+    "reason": "Adds rack assistance to ring rows."
+  },
+  {
+    "name": "Weighted Vest Ab Wheel Stir-the-Pot",
+    "keep": true,
+    "reason": "Adds vest loading to circular wheel work."
+  },
+  {
+    "name": "Weighted Vest Bench Single-Arm Plank with Shoulder Tap",
+    "keep": false,
+    "reason": "One-arm and single-arm bench shoulder taps describe the same vest exercise."
+  },
+  {
+    "name": "Weighted Vest Bench-Supported Dumbbell Row with Rack-Supported Chest",
+    "keep": true,
+    "reason": "Rack chest support changes the existing vest and bench row setup."
+  },
+  {
+    "name": "Weighted Vest L-Sit Hang",
+    "keep": false,
+    "reason": "Alias of Weighted Vest Hanging L-Sit."
+  },
+  {
+    "name": "Weighted Vest Push-Up Station Dip",
+    "keep": true,
+    "reason": "Uses a fixed station for vest dips instead of a bench or rings."
+  },
+  {
+    "name": "Weighted Vest Rack-Assisted Nordic Hamstring Curl",
+    "keep": false,
+    "reason": "Alias of Weighted Vest Squat Rack Assisted Nordic Hamstring Curl."
+  },
+  {
+    "name": "Weighted Vest Rack-Assisted Pistol Squat on Bench",
+    "keep": true,
+    "reason": "Adds rack assistance to the vest pistol squat."
+  },
+  {
+    "name": "Weighted Vest Ring Archer Push-Up",
+    "keep": true,
+    "reason": "Archer pressing on rings adds unilateral loading beyond a simple offset hand position."
+  },
+  {
+    "name": "Weighted Vest Ring Assisted Cossack Squat",
+    "keep": true,
+    "reason": "Adds ring assistance to the vest Cossack squat."
+  },
+  {
+    "name": "Weighted Vest Ring Assisted Reverse Nordic Curl",
+    "keep": true,
+    "reason": "Adds ring assistance to the vest reverse Nordic."
+  },
+  {
+    "name": "Weighted Vest Ring Bent-Over Row",
+    "keep": true,
+    "reason": "A bent-over stance changes torso support compared with the suspended inverted ring row."
+  },
+  {
+    "name": "Weighted Vest Ring Feet-Elevated Inverted Row",
+    "keep": true,
+    "reason": "Adds bench foot elevation to the vest ring row."
+  },
+  {
+    "name": "Weighted Vest Ring Offset Push-Up",
+    "keep": false,
+    "reason": "The existing inventory already names this task with the same primary load."
+  },
+  {
+    "name": "Weighted Vest Single-Leg Bench Bulgarian Split Squat with Rear Foot on Bench",
+    "keep": false,
+    "reason": "Rear-foot bench elevation already defines Weighted Vest Bulgarian Split Squat."
+  }
+]

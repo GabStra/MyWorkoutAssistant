@@ -1,0 +1,188 @@
+{
+  "P0": {
+    "position": "standing",
+    "contact": "handle",
+    "anchor": "back",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "level",
+      "end": "level",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "near",
+      "displacement": "unknown"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {
+            "joint": "knee",
+            "motion": "flex",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "hip",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {
+            "joint": "knee",
+            "motion": "extend",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "hip",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "standing",
+    "contact": "handle",
+    "anchor": "forward",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "above",
+      "end": "level",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "unknown",
+      "endReach": "unknown",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "stationary",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": "The body position is not free to move: the standing leg is fixed as the support, so the hip hinge must occur as trunk flexion and extension, not hip extension causing upward body travel."
+  },
+  "P4": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "back",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "above",
+      "end": "above",
+      "startShape": "bent",
+      "endShape": "straight",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P5": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "back",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "level",
+      "end": "level",
+      "startShape": "bent",
+      "endShape": "straight",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "forward"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "forward",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "back",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

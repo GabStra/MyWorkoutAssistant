@@ -1,0 +1,93 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Dumbbell Incline Seated Shoulder Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_TRICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Dumbbell Incline Seated Wrist Extension",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_FOREARM"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_FOREARM"
+        ],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Kneeling Dumbbell Front Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Seated Barbell Front Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_5",
+      "definition": {
+        "name": "Seated Incline Barbell Overhead Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_TRICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    }
+  ]
+}

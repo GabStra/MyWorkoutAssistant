@@ -1,0 +1,118 @@
+[
+  {
+    "name": "Cable Incline Bench Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "8b2f0b6b-97a0-5f91-87ad-bfb0cba126c5"
+  },
+  {
+    "name": "Cable Single-Arm Incline Bench Fly",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "f2d3945e-b166-5de7-aded-149405925c9d"
+  },
+  {
+    "name": "Seated Dumbbell Lateral Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "e1df8a2b-5a00-5a06-a827-ba41890ab486"
+  },
+  {
+    "name": "Spin Bike Standing Pedaling",
+    "exerciseType": "COUNTUP",
+    "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_CALVES"
+    ],
+    "exerciseCategory": null,
+    "id": "97453491-326c-58a6-9809-9959358d370f"
+  },
+  {
+    "name": "Two-Hand Dumbbell Romanian Deadlift",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_LOWER_BACK"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "6fbae0aa-0c87-52b7-b572-5cf130befe25"
+  },
+  {
+    "name": "Two-Hand Dumbbell Seated Shrug",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_TRAPEZIUS",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "fe9d2ba3-d451-5ff0-97ce-b29c889c10a3"
+  },
+  {
+    "name": "Weighted Vest Hip Hinge",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": 65,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "bfeef5c1-5faa-5606-8455-aeb796805455"
+  }
+]

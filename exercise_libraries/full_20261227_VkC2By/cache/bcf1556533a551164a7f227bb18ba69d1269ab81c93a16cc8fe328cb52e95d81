@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "triceps extension",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "support": ["unsupported"],
+    "laterality": ["bilateral"],
+    "demands": ["overhead_stability", "unsupported_trunk"],
+    "stabilizers": ["shoulders", "abs", "lowerBack"],
+    "focus": ["triceps"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Elbow extension at the elbow joint.",
+    "setupCue": "Stand or sit upright, holding one dumbbell with both hands overhead, elbows pointing forward.",
+    "executionCue": "Lower the dumbbell behind the head by bending the elbows, then extend the elbows to return overhead.",
+    "commonMistake": "Flaring the elbows outward or arching the lower back during the lift."
+  }
+}

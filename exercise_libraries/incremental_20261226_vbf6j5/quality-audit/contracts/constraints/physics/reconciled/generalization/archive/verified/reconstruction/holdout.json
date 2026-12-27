@@ -1,0 +1,482 @@
+{
+  "result": {
+    "sample": "holdout",
+    "comparisons": 7,
+    "enriched": 3,
+    "changed": [],
+    "disputes": [],
+    "sameOutput": true
+  },
+  "reviews": [
+    {
+      "plan": {
+        "target": "traps",
+        "plane": "frontal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "scapula",
+        "motion": "elevate",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Cable Seated Single-Arm Shrug",
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+        "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+        "jointAction": "Scapula elevation."
+      },
+      "previous": "Cable Single-Arm Shrug",
+      "previousId": "99934859-0ee8-5360-b723-f141b5d3a42c",
+      "scoped": true,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "biceps",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "elbow",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Cable Seated Single-Arm Concentration Curl",
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+        "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+        "jointAction": "Elbow flexion."
+      },
+      "previous": "Cable Concentration Curl",
+      "previousId": "f574d4e0-3e8b-5449-b0d4-102653b81695",
+      "scoped": true,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_pull",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "down"
+      },
+      "description": {
+        "name": "Seated Single-Arm Cable Lat Pulldown",
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand overhead and the pulley high.",
+        "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      },
+      "previous": "Cable Single-Arm Lat Pulldown",
+      "previousId": "c67a3618-5dfc-50e2-bbc7-6248404624d7",
+      "historicalEvidence": {
+        "draftRequirements": [
+          "ADJUSTABLE_PULLEY",
+          "HIGH_PULLEY"
+        ]
+      },
+      "originalVerdict": true,
+      "historicalVerdict": true,
+      "disputed": false,
+      "scoped": true,
+      "confirmed": true
+    },
+    {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "kneeling",
+        "pattern": "vertical_pull",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "down",
+        "extension": {
+          "kind": "base",
+          "support": "half_kneeling",
+          "loadSide": "same"
+        }
+      },
+      "description": {
+        "name": "Half-Kneeling Single-Arm Cable Lat Pulldown",
+        "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand overhead and the pulley high.",
+        "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      },
+      "previous": "Cable Single-Arm Lat Pulldown",
+      "previousId": "c67a3618-5dfc-50e2-bbc7-6248404624d7",
+      "historicalEvidence": {
+        "draftRequirements": [
+          "ADJUSTABLE_PULLEY",
+          "HIGH_PULLEY"
+        ]
+      },
+      "originalVerdict": false,
+      "historicalVerdict": false,
+      "disputed": false,
+      "scoped": true,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_pull",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "down",
+        "extension": {
+          "kind": "base",
+          "support": "long_sit"
+        }
+      },
+      "description": {
+        "name": "Seated Single-Arm Cable Lat Pulldown",
+        "setupCue": "Sit tall on the floor with legs extended, gripping the cable handle with one hand overhead and the pulley high.",
+        "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      },
+      "previous": "Cable Single-Arm Lat Pulldown",
+      "previousId": "c67a3618-5dfc-50e2-bbc7-6248404624d7",
+      "historicalEvidence": {
+        "draftRequirements": [
+          "ADJUSTABLE_PULLEY",
+          "HIGH_PULLEY"
+        ]
+      },
+      "originalVerdict": false,
+      "historicalVerdict": false,
+      "disputed": false,
+      "scoped": true,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "back",
+        "plane": "transverse",
+        "position": "hinged",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "scapula",
+        "motion": "retract",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Cable Bent-Over Single-Arm Scapular Retraction",
+        "setupCue": "Hinge forward from standing gripping the cable handle with one hand with arm reaching forward and the pulley low.",
+        "executionCue": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+        "jointAction": "Scapula retraction."
+      },
+      "previous": "Cable Single-Arm Scapular Retraction",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "back",
+        "plane": "transverse",
+        "position": "prone",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "scapula",
+        "motion": "retract",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Two-Hand Dumbbell Prone Flat Bench Scapular Retraction",
+        "setupCue": "Lie face down on a flat bench holding one dumbbell with both hands with arms reaching forward.",
+        "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+        "jointAction": "Scapula retraction."
+      },
+      "previous": "Prone Dumbbell Scapular Retraction",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    }
+  ],
+  "comparisons": [
+    {
+      "name": "Cable Seated Single-Arm Concentration Curl",
+      "previousId": "f574d4e0-3e8b-5449-b0d4-102653b81695",
+      "attributes": {
+        "position": {
+          "previous": null,
+          "proposed": "seated",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "laterality": {
+          "previous": null,
+          "proposed": "unilateral",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "plane": {
+          "previous": null,
+          "proposed": "sagittal",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pattern": {
+          "previous": null,
+          "proposed": "isolation",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "up"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pulley": {
+          "previous": null,
+          "proposed": "low",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "bench": {
+          "previous": null,
+          "proposed": "flat",
+          "confidence": "unknown",
+          "relation": "unknown"
+        }
+      },
+      "differences": []
+    },
+    {
+      "name": "Seated Single-Arm Cable Lat Pulldown",
+      "previousId": "c67a3618-5dfc-50e2-bbc7-6248404624d7",
+      "attributes": {
+        "position": {
+          "previous": null,
+          "proposed": "seated",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "laterality": {
+          "previous": "unilateral",
+          "proposed": "unilateral",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "plane": {
+          "previous": null,
+          "proposed": "sagittal",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pattern": {
+          "previous": null,
+          "proposed": "vertical_pull",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "down"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pulley": {
+          "previous": "high",
+          "proposed": "high",
+          "confidence": "draft",
+          "relation": "consistent"
+        },
+        "bench": {
+          "previous": null,
+          "proposed": "flat",
+          "confidence": "unknown",
+          "relation": "unknown",
+          "missingDeclaration": true
+        }
+      },
+      "differences": []
+    },
+    {
+      "name": "Half-Kneeling Single-Arm Cable Lat Pulldown",
+      "previousId": "c67a3618-5dfc-50e2-bbc7-6248404624d7",
+      "attributes": {
+        "position": {
+          "previous": null,
+          "proposed": "kneeling",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "laterality": {
+          "previous": "unilateral",
+          "proposed": "unilateral",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "plane": {
+          "previous": null,
+          "proposed": "sagittal",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pattern": {
+          "previous": null,
+          "proposed": "vertical_pull",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "down"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pulley": {
+          "previous": "high",
+          "proposed": "high",
+          "confidence": "draft",
+          "relation": "consistent"
+        }
+      },
+      "differences": []
+    },
+    {
+      "name": "Seated Single-Arm Cable Lat Pulldown",
+      "previousId": "c67a3618-5dfc-50e2-bbc7-6248404624d7",
+      "attributes": {
+        "position": {
+          "previous": null,
+          "proposed": "seated",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "laterality": {
+          "previous": "unilateral",
+          "proposed": "unilateral",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "plane": {
+          "previous": null,
+          "proposed": "sagittal",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pattern": {
+          "previous": null,
+          "proposed": "vertical_pull",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "down"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pulley": {
+          "previous": "high",
+          "proposed": "high",
+          "confidence": "draft",
+          "relation": "consistent"
+        }
+      },
+      "differences": []
+    }
+  ]
+}

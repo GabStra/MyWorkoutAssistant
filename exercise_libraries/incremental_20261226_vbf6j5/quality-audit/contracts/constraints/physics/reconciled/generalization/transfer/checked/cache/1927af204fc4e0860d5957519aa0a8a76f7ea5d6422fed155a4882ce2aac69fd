@@ -1,0 +1,105 @@
+{
+  "P0": {
+    "position": "hanging",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "stationary",
+      "start": "below",
+      "end": "level",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P3": {
+    "position": "kneeling",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": ["restrain_ankles"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "unknown",
+      "displacement": "unknown"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "forward",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P4": {
+    "position": "kneeling",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["roll_hands"],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "unknown",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "unknown",
+      "endShape": "unknown",
+      "startReach": "unknown",
+      "endReach": "unknown",
+      "displacement": "unknown"
+    },
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

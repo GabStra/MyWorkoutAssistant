@@ -1,0 +1,460 @@
+{
+  "exercises": [
+    {
+      "name": "Weighted Vest Inverted Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-inverted-row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Bench Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-bench-squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Bench Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-bench-lunge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Bench Reverse Crunch",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-bench-reverse-crunch",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Weighted Vest Bench Sit-Up",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-bench-sit-up",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Weighted Vest Bench Good Morning",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-bench-good-morning",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Bench Box Jump",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-bench-box-jump",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Weighted Vest Bench Dip Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-bench-dip-hold",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Ring Row with Feet Elevated",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b",
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-ring-feet-elevated-row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "GYMNASTIC_RINGS",
+        "BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Ring Inverted Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-ring-inverted-row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Ring Dip Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-ring-dip-hold",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Weighted Vest Ring Plank",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-ring-plank",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Ring Plank",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-ring-plank",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Squat Rack Dip",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-squat-rack-dip",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Squat Rack Pull-Up",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "bodyweight-squat-rack-pull-up",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    }
+  ]
+}

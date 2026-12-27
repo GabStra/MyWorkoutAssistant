@@ -1,0 +1,60 @@
+{
+  "P3": {
+    "position": "plank",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["suspend_feet"],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "fixed",
+      "start": "level",
+      "end": "level",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "near",
+      "endReach": "near",
+      "displacement": "level"
+    },
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "transverse"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P4": {
+    "position": "standing",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "unknown",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "unknown",
+      "endShape": "unknown",
+      "startReach": "unknown",
+      "endReach": "unknown",
+      "displacement": "unknown"
+    },
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "transverse"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

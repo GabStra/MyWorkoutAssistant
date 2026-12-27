@@ -1,0 +1,7 @@
+{
+  "P18": {"closest": "N0", "difference": "repeat"},
+  "P19": {"closest": "N0", "difference": "repeat"},
+  "P20": {"closest": "N0", "difference": "repeat"},
+  "P21": {"closest": "N1", "difference": "repeat"},
+  "P22": {"closest": "N2", "difference": "force"}
+}

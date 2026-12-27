@@ -1,0 +1,51 @@
+[
+  {
+    "key": "structured/1",
+    "group": "Structured",
+    "name": "Dumbbell Bench Triceps Extension",
+    "verdict": "valid",
+    "expected": "Supine bilateral elbow extension with one dumbbell per hand matches the triceps target, flat bench and weight tracking.",
+    "actual": [],
+    "status": "PASS",
+    "id": "98323b3f-7942-57dd-b4a0-c02dfd1c287a",
+    "retained": false
+  },
+  {
+    "key": "structured/2",
+    "group": "Structured",
+    "name": "Dumbbell Kneeling Triceps Extension",
+    "verdict": "problem",
+    "expected": "With elbows planted on the flat bench and shoulders at or above bench height, straightening the arms sends the weights forward and down past vertical. Gravity assists that part of extension instead of loading the triceps.",
+    "actual": [
+      "No linked impact-rated platform",
+      "2 supporting hands plus 2 separate grips exceed two hands."
+    ],
+    "status": "REVIEW",
+    "id": "8643f671-54ee-5af4-b77c-08a0c1108bfd",
+    "retained": true,
+    "match": false,
+    "note": "Neither platform nor hand capacity describes the direction of gravity during elbow extension. The bench supports the elbows."
+  },
+  {
+    "key": "structured/3",
+    "group": "Structured",
+    "name": "Dumbbell Prone Wrist Curl",
+    "verdict": "problem",
+    "expected": "With palms down and forearms supported, lifting the weights requires wrist extension, primarily by the dorsal forearm. The flexion cue, joint action and frontal plane conflict with the movement.",
+    "actual": [],
+    "status": "PASS",
+    "id": "99dbe108-0bd6-5dfd-9f0d-598ffa14bbbc",
+    "retained": true
+  },
+  {
+    "key": "structured/4",
+    "group": "Structured",
+    "name": "Incline Dumbbell Bench Press (Eccentric)",
+    "verdict": "problem",
+    "expected": "The listed shoulder horizontal abduction during lowering is a transverse-plane action, inconsistent with the sagittal-only metadata. The start also places the weights at the chest despite extended arms.",
+    "actual": [],
+    "status": "PASS",
+    "id": "4d835b2d-ee7c-58c2-a789-fc7f008a2e2b",
+    "retained": false
+  }
+]

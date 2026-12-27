@@ -1,0 +1,76 @@
+[
+  {
+    "name": "Dumbbell Scaption Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "a162ad58-e90e-548c-bd15-dcd8164e1438"
+  },
+  {
+    "name": "Dumbbell Standing Reverse Wrist Curl",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_FOREARM"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "340a8fef-4b27-5034-b5da-b7e7ef005137"
+  },
+  {
+    "name": "Single-Arm Dumbbell Front Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "8bdecd20-5187-599f-9d22-89f93ab26dbc"
+  },
+  {
+    "name": "Single-Arm Dumbbell Lateral Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "5e281e9e-3475-5b30-a288-4248cafa05bd"
+  },
+  {
+    "name": "Single-Arm Dumbbell Reverse Lunge",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_ADDUCTORS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "ab7acd62-4bdb-552d-8b5e-0851283d9f78"
+  }
+]

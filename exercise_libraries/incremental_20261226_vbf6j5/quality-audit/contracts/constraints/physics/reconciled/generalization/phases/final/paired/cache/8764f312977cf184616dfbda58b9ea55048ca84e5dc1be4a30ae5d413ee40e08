@@ -1,0 +1,49 @@
+{
+  "M0": {
+    "family": "squat press",
+    "patterns": ["squat", "vertical_press"],
+    "planes": ["sagittal"],
+    "focus": ["quads", "shoulders"],
+    "stabilizers": ["glutes", "triceps", "abs", "lowerBack"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "setupCue": "Stand holding one dumbbell with one hand at shoulder height.",
+    "executionCue": "Bend at hips and knees, push through floor to rise, then press overhead. Lower under control to start.",
+    "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension.",
+    "commonMistake": "Losing spinal alignment or pressing before finishing the squat."
+  },
+  "M1": {
+    "family": "wrist extension",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "focus": ["forearms"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "setupCue": "Kneel holding one barbell with both hands, forearms level and palms down.",
+    "executionCue": "Lift backs of hands toward forearms, moving load up, then return with control.",
+    "jointAction": "Wrist extension.",
+    "commonMistake": "Using momentum or lifting elbows instead of moving only the wrists."
+  },
+  "M2": {
+    "family": "front raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "focus": ["shoulders"],
+    "stabilizers": ["chest", "abs"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "setupCue": "Kneel gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Raise your arm in front of you, moving the load up, then return with control.",
+    "jointAction": "Shoulder flexion.",
+    "commonMistake": "Leaning back or shrugging to lift the load."
+  },
+  "M3": {
+    "family": "scapular retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "focus": ["back"],
+    "stabilizers": ["traps", "shoulders", "abs"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "setupCue": "Kneel gripping the cable handle with one hand, arm reaching forward, pulley in front.",
+    "executionCue": "Draw your shoulder blade together with a straight arm, moving the load back, then return with control.",
+    "jointAction": "Scapula retraction.",
+    "commonMistake": "Bending the elbow or rotating the torso instead of retracting the scapula."
+  }
+}

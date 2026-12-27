@@ -1,0 +1,1 @@
+{"reviews":[{"reference":"DEFINITION_1","decision":"KEEP","missingCapabilities":[],"reason":"Pull-up requires only a pull-up bar; PULL_UP_BAR is available, and body-weight hang/up movement needs no special setup support."}]}

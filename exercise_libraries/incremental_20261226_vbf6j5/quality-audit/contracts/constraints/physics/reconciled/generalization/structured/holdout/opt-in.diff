@@ -1,0 +1,39 @@
+--- frozen/generator.py
++++ current/generator.py
+@@ -3289,15 +3289,12 @@
+     aliases: dict | None = None,
+     resume_planning_from: dict | None = None,
+     mechanics_call: Callable | None = None,
+-    structured_discovery: bool | None = None,
++    structured_discovery: bool = False,
+ ) -> dict[str, Any]:
+     from .discovery import check_publication, configuration, discover, selection_key
+ 
+     report = coverage_report if coverage_report is not None else {}
+     report.clear()
+-    # Existing custom inventory callbacks may implement the name-first protocol.
+-    if structured_discovery is None:
+-        structured_discovery = inventory_call is json_call_reasoner_only_with_loading
+     structured_discovery = structured_discovery and requested_candidates is None
+     if structured_discovery and not scope_inventory_by_equipment:
+         raise ValueError("Physical planning requires equipment-scoped discovery")
+@@ -5343,8 +5340,8 @@
+     parser.add_argument("--preview-catalogue", action="store_true",
+                         help="Print matched setups and missing requirements as JSON without model calls")
+     parser.add_argument("--no-catalogue", action="store_true", help="Use model-only discovery")
+-    parser.add_argument("--legacy-discovery", action="store_true",
+-                        help="Use the previous name-first inventory protocol.")
++    parser.add_argument("--structured-discovery", action="store_true",
++                        help="Experimental: validate physical plans before naming new movements.")
+     parser.add_argument("--audit-mechanics", action="store_true",
+                         help="Profile new definitions with extra model calls and report physical conflicts without changing selection")
+     parser.add_argument("--inventory-cache-dir", help="Reuse successful inventory scopes and validated drafts in this directory")
+@@ -5529,7 +5526,7 @@
+                 equipment,
+                 args.request,
+                 use_catalogue=not args.no_catalogue,
+-                structured_discovery=not args.legacy_discovery,
++                structured_discovery=args.structured_discovery,
+                 mechanics_call=json_call_chat_max_with_loading if args.audit_mechanics else None,
+                 base_library=base, aliases=aliases, resume_planning_from=resume,
+                 inventory_cache=cache,

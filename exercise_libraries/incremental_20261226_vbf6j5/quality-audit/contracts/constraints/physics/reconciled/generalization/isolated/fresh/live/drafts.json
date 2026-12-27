@@ -1,0 +1,71 @@
+[
+  {
+    "name": "Cable Prone Incline Single-Arm Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "b20af5f9-ca23-5635-980f-28c5ee59bb55"
+  },
+  {
+    "name": "Cable Seated Incline Single-Arm Overhead Triceps Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_TRICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRICEPS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "a06b01d6-aefc-553c-b2c0-214f6ddd4b2a"
+  },
+  {
+    "name": "Flat Bench Supine Low-Pulley Single-Arm Chest Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "93625e40-3458-5ef2-8ef6-bbdd8a26c303"
+  },
+  {
+    "name": "Seated Two-Hand Dumbbell Curl",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_BICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_FOREARM"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "7213e43f-fc63-5bd3-b09a-87d8685b5ce9"
+  }
+]

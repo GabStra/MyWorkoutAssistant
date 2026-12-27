@@ -1,0 +1,25 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Bulgarian Split Squat",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": null,
+        "bodyWeightPercentage": 75.0,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_QUADRICEPS",
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_ADDUCTORS",
+          "BACK_ADDUCTORS"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND"
+      }
+    }
+  ]
+}

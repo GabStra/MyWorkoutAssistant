@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "lateral lunge",
+    "patterns": ["lunge"],
+    "planes": ["frontal"],
+    "support": ["unsupported"],
+    "laterality": "unilateral",
+    "demands": ["balance", "grip"],
+    "stabilizers": ["abs", "obliques", "calves", "lowerBack"],
+    "focus": ["adductors", "glutes", "quads"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Hip abduction and knee flexion on the stepping leg with controlled hip adduction on the trailing leg.",
+    "setupCue": "Stand tall holding a dumbbell in each hand at your sides, feet hip-width apart and toes forward.",
+    "executionCue": "Step laterally, sit the hips back and down over the stepping foot, keep the trailing leg straight, then push back to center.",
+    "commonMistake": "Letting the stepping knee cave inward or leaning the torso forward instead of sitting the hips back over the foot."
+  }
+}

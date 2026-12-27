@@ -1,0 +1,57 @@
+{
+  "P0": {
+    "position": "hinged",
+    "contact": "handle",
+    "anchor": "down",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "abduct",
+            "plane": "transverse",
+            "start": "neutral",
+            "end": "abducted"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "bent_down",
+            "end": "bent_down",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "adduct",
+            "plane": "transverse",
+            "start": "abducted",
+            "end": "neutral"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "bent_down",
+            "end": "bent_down",
+            "pivot": "moving"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

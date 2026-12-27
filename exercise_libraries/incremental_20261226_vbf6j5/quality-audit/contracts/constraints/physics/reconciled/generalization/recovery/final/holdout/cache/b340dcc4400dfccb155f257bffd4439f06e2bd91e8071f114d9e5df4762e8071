@@ -1,0 +1,13 @@
+{
+  "slots": {
+    "M0": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "static"
+    }
+  }
+}

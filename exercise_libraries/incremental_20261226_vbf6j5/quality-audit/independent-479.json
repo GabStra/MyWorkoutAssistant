@@ -1,0 +1,4313 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "Hands can roll the wheel out and draw it back by raising the hips into a pike with feet planted.",
+    "id": "26fb282e-f91b-5e01-9a35-38656576097f",
+    "name": "Ab Wheel Pike Rollout",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "Knees stay on the ground as hands roll forward against trunk extension.",
+    "id": "fedad881-86d9-59a8-b93c-08f30f24fd5e",
+    "name": "Ab Wheel Rollout",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 3,
+    "verdict": "valid",
+    "reason": "An oblique hand path on the wheel adds lateral trunk control.",
+    "id": "534a6a89-522c-5c76-a7c6-dcc42e745ccd",
+    "name": "Ab Wheel Side Rollout",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 4,
+    "verdict": "verify",
+    "reason": "A dead start at squat depth requires adjustable load-bearing pins or arms. Generic racked bar support does not establish these.",
+    "id": "a3c473f2-d0cc-56b1-81a7-173e32b0dbed",
+    "name": "Barbell Anderson Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "The rack supports the initial shoulder load before a knee and hip squat.",
+    "id": "f0861ff6-c6c8-589a-beaf-4f5336f4befb",
+    "name": "Barbell Back Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The rack supplies the rear start and a wide grip allows overhead pressing given suitable mobility.",
+    "id": "54c3e839-bb5c-54b8-a151-3acec2dd1419",
+    "name": "Barbell Behind-the-Neck Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "The bench supports the back beneath the rack for a fixed-grip chest press.",
+    "id": "81b9bf9f-ba5c-5a56-b5cf-ace2c5b61664",
+    "name": "Barbell Bench Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "A hip hinge allows a two-hand bar pull toward the trunk.",
+    "id": "3c366a30-29b9-5b1d-86d6-3bc55935584a",
+    "name": "Barbell Bent-Over Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "A single wide grip permits the bar to clear the head between front and rear positions.",
+    "id": "bf81ab11-e3e1-5e61-bcc1-2fcfd45ba67b",
+    "name": "Barbell Bradford Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "The bench supports the rear foot and the rack supplies the shoulder load.",
+    "id": "f9d1310a-1e37-5de9-b654-76699033bd73",
+    "name": "Barbell Bulgarian Split Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 12,
+    "verdict": "valid",
+    "reason": "Floor pull, front catch and overhead jerk all use the same bar.",
+    "id": "c8baf644-ce29-5dc2-ba9b-9cc234de9638",
+    "name": "Barbell Clean and Jerk",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 13,
+    "verdict": "valid",
+    "reason": "The clean places the bar in position for a strict overhead press.",
+    "id": "e0c6fc86-c4a4-5c9f-86e8-2171cf9168df",
+    "name": "Barbell Clean and Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 14,
+    "verdict": "valid",
+    "reason": "The clean supplies the front position for a leg-assisted press.",
+    "id": "78e6f74d-d531-5f67-a72c-e2e2b961bd61",
+    "name": "Barbell Clean and Push Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 15,
+    "verdict": "valid",
+    "reason": "A clean-width grip allows hip drive followed by elbow elevation.",
+    "id": "29d24cfb-6f4d-5ed6-a6a0-d6e2ab7b882d",
+    "name": "Barbell Clean Grip High Pull",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 16,
+    "verdict": "valid",
+    "reason": "Leg and hip extension accelerate the bar without a catch.",
+    "id": "54050f8d-8f8a-5a57-853b-dbf96ffcbb6c",
+    "name": "Barbell Clean Pull",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 19,
+    "verdict": "valid",
+    "reason": "A shared supinated grip permits elbow flexion against gravity.",
+    "id": "bee658cf-bfbd-5e54-982f-df4b21d4ca1d",
+    "name": "Barbell Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 20,
+    "verdict": "valid",
+    "reason": "The rack supplies a back load for a crossover step.",
+    "id": "2649a061-2969-5722-b6c7-428c4283e08b",
+    "name": "Barbell Curtsy Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 21,
+    "verdict": "valid",
+    "reason": "The floor bar loads hip and knee extension through a shared grip.",
+    "id": "cf6bb2d0-512b-5263-aa89-d1e667dff597",
+    "name": "Barbell Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 22,
+    "verdict": "verify",
+    "reason": "A stable raised stance is required. Verify a spare broad flat plate or suitable platform while the bar is loaded.",
+    "id": "2a9929df-11d5-56e8-860e-b4b7c13f64c7",
+    "name": "Barbell Deficit Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 23,
+    "verdict": "valid",
+    "reason": "Elbows can travel behind the torso as the bar moves close to the body.",
+    "id": "8aded436-084f-58bd-9562-152dfc555fe7",
+    "name": "Barbell Drag Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 25,
+    "verdict": "valid",
+    "reason": "A floor setup can use a hip-assisted transfer to press position, with upper arms stopping on the floor.",
+    "id": "af217e72-a5bb-5778-8859-0cdc62715bc3",
+    "name": "Barbell Floor Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 26,
+    "verdict": "valid",
+    "reason": "Both hands lift one bar together through shoulder flexion.",
+    "id": "57dacaf8-a2b4-59cf-98be-74044bf49ad4",
+    "name": "Barbell Front Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 27,
+    "verdict": "valid",
+    "reason": "Rack supports the front-loaded start for knee and hip extension.",
+    "id": "7dd91414-c838-5750-b2f2-909665497ad5",
+    "name": "Barbell Front Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 28,
+    "verdict": "valid",
+    "reason": "Shoulders stay on the floor while both hands steady the bar at the hips.",
+    "id": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+    "name": "Barbell Glute Bridge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 29,
+    "verdict": "valid",
+    "reason": "Rack supplies shoulder load and the hinge increases hip torque.",
+    "id": "f81fe880-37cb-59bd-ad8e-42130833e0a4",
+    "name": "Barbell Good Morning",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 30,
+    "verdict": "valid",
+    "reason": "A behind-leg grip permits a floor lift through knee and hip extension.",
+    "id": "46054dfb-ed13-59bf-820a-7761a28254c4",
+    "name": "Barbell Hack Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 31,
+    "verdict": "valid",
+    "reason": "A floor pickup supplies the hang position before the pull and low catch.",
+    "id": "da2e181b-65b7-57a3-b165-bee530f7aa21",
+    "name": "Barbell Hang Clean",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 32,
+    "verdict": "valid",
+    "reason": "The bar can be lifted to hang height then caught above a full squat.",
+    "id": "c64529ca-ef3c-5840-9605-6c4d4e0e9cf2",
+    "name": "Barbell Hang Power Clean",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 33,
+    "verdict": "valid",
+    "reason": "A wide grip allows a hang pull to an overhead power catch.",
+    "id": "0e8446c2-702e-53b8-b4c6-ed00e79dc60b",
+    "name": "Barbell Hang Power Snatch",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 34,
+    "verdict": "valid",
+    "reason": "Hang start and deep overhead catch require only one bar.",
+    "id": "5a0d4699-1092-51f2-8c58-78f3631ef013",
+    "name": "Barbell Hang Snatch",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 35,
+    "verdict": "valid",
+    "reason": "Hip drive and high elbows load the upper traps and shoulders.",
+    "id": "982454ff-cb94-5e8d-8439-a1fb5b0de45f",
+    "name": "Barbell High Pull",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 37,
+    "verdict": "valid",
+    "reason": "The incline pad and rack allow a press from the upper chest.",
+    "id": "fc597804-3e3b-52b2-ae05-e57561f2dace",
+    "name": "Barbell Incline Bench Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 38,
+    "verdict": "verify",
+    "reason": "The bar must stay securely seated at rowing height against an angled bodyweight pull. Confirm rack retention and stability.",
+    "id": "8f873535-6d23-578a-9d30-48ac9a8c95ab",
+    "name": "Barbell Inverted Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 39,
+    "verdict": "valid",
+    "reason": "A staggered stance straddles the bar with one hand in front and one behind.",
+    "id": "fd073c98-77f2-5742-9465-b40ec99ea091",
+    "name": "Barbell Jefferson Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 40,
+    "verdict": "valid",
+    "reason": "A wide rear grip from the rack allows an overhead press with adequate shoulder mobility.",
+    "id": "60e4a589-55a5-5b07-8ffa-671a1d31a179",
+    "name": "Barbell Klokov Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 41,
+    "verdict": "valid",
+    "reason": "Racked shoulder load leaves the legs free to step sideways and extend.",
+    "id": "b9a5c835-5d6b-5f1f-8ced-bf2d917e1243",
+    "name": "Barbell Lateral Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 42,
+    "verdict": "valid",
+    "reason": "A racked shoulder load allows a forward split step and return.",
+    "id": "e4cf3214-2237-56cc-95d0-da6462926c31",
+    "name": "Barbell Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 43,
+    "verdict": "valid",
+    "reason": "A continuous wide-grip pull and turnover moves one bar overhead.",
+    "id": "64cb0cd6-2a55-557a-b796-e543a5c948b5",
+    "name": "Barbell Muscle Snatch",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 44,
+    "verdict": "valid",
+    "reason": "One bar can be taken overhead from the floor and stabilized during a timed walk.",
+    "id": "5e1d2e5c-9327-5e04-8081-6c08ab9c077b",
+    "name": "Barbell Overhead Carry",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 45,
+    "verdict": "valid",
+    "reason": "The bar can be raised from the rack to overhead before stepping.",
+    "id": "38e9762d-c652-5516-a367-19bfb144dab7",
+    "name": "Barbell Overhead Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 46,
+    "verdict": "valid",
+    "reason": "A front-rack start permits a vertical two-hand shoulder press.",
+    "id": "8b6b9813-39b1-5c86-89bf-22ab6828556e",
+    "name": "Barbell Overhead Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 47,
+    "verdict": "valid",
+    "reason": "The rack supplies a wide-grip overhead setup for a squat.",
+    "id": "10faac8f-0167-593c-8913-2e12fe2da47e",
+    "name": "Barbell Overhead Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 48,
+    "verdict": "valid",
+    "reason": "A manageable bar can be pressed overhead before elbow flexion and extension.",
+    "id": "b2f12a8f-8799-534b-9482-fd4c676a9c95",
+    "name": "Barbell Overhead Triceps Extension",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 49,
+    "verdict": "valid",
+    "reason": "Each torso-directed row can reset on the floor.",
+    "id": "43876a73-3e7e-5455-babe-3067ae11ca86",
+    "name": "Barbell Pendlay Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 50,
+    "verdict": "verify",
+    "reason": "A floor pin press can target the chest without a bench, but low adjustable safety pins are unconfirmed.",
+    "id": "fe8ead7b-e066-5eae-a4df-0351e7ea06e5",
+    "name": "Barbell Pin Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 51,
+    "verdict": "verify",
+    "reason": "The squat needs load-bearing stops at the selected depth. Ordinary racking hooks alone do not establish this.",
+    "id": "358d82b8-4e8f-5b83-b530-7306cb777ab9",
+    "name": "Barbell Pin Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 52,
+    "verdict": "valid",
+    "reason": "One bar can accelerate from the floor to a partial squat catch.",
+    "id": "83c58701-05fa-5032-b5f0-a7a1baed5795",
+    "name": "Barbell Power Clean",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 54,
+    "verdict": "valid",
+    "reason": "A wide pull and high overhead catch are possible with a single bar.",
+    "id": "b1145530-c764-5737-a31e-e56cf2b5bcf5",
+    "name": "Barbell Power Snatch",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 56,
+    "verdict": "valid",
+    "reason": "The rack supplies a front start for dip, drive and press.",
+    "id": "aff6b598-8cbb-50b0-8f58-753127fdab32",
+    "name": "Barbell Push Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 57,
+    "verdict": "verify",
+    "reason": "The rack must take loaded starts and resets at shin or knee height. The available support range is unspecified.",
+    "id": "0d8ca964-2d34-56cc-b09e-be9cade5bc01",
+    "name": "Barbell Rack Pull",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 59,
+    "verdict": "valid",
+    "reason": "A pronated shared grip permits elbow flexion and forearm loading.",
+    "id": "534976b5-b042-5a7b-a681-08da3dc5141e",
+    "name": "Barbell Reverse Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 60,
+    "verdict": "valid",
+    "reason": "A shoulder-supported bar allows a backward lunge and recovery.",
+    "id": "a46af5f6-6d02-5f61-891b-3c5f537c5af1",
+    "name": "Barbell Reverse Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 61,
+    "verdict": "valid",
+    "reason": "Bench-supported forearms allow pronated wrist extension over the edge.",
+    "id": "7f72c48a-428c-58a2-8b78-2e8a2abcdd6f",
+    "name": "Barbell Reverse Wrist Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 62,
+    "verdict": "valid",
+    "reason": "A supinated grip on the racked bar allows a chest press on the flat bench.",
+    "id": "92066e74-7fdf-5029-8ac2-bc0ee3dc8fcd",
+    "name": "Barbell Reverse-Grip Bench Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 63,
+    "verdict": "valid",
+    "reason": "Matched round plates can roll along the ground as both hands control the bar.",
+    "id": "b835ca46-4798-526d-8eba-0e37db05b331",
+    "name": "Barbell Rollout",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 64,
+    "verdict": "valid",
+    "reason": "A standing bar pickup allows a hip hinge with the load near the thighs.",
+    "id": "683216a5-72dd-5200-9fb9-8e0ece4b969d",
+    "name": "Barbell Romanian Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 65,
+    "verdict": "verify",
+    "reason": "Confirm an unanchored seated rotation with a clear bar sweep or a secured pivot. No landmine fitting is listed.",
+    "id": "7fcb25e1-8c43-5fb3-b9ac-58c9b77c79a9",
+    "name": "Barbell Russian Twist",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 68,
+    "verdict": "valid",
+    "reason": "The adjustable seat and rack can supply a seated front press.",
+    "id": "f14a8f8e-6c8b-5903-ae75-b865fa7801e1",
+    "name": "Barbell Seated Overhead Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 69,
+    "verdict": "valid",
+    "reason": "Hanging the bar at thigh height loads scapular elevation.",
+    "id": "abe44ca3-21ff-56dd-942b-139c67b2c5be",
+    "name": "Barbell Shrug",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 70,
+    "verdict": "valid",
+    "reason": "A centered one-hand grip beside the thigh gives an offset load for lateral trunk flexion.",
+    "id": "70d87820-e8cc-5fa9-9c69-28ab029837a7",
+    "name": "Barbell Side Bend",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 71,
+    "verdict": "valid",
+    "reason": "The bench supports the upper back and two hands can steady the bar across the hips during single-leg extension.",
+    "id": "9e6add62-de5d-5630-832f-f2241a13ce77",
+    "name": "Barbell Single-Leg Hip Thrust",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 72,
+    "verdict": "valid",
+    "reason": "Both hands can hold the bar while one hip hinges and the opposite leg trails.",
+    "id": "e8041aa3-73c2-54a7-89c4-da8857bb9b9e",
+    "name": "Barbell Single-Leg Romanian Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 73,
+    "verdict": "valid",
+    "reason": "A manageable bar can be transferred to the bench start and lowered by bending the elbows.",
+    "id": "a86b8a15-b4ed-533f-9036-6f806311ce5e",
+    "name": "Barbell Skull Crusher",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 74,
+    "verdict": "valid",
+    "reason": "One wide grip supports the floor pull, overhead catch and squat recovery.",
+    "id": "f1734c39-602e-5a88-ad32-21121b6eed53",
+    "name": "Barbell Snatch",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 75,
+    "verdict": "valid",
+    "reason": "Rack allows a rear start before driving under the bar into an overhead squat.",
+    "id": "e2d6753c-2fbd-5245-8bd2-0f4eb2dba1a4",
+    "name": "Barbell Snatch Balance",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 76,
+    "verdict": "valid",
+    "reason": "A wide shared grip permits hip extension and high elbow travel.",
+    "id": "808f75b8-a151-5375-b2e9-2e8e033ff37e",
+    "name": "Barbell Snatch Grip High Pull",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 77,
+    "verdict": "valid",
+    "reason": "A wide grip loads lower-body extension without requiring an overhead catch.",
+    "id": "8de65d30-61ff-558d-8a89-08590e9228b9",
+    "name": "Barbell Snatch Pull",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 78,
+    "verdict": "valid",
+    "reason": "Wider hand spacing increases the reach to the floor without independent hand travel.",
+    "id": "03bbefa2-d3b2-5df8-9192-a702d88bce0a",
+    "name": "Barbell Snatch-Grip Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 79,
+    "verdict": "valid",
+    "reason": "A racked bar can be pressed overhead from the deep squat with adequate mobility.",
+    "id": "04c6f3a2-889b-578b-838c-975fc50b0bbb",
+    "name": "Barbell Sots Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 80,
+    "verdict": "valid",
+    "reason": "Arms can hang beyond the high end of an incline pad for a curl in front of the bench.",
+    "id": "1117d95d-0276-529e-9c15-9dca0bb2fae6",
+    "name": "Barbell Spider Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 81,
+    "verdict": "valid",
+    "reason": "The front rack permits a leg drive and split reception overhead.",
+    "id": "67835175-3600-5dc0-a85c-1a7ad443d0ae",
+    "name": "Barbell Split Jerk",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 82,
+    "verdict": "valid",
+    "reason": "A racked back load permits knee and hip motion in a fixed split stance.",
+    "id": "2ca16fa1-b7c7-55be-abca-e7f7f3bfcd8c",
+    "name": "Barbell Split Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 83,
+    "verdict": "valid",
+    "reason": "A shoulder load resists heel elevation directly from the floor.",
+    "id": "bc095e45-b949-57d3-aa8d-b3235a575ff1",
+    "name": "Barbell Standing Calf Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 84,
+    "verdict": "verify",
+    "reason": "A loaded step needs a stable nonslip standing surface of suitable height. Bench angle settings alone do not establish this use.",
+    "id": "6751fdec-484c-5c66-95ce-2c235ce4ba81",
+    "name": "Barbell Step-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 85,
+    "verdict": "valid",
+    "reason": "A nearly straight-knee hinge loads the hamstrings and glutes.",
+    "id": "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e",
+    "name": "Barbell Stiff-Legged Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 86,
+    "verdict": "valid",
+    "reason": "A wide stance permits both hands inside the knees on a single bar.",
+    "id": "1aced67d-66ed-5ecf-af3d-1e6a3fd5139d",
+    "name": "Barbell Sumo Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 87,
+    "verdict": "valid",
+    "reason": "The front squat feeds directly into an overhead press with one grip.",
+    "id": "4addccff-6ca2-5935-9f04-d765ff244382",
+    "name": "Barbell Thruster",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 88,
+    "verdict": "valid",
+    "reason": "The bar travels upward with elbows elevated and fixed hand spacing.",
+    "id": "20198133-9208-5570-8e86-c827e35d00a2",
+    "name": "Barbell Upright Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 89,
+    "verdict": "valid",
+    "reason": "A bar unracked onto the shoulders leaves the feet free to advance.",
+    "id": "1fbeb08c-ef65-5450-80c0-71e43558d9f6",
+    "name": "Barbell Walking Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 90,
+    "verdict": "valid",
+    "reason": "Forearms can rest on the pad with palms up and wrists beyond the edge.",
+    "id": "2fc2dc14-cdc4-5a2d-8ea9-df964d6e2569",
+    "name": "Barbell Wrist Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 91,
+    "verdict": "valid",
+    "reason": "A moderate forward lean permits a close pull toward the waist.",
+    "id": "d6a74ef4-770a-5e71-a269-cbc22f5da357",
+    "name": "Barbell Yates Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 92,
+    "verdict": "valid",
+    "reason": "A seated floor press overhead is possible from a low rack position or a seated bar transfer.",
+    "id": "c7111b08-8cf4-5876-8030-abb30d98bf67",
+    "name": "Barbell Z Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 93,
+    "verdict": "valid",
+    "reason": "A floor pickup and thigh transfer place the bar in the elbow crooks before hinging.",
+    "id": "2bb302c0-e9ef-589f-945d-18c55b417ddf",
+    "name": "Barbell Zercher Good Morning",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 94,
+    "verdict": "valid",
+    "reason": "The bar can be transferred from the thighs into the elbow crooks before squatting.",
+    "id": "ad90ab2d-7398-5847-bd88-c19c5285d487",
+    "name": "Barbell Zercher Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 95,
+    "verdict": "valid",
+    "reason": "Hands on the bench edge and feet on the floor allow elbow extension.",
+    "id": "5937ccd9-1942-59ad-96c2-fffe5ea36c51",
+    "name": "Bench Dip",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 96,
+    "verdict": "valid",
+    "reason": "Pressing down beside the hips on the pad can suspend the pelvis and legs.",
+    "id": "6fcc0a8d-5c26-5556-a339-ff5b87912529",
+    "name": "Bench L-Sit",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 97,
+    "verdict": "valid",
+    "reason": "Rear foot elevation on the bench leaves the front leg to drive the ascent.",
+    "id": "9cadcbaf-2d08-580c-9565-9921d6a06755",
+    "name": "Bulgarian Split Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 98,
+    "verdict": "valid",
+    "reason": "One handle can press upward from a low pulley beside the bench, one arm at a time.",
+    "id": "814a0b34-8e91-5454-83f8-8e3bb241f38f",
+    "name": "Cable Bench Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 99,
+    "verdict": "valid",
+    "reason": "A low line and hip hinge allow a one-hand pull toward the ribs.",
+    "id": "bf51f89b-9609-5a8f-aeee-e06cec02dcb3",
+    "name": "Cable Bent-Over Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 100,
+    "verdict": "valid",
+    "reason": "A low single handle opposes elbow flexion.",
+    "id": "5439cf6d-9be2-5060-ab24-1390f94a695d",
+    "name": "Cable Bicep Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 101,
+    "verdict": "valid",
+    "reason": "A low handle held close to the body resists the rise onto the toes.",
+    "id": "57bafc41-58e6-5fc9-a074-c8ac6ae69bd2",
+    "name": "Cable Calf Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 102,
+    "verdict": "valid",
+    "reason": "A single handle behind the torso can oppose a forward press on each side in turn.",
+    "id": "09ed4802-10fe-5d3c-b2b7-0448a5aac565",
+    "name": "Cable Chest Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 103,
+    "verdict": "valid",
+    "reason": "A high rope held near the head resists kneeling trunk flexion.",
+    "id": "fe87940d-089b-522a-a1a7-f79adea03b9c",
+    "name": "Cable Crunch",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 104,
+    "verdict": "valid",
+    "reason": "The low rope can be lifted close to the legs by hip and knee extension.",
+    "id": "32f167d3-76f5-587d-b55b-4ba2aa162bc9",
+    "name": "Cable Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 105,
+    "verdict": "valid",
+    "reason": "One handle at elbow height opposes external rotation. Rear deltoid contributes alongside the cuff.",
+    "id": "bfb826b3-c59e-5aac-879c-2918734129aa",
+    "name": "Cable External Rotation",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 106,
+    "verdict": "valid",
+    "reason": "The two rope ends allow a face-height pull and elbow spread on one cable.",
+    "id": "df1b766b-fe5a-5634-bd4b-1d0d53add35f",
+    "name": "Cable Face Pull",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 107,
+    "verdict": "valid",
+    "reason": "A low handle behind the working arm resists shoulder flexion.",
+    "id": "637c4dbd-fab9-557c-a415-fc2b7e0d9c9e",
+    "name": "Cable Front Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 108,
+    "verdict": "valid",
+    "reason": "Neutral grips on the rope ends permit a two-hand curl on one line.",
+    "id": "dc19b076-d1af-5460-bd97-398169b53a27",
+    "name": "Cable Hammer Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 109,
+    "verdict": "valid",
+    "reason": "A low handle alongside the incline pad resists an upward single-arm press.",
+    "id": "e9ddc214-30ac-5e2c-b07a-ad27a0fb5052",
+    "name": "Cable Incline Chest Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 110,
+    "verdict": "valid",
+    "reason": "A side-on single handle can resist inward rotation. Chest and anterior deltoid contribute alongside subscapularis.",
+    "id": "d5bb3246-c631-5621-bf3a-6aadaa5062b6",
+    "name": "Cable Internal Rotation",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 111,
+    "verdict": "valid",
+    "reason": "A low across-body handle opposes single-arm abduction.",
+    "id": "d3157f53-4f3e-5de8-b6bf-dbccd94a7351",
+    "name": "Cable Lateral Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 112,
+    "verdict": "valid",
+    "reason": "A rope behind the head allows elbow extension with both hands on one cable.",
+    "id": "75d3bbc7-229a-5be3-8956-ddc51f7d6579",
+    "name": "Cable Overhead Tricep Extension",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 113,
+    "verdict": "valid",
+    "reason": "Both hands on a single lateral handle increase the anti-rotation moment as arms extend.",
+    "id": "2cac2731-f061-59d5-97d2-c224f42cc82a",
+    "name": "Cable Pallof Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 114,
+    "verdict": "valid",
+    "reason": "A low rope between the thighs resists forward hip extension.",
+    "id": "77bc82df-b9ca-52d4-bbda-b8a89546d47e",
+    "name": "Cable Pull-Through",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 115,
+    "verdict": "valid",
+    "reason": "A high single handle allows a unilateral kneeling pull toward the torso.",
+    "id": "165f064b-61e7-587f-9286-e3127aae27b0",
+    "name": "Cable Pulldown",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 116,
+    "verdict": "valid",
+    "reason": "A pulley behind the bench and shared rope allow shoulder extension from overhead.",
+    "id": "2179c054-cabf-580e-90a3-c733b4f75d6a",
+    "name": "Cable Pullover",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 117,
+    "verdict": "valid",
+    "reason": "A pronated single handle opposes elbow flexion one side at a time.",
+    "id": "584adadc-82b6-5b51-b204-f8e5e0d32778",
+    "name": "Cable Reverse Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 118,
+    "verdict": "valid",
+    "reason": "A low anterior handle can load the ascent from a backward step.",
+    "id": "e53f08fa-8cc6-5624-ae57-69c959f20e7c",
+    "name": "Cable Reverse Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 119,
+    "verdict": "valid",
+    "reason": "A forearm braced on the thigh permits wrist extension against a low handle.",
+    "id": "9ee2a83e-29f6-57b3-b209-c6f6fa593ba8",
+    "name": "Cable Reverse Wrist Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 120,
+    "verdict": "valid",
+    "reason": "A low rope close to the body resists the return from a hinge.",
+    "id": "d565fbff-203e-57a6-95e7-fc6f62c5d14d",
+    "name": "Cable Romanian Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 121,
+    "verdict": "valid",
+    "reason": "Floor seating and a low rope allow a horizontal pull without a separate bench.",
+    "id": "88e3c35e-e5a8-58af-b472-27e35af3664e",
+    "name": "Cable Seated Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 122,
+    "verdict": "valid",
+    "reason": "A low handle permits a single-arm overhead press.",
+    "id": "fda9551b-e9c2-5b35-83f6-37ca26d6d216",
+    "name": "Cable Shoulder Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 123,
+    "verdict": "valid",
+    "reason": "A low handle beside the thigh opposes scapular elevation.",
+    "id": "4ddc8697-d025-57c2-8f15-e80a212e9d32",
+    "name": "Cable Shrug",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 124,
+    "verdict": "valid",
+    "reason": "A low handle on one side applies lateral trunk torque.",
+    "id": "937447b5-36bc-5ad3-886a-4218d652339c",
+    "name": "Cable Side Bend",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 125,
+    "verdict": "valid",
+    "reason": "A rope routed behind the bench resists elbow extension while lying down.",
+    "id": "c29aa843-d10a-5404-8b1f-7897e537ecd0",
+    "name": "Cable Skull Crusher",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 126,
+    "verdict": "valid",
+    "reason": "A low rope held at the chest adds resistance to rising from a squat.",
+    "id": "4d03df37-d993-5eed-94bc-a3c50507a424",
+    "name": "Cable Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 127,
+    "verdict": "valid",
+    "reason": "Both hands can draw a high rope down with elbows nearly fixed.",
+    "id": "b234d100-b85d-5f27-b563-1d06649baaf2",
+    "name": "Cable Straight Arm Pulldown",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 128,
+    "verdict": "valid",
+    "reason": "A low handle in front opposes elbow extension behind the hinged torso.",
+    "id": "d2edbbaa-f2f6-5e9a-8cf5-67bafbfee782",
+    "name": "Cable Tricep Kickback",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 129,
+    "verdict": "valid",
+    "reason": "Two rope ends on a high cable allow bilateral elbow extension.",
+    "id": "08ff7158-4c63-5792-bd83-fbe52c5888fd",
+    "name": "Cable Tricep Pushdown",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 130,
+    "verdict": "valid",
+    "reason": "A low rope allows both elbows to rise while sharing one line.",
+    "id": "b33e4a08-7d98-5664-a1ce-1860cd034d55",
+    "name": "Cable Upright Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 131,
+    "verdict": "valid",
+    "reason": "Two hands can move one handle diagonally against a lateral pull.",
+    "id": "31506c43-b43e-522c-9c38-197950d8bce5",
+    "name": "Cable Woodchop",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 132,
+    "verdict": "valid",
+    "reason": "A supinated hand can flex the wrist against a low cable with the forearm on the thigh.",
+    "id": "a8050a6e-9593-5db6-a605-59422698c115",
+    "name": "Cable Wrist Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 133,
+    "verdict": "valid",
+    "reason": "The pull-up bar supports a palms-toward-body vertical pull.",
+    "id": "d2c20f36-35c5-5b89-9277-e3005b2ac9d8",
+    "name": "Chin-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 134,
+    "verdict": "valid",
+    "reason": "A fixed overhead grip sustains body weight for the timed hold.",
+    "id": "2d021c5d-ddb3-5e2c-9a0d-07a595e903bd",
+    "name": "Dead Hang",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 135,
+    "verdict": "valid",
+    "reason": "Two independent handles permit rotation through the seated press.",
+    "id": "e86edda9-9d73-5d94-a654-90eb108a9dd5",
+    "name": "Dumbbell Arnold Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 136,
+    "verdict": "valid",
+    "reason": "One weight per hand allows a chest press on the flat bench.",
+    "id": "336e1e9f-e6fd-5ec2-b9cf-afe06b7957b0",
+    "name": "Dumbbell Bench Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 137,
+    "verdict": "valid",
+    "reason": "Both arms can row separate loads beside a freely hinged trunk.",
+    "id": "a782884c-2643-50fb-a29a-700854c9befd",
+    "name": "Dumbbell Bent-Over Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 138,
+    "verdict": "valid",
+    "reason": "One weight in each hand permits simultaneous or alternating elbow flexion.",
+    "id": "e0255620-1647-51d1-9590-1bcc98dc6c78",
+    "name": "Dumbbell Bicep Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 139,
+    "verdict": "valid",
+    "reason": "Bench supports the rear foot while one weight hangs at each side.",
+    "id": "dd461d5b-03a6-5983-88ef-6c96ba88cd7b",
+    "name": "Dumbbell Bulgarian Split Squat (Dumbbell Pair, Adjustable Bench)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 140,
+    "verdict": "valid",
+    "reason": "One side-held or goblet load allows rear-foot elevation on the bench.",
+    "id": "0c3ae710-bc65-5991-81b7-4b263d81f7a1",
+    "name": "Dumbbell Bulgarian Split Squat (Single Dumbbell, Adjustable Bench)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 141,
+    "verdict": "verify",
+    "reason": "Confirm stable nonrolling handles for the floor phase and whether both weights are carried into standing.",
+    "id": "4e964bfa-f386-5f87-a01a-0027ccbb90d0",
+    "name": "Dumbbell Burpees",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 142,
+    "verdict": "valid",
+    "reason": "One load per hand directly resists rising onto the toes.",
+    "id": "9d6bcd5d-220f-561d-b6a5-acb6392b88a5",
+    "name": "Dumbbell Calf Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 143,
+    "verdict": "valid",
+    "reason": "Two independent weights can be cleaned to the shoulders and pressed overhead.",
+    "id": "13b2c961-2497-5448-9ec7-b3a393e39295",
+    "name": "Dumbbell Clean and Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 144,
+    "verdict": "valid",
+    "reason": "Both weights can rise beside the legs by knee and hip extension.",
+    "id": "18cc2042-8e1b-5acc-b1c9-91e0a8063274",
+    "name": "Dumbbell Deadlift (Dumbbell Pair)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 145,
+    "verdict": "valid",
+    "reason": "Both hands can hold one weight between the legs for the floor lift.",
+    "id": "b49224fb-fe0f-57dc-94b0-293f26188b9a",
+    "name": "Dumbbell Deadlift (Single Dumbbell)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 146,
+    "verdict": "verify",
+    "reason": "The paired floor-to-overhead sequence is feasible, but verify the handles resist rolling under the push-up phase.",
+    "id": "91ccd337-e0f6-53b9-9f0c-c41a52f2232d",
+    "name": "Dumbbell Devil's Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 148,
+    "verdict": "valid",
+    "reason": "Each upper arm stops on the floor while its hand controls one weight.",
+    "id": "2e374fc8-e125-5798-a4cd-ec07be61c8ee",
+    "name": "Dumbbell Floor Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 149,
+    "verdict": "valid",
+    "reason": "Separate weights allow the hands to spread and close over the bench.",
+    "id": "e748a3ed-02ae-5bd5-8a44-85f8be69f68c",
+    "name": "Dumbbell Fly",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 150,
+    "verdict": "valid",
+    "reason": "Two shoulder-held weights can be stabilized throughout a timed walk.",
+    "id": "167a07d6-ff04-5b35-9a2a-7ebfd7f79521",
+    "name": "Dumbbell Front Rack Carry",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 151,
+    "verdict": "valid",
+    "reason": "Each arm can raise its own weight forward.",
+    "id": "a7936950-c4b6-59e8-8edd-6da52b48e428",
+    "name": "Dumbbell Front Raise (Dumbbell Pair)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 152,
+    "verdict": "valid",
+    "reason": "Both hands can share a single load moving forward on one arc.",
+    "id": "4415d75f-eafd-5d21-ba7b-39a9566214c1",
+    "name": "Dumbbell Front Raise (Single Dumbbell)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 153,
+    "verdict": "valid",
+    "reason": "A weight at each shoulder supplies a front-loaded squat.",
+    "id": "be992ac3-c4f8-5c08-91e7-c25a40bc1166",
+    "name": "Dumbbell Front Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 155,
+    "verdict": "valid",
+    "reason": "Both weights can be held at shoulder level while the hips hinge.",
+    "id": "9cafddd7-44e7-5b13-8c94-89296ba91380",
+    "name": "Dumbbell Good Morning",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 156,
+    "verdict": "valid",
+    "reason": "Each hand controls its own weight, alternating rows from a broad hinged stance with the other weight grounded.",
+    "id": "b274514e-57ce-5f60-a985-38676af68e42",
+    "name": "Dumbbell Gorilla Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 157,
+    "verdict": "valid",
+    "reason": "A shared grip on one weight permits a continuous arc around the head.",
+    "id": "a644522f-05be-5030-bb74-737690fcd7b5",
+    "name": "Dumbbell Halo",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 158,
+    "verdict": "valid",
+    "reason": "Neutral grips on two separate weights allow elbow flexion.",
+    "id": "7d17ea69-484c-5e1a-8951-7628051f028a",
+    "name": "Dumbbell Hammer Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 159,
+    "verdict": "valid",
+    "reason": "A pair permits hip drive and independent upward elbow paths.",
+    "id": "8a8d2a8c-cd02-58d7-8b43-244eefded4bc",
+    "name": "Dumbbell High Pull",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 161,
+    "verdict": "valid",
+    "reason": "Bench supports shoulders while both hands secure one weight over the pelvis during hip extension.",
+    "id": "50f35bfb-8723-58dc-9ed2-c4edc180d935",
+    "name": "Dumbbell Hip Thrust (Single Dumbbell, Adjustable Bench)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 162,
+    "verdict": "valid",
+    "reason": "Inclined bench and independent weights allow an upward pressing arc.",
+    "id": "b33ba61a-0435-5fb7-9533-e1201068bb5e",
+    "name": "Dumbbell Incline Bench Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 163,
+    "verdict": "valid",
+    "reason": "Arms hang beside the reclined trunk and each hand curls its own weight.",
+    "id": "2fc73dcd-2b09-5fad-b474-9814087b0870",
+    "name": "Dumbbell Incline Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 164,
+    "verdict": "valid",
+    "reason": "Separate weights permit the arms to open and close above the incline pad.",
+    "id": "b95b909b-21e6-5407-b9be-6f0ce8d5c306",
+    "name": "Dumbbell Incline Fly",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 165,
+    "verdict": "valid",
+    "reason": "A chest-supported incline lets both loads pass beside the pad during rows.",
+    "id": "2fe1ff29-a880-5095-9fa9-c8fa8785f482",
+    "name": "Dumbbell Incline Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 167,
+    "verdict": "valid",
+    "reason": "One weight held centrally leaves room for a lateral step and hip flexion.",
+    "id": "c20d698e-c80c-5139-a684-4cf79a622cca",
+    "name": "Dumbbell Lateral Lunge (Single Dumbbell)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 168,
+    "verdict": "valid",
+    "reason": "Two separate weights allow both arms to abduct independently against gravity.",
+    "id": "531463a1-bb50-5265-8eda-13fbf9a1b7e2",
+    "name": "Dumbbell Lateral Raise (Dumbbell Pair)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 169,
+    "verdict": "valid",
+    "reason": "One weight allows unilateral shoulder abduction with side changes.",
+    "id": "7dda82af-7cd5-533c-902b-6e63de252165",
+    "name": "Dumbbell Lateral Raise (Single Dumbbell)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 170,
+    "verdict": "valid",
+    "reason": "One weight per hand leaves both legs free to stride and rise.",
+    "id": "06811b61-a5b9-5b91-bc0e-b87beee7bb0f",
+    "name": "Dumbbell Lunges",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 172,
+    "verdict": "verify",
+    "reason": "The plank-row and push-up phases transfer bodyweight onto the handles. Confirm both weights resist rolling and tipping before the transition.",
+    "id": "986f895f-a1a8-52a5-9ab3-bb31f2b8ea96",
+    "name": "Dumbbell Man Maker",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 173,
+    "verdict": "verify",
+    "reason": "The weights serve as stationary hand supports during rapid leg switches. Check anti-roll geometry and floor grip. Duration is meaningful here.",
+    "id": "10da4ac0-20c5-5ba0-87a9-0c545c421741",
+    "name": "Dumbbell Mountain Climbers",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 174,
+    "verdict": "valid",
+    "reason": "Both locked-out arms can stabilize separate overhead loads during the timed walk.",
+    "id": "ee90b4b6-5531-5ee6-85a4-944d205f42d5",
+    "name": "Dumbbell Overhead Carry",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 175,
+    "verdict": "valid",
+    "reason": "A single load can be held by two hands behind the head or by one working arm.",
+    "id": "4c2a8ef5-2ffd-5140-a384-58016c830edc",
+    "name": "Dumbbell Overhead Triceps Extension",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 177,
+    "verdict": "valid",
+    "reason": "Both hands can guide one load in an overhead arc from the bench.",
+    "id": "aea27563-40b8-5946-a446-0f36f0a1886c",
+    "name": "Dumbbell Pullover",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 178,
+    "verdict": "valid",
+    "reason": "Two shoulder-racked weights can be driven overhead using the legs and arms.",
+    "id": "7fe25ed7-008f-5f29-a1e2-3db840b94f8e",
+    "name": "Dumbbell Push Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 179,
+    "verdict": "verify",
+    "reason": "Chest loading comes from bodyweight. Confirm the handles provide stable, nonrolling bases for pressing.",
+    "id": "e931e6e8-0978-5789-a514-986091ef43c4",
+    "name": "Dumbbell Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 180,
+    "verdict": "valid",
+    "reason": "A free hip hinge lets the two arms sweep apart against gravity.",
+    "id": "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45",
+    "name": "Dumbbell Rear Delt Fly",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 181,
+    "verdict": "verify",
+    "reason": "One weight bears supporting-hand pressure while the other is rowed. Confirm stable bases that cannot roll under the shift.",
+    "id": "0762af4b-5056-5db5-89ea-a5e40dde5a66",
+    "name": "Dumbbell Renegade Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 182,
+    "verdict": "valid",
+    "reason": "Pronated grips allow elbow flexion with both free loads.",
+    "id": "6c874a29-86d1-503f-9838-03f9d948c55d",
+    "name": "Dumbbell Reverse Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 183,
+    "verdict": "valid",
+    "reason": "Both weights travel at the sides as one leg steps back.",
+    "id": "30028e26-d420-5570-a10c-256aa23b8716",
+    "name": "Dumbbell Reverse Lunge (Dumbbell Pair)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 184,
+    "verdict": "valid",
+    "reason": "A centrally held single load permits alternating backward steps.",
+    "id": "66782fef-f90c-5c60-bdb7-2e4cf3d560ee",
+    "name": "Dumbbell Reverse Lunge (Single Dumbbell)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 185,
+    "verdict": "valid",
+    "reason": "Supported forearms and pronated hands allow wrist extension with the pair.",
+    "id": "4e740eee-e8e6-5344-9fa6-38b3a2b29155",
+    "name": "Dumbbell Reverse Wrist Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 186,
+    "verdict": "valid",
+    "reason": "Both weights descend close to the legs as the hips hinge back.",
+    "id": "ab406af0-5c55-5ddf-b34c-b70641f14cfe",
+    "name": "Dumbbell Romanian Deadlift (Dumbbell Pair)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 187,
+    "verdict": "valid",
+    "reason": "One centrally held weight provides an external hip-flexion moment during the hinge.",
+    "id": "32ed6e2b-c8ec-58d0-9da4-9151ee36e41b",
+    "name": "Dumbbell Romanian Deadlift (Single Dumbbell)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 188,
+    "verdict": "valid",
+    "reason": "A two-handed weight held forward adds reach and inertia to the reclined trunk rotation.",
+    "id": "9cb10c6d-5cb3-57db-8827-da88dc045273",
+    "name": "Dumbbell Russian Twist",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 189,
+    "verdict": "valid",
+    "reason": "From the bench each hand can steady a weight on its corresponding distal thigh while heels rise.",
+    "id": "37ddf88a-4c65-5b2a-a803-798708c959d8",
+    "name": "Dumbbell Seated Calf Raise (Dumbbell Pair, Adjustable Bench)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 191,
+    "verdict": "valid",
+    "reason": "The bench permits a seated overhead press with one load per hand.",
+    "id": "b62e3191-3414-5a99-a3c9-0c6a3b2a5392",
+    "name": "Dumbbell Shoulder Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 192,
+    "verdict": "valid",
+    "reason": "Loads hanging at the sides oppose bilateral scapular elevation.",
+    "id": "764d65ea-b4d4-50da-a196-008c7db63c35",
+    "name": "Dumbbell Shrug",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 193,
+    "verdict": "valid",
+    "reason": "One lateral load creates the intended frontal-plane trunk moment.",
+    "id": "db613e3b-34ed-542a-95ff-e300c32537ad",
+    "name": "Dumbbell Side Bend",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 195,
+    "verdict": "valid",
+    "reason": "Separate weights clear either side of the head during supine elbow flexion and extension.",
+    "id": "15adb343-aff4-5801-8a96-8c4d1389fed3",
+    "name": "Dumbbell Skull Crusher",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 197,
+    "verdict": "valid",
+    "reason": "Weights at both sides load the fixed split stance without needing rear-foot elevation.",
+    "id": "b51e754e-0e45-5824-ab7c-0c4cf0d20f89",
+    "name": "Dumbbell Split Squat (Dumbbell Pair)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 198,
+    "verdict": "valid",
+    "reason": "One goblet-held weight can load both legs in a stationary split stance.",
+    "id": "157228f2-7049-572b-8573-42fee404a7ef",
+    "name": "Dumbbell Split Squat (Single Dumbbell)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 199,
+    "verdict": "valid",
+    "reason": "A pair held at shoulder level can rise with the trunk during squats.",
+    "id": "856a78ee-11fe-5cf9-9a4d-3fc876a1387c",
+    "name": "Dumbbell Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 200,
+    "verdict": "verify",
+    "reason": "A loaded ascent needs a stable full-foot platform. Check bench height, pad grip and approval for standing under combined load.",
+    "id": "5d210094-5f6e-5f1d-875b-2d5dcc3ad5de",
+    "name": "Dumbbell Step-Up (Dumbbell Pair, Adjustable Bench)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 201,
+    "verdict": "verify",
+    "reason": "A single weight can be controlled, but bench stability and standing-load suitability still need confirmation.",
+    "id": "5f1e525c-f8c6-50ff-97d2-166e2d197950",
+    "name": "Dumbbell Step-Up (Single Dumbbell, Adjustable Bench)",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 202,
+    "verdict": "valid",
+    "reason": "Both loads can be held at the shoulders to keep a wide, turned-out squat stance clear.",
+    "id": "f9014c9c-c64c-5e08-9d45-64b256ac7c55",
+    "name": "Dumbbell Sumo Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 203,
+    "verdict": "valid",
+    "reason": "A one-hand swing with a secure handle allows hip extension to accelerate one weight.",
+    "id": "9d01bf14-838c-5a7b-80c4-4672f51d0a67",
+    "name": "Dumbbell Swing",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 205,
+    "verdict": "valid",
+    "reason": "Each arm holds a weight at the shoulder before leg drive and an overhead press.",
+    "id": "ebe9756f-ea9a-59b8-ae2f-a05845ed3d8b",
+    "name": "Dumbbell Thrusters",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 206,
+    "verdict": "valid",
+    "reason": "One locked-out arm supports the load while the opposite hand assists the floor transition.",
+    "id": "5572534a-56c3-5251-8ab8-cd6c8e4f8623",
+    "name": "Dumbbell Turkish Get-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 207,
+    "verdict": "valid",
+    "reason": "The two loads can rise independently with elbows leading during shoulder elevation.",
+    "id": "46992051-5f20-586f-a78c-095df7771f0a",
+    "name": "Dumbbell Upright Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 209,
+    "verdict": "valid",
+    "reason": "One overhead weight allows the opposite hand to reach down during the lateral hinge.",
+    "id": "a828a476-fae1-5e5f-bb9f-6d025c864138",
+    "name": "Dumbbell Windmill",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 210,
+    "verdict": "valid",
+    "reason": "Two hands can guide a common load diagonally, lifting it against gravity and controlling its return.",
+    "id": "8e0ccbd0-29c1-58f1-9c0d-06245950ebea",
+    "name": "Dumbbell Woodchopper",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 212,
+    "verdict": "valid",
+    "reason": "Two independent weights can be pressed overhead while long-sitting on the floor.",
+    "id": "531cbbfe-21fa-57c0-b971-c97e2b19b136",
+    "name": "Dumbbell Z Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 213,
+    "verdict": "valid",
+    "reason": "The bench can elevate the heels while the shoulders remain on the floor during hip extension.",
+    "id": "fe47b733-4c24-5fe7-b797-7b93791045fc",
+    "name": "Elevated Glute Bridge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 214,
+    "verdict": "valid",
+    "reason": "Heels on the bench and hands on suspended rings allow horizontal pulling against bodyweight.",
+    "id": "289e451b-a5aa-519e-a782-be502b2f5101",
+    "name": "Elevated Ring Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 215,
+    "verdict": "valid",
+    "reason": "Both hands can hold one load near the chest during the squat.",
+    "id": "8bf3078f-5b44-5d78-961c-78ef366d98a0",
+    "name": "Goblet Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 216,
+    "verdict": "valid",
+    "reason": "A bar supports the hang and a pelvic curl at the top recruits the abdominals.",
+    "id": "fe9e9058-1f23-5f30-ba95-ac668ec150df",
+    "name": "Hanging Knee Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 217,
+    "verdict": "valid",
+    "reason": "A straight-leg lift with posterior pelvic tilt challenges the abdominal wall from a hang.",
+    "id": "0f11b762-2199-5242-ba0d-04c507e43e05",
+    "name": "Hanging Leg Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 218,
+    "verdict": "valid",
+    "reason": "The bar supports both hands while raised legs sweep laterally under trunk control.",
+    "id": "94d6ab79-6097-55b5-8f48-1d0a2648c54f",
+    "name": "Hanging Windshield Wiper",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 219,
+    "verdict": "valid",
+    "reason": "Forearms on the bench and feet on the floor create an inclined anti-extension hold.",
+    "id": "58022468-8fef-53a5-a39a-c64229dc82f1",
+    "name": "Incline Plank",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 220,
+    "verdict": "valid",
+    "reason": "Hands on the pad and feet grounded allow an inclined chest press against bodyweight.",
+    "id": "be31afb0-0ae9-59db-a31a-2bbc22af9f22",
+    "name": "Incline Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 221,
+    "verdict": "valid",
+    "reason": "The pull-up bar supports a timed hang with legs held forward and trunk braced.",
+    "id": "b091f6d9-c3f3-55b9-9b38-94d87d581de7",
+    "name": "L-Sit Hang",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 222,
+    "verdict": "valid",
+    "reason": "The Nordic fixture anchors the lower legs while the hamstrings control forward knee extension.",
+    "id": "c43df18d-b03e-5c4c-8554-c720c7b2ae19",
+    "name": "Nordic Hamstring Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 223,
+    "verdict": "valid",
+    "reason": "A fixed overhead bar allows elbow flexion and shoulder adduction to lift bodyweight.",
+    "id": "52bdefb2-9475-5d2a-a8c4-06f6aaf2d73a",
+    "name": "Pull-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 224,
+    "verdict": "valid",
+    "reason": "Hips near the bench edge permit leg elevation, with bent knees if needed for floor clearance.",
+    "id": "be4939af-ca29-5c9a-8dc9-40f77033520e",
+    "name": "Reverse Hyperextension",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 225,
+    "verdict": "valid",
+    "reason": "Separate rings permit the assisting arm to straighten as the working side presses.",
+    "id": "a77df5bf-07e6-5188-b21c-5a480a896e41",
+    "name": "Ring Archer Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 226,
+    "verdict": "valid",
+    "reason": "The rings permit a supinated grip and a vertical bodyweight pull.",
+    "id": "634a28b6-3dc4-597e-a106-53b13169ca11",
+    "name": "Ring Chin-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 227,
+    "verdict": "valid",
+    "reason": "The two suspended hand supports allow elbow extension and chest loading from a forward lean.",
+    "id": "9125f57c-5e44-5871-a221-bd6e50a8dde0",
+    "name": "Ring Dip",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 228,
+    "verdict": "valid",
+    "reason": "Independently moving rings permit a supported lean and resisted horizontal adduction.",
+    "id": "c4e750ab-a122-5c33-9bba-71a8754a149e",
+    "name": "Ring Fly",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 229,
+    "verdict": "valid",
+    "reason": "Straight-arm ring support leaves both legs free for a timed horizontal hold.",
+    "id": "41338ddc-31c1-53b1-aeb4-18a23535bc5b",
+    "name": "Ring L-Sit",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 230,
+    "verdict": "valid",
+    "reason": "Both rings can support a hanging pull with freely rotating grips.",
+    "id": "70936155-740f-5a29-a2f7-947fbcca0b96",
+    "name": "Ring Pull-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 231,
+    "verdict": "valid",
+    "reason": "Feet on the ground and hands on low rings permit a suspended horizontal press.",
+    "id": "007c5e26-81f8-51cf-b780-797f6e3474a2",
+    "name": "Ring Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 232,
+    "verdict": "valid",
+    "reason": "Grounded heels and tensioned rings let the upper back pull the inclined trunk upward.",
+    "id": "8b1df2da-d45d-5e13-b6a6-3e38c0da18b9",
+    "name": "Ring Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 233,
+    "verdict": "valid",
+    "reason": "Elbow lockout and shoulder stabilization maintain the body above the rings.",
+    "id": "6b51acee-ec09-5454-b732-9d32bd39edec",
+    "name": "Ring Support Hold",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 234,
+    "verdict": "verify",
+    "reason": "A straight-arm scapular pull is feasible. Reconcile the 25% bodyweight proxy with 80% for the vested version (#558) before comparing volume.",
+    "id": "bdc1ea76-5bb8-5893-be21-b2ce7882bd69",
+    "name": "Scapular Pull-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 235,
+    "verdict": "valid",
+    "reason": "Sitting at the bench edge allows legs to lift clear with the pelvis curled toward the ribs.",
+    "id": "2f1ac689-20c6-5fb0-bbf8-c31b478b7466",
+    "name": "Seated Leg Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 236,
+    "verdict": "valid",
+    "reason": "A single weight can sweep outward and return with the bench supporting the trunk.",
+    "id": "befde5a9-fd06-53f6-900d-d77df37df640",
+    "name": "Single-Arm Dumbbell Bench Fly",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 237,
+    "verdict": "valid",
+    "reason": "The bench supports the back while a unilateral press challenges rotational stability.",
+    "id": "d32a65ef-fb6e-5c0b-b3af-43b476bdebc8",
+    "name": "Single-Arm Dumbbell Bench Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 238,
+    "verdict": "valid",
+    "reason": "One weight can travel from below the hips to the shoulder with leg and hip drive.",
+    "id": "1b3796f1-8f63-5320-bfd3-4e766af3494e",
+    "name": "Single-Arm Dumbbell Clean",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 239,
+    "verdict": "valid",
+    "reason": "A hinged stance with the upper arm braced against the inner thigh allows an isolated curl without a seat.",
+    "id": "f9de7d2b-126c-538c-9f92-ae5678e8d54d",
+    "name": "Single-Arm Dumbbell Concentration Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 240,
+    "verdict": "valid",
+    "reason": "One hand can curl a free weight with the upper arm held near the side.",
+    "id": "8de092d3-b561-5728-9d0f-08dabb7a2717",
+    "name": "Single-Arm Dumbbell Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 241,
+    "verdict": "valid",
+    "reason": "A side-lying position lets external rotation lift the weight against gravity. The posterior deltoid assists the rotator cuff.",
+    "id": "e1c8214d-f159-5af6-a7b0-e4032f3d399d",
+    "name": "Single-Arm Dumbbell External Rotation",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 242,
+    "verdict": "valid",
+    "reason": "The floor limits elbow depth while a single arm presses the weight upward.",
+    "id": "62fb6931-d994-5cae-960b-f474a32db44a",
+    "name": "Single-Arm Dumbbell Floor Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 243,
+    "verdict": "valid",
+    "reason": "A unilateral front-rack hold lets the load rise with the trunk during squats.",
+    "id": "60da38a7-a6de-5251-b67c-2ef9b4b953ac",
+    "name": "Single-Arm Dumbbell Front Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 244,
+    "verdict": "valid",
+    "reason": "A neutral grip permits single-arm elbow flexion under a hanging load.",
+    "id": "d730a08f-9577-500d-82c4-8d0eb10b2816",
+    "name": "Single-Arm Dumbbell Hammer Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 245,
+    "verdict": "valid",
+    "reason": "The incline pad supports the trunk while one arm presses the weight upward.",
+    "id": "8bd033bf-f14e-5362-825b-aebe2d292361",
+    "name": "Single-Arm Dumbbell Incline Bench Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 246,
+    "verdict": "valid",
+    "reason": "One arm supports the overhead weight as the trunk resists side bending during walking.",
+    "id": "2da3b634-6cff-5fb3-a0ee-e31abc16713b",
+    "name": "Single-Arm Dumbbell Overhead Carry",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 247,
+    "verdict": "valid",
+    "reason": "A single weight can move from one shoulder to overhead in standing.",
+    "id": "b22c10c9-3f50-5383-b5d8-2b332a464629",
+    "name": "Single-Arm Dumbbell Overhead Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 248,
+    "verdict": "valid",
+    "reason": "The supporting palm can be planted directly on the floor as the other arm rows the weight.",
+    "id": "11197b45-e8b9-5fbc-9ba0-b289d4e96e0b",
+    "name": "Single-Arm Dumbbell Plank Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 249,
+    "verdict": "valid",
+    "reason": "Leg drive accelerates the shoulder-held load before one arm completes the press.",
+    "id": "d60ab520-e3f6-5dd1-a987-f5ae4a008d67",
+    "name": "Single-Arm Dumbbell Push Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 250,
+    "verdict": "valid",
+    "reason": "A hip hinge orients the arm sweep against gravity without needing another support.",
+    "id": "9366e34d-1d16-5a83-b5d9-5fb224cb8918",
+    "name": "Single-Arm Dumbbell Rear Delt Fly",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 251,
+    "verdict": "valid",
+    "reason": "A pronated grip permits a unilateral reverse curl against gravity.",
+    "id": "42a5208f-3282-5d2f-88a2-aa139d797c81",
+    "name": "Single-Arm Dumbbell Reverse Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 252,
+    "verdict": "valid",
+    "reason": "The opposite hand can brace on the pad while the weight travels beside the bench.",
+    "id": "2692280b-4775-5d6e-abf9-fec2a637f023",
+    "name": "Single-Arm Dumbbell Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 253,
+    "verdict": "valid",
+    "reason": "A weight hanging from one hand resists elevation of the same shoulder.",
+    "id": "7c24d917-a22b-5aa2-afdc-4d2073bde66b",
+    "name": "Single-Arm Dumbbell Shrug",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 254,
+    "verdict": "valid",
+    "reason": "A one-hand snatch permits leg drive and an uninterrupted path overhead.",
+    "id": "47a90a3e-aa5d-5639-ad5b-f7598c2a9c6d",
+    "name": "Single-Arm Dumbbell Snatch",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 255,
+    "verdict": "valid",
+    "reason": "One load at the side imposes a lateral moment the trunk must resist while walking.",
+    "id": "12969f0f-8a6f-561e-bfe6-f1a907f1261c",
+    "name": "Single-Arm Dumbbell Suitcase Carry",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 256,
+    "verdict": "valid",
+    "reason": "With the upper arm held back in a hinge, the forearm lifts the load through elbow extension.",
+    "id": "3872c112-40cb-56da-aa4c-5230e7b47a0f",
+    "name": "Single-Arm Dumbbell Triceps Kickback",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 257,
+    "verdict": "valid",
+    "reason": "One arm can lead with the elbow to raise a close-held load.",
+    "id": "4047b7b1-e031-58f9-b9fb-5be7a9392585",
+    "name": "Single-Arm Dumbbell Upright Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 258,
+    "verdict": "valid",
+    "reason": "A supinated forearm braced on the thigh permits loaded wrist flexion.",
+    "id": "1e0256e0-595a-55fe-8f6c-6710b148ffb5",
+    "name": "Single-Arm Dumbbell Wrist Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 259,
+    "verdict": "valid",
+    "reason": "A pronated forearm braced on the thigh permits loaded wrist extension.",
+    "id": "1f3cc8d5-95e8-5677-b3fb-9b9f3e8ba115",
+    "name": "Single-Arm Dumbbell Wrist Extension",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 260,
+    "verdict": "valid",
+    "reason": "A single handheld weight increases the supported load as the stance heel rises.",
+    "id": "f2511f53-05ea-579d-bc75-bda7cfa0f88f",
+    "name": "Single-Leg Dumbbell Calf Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 261,
+    "verdict": "valid",
+    "reason": "One hand carries the load as the opposite leg counterbalances the hip hinge.",
+    "id": "25b279b7-b30e-50cc-a187-fd7cce26d4b7",
+    "name": "Single-Leg Dumbbell Romanian Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 262,
+    "verdict": "verify",
+    "reason": "The single working ankle must stay anchored against an asymmetric pull. Verify the Nordic fixture can restrain one leg independently.",
+    "id": "904fc6ff-ebac-5ee6-bdfb-dd5e9835aea2",
+    "name": "Single-Leg Nordic Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 263,
+    "verdict": "valid",
+    "reason": "A low-effort seated spin uses the ordinary forward pedal cycle.",
+    "id": "907dcd5b-55b6-5a95-908d-798898b5921e",
+    "name": "Spin Bike Recovery Spin",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 264,
+    "verdict": "valid",
+    "reason": "Seated pedaling against increased resistance recruits the knee and hip extensors.",
+    "id": "4ad69343-0ca1-50d9-99f5-432146fabec1",
+    "name": "Spin Bike Seated Climb",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 265,
+    "verdict": "verify",
+    "reason": "Check pedal retention and clearance for the idle leg before a true one-foot drill. A two-foot emphasis drill is a different setup.",
+    "id": "4676f156-7ccb-5789-b7f9-f928f5887286",
+    "name": "Spin Bike Single-Leg Drill",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 266,
+    "verdict": "valid",
+    "reason": "A short high-cadence or high-power forward interval uses the normal bike drive.",
+    "id": "bde32edb-c6c7-595a-8ade-a1c9e9c19501",
+    "name": "Spin Bike Sprint Interval",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 267,
+    "verdict": "valid",
+    "reason": "A conventional spin bike allows the rider to stand with hands supported against climbing resistance.",
+    "id": "73b752ed-7909-5b40-be5c-3f6d185ff8e2",
+    "name": "Spin Bike Standing Climb",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 268,
+    "verdict": "valid",
+    "reason": "With hands on the bars and sufficient resistance, a standing flat uses ordinary forward pedaling.",
+    "id": "0de20bb3-5bb8-5cd0-8c76-809c0ef6e517",
+    "name": "Spin Bike Standing Flat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 269,
+    "verdict": "valid",
+    "reason": "Sustained seated forward pedaling is intrinsic to the bike.",
+    "id": "eb8fdb4d-6824-521c-8f92-34f49048c596",
+    "name": "Spin Bike Steady-State Ride",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 270,
+    "verdict": "valid",
+    "reason": "A timed sustained effort can be paced by perceived exertion without a power meter.",
+    "id": "69577504-c708-596e-a222-b87d9714179a",
+    "name": "Spin Bike Threshold Time Trial",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 271,
+    "verdict": "valid",
+    "reason": "The timed ride uses the normal seated pedal stroke at sustainable effort.",
+    "id": "79a06851-1887-58c1-9c72-763af936d4fb",
+    "name": "Spin Bike Timed Endurance Ride",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 272,
+    "verdict": "valid",
+    "reason": "Hand assistance from a fixed rack upright can unload a single-leg squat.",
+    "id": "3b30a8e1-7108-591c-8f60-0198eecc9dae",
+    "name": "Squat Rack Assisted Pistol Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 273,
+    "verdict": "valid",
+    "reason": "A grip on stable rack uprights allows controlled assistance through the squat.",
+    "id": "83c84000-170d-5d4b-8f99-98a41b24589d",
+    "name": "Squat Rack Assisted Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 274,
+    "verdict": "valid",
+    "reason": "Hands on the axle grips and feet grounded allow an advanced anti-extension rollout.",
+    "id": "33116b66-4239-5618-95fe-416c77711c7a",
+    "name": "Standing Ab Wheel Rollout",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 275,
+    "verdict": "verify",
+    "reason": "The bench must have adequate foot area, usable step height and standing-load stability. Its adjustment settings alone do not establish this.",
+    "id": "e6f75beb-edb8-52c4-b4fd-b4f8e21f57fc",
+    "name": "Step-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 279,
+    "verdict": "valid",
+    "reason": "The bench supports the rear foot and the wearable rises with the torso over the front leg.",
+    "id": "639106b5-2bc2-583d-828a-8dfc3a05dd49",
+    "name": "Weighted Vest Bulgarian Split Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 280,
+    "verdict": "valid",
+    "reason": "The mounted load rises through the floor-to-standing transition and loads the pressing phase.",
+    "id": "89966416-f4f6-5989-a5a3-9af9a80511b8",
+    "name": "Weighted Vest Burpee",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 281,
+    "verdict": "valid",
+    "reason": "The vest rises with the whole body during standing plantar flexion.",
+    "id": "6a4d7a08-e919-57fb-b667-142e53796c7b",
+    "name": "Weighted Vest Calf Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 282,
+    "verdict": "valid",
+    "reason": "The vest adds directly to hand and forearm loading in a timed vertical hang.",
+    "id": "1098977b-2328-5264-a940-acde467b98e6",
+    "name": "Weighted Vest Dead Hang",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 283,
+    "verdict": "verify",
+    "reason": "With shoulders grounded, vest placement determines how much mass rises with the trunk during the bridge. Check that the loaded section clears the floor.",
+    "id": "90530cb6-f563-5fc4-85a1-72698227d698",
+    "name": "Weighted Vest Glute Bridge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 286,
+    "verdict": "verify",
+    "reason": "The upper back pivots against the bench. Confirm the vest load moves with the trunk rather than resting primarily on the pad.",
+    "id": "5cc0671e-4120-5a91-a322-b5304fbd1dde",
+    "name": "Weighted Vest Hip Thrust",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 288,
+    "verdict": "valid",
+    "reason": "The wearable rises during takeoff and returns on a floor landing without a raised platform.",
+    "id": "a167dced-8ff0-5ee5-b761-69435b5c46c1",
+    "name": "Weighted Vest Jump Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 289,
+    "verdict": "valid",
+    "reason": "The vest adds anti-extension demand in the hands-and-feet support position during alternating knee drives.",
+    "id": "2c26efde-a99a-59af-baec-c9f039076284",
+    "name": "Weighted Vest Mountain Climber",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 290,
+    "verdict": "valid",
+    "reason": "Anchored lower legs and a long torso lever let the vest increase the knee-extension moment resisted by the hamstrings.",
+    "id": "46b322a6-cee1-55eb-90ca-2df679f72999",
+    "name": "Weighted Vest Nordic Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 291,
+    "verdict": "valid",
+    "reason": "The wearable increases the load supported by the arms as the head and shoulders descend and rise.",
+    "id": "068549d6-f13e-5d6f-a417-61ab22a63a95",
+    "name": "Weighted Vest Pike Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 292,
+    "verdict": "valid",
+    "reason": "The mounted load follows the trunk through the unsupported single-leg squat.",
+    "id": "49491a87-2ac4-5999-bd9f-cd8c2bcaacbb",
+    "name": "Weighted Vest Pistol Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 293,
+    "verdict": "valid",
+    "reason": "A vest on the unsupported span between forearms and feet adds sustained trunk bracing demand.",
+    "id": "17050041-91ae-501b-b77d-f59528ea125d",
+    "name": "Weighted Vest Plank",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 294,
+    "verdict": "valid",
+    "reason": "The bar supports the body and vest as both rise during the pull.",
+    "id": "11b82203-8248-54ce-9886-75b504e4d642",
+    "name": "Weighted Vest Pull-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 295,
+    "verdict": "valid",
+    "reason": "The wearable lifts with the rigid torso between hand and foot contacts.",
+    "id": "bf15d39d-b0fd-57ea-833d-15e9d1760fee",
+    "name": "Weighted Vest Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 296,
+    "verdict": "valid",
+    "reason": "The trunk and wearable rise as the lead leg drives out of the backward lunge.",
+    "id": "4482feb8-e9bb-564f-904f-eeb55b7d7620",
+    "name": "Weighted Vest Reverse Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 297,
+    "verdict": "valid",
+    "reason": "The suspended body and wearable rise together as the elbows extend above the rings.",
+    "id": "d8e43666-f0a8-5d0b-9e84-4ad184329066",
+    "name": "Weighted Vest Ring Dip",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 298,
+    "verdict": "valid",
+    "reason": "The arms press the vest-loaded trunk upward with feet grounded and hands on rings.",
+    "id": "a14a75ce-7d15-5b4c-82fb-9333e20b4c25",
+    "name": "Weighted Vest Ring Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 299,
+    "verdict": "valid",
+    "reason": "With heels grounded the torso rises toward the rings, lifting the wearable.",
+    "id": "56869f24-01af-5958-8761-43a31946ac43",
+    "name": "Weighted Vest Ring Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 302,
+    "verdict": "valid",
+    "reason": "The loaded upper trunk rises and curls away from the floor through the sit-up.",
+    "id": "d6d0880a-e172-57c5-9985-d559b5628227",
+    "name": "Weighted Vest Sit-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 303,
+    "verdict": "valid",
+    "reason": "The wearable travels vertically with the torso throughout the squat.",
+    "id": "93c00236-010b-520b-a665-67a975ceb7cf",
+    "name": "Weighted Vest Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 304,
+    "verdict": "verify",
+    "reason": "The vest adds to the load on one foot atop the bench. Verify step height, traction and suitability for standing loads.",
+    "id": "231f2f9d-163f-5a00-a192-33f361cec811",
+    "name": "Weighted Vest Step-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 305,
+    "verdict": "valid",
+    "reason": "Lifting the chest from prone raises the wearable against gravity while the hips extend.",
+    "id": "35440cec-c1b4-54dd-8a86-c312845049c7",
+    "name": "Weighted Vest Superman",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 306,
+    "verdict": "valid",
+    "reason": "The legs can bear the added torso weight during a sustained wall-supported squat.",
+    "id": "56c2788d-9ab2-594f-8efb-7dbcee29e79b",
+    "name": "Weighted Vest Wall Sit",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 307,
+    "verdict": "valid",
+    "reason": "Hands stabilize the rolling axle while the unsupported trunk resists extension for time.",
+    "id": "67246631-23b2-509b-a91c-7f27619f9187",
+    "name": "Ab Wheel Plank",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 308,
+    "verdict": "valid",
+    "reason": "A wide bar grip allows transfer toward one flexed arm with the opposite arm extended.",
+    "id": "28a178b7-85d1-5e4b-80d6-c61d825cd7e0",
+    "name": "Archer Pull-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 309,
+    "verdict": "verify",
+    "reason": "A prone straight-body lever is possible if inversion clearance permits it. Review the rear-deltoid emphasis because the hold also demands substantial anterior shoulder tension.",
+    "id": "6626752a-b1fb-5f7b-b25c-9c9946478422",
+    "name": "Back Lever",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 310,
+    "verdict": "valid",
+    "reason": "The rack allows a back-loaded unrack before walking with the load supported across the upper back.",
+    "id": "ce6c7ca3-60a5-5eef-ba98-d65236636755",
+    "name": "Barbell Back Rack Carry",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 311,
+    "verdict": "valid",
+    "reason": "The rack supports bar setup and a stable flat bench can provide a controlled squat depth contact.",
+    "id": "9c1f5236-b385-5d76-bc2d-2acf2b6bef5c",
+    "name": "Barbell Box Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 313,
+    "verdict": "valid",
+    "reason": "The rack permits front-rack pickup and the legs support the carried load during gait.",
+    "id": "3d8bfe48-c61c-541d-9eff-f6593ae6fed3",
+    "name": "Barbell Front Rack Carry",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 315,
+    "verdict": "valid",
+    "reason": "The bench and rack permit a close-grip hybrid press with elbow flexion and a controlled bar path.",
+    "id": "1b714dbe-a5ee-5dba-9db0-e31dcec032d0",
+    "name": "Barbell Jm Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 317,
+    "verdict": "valid",
+    "reason": "A floor pull and forceful hip extension can bring the bar to the front rack without re-bending into a squat.",
+    "id": "bbfa2f54-30ad-5d40-812f-4e820235dd10",
+    "name": "Barbell Muscle Clean",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 318,
+    "verdict": "valid",
+    "reason": "A bar set at elbow height in the rack can be cradled in both elbow folds while walking.",
+    "id": "46a45ecc-613e-5478-b262-1c509a2672a0",
+    "name": "Barbell Zercher Carry",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 319,
+    "verdict": "valid",
+    "reason": "A sufficiently deep start permits a floor lift with the bar cradled in the elbows. High mobility demand alone is not a contradiction.",
+    "id": "88cb51ab-a284-5a5a-9da3-3f6123af6915",
+    "name": "Barbell Zercher Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 321,
+    "verdict": "valid",
+    "reason": "A hand can steady against the bench while the calves lift the heels from the floor.",
+    "id": "142ea25a-8af6-557d-aadd-36b6b00c3b11",
+    "name": "Bench Calf Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 322,
+    "verdict": "valid",
+    "reason": "The bench supports the upper back as hip extension raises the pelvis.",
+    "id": "f4ab8c21-18b9-52d2-bb66-3392737d122a",
+    "name": "Bench Hip Thrust",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 323,
+    "verdict": "valid",
+    "reason": "Gripping the bench edges anchors the shoulders while the pelvis curls toward the ribs.",
+    "id": "488768be-3324-5fb0-bd5b-9d8ad3da9075",
+    "name": "Bench Reverse Crunch",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 324,
+    "verdict": "valid",
+    "reason": "The bench sets squat depth while the knees and hips extend to stand.",
+    "id": "5568b4f4-f106-55f2-b740-4e0ea53bd259",
+    "name": "Bench Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 325,
+    "verdict": "valid",
+    "reason": "A single low handle permits a unilateral rotating press, working each side in turn.",
+    "id": "d296522f-9705-549c-bc02-05a934cee3ac",
+    "name": "Cable Arnold Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 326,
+    "verdict": "valid",
+    "reason": "The rear foot rests on the bench while a low handle loads the front leg through ascent.",
+    "id": "e00dcbc5-fa8d-5be0-b4e9-b28ea6008c3e",
+    "name": "Cable Bulgarian Split Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 327,
+    "verdict": "valid",
+    "reason": "An inclined pad can support the chest while one arm rows beside the bench toward the ribs.",
+    "id": "27be0533-2ffa-5345-aeaa-2e5f9b055ae5",
+    "name": "Cable Chest-Supported Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 328,
+    "verdict": "valid",
+    "reason": "The seated upper arm can brace on the thigh while a low handle resists elbow flexion.",
+    "id": "f574d4e0-3e8b-5449-b0d4-102653b81695",
+    "name": "Cable Concentration Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 329,
+    "verdict": "valid",
+    "reason": "A low rope from behind held near the shoulders can resist the standing hip hinge.",
+    "id": "ebf44215-642a-5639-ac00-326dfeb1de2e",
+    "name": "Cable Good Morning",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 330,
+    "verdict": "verify",
+    "reason": "The bench supports the shoulders but the cable must pull down on the rising pelvis. Verify low pulley height, rope placement and clearance around the legs.",
+    "id": "7b17e75a-5a47-548c-980f-1ca7b37e8d12",
+    "name": "Cable Hip Thrust",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 331,
+    "verdict": "valid",
+    "reason": "A low handle held close to the trunk adds resistance while rising from a lunge.",
+    "id": "e28706e5-1a04-547d-b1b2-1c24e586fcf7",
+    "name": "Cable Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 332,
+    "verdict": "valid",
+    "reason": "Both hands can hold one rope or handle and lift diagonally away from a low pulley.",
+    "id": "3e65761d-a7d6-57cb-86e6-f844b533fdac",
+    "name": "Cable Reverse Woodchop",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 333,
+    "verdict": "valid",
+    "reason": "Kneeling under a high pulley allows both elbows to pull rope ends down toward the sides.",
+    "id": "d13fddf5-25bc-5a25-8593-9958bec47615",
+    "name": "Cable Rope Lat Pulldown",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 334,
+    "verdict": "valid",
+    "reason": "Both rope ends can pass overhead as the elbows extend away from a pulley behind the body.",
+    "id": "2a080812-b70d-59a4-bcb3-54e913c6dcd8",
+    "name": "Cable Rope Overhead Triceps Extension",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 335,
+    "verdict": "valid",
+    "reason": "A high pulley opposes downward elbow extension through the two rope ends.",
+    "id": "254272fb-9ba6-5cca-9f7d-7c891c2d5752",
+    "name": "Cable Rope Pushdown",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 336,
+    "verdict": "valid",
+    "reason": "A low handle held securely against one distal thigh can resist a seated heel raise.",
+    "id": "e1bd2d62-0b93-5cf8-b543-c8d9e66c5563",
+    "name": "Cable Seated Calf Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 337,
+    "verdict": "valid",
+    "reason": "Sitting side-on, both hands can move one handle around the trunk against a lateral pull.",
+    "id": "c6496b3e-1c0b-578c-a0df-4e648edc3143",
+    "name": "Cable Seated Torso Rotation",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 338,
+    "verdict": "verify",
+    "reason": "A cable resists scapular protraction, but the only target is chest. Check whether that label intentionally includes serratus anterior.",
+    "id": "e72706a3-32f5-5d4a-b8f3-2e9e10a7c18d",
+    "name": "Cable Serratus Punch",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 339,
+    "verdict": "valid",
+    "reason": "A high handle permits a kneeling single-arm pull down toward the flank.",
+    "id": "c67a3618-5dfc-50e2-bbc7-6248404624d7",
+    "name": "Cable Single-Arm Lat Pulldown",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 340,
+    "verdict": "valid",
+    "reason": "One handle from behind the body opposes overhead elbow extension.",
+    "id": "a947e7bf-6a35-58b0-93f9-4aa877409c1a",
+    "name": "Cable Single-Arm Overhead Triceps Extension",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 341,
+    "verdict": "valid",
+    "reason": "One hand can press the high handle downward with the upper arm stationary.",
+    "id": "1695c2f5-980a-565b-b205-6b29d177bec5",
+    "name": "Cable Single-Arm Triceps Pushdown",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 342,
+    "verdict": "valid",
+    "reason": "A low line in the hand resists hip extension while balancing on the stance leg.",
+    "id": "e419d825-c44e-5c79-b4b0-030d97c074f0",
+    "name": "Cable Single-Leg Romanian Deadlift",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 343,
+    "verdict": "valid",
+    "reason": "One handle supplies a forward pull while the elbow travels behind the trunk.",
+    "id": "8ead94a9-8eae-5319-a3ac-050e1a6c0210",
+    "name": "Cable Standing Single-Arm Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 344,
+    "verdict": "verify",
+    "reason": "The low line can load ascent, but stepping onto an adjustable bench requires a stable, nonslip surface rated for concentrated foot loading.",
+    "id": "adecd194-d589-5862-a672-fe2b4962f380",
+    "name": "Cable Step-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 345,
+    "verdict": "valid",
+    "reason": "A single low handle can follow one arm up and out in a Y path, alternating sides.",
+    "id": "e6cd7ef6-c60a-5fdd-8eba-fe7379315a3f",
+    "name": "Cable Y-Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 346,
+    "verdict": "valid",
+    "reason": "The upper knee or ankle can rest on the bench while adductors suspend the pelvis.",
+    "id": "5c21980e-f822-53ff-bb5f-078ecfa22db5",
+    "name": "Copenhagen Plank",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 347,
+    "verdict": "valid",
+    "reason": "Elevating the feet on the bench transfers support toward the pressing arms.",
+    "id": "e1814b05-95ae-5edb-8003-9dd18262e4aa",
+    "name": "Decline Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 348,
+    "verdict": "valid",
+    "reason": "One dumbbell in each hand permits independent turnover to the shoulders after leg drive.",
+    "id": "47ff5547-68f8-5ab7-8752-bd2016023652",
+    "name": "Dumbbell Clean",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 349,
+    "verdict": "valid",
+    "reason": "A single goblet load follows the trunk through the deep lateral squat.",
+    "id": "98f82ec2-b2a3-5e11-bf12-02c2dd0950dc",
+    "name": "Dumbbell Cossack Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 350,
+    "verdict": "valid",
+    "reason": "A single weight held at the chest loads the front leg during the diagonal step back.",
+    "id": "8bba575e-f5eb-5305-9412-fece3625e6dc",
+    "name": "Dumbbell Curtsy Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 351,
+    "verdict": "valid",
+    "reason": "Two weights held beside the body travel with the jumper during ground takeoff and landing.",
+    "id": "b972d40d-7585-5cbb-b8d5-8fc9eeec7781",
+    "name": "Dumbbell Jump Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 353,
+    "verdict": "valid",
+    "reason": "Each arm independently supports its own overhead weight as the hips and knees bend.",
+    "id": "be1ea5da-3e31-5e23-951b-5c980242fc89",
+    "name": "Dumbbell Overhead Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 354,
+    "verdict": "valid",
+    "reason": "One weight held forward can counterbalance the extended leg and load the squat.",
+    "id": "38777e98-044c-5146-aeb9-57fa95d29f41",
+    "name": "Dumbbell Pistol Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 355,
+    "verdict": "valid",
+    "reason": "One free hand drags the dumbbell while the planted hand and feet resist trunk rotation.",
+    "id": "c006118f-e7f7-531f-83ab-5eae867e4f71",
+    "name": "Dumbbell Plank Drag",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 356,
+    "verdict": "valid",
+    "reason": "One hand can stabilize the load on the pelvis while one leg drives the bridge.",
+    "id": "14347905-f135-53e9-975d-552a8531a65d",
+    "name": "Dumbbell Single-Leg Glute Bridge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 357,
+    "verdict": "valid",
+    "reason": "Holding one weight at the chest increases the trunk-flexion moment during the sit-up.",
+    "id": "9c46b216-5ccc-5e0d-9bb0-11f59243bb2c",
+    "name": "Dumbbell Sit-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 358,
+    "verdict": "valid",
+    "reason": "Chest support on the incline leaves each forearm free to curl its own weight.",
+    "id": "14da1412-bb91-51c1-86de-869e6f1c9df4",
+    "name": "Dumbbell Spider Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 360,
+    "verdict": "valid",
+    "reason": "One hand carries the weight while ankle plantar flexion raises it with the body.",
+    "id": "f348ef92-28fe-5328-8e22-bf3f47bd87a9",
+    "name": "Dumbbell Standing Calf Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 361,
+    "verdict": "valid",
+    "reason": "The two independent weights can move inward toward the chest and rise by elbow extension.",
+    "id": "53b38b5a-2a42-58a4-b695-f4ebaa372044",
+    "name": "Dumbbell Tate Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 364,
+    "verdict": "valid",
+    "reason": "Each hand can rotate its weight between the supinated lift and pronated descent.",
+    "id": "1b18c51f-5e90-5959-a815-84e0ade7d814",
+    "name": "Dumbbell Zottman Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 365,
+    "verdict": "valid",
+    "reason": "The fixed bar supports both hands while shoulder and trunk torque hold the body horizontal.",
+    "id": "2669697f-c6c7-508b-97ed-e2d74e827270",
+    "name": "Front Lever",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 366,
+    "verdict": "valid",
+    "reason": "The bar provides a stable hang for an oblique pelvic curl with bent knees.",
+    "id": "a749816b-9e4d-555d-927e-fbd32ae8a35f",
+    "name": "Hanging Oblique Knee Raise",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 369,
+    "verdict": "valid",
+    "reason": "The rings permit shoulder extension and straight-arm suspension in a prone horizontal hold.",
+    "id": "8f0b85ad-6348-5340-ad0d-7228051c3d13",
+    "name": "Ring Back Lever",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 370,
+    "verdict": "valid",
+    "reason": "Rings allow a straight-arm horizontal hold against the body's gravitational moment.",
+    "id": "7050aafd-72e0-5154-92de-7abc1e3c22c8",
+    "name": "Ring Front Lever",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 371,
+    "verdict": "valid",
+    "reason": "Inverted straight-arm support is possible on independently suspended rings with adequate overhead room.",
+    "id": "9bd8dbe3-e6ce-5da2-9509-a6624793c39c",
+    "name": "Ring Handstand Hold",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 372,
+    "verdict": "valid",
+    "reason": "Independent rings permit elbow flexion and pressing from inverted support. This is an advanced skill.",
+    "id": "fe132342-ef34-5356-9ef5-16f151d28b7f",
+    "name": "Ring Handstand Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 373,
+    "verdict": "valid",
+    "reason": "A forward lean on rings allows the elbows to extend under load behind the body and curl back.",
+    "id": "4d31e3f3-5df5-5eb9-9544-d2b7ef15fef9",
+    "name": "Ring Pelican Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 374,
+    "verdict": "valid",
+    "reason": "Suspended hand support creates a trunk anti-extension demand during the timed hold.",
+    "id": "46bb748d-d4c5-5bec-88bb-8057a657d525",
+    "name": "Ring Plank Hold",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 375,
+    "verdict": "valid",
+    "reason": "Both rings travel forward as the lengthening lever increases abdominal bracing demand.",
+    "id": "e90e1c0e-7a9e-52dd-ba81-a47e4a2360a5",
+    "name": "Ring Rollout",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 376,
+    "verdict": "valid",
+    "reason": "A forward lean tensions the rings so elbow extension pushes the body away.",
+    "id": "ffa48bc8-d443-5aba-82e2-aac98de81bff",
+    "name": "Ring Triceps Extension",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 377,
+    "verdict": "valid",
+    "reason": "The upper hand can steady one weight on the outer thigh while the hip abducts against gravity.",
+    "id": "0a4c67c8-6664-5e3f-8340-dfc1f4ea9d97",
+    "name": "Side-Lying Dumbbell Hip Abduction",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 378,
+    "verdict": "verify",
+    "reason": "One-sided loading tips a conventional wheel. Confirm stable one-hand control and usable grip geometry for the intended range.",
+    "id": "fff3d78d-80c3-51c3-909c-67904784770f",
+    "name": "Single-Arm Ab Wheel Rollout",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 379,
+    "verdict": "valid",
+    "reason": "The seated arm can rotate one weight while pressing overhead without a second implement.",
+    "id": "e3771aa2-03cb-5d2c-89b3-ad7b9ca8fe21",
+    "name": "Single-Arm Dumbbell Arnold Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 380,
+    "verdict": "valid",
+    "reason": "A hip hinge allows the working arm to lift one weight toward the ribs without a bench.",
+    "id": "9871e792-def6-5695-be6f-d8276812ba44",
+    "name": "Single-Arm Dumbbell Bent-Over Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 381,
+    "verdict": "verify",
+    "reason": "A centered dumbbell lacks a kettlebell's offset handle. Specify the grip and verify an end-heavy upright balance challenge is achievable with this weight.",
+    "id": "3e3f387f-8b86-5c3f-84dd-2feb7bccada7",
+    "name": "Single-Arm Dumbbell Bottoms-Up Carry",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 382,
+    "verdict": "valid",
+    "reason": "One free weight can transition from leg-driven clean to shoulder rack and overhead press.",
+    "id": "c2952541-01e6-5339-8992-499de6bd6a7e",
+    "name": "Single-Arm Dumbbell Clean and Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 383,
+    "verdict": "valid",
+    "reason": "The floor limits the descent while one arm draws the load back over the chest.",
+    "id": "0942accb-125c-5919-862c-f8370c20d36d",
+    "name": "Single-Arm Dumbbell Floor Fly",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 384,
+    "verdict": "valid",
+    "reason": "Holding a single weight at shoulder height requires rack stabilization throughout walking.",
+    "id": "40f04c90-a88c-55bc-8c08-03d989e28c53",
+    "name": "Single-Arm Dumbbell Front Rack Carry",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 385,
+    "verdict": "valid",
+    "reason": "One hand can lead a hip-driven vertical pull with the elbow rising outward.",
+    "id": "1cd50db4-efa6-5eaa-90f5-6650de9c70ed",
+    "name": "Single-Arm Dumbbell High Pull",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 386,
+    "verdict": "valid",
+    "reason": "The incline supports the torso while the working arm curls from behind it.",
+    "id": "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f",
+    "name": "Single-Arm Dumbbell Incline Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 387,
+    "verdict": "valid",
+    "reason": "One weight can arc inward over the inclined chest while the torso resists rolling.",
+    "id": "046bd870-a798-580b-ad69-b7dc5e510daf",
+    "name": "Single-Arm Dumbbell Incline Fly",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 388,
+    "verdict": "valid",
+    "reason": "The inclined pad supports the chest and the load travels freely beside the bench.",
+    "id": "cf6a821e-75c2-514f-bd8a-2439c8b654f4",
+    "name": "Single-Arm Dumbbell Incline Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 389,
+    "verdict": "verify",
+    "reason": "Gravity can oppose internal rotation in side-lying. Confirm orientation and whether anterior deltoid is an intended proxy for the internal rotators.",
+    "id": "589ab23d-ab8a-5670-9a0b-27b0a8c77f2a",
+    "name": "Single-Arm Dumbbell Internal Rotation",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 390,
+    "verdict": "valid",
+    "reason": "One shoulder supports a single overhead load while the legs squat and trunk resists lateral tilt.",
+    "id": "d38a8c84-7082-5229-9ada-6b166bf22984",
+    "name": "Single-Arm Dumbbell Overhead Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 391,
+    "verdict": "valid",
+    "reason": "The unsupported arm can open outward from an incline-supported prone position.",
+    "id": "92732e8f-c15a-5175-a63e-ee2d2a8aec69",
+    "name": "Single-Arm Dumbbell Prone Incline Rear Delt Fly",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 392,
+    "verdict": "verify",
+    "reason": "A dumbbell clears the bench side, but a horizontal seal row needs enough pad height for arm extension and floor clearance.",
+    "id": "4f385fa6-a8b2-506a-a27a-f7ff1bc65393",
+    "name": "Single-Arm Dumbbell Seal Row",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 393,
+    "verdict": "valid",
+    "reason": "The bench provides a seat while one hand presses its weight overhead.",
+    "id": "99959aa5-7762-53dd-ad32-df214a4ba781",
+    "name": "Single-Arm Dumbbell Seated Overhead Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 394,
+    "verdict": "valid",
+    "reason": "Hip extension can accelerate one gripped weight through a pendular arc.",
+    "id": "8c05bcde-24ca-5770-a639-8d17a9e74b55",
+    "name": "Single-Arm Dumbbell Swing",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 395,
+    "verdict": "valid",
+    "reason": "A diagonal lift from low to high moves the weight against gravity while the trunk rotates and braces.",
+    "id": "842664a1-6351-554b-9688-9de4be9a1e05",
+    "name": "Single-Arm Dumbbell Woodchop",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 396,
+    "verdict": "valid",
+    "reason": "Floor sitting allows one arm to press overhead without back support or leg drive.",
+    "id": "3b5e4e2f-1839-5440-8585-98cf5fc1d03b",
+    "name": "Single-Arm Dumbbell Z Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 397,
+    "verdict": "valid",
+    "reason": "A single weight held against the upper chest creates a hip-flexion moment during the hinge.",
+    "id": "0babb053-cdf5-579f-8dfd-09fd096bb627",
+    "name": "Single-Dumbbell Good Morning",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 398,
+    "verdict": "valid",
+    "reason": "A single suitcase or goblet load moves with the body through alternating lunges.",
+    "id": "8a3297c5-0f11-5f9f-97ec-dd0592f054df",
+    "name": "Single-Dumbbell Walking Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 399,
+    "verdict": "valid",
+    "reason": "Shoulders rest on the bench while one planted foot drives the pelvis upward.",
+    "id": "7e630beb-03d3-55e1-a49c-2dc72861fe0a",
+    "name": "Single-Leg Bench Hip Thrust",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 400,
+    "verdict": "valid",
+    "reason": "Seated-to-standing cycling transitions keep feet on the pedals and hands on the bars without airborne jumping.",
+    "id": "141d1417-b307-5a6d-b6db-d16d8084a2d0",
+    "name": "Spin Bike Seated-to-Standing Jumps",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 401,
+    "verdict": "valid",
+    "reason": "Two independently gripped weights can travel from the shoulders to overhead.",
+    "id": "2dec23a2-9ea2-521a-b46c-bb0f1d44475c",
+    "name": "Standing Dumbbell Overhead Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 402,
+    "verdict": "valid",
+    "reason": "Each hand can control one weight independently behind the head during elbow extension.",
+    "id": "ad3a5344-3349-512e-ad14-516e4b5fa0dc",
+    "name": "Standing Dumbbell Overhead Triceps Extension",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 403,
+    "verdict": "valid",
+    "reason": "Timed changes in pedaling effort use the bike in its ordinary seated mode.",
+    "id": "b14cfa77-ad6a-53c2-8917-927e768cf8ee",
+    "name": "Timed Spin Bike Interval Ride",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 404,
+    "verdict": "valid",
+    "reason": "The vest adds trunk weight that the supporting limbs and core stabilize during crawling.",
+    "id": "fd51bb03-6713-55c5-8fb3-7db24b232295",
+    "name": "Weighted Vest Bear Crawl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 405,
+    "verdict": "valid",
+    "reason": "The torso rises with the vest as the elbows extend against the bench.",
+    "id": "812c02ce-7cdb-5e84-ad6f-9d6f6c804267",
+    "name": "Weighted Vest Bench Dip",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 406,
+    "verdict": "valid",
+    "reason": "The bench serves as a squat depth target and the vest travels upward with the torso.",
+    "id": "f1e65608-2d40-58c4-b999-06a00c423057",
+    "name": "Weighted Vest Box Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 407,
+    "verdict": "valid",
+    "reason": "The vest travels through floor takeoff and landing without requiring a raised platform.",
+    "id": "fd8d3dce-307b-5baf-948c-e57aaf541f0c",
+    "name": "Weighted Vest Broad Jump",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 408,
+    "verdict": "valid",
+    "reason": "Feet on the bench and hands on the floor allow the chest-mounted load to rise with each press.",
+    "id": "f5633bb3-1f27-5873-a693-6e510e48656c",
+    "name": "Weighted Vest Decline Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 410,
+    "verdict": "valid",
+    "reason": "With hands higher than feet the chest and attached load still rise during elbow extension.",
+    "id": "dd8e4d11-323b-550b-8157-27aedd01f332",
+    "name": "Weighted Vest Incline Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 411,
+    "verdict": "valid",
+    "reason": "The vest rises as the working leg extends from the lateral squat.",
+    "id": "6b5f1d24-65a5-5eb8-b0c4-baca0d752ebe",
+    "name": "Weighted Vest Lateral Lunge",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 412,
+    "verdict": "valid",
+    "reason": "A timed walk with a securely mounted load increases the weight carried at each step.",
+    "id": "08617075-da82-505f-9ccf-3f80b6fe5a5a",
+    "name": "Weighted Vest Loaded Walk",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 413,
+    "verdict": "valid",
+    "reason": "Leaning back as a rigid unit about the knees increases the vest's lever on the quadriceps.",
+    "id": "57396951-297d-5fd7-b2ff-1c5871c192d8",
+    "name": "Weighted Vest Reverse Nordic Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 414,
+    "verdict": "verify",
+    "reason": "With shoulders supported on a bench, the vest's contribution to hip extension depends on how much mass lies beyond the support and rises with the trunk.",
+    "id": "725a2249-21b9-507d-b73b-87fbac14f26c",
+    "name": "Weighted Vest Single-Leg Hip Thrust",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 416,
+    "verdict": "valid",
+    "reason": "Both knees bend and straighten under a torso-mounted load in a fixed split stance.",
+    "id": "c1da1faa-e511-59eb-b855-cd8944438ca2",
+    "name": "Weighted Vest Split Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 418,
+    "verdict": "verify",
+    "reason": "The cue requires continuous circles. Confirm multidirectional rolling or steering capability, since a generic axle wheel does not establish it.",
+    "id": "9a8282bd-ef3f-5e2f-b601-5e767acb0e80",
+    "name": "Ab Wheel Stir the Pot",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 419,
+    "verdict": "valid",
+    "reason": "The rack enables front loading and the cue keeps the torso upright during the lunge.",
+    "id": "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6",
+    "name": "Barbell Front Rack Lunge",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 421,
+    "verdict": "valid",
+    "reason": "Gripping the balanced bar at its center allows one-arm rowing beside the bench while the opposite hand braces.",
+    "id": "7ae307c9-c36d-50a4-9716-f2e1e24a5677",
+    "name": "Barbell One-Arm Row",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 422,
+    "verdict": "valid",
+    "reason": "A fixed shoulder-width grip permits both arms to swing overhead and return by shoulder extension.",
+    "id": "55914ae9-485f-5b96-ba0e-e83c01c46c4a",
+    "name": "Barbell Pullover",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 423,
+    "verdict": "valid",
+    "reason": "A racked shoulder load increases hip-extension demand as the seated torso hinges forward.",
+    "id": "8d85eab5-eb12-53c0-a86a-11e7efe24a1f",
+    "name": "Barbell Seated Good Morning",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 424,
+    "verdict": "valid",
+    "reason": "The elbow crooks hold the bar across the front of the body while the legs lunge.",
+    "id": "f28a553b-a1bf-5481-afa3-f4b266e60e0a",
+    "name": "Barbell Zercher Lunge",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 426,
+    "verdict": "valid",
+    "reason": "The overhead grip anchors the shoulders while the trunk controls a rigid body lever on the bench.",
+    "id": "b627ba13-b02a-532c-8be7-1d761c314d4b",
+    "name": "Bench Dragon Flag",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 427,
+    "verdict": "valid",
+    "reason": "Lifting shoulders and legs while holding lumbar contact creates an isometric trunk-flexion demand.",
+    "id": "384c5fcf-3884-517d-a019-413b34d15c82",
+    "name": "Bench Hollow Hold",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 428,
+    "verdict": "valid",
+    "reason": "Hands on the bench stabilize the torso while the knees alternate beneath it.",
+    "id": "484fd607-dbb7-5082-976f-61e9c0039fab",
+    "name": "Bench Mountain Climber",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 429,
+    "verdict": "valid",
+    "reason": "The free leg remains forward and the bench limits the loaded single-leg descent.",
+    "id": "dae31a5c-60de-5650-83e0-caca26353162",
+    "name": "Bench Pistol Squat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 430,
+    "verdict": "valid",
+    "reason": "Hands on the bench and heels on the floor can support a straight, hip-extended body.",
+    "id": "1d17a4e2-484a-523d-8dbf-05a8273d7c36",
+    "name": "Bench Reverse Plank",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 431,
+    "verdict": "valid",
+    "reason": "The reclined trunk and stable pelvis permit controlled side-to-side rotation on the bench.",
+    "id": "c998af5c-0f8a-5718-8775-bc4dbe92229e",
+    "name": "Bench Russian Twist",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 432,
+    "verdict": "valid",
+    "reason": "A forearm on the bench and feet supported in line allow the obliques to elevate the hips.",
+    "id": "bb0d1c8e-409f-5247-9a3e-3995483e76bb",
+    "name": "Bench Side Plank",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 433,
+    "verdict": "valid",
+    "reason": "The flat bench supports the pelvis and trunk during a conventional sit-up.",
+    "id": "3f8b0fdd-91d8-5265-807e-8b379b66d4f3",
+    "name": "Bench Sit-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 434,
+    "verdict": "verify",
+    "reason": "The cue requires full single-foot support on the bench. Verify step height, traction and stability under an off-center load.",
+    "id": "ce093ef5-9e9e-549f-9dc9-200be7a1ddfd",
+    "name": "Bench Step-Down",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 435,
+    "verdict": "valid",
+    "reason": "The pelvis can remain on the pad while the trunk and legs rise together into the V.",
+    "id": "547f67e5-c060-5cf8-bd7c-45bf35b61865",
+    "name": "Bench V-Up",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 436,
+    "verdict": "valid",
+    "reason": "A low handle can load the stance leg while the trailing leg crosses behind it.",
+    "id": "ae1befc3-050d-58b3-826b-67d228412357",
+    "name": "Cable Curtsy Lunge",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 437,
+    "verdict": "verify",
+    "reason": "The floor bridge needs a low line and secure pelvic contact. Confirm that the rope can pull down on the hips without sliding or fouling the legs.",
+    "id": "cd7a1cd3-bbcc-54b8-ae9e-c7f9af2e9589",
+    "name": "Cable Glute Bridge",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 438,
+    "verdict": "valid",
+    "reason": "Both rope ends can be pulled from thigh height with elbows rising outward against a low pulley.",
+    "id": "d33715ad-ab18-5908-b99a-18b02cc6899b",
+    "name": "Cable High Pull",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 439,
+    "verdict": "valid",
+    "reason": "A low handle held near the torso loads the return from a lateral step.",
+    "id": "584ea4fd-7280-5244-b9a6-f6c724ba4f69",
+    "name": "Cable Lateral Lunge",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 440,
+    "verdict": "valid",
+    "reason": "The bench provides a seat while braced feet and a single handle permit the specified row.",
+    "id": "77294622-2187-5665-9bbd-0a31964f3853",
+    "name": "Cable Seated Single-Arm Row",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 441,
+    "verdict": "valid",
+    "reason": "A side-on stance allows a forward press against a lateral cable as the hand moves away from the pulley.",
+    "id": "a562d790-c9fc-5ddc-9564-64c23493c8a6",
+    "name": "Cable Single-Arm Chest Press",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 442,
+    "verdict": "valid",
+    "reason": "A low pulley to the side can resist an overhead press starting with the handle at shoulder height.",
+    "id": "91e7121c-480d-5a3f-866e-59453af15be3",
+    "name": "Cable Single-Arm Shoulder Press",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 443,
+    "verdict": "valid",
+    "reason": "The low line pulls on the hip-level handle as the body rises from a split stance.",
+    "id": "1ec39806-5627-539e-b6f9-5de49317db18",
+    "name": "Cable Split Squat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 444,
+    "verdict": "valid",
+    "reason": "A chest-height lateral pull opposes the instructed trunk turn away from the anchor.",
+    "id": "07818f3f-cc38-5fcb-a8ab-d7a7b2badc35",
+    "name": "Cable Standing Torso Rotation",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 445,
+    "verdict": "valid",
+    "reason": "The bench can elevate the feet as the forearms support a rigid trunk.",
+    "id": "bba828d7-1141-5d98-85f9-503db94b0be8",
+    "name": "Decline Plank",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 447,
+    "verdict": "problem",
+    "reason": "The cue says to press overhead while turning. It omits moving under the weight and then standing with the arm locked. Describe that sequence or rename this as a side press.",
+    "id": "19bd2f11-22c1-57ea-b125-9aa8115cab85",
+    "name": "Dumbbell Bent Press",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 450,
+    "verdict": "valid",
+    "reason": "The paired weights permit independent shoulder rotation before pressing overhead.",
+    "id": "943520db-d8a7-5a0f-b845-2c53c156bc88",
+    "name": "Dumbbell Cuban Press",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 451,
+    "verdict": "valid",
+    "reason": "Alternating a loaded arm and the opposite leg increases the trunk extension moment while the other hand controls its weight.",
+    "id": "a2c97720-16e4-59c2-a27b-a1524e17cc0b",
+    "name": "Dumbbell Dead Bug",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 454,
+    "verdict": "valid",
+    "reason": "The elbows can travel back while both weights rise close to the torso.",
+    "id": "cc6c364b-d87f-52d1-87e3-73147883654f",
+    "name": "Dumbbell Drag Curl",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 455,
+    "verdict": "valid",
+    "reason": "Independent weights can arc outward until the upper arms meet the floor.",
+    "id": "c9340178-3df2-52d1-b25e-8ee148563e48",
+    "name": "Dumbbell Floor Fly",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 456,
+    "verdict": "valid",
+    "reason": "Straight arms can carry the weights behind the thighs through knee and hip flexion.",
+    "id": "b3c5a8a3-beb9-5b05-a2b5-28bb2334d348",
+    "name": "Dumbbell Hack Squat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 457,
+    "verdict": "valid",
+    "reason": "The hands can hold a single weight above the chest with the shoulders raised. Duration and lever length are the relevant progressions.",
+    "id": "d80e9cc5-5212-519c-abd0-ec30438dee95",
+    "name": "Dumbbell Hollow Hold",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 459,
+    "verdict": "valid",
+    "reason": "Each hand controls one weight during the split landing. No elevated surface is required.",
+    "id": "0a908a2d-e631-54b5-b661-64bac015f33d",
+    "name": "Dumbbell Jump Lunge",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 461,
+    "verdict": "valid",
+    "reason": "A chest-held weight increases the forward moment around the knees while the Nordic support retains the legs.",
+    "id": "bba70eb4-9f94-592b-ad84-6d201bb5ab91",
+    "name": "Dumbbell Nordic Hamstring Curl",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 463,
+    "verdict": "problem",
+    "reason": "The dip and drive end at overhead lockout without the second knee bend and catch. Add the receiving phase and stand to finish, or label this a push press.",
+    "id": "162f9b21-5388-50e2-9d25-6bde6c4922d2",
+    "name": "Dumbbell Push Jerk",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 470,
+    "verdict": "verify",
+    "reason": "The cue requires anchoring a dumbbell to the forefoot. No fastener is linked and the shape and security of any shoe contact are unknown. Verify retention through dorsiflexion.",
+    "id": "3c58a9e4-a2e0-58f0-b55a-f0fa38278b9e",
+    "name": "Dumbbell Tibialis Raise",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 472,
+    "verdict": "valid",
+    "reason": "A single load can be steadied on the thighs during the wall-supported hold.",
+    "id": "1643f628-341d-5ad6-931f-94e487ab8c0c",
+    "name": "Dumbbell Wall Sit",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 474,
+    "verdict": "verify",
+    "reason": "Standing scapular-plane elevation is feasible. Check the sole posterior-deltoid tag against the intended shoulder emphasis and muscle map.",
+    "id": "867f6485-d05e-5595-9994-8b31bc1d553f",
+    "name": "Dumbbell Y Raise",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 475,
+    "verdict": "verify",
+    "reason": "One weight in each elbow bend may work, but handle length, head clearance and control in deep flexion are unspecified. Check fit before loading.",
+    "id": "b425705c-3d31-55c9-a2ca-89e47e863ebb",
+    "name": "Dumbbell Zercher Squat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 476,
+    "verdict": "verify",
+    "reason": "Knees on the floor with feet on a bench leave the knees as the main pivot. Specify knee contact, support height and whether the intended version is actually foot-supported.",
+    "id": "52386785-5ba0-50eb-b152-359ccb5640c4",
+    "name": "Feet-Elevated Ab Wheel Rollout",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 477,
+    "verdict": "valid",
+    "reason": "One bench supports both feet and the two rings permit the closing hand path.",
+    "id": "4bcf4128-d809-5a6a-85b0-de8fd3ece3ce",
+    "name": "Feet-Elevated Ring Push-Up",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 478,
+    "verdict": "valid",
+    "reason": "Elbow flexors sustain the bent-arm position against body weight on the bar.",
+    "id": "a45a13db-fffa-5a9b-a23e-fd92ba656c2c",
+    "name": "Flexed-Arm Hang",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 479,
+    "verdict": "valid",
+    "reason": "Raising one leg from a hang requires hip flexion and trunk stabilization even with a quiet pelvis.",
+    "id": "e3d02ab1-c906-5adf-8554-9df33affdc57",
+    "name": "Hanging Single-Leg Raise",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 480,
+    "verdict": "valid",
+    "reason": "The bar supports the hands while the trunk maintains a compact tuck.",
+    "id": "6a2d3651-299a-582f-ad29-f89f5b489d76",
+    "name": "Hanging Tuck Hold",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 481,
+    "verdict": "valid",
+    "reason": "The bar supports the pull while hip flexors and trunk hold the leg lever.",
+    "id": "78400017-08aa-57aa-9e71-1bf7412a7505",
+    "name": "L-Sit Pull-Up",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 482,
+    "verdict": "valid",
+    "reason": "Knee extension can return a rigid backward-leaning body to vertical with the shins supported.",
+    "id": "747ed59b-484d-5906-858f-05ae381692b0",
+    "name": "Reverse Nordic Curl",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 483,
+    "verdict": "valid",
+    "reason": "Leaning back against tensioned rings allows elbow flexion to raise the body.",
+    "id": "25f6affb-e83b-5475-9ec3-ca2a508c7820",
+    "name": "Ring Biceps Curl",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 484,
+    "verdict": "valid",
+    "reason": "A backward lean permits the arms to separate freely during the high pull.",
+    "id": "e574836e-cfb6-50e8-8c92-8755aced1a6d",
+    "name": "Ring Face Pull",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 485,
+    "verdict": "valid",
+    "reason": "Two freely rotating grips allow a straight-arm shoulder extension hold. This is an advanced range requirement.",
+    "id": "718da3fc-ed21-5af1-868c-f9efaccc91a0",
+    "name": "Ring German Hang",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 486,
+    "verdict": "valid",
+    "reason": "Heels can draw the rings toward the pelvis as the hips stay raised.",
+    "id": "fca28668-18ff-568e-9ba1-d4d2d7cdd754",
+    "name": "Ring Hamstring Curl",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 487,
+    "verdict": "valid",
+    "reason": "The body can hang inverted between independent grips with straight elbows.",
+    "id": "984eacb6-ad15-5805-8dd7-ce8e7cc20fe6",
+    "name": "Ring Inverted Hang",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 488,
+    "verdict": "valid",
+    "reason": "The rings can move apart while the shoulders resist the long lateral lever. Advanced skill alone is not a gear conflict.",
+    "id": "618b7f4f-a16b-5a02-9582-40f3527201c7",
+    "name": "Ring Iron Cross",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 489,
+    "verdict": "valid",
+    "reason": "A forward lean can balance the horizontal body over straight-arm ring support.",
+    "id": "32346f39-6b66-563c-8487-baa9d0136da4",
+    "name": "Ring Planche Hold",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 490,
+    "verdict": "valid",
+    "reason": "A rearward lean against taut rings provides resistance as the arms open.",
+    "id": "311e1c6c-5119-5e67-ad8d-d5338db4b28e",
+    "name": "Ring Reverse Fly",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 491,
+    "verdict": "valid",
+    "reason": "Independent grips leave room for a tucked rotation through the arms.",
+    "id": "70f5c0d4-4079-56dd-9f85-3544a998da25",
+    "name": "Ring Skin the Cat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 492,
+    "verdict": "valid",
+    "reason": "The explicit overhead grip permits a hanging pike with hip flexion and controlled lowering. Calling it a hanging pike would clarify the support.",
+    "id": "94d7b8fb-92eb-5277-b6db-1f2fdd3981a7",
+    "name": "Ring Suspension Pike",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 493,
+    "verdict": "valid",
+    "reason": "A single hand can carry the weight upward through hip extension while the trunk resists twisting.",
+    "id": "3325b93b-35ad-5512-9102-32c6356fdcbe",
+    "name": "Single-Arm Dumbbell Deadlift",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 494,
+    "verdict": "valid",
+    "reason": "A free arm can travel beside the bench into a diagonal raise without a crossbar below the pad.",
+    "id": "dadf1303-48f0-50c1-9a02-2e15573f6d6b",
+    "name": "Single-Arm Dumbbell Prone Y Raise",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 495,
+    "verdict": "problem",
+    "reason": "The instructions stop at dip, drive and overhead extension. Add a re-bend under the weight, catch and recovery to distinguish the jerk from a push press.",
+    "id": "7414928d-17a7-5dd5-a3fe-b75cfdec7111",
+    "name": "Single-Arm Dumbbell Push Jerk",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 496,
+    "verdict": "valid",
+    "reason": "A single weight permits the elbow-out extension across the chest. An inward lowering cue would help identify the variant.",
+    "id": "9baacf87-573e-5976-9075-d20a3ab51822",
+    "name": "Single-Arm Dumbbell Tate Press",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 497,
+    "verdict": "valid",
+    "reason": "One ring can support the inclined pull as the torso rotates and the free arm balances.",
+    "id": "43842faa-7b5c-54a2-9c23-534b768166ab",
+    "name": "Single-Arm Ring Row",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 498,
+    "verdict": "valid",
+    "reason": "One free forearm can rotate upward before the overhead press.",
+    "id": "514fd936-b231-52ef-bcb4-62820f4ebf26",
+    "name": "Single-Dumbbell Cuban Press",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 499,
+    "verdict": "valid",
+    "reason": "The hand holding the single weight can move with the opposite leg while the trunk braces.",
+    "id": "18def645-d2b3-5ece-bfc5-8419eb11f558",
+    "name": "Single-Dumbbell Dead Bug",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 500,
+    "verdict": "valid",
+    "reason": "A shared chest grip keeps the single load close during the switch.",
+    "id": "2ac68461-e2cc-5d54-9895-8bda8432ecb4",
+    "name": "Single-Dumbbell Jump Lunge",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 501,
+    "verdict": "verify",
+    "reason": "The entire body balances on one forefoot at the bench edge. Verify a stable standing surface, edge grip and resistance to tipping.",
+    "id": "c9428bfa-53ad-5341-9f0d-eb4056344b14",
+    "name": "Single-Leg Bench Calf Raise",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 503,
+    "verdict": "valid",
+    "reason": "A unilateral kneeling lean is mechanically possible with the shin supported and the free leg clear.",
+    "id": "6f0029ec-459f-5003-974c-1f54014dabbe",
+    "name": "Single-Leg Reverse Nordic Curl",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 508,
+    "verdict": "valid",
+    "reason": "A rack upright can provide balance as weight shifts into one bent leg.",
+    "id": "d23965b8-4a85-5660-aec8-b91ccce471e5",
+    "name": "Squat Rack Assisted Cossack Squat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 509,
+    "verdict": "valid",
+    "reason": "A light grip on an upright leaves both legs free for the backward step.",
+    "id": "0cbe5c3e-1763-5f85-a03e-dbcdedf91874",
+    "name": "Squat Rack Assisted Reverse Lunge",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 510,
+    "verdict": "valid",
+    "reason": "One hand can use the upright while the other retains the rear foot.",
+    "id": "6f50df91-70c4-5d43-8f73-d8c2f847baab",
+    "name": "Squat Rack Assisted Shrimp Squat",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 511,
+    "verdict": "valid",
+    "reason": "The rack can stabilize a single-leg hinge without obstructing the trailing leg.",
+    "id": "d494ae26-39cc-532d-a1dd-f611291e3b76",
+    "name": "Squat Rack Assisted Single-Leg Romanian Deadlift",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 512,
+    "verdict": "valid",
+    "reason": "A fixed handhold can counterbalance the backward lean about the knees.",
+    "id": "ea2335d2-1c89-51a0-b0fb-912dfd26e854",
+    "name": "Squat Rack Assisted Sissy Squat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 513,
+    "verdict": "valid",
+    "reason": "The upright supports balance through a staggered knee bend.",
+    "id": "5f246da9-a7a7-52f9-886b-78b17b45129e",
+    "name": "Squat Rack Assisted Split Squat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 515,
+    "verdict": "valid",
+    "reason": "The vest travels with the chest as the body shifts over the bending arm.",
+    "id": "2fe52946-de2a-515b-8306-a1b841315516",
+    "name": "Weighted Vest Archer Push-Up",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 520,
+    "verdict": "problem",
+    "reason": "The cue keeps the trunk still and names glutes as the sole primary target. A vest increases support and bracing demand without loading the extending leg directly. Reclassify as trunk stability or change the loading method.",
+    "id": "00a53c28-3935-5be4-8355-d9fe7d626776",
+    "name": "Weighted Vest Bird Dog",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 522,
+    "verdict": "valid",
+    "reason": "The raised torso places load between the forearm and supported top leg, increasing the adductor support demand.",
+    "id": "cffe452a-4472-529e-aeac-b31f15803d15",
+    "name": "Weighted Vest Copenhagen Plank",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 523,
+    "verdict": "valid",
+    "reason": "The loaded trunk descends and rises over the working leg.",
+    "id": "51fb6f07-ef28-5102-888d-efc330d52ddf",
+    "name": "Weighted Vest Cossack Squat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 524,
+    "verdict": "valid",
+    "reason": "Hands and feet support the added torso mass while the body travels.",
+    "id": "84d4f511-b632-5de0-b2a2-385b76c2afed",
+    "name": "Weighted Vest Crab Walk",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 526,
+    "verdict": "valid",
+    "reason": "The vest travels down and up through the crossed lunge.",
+    "id": "057c32d9-41a4-52a6-88ca-023dcfd2e92f",
+    "name": "Weighted Vest Curtsy Lunge",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 529,
+    "verdict": "valid",
+    "reason": "The bent legs carry the added mass during low stepping.",
+    "id": "f3d56d24-879c-5a8a-a82d-4259a846c2bc",
+    "name": "Weighted Vest Duck Walk",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 530,
+    "verdict": "valid",
+    "reason": "The extra mass acts directly through the bent elbows and bar grip.",
+    "id": "f061261f-c4db-5bef-9e89-39951d2f63a9",
+    "name": "Weighted Vest Flexed-Arm Hang",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 531,
+    "verdict": "problem",
+    "reason": "With the chest upright the vest loads arm support without lengthening or loading the leg lever. Separate weighted support from the advertised abdominal progression.",
+    "id": "b20bbabf-d872-581b-967a-be014c340ca5",
+    "name": "Weighted Vest Floor L-Sit",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 533,
+    "verdict": "verify",
+    "reason": "An inverted press would lift the vest, but the inventory does not establish that the garment and its weights stay secured upside down.",
+    "id": "d3c88ee0-a953-5a00-a117-e503cbffee41",
+    "name": "Weighted Vest Handstand Push-Up",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 536,
+    "verdict": "valid",
+    "reason": "Running in place with a loaded trunk increases repeated ground support demand in a timed drill.",
+    "id": "dc0e726f-69ba-5d78-86c5-c850de09f107",
+    "name": "Weighted Vest High Knees",
+    "active": true,
+    "hasCues": false
+  },
+  {
+    "n": 537,
+    "verdict": "valid",
+    "reason": "The vest adds trunk support demand during the walkout and moves upward on standing.",
+    "id": "74e16e4a-250b-586f-9980-2b0a4a493d0d",
+    "name": "Weighted Vest Inchworm",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 538,
+    "verdict": "valid",
+    "reason": "The lower limbs accelerate the vest on each jump. The arm sweep itself is unweighted.",
+    "id": "e9ea4691-853b-5a0a-a1c1-7ed0416e4d6b",
+    "name": "Weighted Vest Jumping Jack",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 539,
+    "verdict": "valid",
+    "reason": "The legs launch and receive the loaded body on the ground.",
+    "id": "6b532f83-888d-569c-a37f-51eace2eb552",
+    "name": "Weighted Vest Jumping Lunge",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 541,
+    "verdict": "valid",
+    "reason": "Leaning forward places the vest on the body lever supported by the hands.",
+    "id": "5abe988a-01aa-5cdb-b54d-56682817d2b1",
+    "name": "Weighted Vest Planche",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 542,
+    "verdict": "valid",
+    "reason": "The chest carries the added load during push-off and landing.",
+    "id": "377944b2-0834-5c7d-adb0-ffb12e98fbe5",
+    "name": "Weighted Vest Plyometric Push-Up",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 544,
+    "verdict": "valid",
+    "reason": "The hips must stay raised between hands and heels under the torso load. Maintain the top position for the timed interval.",
+    "id": "7887bdad-8a6d-5fe0-8daf-a21903027b0d",
+    "name": "Weighted Vest Reverse Plank",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 545,
+    "verdict": "problem",
+    "reason": "The instructions go from a hang to lowering a rigid body into horizontal. Specify the inverted start or turnover first and verify vest retention during inversion.",
+    "id": "e94baec2-2b4e-5d2f-995f-8f555712dc85",
+    "name": "Weighted Vest Ring Back Lever",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 549,
+    "verdict": "valid",
+    "reason": "The shoulders resist the vest as the trunk rises toward horizontal.",
+    "id": "989a21b9-9b9c-5f49-9563-b9febf843bc8",
+    "name": "Weighted Vest Ring Front Lever",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 551,
+    "verdict": "problem",
+    "reason": "The cue specifies a tall trunk and horizontal legs. Vest mass increases ring support demand without adding to the leg lever. Track support strength separately from abdominal hold progression.",
+    "id": "04194a48-ddc4-58b2-9873-59cae1cb5fac",
+    "name": "Weighted Vest Ring L-Sit",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 552,
+    "verdict": "valid",
+    "reason": "The vest adds anti-extension demand between forearms and suspended feet.",
+    "id": "81768b2b-191b-5a59-8489-9839819ae7f2",
+    "name": "Weighted Vest Ring Plank",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 553,
+    "verdict": "valid",
+    "reason": "The upper body pulls the vest upward between the rings.",
+    "id": "8750ac87-684f-5e62-9788-e798e783c5fa",
+    "name": "Weighted Vest Ring Pull-Up",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 554,
+    "verdict": "verify",
+    "reason": "The load travels during the tuck and inversion. Confirm that the vest stays secured upside down and clears the arms and rings.",
+    "id": "4786d1e5-4ebe-5746-ab42-35fd2f62871e",
+    "name": "Weighted Vest Ring Skin the Cat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 555,
+    "verdict": "valid",
+    "reason": "The vest increases downward load on both straight-arm supports.",
+    "id": "82f0a6b9-d370-5bda-a5d7-fb9b02ed4e57",
+    "name": "Weighted Vest Ring Support Hold",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 557,
+    "verdict": "valid",
+    "reason": "The forward hinge increases the horizontal distance between chest mass and hips, increasing hip extensor demand.",
+    "id": "580e3d31-a869-543d-a8fd-66390acd6b72",
+    "name": "Weighted Vest Romanian Deadlift",
+    "active": false,
+    "hasCues": true
+  },
+  {
+    "n": 558,
+    "verdict": "valid",
+    "reason": "Scapular depression lifts the loaded body even over a short distance.",
+    "id": "ff320158-d4c8-5a18-83d4-cb214f56dac2",
+    "name": "Weighted Vest Scapular Pull-Up",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 560,
+    "verdict": "problem",
+    "reason": "The cue tells the lifter to lower the front knee while the rear foot is held. Bend the supporting knee and lower the rear knee toward the floor to describe the intended squat.",
+    "id": "96409aa2-38fa-52aa-a297-f89b8a2ba503",
+    "name": "Weighted Vest Shrimp Squat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 563,
+    "verdict": "valid",
+    "reason": "The working ankle raises the body and vest together.",
+    "id": "84f52603-8510-5053-98d9-058506e655ba",
+    "name": "Weighted Vest Single-Leg Calf Raise",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 564,
+    "verdict": "valid",
+    "reason": "The added trunk mass increases the knee moment as the straight trunk leans back.",
+    "id": "a7d54c6a-9226-5a38-a29b-84b842d14992",
+    "name": "Weighted Vest Sissy Squat",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 565,
+    "verdict": "valid",
+    "reason": "Lateral propulsion and landing accelerate the vest with the body.",
+    "id": "40b6b2be-cf14-5d01-9af1-b660437cc131",
+    "name": "Weighted Vest Skater Jump",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 567,
+    "verdict": "valid",
+    "reason": "The legs launch the loaded trunk. The vest need not directly load the airborne tuck.",
+    "id": "1636e641-e680-5898-adb2-a8cefe9519f5",
+    "name": "Weighted Vest Tuck Jump",
+    "active": true,
+    "hasCues": true
+  },
+  {
+    "n": 569,
+    "verdict": "valid",
+    "reason": "The front leg raises the load and the trailing leg can advance into the next step.",
+    "id": "0ccabc77-284e-5765-8778-6c496bd12ac7",
+    "name": "Weighted Vest Walking Lunge",
+    "active": true,
+    "hasCues": true
+  }
+]

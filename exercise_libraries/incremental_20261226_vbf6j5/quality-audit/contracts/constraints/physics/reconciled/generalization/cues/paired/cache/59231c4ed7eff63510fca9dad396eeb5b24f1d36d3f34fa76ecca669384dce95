@@ -1,0 +1,26 @@
+{
+  "P12": {
+    "name": "Weighted Vest Ring Plank",
+    "setupCue": "Wear the vest on the torso, face downward, and place both feet in the rings behind you.",
+    "executionCue": "Brace the trunk and hold a straight-body plank with the feet suspended in the rings.",
+    "jointAction": "trunk: hold stationary"
+  },
+  "P13": {
+    "name": "Weighted Vest Rack-Assisted Split Squat",
+    "setupCue": "Wear the vest, stand in a staggered stance in the squat rack, and lightly hold the rack with one hand for balance.",
+    "executionCue": "Descend by bending both knees, then drive through the front foot to rise.",
+    "jointAction": null
+  },
+  "P14": {
+    "name": "Weighted Vest Rack-Assisted Reverse Lunge",
+    "setupCue": "Wear the vest, stand facing forward in the squat rack, and lightly hold the rack with one hand for balance.",
+    "executionCue": "Step one foot back, lower by bending both knees, then drive through the front foot to return.",
+    "jointAction": null
+  },
+  "P15": {
+    "name": "Weighted Vest Ring-Assisted Reverse Lunge",
+    "setupCue": "Wear the vest, stand facing forward beside the rings, and lightly hold a ring with one hand for balance.",
+    "executionCue": "Step one foot back, lower by bending both knees, then drive through the front foot to return upright.",
+    "jointAction": null
+  }
+}

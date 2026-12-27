@@ -1,0 +1,56 @@
+{
+  "M0": {
+    "family": "shrug",
+    "patterns": ["isolation"],
+    "planes": ["frontal"],
+    "laterality": "bilateral",
+    "focus": ["traps"],
+    "setupCue": "Sit on an inclined bench gripping the cable rope with both hands and the pulley low.",
+    "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+    "jointAction": "Scapula elevation.",
+    "commonMistake": "Bending the elbows or rocking the torso to lift the load.",
+    "progression": ["load", "reps", "range_of_motion"],
+    "stabilizers": ["shoulders", "forearms", "abs"]
+  },
+  "M1": {
+    "family": "vertical press",
+    "patterns": ["vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["shoulders"],
+    "setupCue": "Sit tall on the floor with legs extended, gripping the cable handle with one hand at shoulder level and the pulley low.",
+    "executionCue": "Press overhead, moving the load up, then return with control.",
+    "jointAction": "Shoulder flexion and elbow extension.",
+    "commonMistake": "Letting the torso rotate or the legs drop while pressing.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "stabilizers": ["abs", "obliques", "lowerBack", "traps"],
+    "demands": ["unsupported_trunk", "overhead_stability"]
+  },
+  "M2": {
+    "family": "curl",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["biceps"],
+    "setupCue": "Sit on an inclined bench gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+    "jointAction": "Elbow flexion.",
+    "commonMistake": "Swinging the upper arm forward or leaning back to start the curl.",
+    "progression": ["load", "reps", "range_of_motion"],
+    "stabilizers": ["forearms", "shoulders", "abs"]
+  },
+  "M3": {
+    "family": "hinge and shrug",
+    "patterns": ["hinge", "isolation"],
+    "planes": ["sagittal", "frontal"],
+    "laterality": "bilateral",
+    "focus": ["glutes", "traps"],
+    "setupCue": "Stand holding one dumbbell with one hand at thigh level.",
+    "executionCue": "Push your hips back with soft knees, then extend your hips to stand, then lift your shoulders toward your ears. Lower under control to the start.",
+    "jointAction": "Hip extension followed by scapula elevation.",
+    "commonMistake": "Rounding the back during the hinge or using the arms to shrug.",
+    "progression": ["load", "reps", "range_of_motion"],
+    "stabilizers": ["hamstrings", "lowerBack", "forearms", "abs"],
+    "demands": ["grip"]
+  }
+}

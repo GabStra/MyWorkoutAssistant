@@ -1,0 +1,54 @@
+[
+  {
+    "name": "Prone Incline Cable Rope Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_LOWER_BACK"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "cb7d4632-2fc7-554c-b79d-4132809365b8"
+  },
+  {
+    "name": "Standing Single-Arm Low-to-High Cable Chest Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS",
+      "BACK_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "13a195a1-6a40-59d5-aaa3-ae5b3a720eee"
+  },
+  {
+    "name": "Two-Hand Incline Dumbbell Bench Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS",
+      "BACK_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "2ed6cb44-c39a-5165-852f-fd8fbbb1bc75"
+  }
+]

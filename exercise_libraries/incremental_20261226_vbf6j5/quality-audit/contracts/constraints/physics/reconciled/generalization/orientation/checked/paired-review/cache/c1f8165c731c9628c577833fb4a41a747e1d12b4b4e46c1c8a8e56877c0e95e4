@@ -1,0 +1,14 @@
+{
+  "P1": {
+    "closest": "N0",
+    "difference": "limb"
+  },
+  "P2": {
+    "closest": "N3",
+    "difference": "repeat"
+  },
+  "P3": {
+    "closest": "N1",
+    "difference": "repeat"
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "P0": {
+    "position": "hanging",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "flexed",
+            "end": "flexed"
+          },
+          {
+            "joint": "knee",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "straight_level",
+            "end": "straight_level",
+            "pivot": "moving"
+          },
+          {
+            "joint": "trunk",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "neutral"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "hanging",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "knee",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "bent_level",
+            "end": "bent_level",
+            "pivot": "moving"
+          },
+          {
+            "joint": "hip",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "neutral"
+          },
+          {
+            "joint": "trunk",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "neutral"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P4": {
+    "position": "plank",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["bench_flat"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "trunk",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "neutral"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

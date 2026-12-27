@@ -1,0 +1,43 @@
+{
+  "P4": {
+    "position": "prone",
+    "contact": "handle",
+    "anchor": ["down", "forward"],
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight_level",
+            "end": "bent_level",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent_level",
+            "end": "straight_level",
+            "pivot": "moving"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

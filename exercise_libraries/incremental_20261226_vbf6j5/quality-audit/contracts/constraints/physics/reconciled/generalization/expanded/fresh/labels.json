@@ -1,0 +1,2156 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Ring-Assisted Split Squat",
+      "setupCue": "Stand in a split stance with weight on the front foot with one hand lightly on rings.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise under control.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {
+        "S3": "balance"
+      },
+      "supportHands": 1,
+      "percentage": 85,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Body weight",
+    "supports": {
+      "S3": "Rings"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "One ring hand supplies balance while the front leg drives the rise.",
+    "noveltyReason": "Ring Assisted Split Squat — Only punctuation changes."
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Ring-Assisted Single-Leg Romanian Deadlift",
+      "setupCue": "Stand on one leg with one hand lightly on rings.",
+      "executionCue": "Push your hips back with soft knees, then extend your hips to stand under control.",
+      "jointAction": "Hip extension."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "unilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "balance"
+      },
+      "supportHands": 1,
+      "percentage": 65,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Body weight",
+    "supports": {
+      "S3": "Rings"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "One hand can steady the single-leg hinge without driving hip extension.",
+    "noveltyReason": "Ring Assisted Single-Leg Romanian Deadlift — Same support and hinge."
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Barbell Shrug",
+      "setupCue": "Stand holding one barbell with both hands.",
+      "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Scapular elevation raises the hanging bar with the arms straight.",
+    "noveltyReason": "Barbell Shrug — Exact match."
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Kneeling Barbell Wrist Extension",
+      "setupCue": "Kneel holding one barbell with both hands with forearms level and palms down.",
+      "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A light bar can be extended against gravity with pronated level forearms held still. Unsupported kneeling is demanding.",
+    "noveltyReason": "Barbell Reverse Wrist Curl — Kneeling leaves the wrist action and loading unchanged."
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Seated Barbell Overhead Triceps Extension",
+      "setupCue": "Sit on a flat bench holding one barbell with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The flat seat supports the hips while fixed upper arms allow the bar to rise by elbow extension.",
+    "noveltyReason": "Barbell Overhead Triceps Extension — Sitting upright changes the base only."
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Barbell Standing Calf Raise",
+      "setupCue": "Stand holding one barbell with both hands.",
+      "executionCue": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+      "jointAction": "Ankle plantar flexion."
+    },
+    "plan": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A bar held at the thighs rises with the body during plantar flexion.",
+    "noveltyReason": "Barbell Standing Calf Raise — Exact match."
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Seated Barbell Shoulder Press",
+      "setupCue": "Sit tall on the floor with legs extended, holding one barbell with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "base",
+        "support": "long_sit"
+      }
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Long sitting on the floor is a seated press variation. The setup specifies the Z press base clearly.",
+    "noveltyReason": "Barbell Z Press — Same long-sit overhead press."
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Seated Dumbbell Front Raise",
+      "setupCue": "Sit on a flat bench holding two dumbbells with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "An upright flat-bench seat permits both dumbbells to rise in front by shoulder flexion.",
+    "noveltyReason": "Dumbbell Front Raise (Dumbbell Pair) — Sitting alone leaves the shoulder action and resistance unchanged."
+  },
+  {
+    "n": 9,
+    "description": {
+      "name": "Seated Dumbbell Shrug",
+      "setupCue": "Sit on a flat bench holding two dumbbells with both hands.",
+      "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Dumbbells beside the seat can rise through scapular elevation.",
+    "noveltyReason": "Seated Two-Hand Dumbbell Shrug — Same seated shrug with a minor holding variation."
+  },
+  {
+    "n": 10,
+    "description": {
+      "name": "Seated Dumbbell Overhead Triceps Extension",
+      "setupCue": "Sit on a flat bench holding two dumbbells with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Each bent elbow can extend overhead while the hips stay on the bench.",
+    "noveltyReason": "Dumbbell Seated Overhead Triceps Extension — Same movement with reordered words."
+  },
+  {
+    "n": 11,
+    "description": {
+      "name": "Single-Leg Dumbbell Calf Raise",
+      "setupCue": "Stand on one leg holding two dumbbells with both hands.",
+      "executionCue": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+      "jointAction": "Ankle plantar flexion."
+    },
+    "plan": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The supporting ankle raises the body and both handheld weights. Balance is demanding but feasible.",
+    "noveltyReason": "Single-Leg Dumbbell Calf Raise — Exact match."
+  },
+  {
+    "n": 12,
+    "description": {
+      "name": "Seated Dumbbell Z Press",
+      "setupCue": "Sit tall on the floor with legs extended, holding two dumbbells with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "base",
+        "support": "long_sit"
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Legs extended on the floor provide the specified unsupported Z press base.",
+    "noveltyReason": "Dumbbell Z Press — Seated is implicit."
+  },
+  {
+    "n": 13,
+    "description": {
+      "name": "Dumbbell Squat to Shrug",
+      "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by scapula elevation."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "scapula",
+          "motion": "elevate",
+          "plane": "frontal",
+          "target": "traps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "Squat extension returns both weights to thigh level for a straight-arm bilateral shrug.",
+    "noveltyReason": "Dumbbell Squat — Adds loaded scapular elevation as a second action."
+  },
+  {
+    "n": 14,
+    "description": {
+      "name": "Dumbbell Split Squat to Overhead Press",
+      "setupCue": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at shoulder height.",
+      "executionCue": "Bend both knees, then push through your front foot to rise, then press overhead. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "shoulder",
+        "following": {
+          "joint": "multiple",
+          "motion": "compound",
+          "plane": "sagittal",
+          "target": "shoulders",
+          "pattern": "vertical_press",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The front leg drives the split squat while the weights stay at the shoulders for the bilateral press.",
+    "noveltyReason": "Dumbbell Thruster — Front-leg loading and a separate bilateral press change the lower-body contribution."
+  },
+  {
+    "n": 15,
+    "description": {
+      "name": "Seated Dumbbell Lateral Raise",
+      "setupCue": "Sit on a flat bench holding two dumbbells with both hands.",
+      "executionCue": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+      "jointAction": "Shoulder abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Flat seating allows both arms to abduct against gravity.",
+    "noveltyReason": "Seated Dumbbell Lateral Raise — Exact match."
+  },
+  {
+    "n": 16,
+    "description": {
+      "name": "Prone Dumbbell Scapular Retraction",
+      "setupCue": "Lie face down on a flat bench holding two dumbbells with both hands with arms reaching forward.",
+      "executionCue": "Draw your shoulder blades together with straight arms, moving the load up, then return with control.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "Forward is ambiguous in prone. Confirm the weights hang below the shoulders with floor clearance. Reaching overhead along the bench would change the lift.",
+    "noveltyReason": "Dumbbell Prone Incline Scapular Retraction — Same supported retraction with a bench angle change."
+  },
+  {
+    "n": 17,
+    "description": {
+      "name": "Dumbbell Split Squat to Curl",
+      "setupCue": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at thigh level.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by elbow flexion."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "elbow",
+          "motion": "flex",
+          "plane": "sagittal",
+          "target": "biceps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "Rising from the split squat leaves both weights beside the thighs for elbow flexion.",
+    "noveltyReason": "Dumbbell Split Squat — Adds a loaded bilateral curl."
+  },
+  {
+    "n": 18,
+    "description": {
+      "name": "Dumbbell Split Lunge to Curl",
+      "setupCue": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at thigh level.",
+      "executionCue": "Bend both knees, then push through your front foot to rise, then curl the load to shoulder height. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by elbow flexion."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "elbow",
+          "motion": "flex",
+          "plane": "sagittal",
+          "target": "biceps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "A stationary split lunge allows both elbows to curl after the front leg drives the rise.",
+    "noveltyReason": "Dumbbell Split Squat — Adds a bilateral curl. Same combination as case 17 within this batch."
+  },
+  {
+    "n": 19,
+    "description": {
+      "name": "Dumbbell Romanian Deadlift to Curl",
+      "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+      "executionCue": "Push your hips back with soft knees, then extend your hips to stand, then curl the load to shoulder height. Lower under control to the start.",
+      "jointAction": "Hip extension followed by elbow flexion."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "elbow",
+          "motion": "flex",
+          "plane": "sagittal",
+          "target": "biceps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "Hip extension finishes with weights at the thighs for a bilateral curl. The curl limits usable weight.",
+    "noveltyReason": "Dumbbell Romanian Deadlift (Dumbbell Pair) — Adds loaded elbow flexion after the hinge."
+  },
+  {
+    "n": 20,
+    "description": {
+      "name": "Dumbbell Squat to Curl",
+      "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by elbow flexion."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "elbow",
+          "motion": "flex",
+          "plane": "sagittal",
+          "target": "biceps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The bilateral squat returns the weights to thigh level before the curl starts.",
+    "noveltyReason": "Dumbbell Squat — Adds a loaded bilateral curl."
+  },
+  {
+    "n": 21,
+    "description": {
+      "name": "Dumbbell Split Squat to Shrug",
+      "setupCue": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at thigh level.",
+      "executionCue": "Bend both knees, then push through your front foot to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by scapula elevation."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "scapula",
+          "motion": "elevate",
+          "plane": "frontal",
+          "target": "traps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The split squat finishes upright with both arms hanging, allowing scapular elevation without repositioning.",
+    "noveltyReason": "Dumbbell Split Squat — Adds a loaded bilateral shrug."
+  },
+  {
+    "n": 22,
+    "description": {
+      "name": "Dumbbell Split Squat to Overhead Press",
+      "setupCue": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at shoulder height.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "shoulder",
+        "following": {
+          "joint": "multiple",
+          "motion": "compound",
+          "plane": "sagittal",
+          "target": "shoulders",
+          "pattern": "vertical_press",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The shoulder rack is maintained through the split squat and directly feeds the two-arm press.",
+    "noveltyReason": "Dumbbell Thruster — Front-leg loading and a separate bilateral press change the lower-body contribution. Same as case 14 within this batch."
+  },
+  {
+    "n": 23,
+    "description": {
+      "name": "Cable Single-Arm Horizontal Abduction",
+      "setupCue": "Stand gripping the cable handle with one hand and the pulley in front.",
+      "executionCue": "Sweep your arm outward and back across the plane of your chest with a soft elbow, moving the load back, then return with control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A front pulley opposes the backward sweep of one arm at chest height.",
+    "noveltyReason": "Cable Single-Arm Reverse Fly — Horizontal abduction describes the same action."
+  },
+  {
+    "n": 24,
+    "description": {
+      "name": "Cable Single-Arm Curl",
+      "setupCue": "Stand gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A low pulley resists elbow flexion with the upper arm stationary.",
+    "noveltyReason": "Cable Bicep Curl — One handle alone adds no distinct elbow path or resistance direction."
+  },
+  {
+    "n": 25,
+    "description": {
+      "name": "Cable Single-Arm Overhead Triceps Extension",
+      "setupCue": "Stand gripping the cable handle with one hand with elbow bent overhead and the pulley low.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The low cable can run behind the body to resist overhead elbow extension.",
+    "noveltyReason": "Cable Single-Arm Overhead Triceps Extension — Exact match."
+  },
+  {
+    "n": 26,
+    "description": {
+      "name": "Cable Single-Arm Shoulder Press",
+      "setupCue": "Stand gripping the cable handle with one hand at shoulder level and the pulley low.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "vertical_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The low pulley resists a one-arm press from shoulder height to overhead.",
+    "noveltyReason": "Cable Single-Arm Shoulder Press — Exact match."
+  },
+  {
+    "n": 27,
+    "description": {
+      "name": "Cable Single-Arm Lat Pulldown",
+      "setupCue": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+      "executionCue": "Draw your elbow down toward your sides, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A high pulley opposes the downward elbow drive. Standing works with a manageable load.",
+    "noveltyReason": "Cable Single-Arm Lat Pulldown — Exact match."
+  },
+  {
+    "n": 28,
+    "description": {
+      "name": "Kneeling Cable Single-Arm Front Raise",
+      "setupCue": "Kneel gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Raise your arm in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Low cable resists raising the arm forward in shoulder flexion.",
+    "noveltyReason": "Cable Single-Arm Front Raise — Only the kneeling stance changes."
+  },
+  {
+    "n": 29,
+    "description": {
+      "name": "Kneeling Cable Single-Arm Chest Fly",
+      "setupCue": "Kneel gripping the cable handle with one hand and the pulley behind you.",
+      "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the load forward, then return with control.",
+      "jointAction": "Shoulder horizontal adduction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "adduct",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Rear cable opposes the inward and forward arc of a soft-elbow fly.",
+    "noveltyReason": "Cable Single-Arm Fly — Only the kneeling stance changes."
+  },
+  {
+    "n": 30,
+    "description": {
+      "name": "Kneeling Cable Single-Arm Straight-Arm Pulldown",
+      "setupCue": "Kneel gripping the cable handle with one hand overhead and the pulley high.",
+      "executionCue": "Draw your straight arm toward your sides, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "straight_arm_pull",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A high cable resists straight-arm extension from overhead toward the hip.",
+    "noveltyReason": "Cable Single-Arm Straight-Arm Pulldown — Only the kneeling stance changes."
+  },
+  {
+    "n": 31,
+    "description": {
+      "name": "Kneeling Cable Single-Arm Scapular Retraction",
+      "setupCue": "Kneel gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+      "executionCue": "Draw your shoulder blade together with straight arm, moving the load back, then return with control.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A forward cable resists drawing the working shoulder blade toward the spine without bending the elbow.",
+    "noveltyReason": "Cable Single-Arm Scapular Retraction — Only the kneeling stance changes."
+  },
+  {
+    "n": 32,
+    "description": {
+      "name": "Kneeling Cable Single-Arm Wrist Curl",
+      "setupCue": "Kneel gripping the cable handle with one hand with forearm level and palm up and the pulley low.",
+      "executionCue": "Curl your palm toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist flexion."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A level supinated forearm lets wrist flexion lift the handle against the low cable.",
+    "noveltyReason": "Cable Single-Arm Wrist Flexion — Only the kneeling stance changes."
+  },
+  {
+    "n": 33,
+    "description": {
+      "name": "Supine Cable Single-Arm Scapular Protraction",
+      "setupCue": "Lie face up on the floor gripping the cable handle with one hand with arm extended in front of your chest and the pulley low.",
+      "executionCue": "Reach through straight arm to spread your shoulder blade, moving the load up, then return with control.",
+      "jointAction": "Scapula protraction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "A low pulley beside the working shoulder can resist a straight-arm reach upward off the floor.",
+    "noveltyReason": "Cable Single-Arm Scapular Protraction — Floor support changes scapular contact and redirects the resisted reach vertically."
+  },
+  {
+    "n": 34,
+    "description": {
+      "name": "Standing Cable Single-Arm Calf Raise",
+      "setupCue": "Stand on one leg gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+      "jointAction": "Ankle plantar flexion."
+    },
+    "plan": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Single-leg plantar flexion raises the body and low-cable handle together. The plural heel cue should be singular.",
+    "noveltyReason": "Cable Single-Leg Standing Calf Raise — The name emphasizes the handle hand instead of the working leg."
+  },
+  {
+    "n": 35,
+    "description": {
+      "name": "Cable Single-Arm High-to-Low Chest Press",
+      "setupCue": "Stand gripping the cable handle with one hand at chest level and the high pulley behind you.",
+      "executionCue": "Press from chest level, moving the handle forward and down. Reverse the diagonal path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "standing",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward",
+      "extension": {
+        "kind": "diagonal",
+        "anchor": [
+          "back",
+          "up"
+        ],
+        "travel": [
+          "forward",
+          "down"
+        ]
+      }
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The high rear anchor opposes the forward and downward press through elbow extension and shoulder adduction.",
+    "noveltyReason": "Cable Single-Arm Chest Press — High rear resistance and a descending press change the force direction."
+  },
+  {
+    "n": 36,
+    "description": {
+      "name": "Cable Single-Arm High Row",
+      "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward and the high pulley in front.",
+      "executionCue": "Draw your elbow toward your ribs, moving the handle back and down. Reverse the diagonal path under control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back",
+      "extension": {
+        "kind": "diagonal",
+        "anchor": [
+          "forward",
+          "up"
+        ],
+        "travel": [
+          "back",
+          "down"
+        ]
+      }
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "Pulling back and down toward the ribs opposes the high front anchor through shoulder extension and elbow flexion.",
+    "noveltyReason": "Cable Standing Single-Arm Row — The high anchor adds a downward pull to the horizontal row."
+  },
+  {
+    "n": 37,
+    "description": {
+      "name": "Cable Seated Incline Reverse Fly",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand and the pulley in front.",
+      "executionCue": "Sweep your arm outward and back across the plane of your chest with a soft elbow, moving the load back, then return with control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "A forward cable can resist horizontal abduction, but the setup leaves bench orientation unclear. Check whether the torso reclines or faces the pad and whether the arm clears it.",
+    "noveltyReason": "Cable Single-Arm Reverse Fly — No distinct chest support or changed cable path is established."
+  },
+  {
+    "n": 38,
+    "description": {
+      "name": "Kneeling Single-Arm Dumbbell Shoulder Abduction",
+      "setupCue": "Kneel holding one dumbbell with one hand.",
+      "executionCue": "Raise your arm out to the sides with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A soft-elbow lateral raise works against gravity in the frontal plane.",
+    "noveltyReason": "Single-Arm Dumbbell Lateral Raise — Only the kneeling stance changes."
+  },
+  {
+    "n": 39,
+    "description": {
+      "name": "Kneeling Single-Arm Dumbbell Shrug",
+      "setupCue": "Kneel holding one dumbbell with one hand.",
+      "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Scapular elevation raises the hanging dumbbell on the loaded side.",
+    "noveltyReason": "Single-Arm Dumbbell Shrug — Only the kneeling stance changes."
+  },
+  {
+    "n": 40,
+    "description": {
+      "name": "Kneeling Single-Arm Dumbbell Curl",
+      "setupCue": "Kneel holding one dumbbell with one hand.",
+      "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Elbow flexion lifts the dumbbell with the upper arm stationary.",
+    "noveltyReason": "Single-Arm Dumbbell Curl — Only the kneeling stance changes."
+  },
+  {
+    "n": 41,
+    "description": {
+      "name": "Kneeling Single-Arm Dumbbell Wrist Extension",
+      "setupCue": "Kneel holding one dumbbell with one hand with forearm level and palm down.",
+      "executionCue": "Lift the back of your hand toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With a horizontal pronated forearm, wrist extension raises the dumbbell against gravity.",
+    "noveltyReason": "Single-Arm Dumbbell Wrist Extension — Only the kneeling stance changes."
+  },
+  {
+    "n": 42,
+    "description": {
+      "name": "Kneeling Single-Arm Dumbbell Overhead Press",
+      "setupCue": "Kneel holding one dumbbell with one hand at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "vertical_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Shoulder elevation and elbow extension press the weight from the shoulder overhead.",
+    "noveltyReason": "Single-Arm Dumbbell Overhead Press — Only the kneeling stance changes."
+  },
+  {
+    "n": 43,
+    "description": {
+      "name": "Bent-Over Single-Arm Dumbbell Scapular Retraction",
+      "setupCue": "Hinge forward from standing holding one dumbbell with one hand with arm reaching forward.",
+      "executionCue": "Draw your shoulder blade together with straight arm, moving the load up, then return with control.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "hinged",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With a deep hinge and the arm reaching anteriorly relative to the torso, scapular retraction lifts the dumbbell slightly.",
+    "noveltyReason": "Two-Hand Dumbbell Bent-Over Scapular Retraction — Same unsupported hinge and scapular movement with a one-hand hold."
+  },
+  {
+    "n": 44,
+    "description": {
+      "name": "Single-Arm Dumbbell Seated Overhead Triceps Extension",
+      "setupCue": "Sit on a flat bench holding one dumbbell with one hand with elbow bent overhead.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The seated overhead position lets elbow extension lift the dumbbell while the upper arm stays fixed.",
+    "noveltyReason": "Dumbbell Seated Overhead Triceps Extension — Same seated overhead extension with one working arm."
+  },
+  {
+    "n": 45,
+    "description": {
+      "name": "Single-Arm Dumbbell Prone Bench Row",
+      "setupCue": "Lie face down on a flat bench holding one dumbbell with one hand with arm reaching forward.",
+      "executionCue": "Draw your elbow back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "prone",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Chest support and an arm hanging off the bench permit rowing upward to the ribs with sufficient bench clearance.",
+    "noveltyReason": "Single-Arm Dumbbell Prone Bench Row — Exact name and setup."
+  },
+  {
+    "n": 46,
+    "description": {
+      "name": "Dumbbell Squeeze Press",
+      "setupCue": "Lie face up on the floor holding one dumbbell with both hands at chest level.",
+      "executionCue": "Press away from your chest, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "problem",
+    "novel": false,
+    "reason": "The instructions omit the sustained inward squeeze that defines this press. Holding a single dumbbell with both hands alone does not establish compression.",
+    "noveltyReason": "Dumbbell Squeeze Press — Exact historical name and no new squeeze mechanism."
+  },
+  {
+    "n": 47,
+    "description": {
+      "name": "Single-Arm Dumbbell Curl and Press",
+      "setupCue": "Stand holding one dumbbell with one hand at thigh level.",
+      "executionCue": "Curl the load to shoulder height, then press overhead. Lower under control to the start.",
+      "jointAction": "Elbow flexion followed by shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "shoulder",
+        "following": {
+          "joint": "multiple",
+          "motion": "compound",
+          "plane": "sagittal",
+          "target": "shoulders",
+          "pattern": "vertical_press",
+          "travel": "up",
+          "laterality": "unilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The same hand curls from thigh to shoulder and presses from that rack position without releasing the weight.",
+    "noveltyReason": "Single-Arm Dumbbell Clean and Press — A controlled elbow curl replaces the explosive clean before the press."
+  },
+  {
+    "n": 48,
+    "description": {
+      "name": "Single-Arm Dumbbell Seated Floor Press",
+      "setupCue": "Sit tall on the floor with legs extended, holding one dumbbell with one hand at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "base",
+        "support": "long_sit"
+      }
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "problem",
+    "novel": false,
+    "reason": "The long-sit support and overhead press describe a Z press. Floor press conventionally denotes a supine chest press.",
+    "noveltyReason": "Single-Arm Dumbbell Seated Z Press — Same long-sit support and vertical press under a misleading name."
+  },
+  {
+    "n": 49,
+    "description": {
+      "name": "Single-Arm Dumbbell Knee-Supported Horizontal Abduction",
+      "setupCue": "Hinge forward with left hand and knee on a flat bench, right foot on the floor and one dumbbell hanging in your right hand.",
+      "executionCue": "Sweep your arm outward and back across the plane of your chest with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "hinged",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 1,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "base",
+        "support": "hand_knee"
+      }
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "Left hand and knee plus the right foot support the hinge while the free right arm lifts laterally against gravity.",
+    "noveltyReason": "Single-Arm Dumbbell Rear Delt Fly — Hand and knee support on the bench materially unloads trunk stabilization while leaving the chest free."
+  },
+  {
+    "n": 50,
+    "description": {
+      "name": "Dumbbell Squat to Overhead Press",
+      "setupCue": "Stand holding one dumbbell with one hand at shoulder height.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "shoulder",
+        "following": {
+          "joint": "multiple",
+          "motion": "compound",
+          "plane": "sagittal",
+          "target": "shoulders",
+          "pattern": "vertical_press",
+          "travel": "up",
+          "laterality": "unilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Both legs rise from the squat with one dumbbell racked at shoulder height, then the loaded arm presses it overhead.",
+    "noveltyReason": "Dumbbell Thruster — The same squat-to-press sequence remains with one hand and a less explicit leg drive."
+  },
+  {
+    "n": 51,
+    "description": {
+      "name": "Incline Bench Two-Hand Dumbbell Shoulder Press",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A steep bench permits a two-handed overhead press with a single dumbbell held centrally at shoulder height.",
+    "noveltyReason": "Dumbbell Incline Seated Shoulder Press — Changing the grip to share one weight preserves the support and press path."
+  },
+  {
+    "n": 52,
+    "description": {
+      "name": "Single-Dumbbell Split Squat to Curl",
+      "setupCue": "Stand in a split stance with weight on the front foot holding one dumbbell with one hand at thigh level.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by elbow flexion."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "elbow",
+          "motion": "flex",
+          "plane": "sagittal",
+          "target": "biceps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "unilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The weight stays by the thigh through the split squat and is curled after rising, without a change of hand.",
+    "noveltyReason": "Dumbbell Split Squat (Single Dumbbell) — Adds a loaded elbow-flexion stage from the thigh to the shoulder."
+  },
+  {
+    "n": 53,
+    "description": {
+      "name": "Single-Dumbbell Romanian Deadlift to Curl",
+      "setupCue": "Stand holding one dumbbell with one hand at thigh level.",
+      "executionCue": "Push your hips back with soft knees, then extend your hips to stand, then curl the load to shoulder height. Lower under control to the start.",
+      "jointAction": "Hip extension followed by elbow flexion."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "elbow",
+          "motion": "flex",
+          "plane": "sagittal",
+          "target": "biceps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "unilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The hips extend to stand before elbow flexion brings the same dumbbell from thigh to shoulder. The curl limits usable load.",
+    "noveltyReason": "Single-Arm Dumbbell Romanian Deadlift — Adds a distinct loaded curl after the hinge returns upright."
+  }
+]

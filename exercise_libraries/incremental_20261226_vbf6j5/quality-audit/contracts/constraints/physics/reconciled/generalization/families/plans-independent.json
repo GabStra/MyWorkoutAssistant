@@ -1,0 +1,52 @@
+[
+  {
+    "n": 1,
+    "verdict": "verify",
+    "reason": "Rightward trunk rotation resists the left cable. The cue leaves the gripping hand open, so the arm path relative to the pulley is ambiguous."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "The standing two-handed rope hold places the hands forward of the trunk. The left cable creates a turning moment resisted by keeping hips and shoulders square."
+  },
+  {
+    "n": 3,
+    "verdict": "valid",
+    "reason": "Tall kneeling with the rope held forward and the pulley at kneeling chest height gives a clear stationary anti-rotation task."
+  },
+  {
+    "n": 4,
+    "verdict": "verify",
+    "reason": "The standing hold resists rotation as described. Either hand can grip, but the cue leaves the near-arm versus far-arm variant unspecified."
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "The tall-kneeling rope setup, fixed hips and rightward trunk turn load the obliques against the left cable. The controlled return completes the repetition."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The one-sided dumbbell loads the grip and challenges lateral stability while the hips and knees cycle. Level shoulders and no leaning address the offset load."
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "The standing rope turn moves both hands away from the left pulley through trunk rotation. The cue controls hip motion, elbow angle and return."
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "One dumbbell per hand and steady alternating steps describe a bilateral carry. Both loads sit beside the body and the cue keeps their swing controlled."
+  },
+  {
+    "n": 9,
+    "verdict": "verify",
+    "reason": "The kneeling turn and return are mechanically coherent. The cue does not specify which hand holds the handle relative to the left pulley."
+  },
+  {
+    "n": 10,
+    "verdict": "verify",
+    "reason": "The kneeling hold supplies a transverse turning moment. The working hand is unspecified, leaving the shoulder position relative to the cable open."
+  }
+]

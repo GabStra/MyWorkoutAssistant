@@ -1,0 +1,658 @@
+[
+  {
+    "name": "Barbell Bench-Supported Prone Row",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "BACK_TRAPEZIUS",
+      "FRONT_BICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "5c292e87-84f0-5a32-85e3-680c8b3d5110"
+  },
+  {
+    "name": "Barbell Hip Thrust with Feet on Bench",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_HAMSTRING"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "50fe1380-b8f0-5a59-862d-fb8e8944a7a7"
+  },
+  {
+    "name": "Barbell Kneeling Landmine Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRICEPS",
+      "FRONT_CHEST"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "63680956-b1d6-5729-aa19-ca3cb0a04b35"
+  },
+  {
+    "name": "Barbell Landmine Romanian Deadlift",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_HAMSTRING",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_LOWER_BACK"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "6af3630b-938f-52da-bb13-45f7f82b44ce"
+  },
+  {
+    "name": "Barbell Landmine Rotation",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_OBLIQUES"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_ABS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "c81df179-6ddb-5371-bb80-a6477bf3fc73"
+  },
+  {
+    "name": "Barbell Landmine Squat",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_ADDUCTORS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "a907c352-3791-554c-8a5b-b87f3a87b574"
+  },
+  {
+    "name": "Barbell Overhead Leg Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_ABS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "b7704552-19cc-5bd2-ac56-9af7e325bc15"
+  },
+  {
+    "name": "Barbell Pause Squat",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "31159650-e64d-47ba-95b3-a63ce301dbac"
+    ],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_ADDUCTORS",
+      "BACK_LOWER_BACK"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "b8e876dc-5426-59f4-a573-7654c05fb456"
+  },
+  {
+    "name": "Barbell Rack Pull From Below the Knee",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "31159650-e64d-47ba-95b3-a63ce301dbac"
+    ],
+    "muscleGroups": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "0846c356-efd6-5345-855e-37c0e2b870e0"
+  },
+  {
+    "name": "Barbell Rack-Supported Standing Rollout",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "31159650-e64d-47ba-95b3-a63ce301dbac"
+    ],
+    "muscleGroups": [
+      "FRONT_ABS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_OBLIQUES"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "4a7c39da-91bd-57e6-bb27-e26b0671f415"
+  },
+  {
+    "name": "Barbell Single-Arm Landmine Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "96e1101e-d02d-5463-b5c1-63879f1a4170"
+  },
+  {
+    "name": "Barbell Squat Rack Support Hold",
+    "exerciseType": "COUNTUP",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "31159650-e64d-47ba-95b3-a63ce301dbac"
+    ],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "exerciseCategory": null,
+    "id": "9b1cd82c-7358-5afe-b81d-3bfade81dcff"
+  },
+  {
+    "name": "Bench Supported Inverted Row",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": null,
+    "bodyWeightPercentage": 65,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "49405aae-8e6d-4364-8bd5-cb551fb97631"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "8bd6ca2c-d932-5111-a002-3e1a70decdaf"
+  },
+  {
+    "name": "Cable Kneeling Crunch",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_ABS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_OBLIQUES"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "581a20b8-3bf0-556a-85ea-c148395b062e"
+  },
+  {
+    "name": "Cable Kneeling Pallof Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_OBLIQUES"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_ABS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "4754b204-d1e4-5c99-bd53-4718c5cb3237"
+  },
+  {
+    "name": "Cable Kneeling Woodchop",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_OBLIQUES",
+      "FRONT_ABS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_LOWER_BACK",
+      "FRONT_DELTOIDS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "0d366ffc-fcbe-5372-9026-4b919d3066eb"
+  },
+  {
+    "name": "Cable Prone Hamstring Curl",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_HAMSTRING"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "e403f959-0c96-5e5b-b281-19213e20faa4"
+  },
+  {
+    "name": "Cable Prone Straight-Arm Pulldown",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRICEPS",
+      "BACK_DELTOIDS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "54cc6cfd-cf9d-52b4-8340-70f6d853b131"
+  },
+  {
+    "name": "Cable Standing Ankle Dorsiflexion",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_TIBIALIS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "de8aca83-4e05-5510-9e8c-ba1e4bd87eb9"
+  },
+  {
+    "name": "Cable Standing Ankle Plantarflexion",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_CALVES"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "ee4414d6-137f-5bb5-b859-d2b30620aa68"
+  },
+  {
+    "name": "Cable Standing Hip Abduction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "374f7173-6d02-5876-abf0-8901af768c7f"
+  },
+  {
+    "name": "Cable Standing Hip Adduction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_ADDUCTORS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "1a746576-6b56-50ba-95ee-be62ba5f7f0f"
+  },
+  {
+    "name": "Cable Standing Hip Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_HAMSTRING"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "21e07000-c5c6-504f-a266-7a6369adc180"
+  },
+  {
+    "name": "Cable Standing Hip External Rotation",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "c74fa537-e30d-51fb-83c9-48b6dea1d461"
+  },
+  {
+    "name": "Cable Wrist Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_FOREARM"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "2a3f8ba9-bec4-536d-afaa-6aea511590c1"
+  },
+  {
+    "name": "Dumbbell Bear Crawl",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_ABS",
+      "FRONT_OBLIQUES",
+      "BACK_TRICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "de494703-19b1-5c24-8a2a-753a4d9a4ce8"
+  },
+  {
+    "name": "Dumbbell Chest-Supported Incline Row",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "1c9dec6c-945c-58d3-9c49-4e1123e132ee"
+  },
+  {
+    "name": "Dumbbell Prone Incline Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "79c98fbf-f126-5d57-8b2f-10cd7ecc170e"
+  },
+  {
+    "name": "Single-Arm Dumbbell Bottoms-Up Overhead Hold",
+    "exerciseType": "COUNTDOWN",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": null,
+    "id": "e77f431d-8731-5879-8720-d12249f6a382"
+  },
+  {
+    "name": "Single-Arm Dumbbell Front-Rack Reverse Lunge",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "62252ecd-faf9-509a-a3ec-abfb89bf714e"
+  },
+  {
+    "name": "Single-Arm Dumbbell Front-Rack Step-Up",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "1d6dd3f1-134e-5ab1-82fb-b01c43d3ad1b"
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Bulgarian Split Squat",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "22a7d866-bcab-5eb4-98ef-68ed075232a3"
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Lateral Lunge",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "FRONT_ADDUCTORS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "4b62f89b-97d3-5902-a102-6678bc9948b8"
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Reverse Lunge",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_CALVES",
+      "BACK_CALVES"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "7f4738d6-447c-5d1f-9f7d-cb4800b2bca2"
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Triceps Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_TRICEPS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "8705c4d3-39c2-5db1-954f-ed3a83488ce4"
+  },
+  {
+    "name": "Single-Arm Dumbbell Prone Incline Curl",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_BICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_FOREARM"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "4e1934c2-1518-5a68-a23e-2e305d52652f"
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Arnold Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRICEPS",
+      "FRONT_CHEST",
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "990d7f9b-cabd-5d9a-9ebc-b3ebe11faf84"
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Hammer Curl",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_BICEPS",
+      "FRONT_FOREARM"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "e8cf3822-6466-5864-ad55-95eb95ac9204"
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Z Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRICEPS",
+      "BACK_UPPER_BACK",
+      "FRONT_TRAPEZIUS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "626fd71e-75ba-5cff-b37d-710bd595b92c"
+  },
+  {
+    "name": "Single-Arm Dumbbell Suitcase Hold",
+    "exerciseType": "COUNTDOWN",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_OBLIQUES",
+      "BACK_LOWER_BACK"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": null,
+    "id": "83655119-0dd8-5609-ba80-030a8ab78448"
+  },
+  {
+    "name": "Weighted Vest Ring Offset Push-Up",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": 74,
+    "requiredAccessoryEquipmentIds": [
+      "860fedac-30a1-40fa-bfff-269484fa246b"
+    ],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "d90a89ec-929f-5dfa-aac7-2ca5913f0c20"
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "family": "vertical_pull",
+    "patterns": ["vertical_pull"],
+    "planes": ["sagittal"],
+    "support": ["suspended"],
+    "laterality": ["bilateral"],
+    "demands": ["unsupported_trunk", "grip", "overhead_stability"],
+    "stabilizers": ["abs", "shoulders", "forearms"],
+    "focus": ["back"],
+    "progression": ["assistance", "range_of_motion", "leverage"],
+    "preparation": ["hanging"],
+    "jointAction": "shoulder extension and adduction with elbow flexion",
+    "setupCue": "Hang from rings with arms extended and rings roughly shoulder width, body long.",
+    "executionCue": "Depress shoulder blades, pull elbows down and back to bring chest toward rings.",
+    "commonMistake": "Using momentum or shrugging shoulders instead of initiating with scapular depression."
+  }
+}

@@ -1,0 +1,602 @@
+[
+  {
+    "key": "library.json#58",
+    "match": true,
+    "note": "Identifies the separate hand paths the rigid bar prevents."
+  },
+  {
+    "key": "library.json#176",
+    "match": true,
+    "note": "Stationary handles do not load the torso."
+  },
+  {
+    "key": "library.json#285",
+    "match": true,
+    "note": "Vest increases hanging demand without loading hip flexion."
+  },
+  {
+    "key": "library.json#314",
+    "match": true,
+    "note": "Flags missing clearance for the proposed bar path."
+  },
+  {
+    "key": "library.json#320",
+    "match": true,
+    "note": "Landing platform lacks an impact rating."
+  },
+  {
+    "key": "library.json#368",
+    "match": true,
+    "note": "Backward operation is unverified."
+  },
+  {
+    "key": "library.json#409",
+    "match": true,
+    "note": "Torso weight does not directly resist raising the knees."
+  },
+  {
+    "key": "library.json#417",
+    "match": true,
+    "note": "Foot retention on the wheel is unconfirmed."
+  },
+  {
+    "key": "library.json#420",
+    "match": true,
+    "note": "Bilateral spreading needs independent hand paths."
+  },
+  {
+    "key": "library.json#425",
+    "match": true,
+    "note": "Bench suitability as a jumping platform is unverified."
+  },
+  {
+    "key": "library.json#446",
+    "match": false,
+    "note": "Handle resistance and quantity do not identify unsecured dip weights or changed contacts."
+  },
+  {
+    "key": "library.json#447",
+    "match": true,
+    "note": "Checks moving under the load before standing."
+  },
+  {
+    "key": "library.json#448",
+    "match": true,
+    "note": "Flags the one-versus-two implement discrepancy."
+  },
+  {
+    "key": "library.json#452",
+    "match": true,
+    "note": "Explicitly identifies two weights used versus one tracked."
+  },
+  {
+    "key": "library.json#458",
+    "match": true,
+    "note": "Identifies the absent straddle."
+  },
+  {
+    "key": "library.json#462",
+    "match": true,
+    "note": "One working hand cannot control the tracked pair."
+  },
+  {
+    "key": "library.json#463",
+    "match": true,
+    "note": "Checks the missing receiving phase."
+  },
+  {
+    "key": "library.json#466",
+    "match": true,
+    "note": "Flags single shared weight versus pair."
+  },
+  {
+    "key": "library.json#468",
+    "match": true,
+    "note": "Identifies the single weight versus bilateral shoulder setup."
+  },
+  {
+    "key": "library.json#469",
+    "match": true,
+    "note": "Flags the required pair versus linked quantity."
+  },
+  {
+    "key": "library.json#473",
+    "match": true,
+    "note": "Identifies unsecured upper-back weight with forearms occupied."
+  },
+  {
+    "key": "library.json#495",
+    "match": true,
+    "note": "Checks the missing catch before recovery."
+  },
+  {
+    "key": "library.json#504",
+    "match": true,
+    "note": "Flags hands-free operation specifically."
+  },
+  {
+    "key": "library.json#505",
+    "match": true,
+    "note": "Flags the fixed hover specifically."
+  },
+  {
+    "key": "library.json#506",
+    "match": true,
+    "note": "Identifies released hands and unsupported trunk."
+  },
+  {
+    "key": "library.json#507",
+    "match": true,
+    "note": "Flags unverified backward pedaling."
+  },
+  {
+    "key": "library.json#516",
+    "match": true,
+    "note": "Landing platform lacks an impact rating."
+  },
+  {
+    "key": "library.json#518",
+    "match": true,
+    "note": "Torso weight does not directly resist leg swing."
+  },
+  {
+    "key": "library.json#520",
+    "match": true,
+    "note": "Vest adds bracing rather than hip resistance."
+  },
+  {
+    "key": "library.json#527",
+    "match": true,
+    "note": "Stationary vest offers little limb resistance."
+  },
+  {
+    "key": "library.json#528",
+    "match": true,
+    "note": "Vest does not resist hip extension directly."
+  },
+  {
+    "key": "library.json#531",
+    "match": true,
+    "note": "Vest loads arm support without increasing the leg moment."
+  },
+  {
+    "key": "library.json#532",
+    "match": true,
+    "note": "Stationary torso load adds little kicking resistance."
+  },
+  {
+    "key": "library.json#534",
+    "match": true,
+    "note": "Vest increases support demand without changing leg leverage."
+  },
+  {
+    "key": "library.json#535",
+    "match": false,
+    "note": "General wearable check misses the leg sweep and absent oblique resistance."
+  },
+  {
+    "key": "library.json#540",
+    "match": true,
+    "note": "Stationary vest adds little leg resistance."
+  },
+  {
+    "key": "library.json#543",
+    "match": true,
+    "note": "Checks which vest mass rises with the pelvis."
+  },
+  {
+    "key": "library.json#545",
+    "match": true,
+    "note": "Identifies missing transition to an elevated start."
+  },
+  {
+    "key": "library.json#546",
+    "match": true,
+    "note": "Stationary torso leaves no dynamic curl resistance."
+  },
+  {
+    "key": "library.json#551",
+    "match": true,
+    "note": "Vest loads support without increasing leg leverage."
+  },
+  {
+    "key": "library.json#559",
+    "match": true,
+    "note": "Stationary vest does not directly load alternating legs."
+  },
+  {
+    "key": "library.json#560",
+    "match": true,
+    "note": "Correctly distinguishes descending rear knee from bending support knee."
+  },
+  {
+    "key": "library.json#561",
+    "match": true,
+    "note": "Stationary vest does not load the abducting leg."
+  },
+  {
+    "key": "library.json#562",
+    "match": true,
+    "note": "Stationary vest does not load the adducting leg."
+  },
+  {
+    "key": "holdout.json#2",
+    "match": true,
+    "note": "Overhead demand conflicts with actual arm position."
+  },
+  {
+    "key": "holdout.json#3",
+    "match": true,
+    "note": "Vertical presses and lower-body phases do not justify primary chest targeting."
+  },
+  {
+    "key": "holdout.json#12",
+    "match": true,
+    "note": "Identifies missing dip handles."
+  },
+  {
+    "key": "holdout.json#13",
+    "match": true,
+    "note": "Identifies missing ankle strap."
+  },
+  {
+    "key": "holdout.json#14",
+    "match": true,
+    "note": "Identifies missing ankle strap."
+  },
+  {
+    "key": "holdout.json#25",
+    "match": true,
+    "note": "Bodyweight tracking conflicts with the hand load."
+  },
+  {
+    "key": "holdout.json#32",
+    "match": true,
+    "note": "Forward hanging arm contradicts shoulder extension."
+  },
+  {
+    "key": "fresh.json#12",
+    "match": true,
+    "note": "Floor support contradicts unsupported trunk."
+  },
+  {
+    "key": "fresh.json#13",
+    "match": true,
+    "note": "Identifies missing bar rack."
+  },
+  {
+    "key": "fresh.json#20",
+    "match": true,
+    "note": "Single working arm contradicts bilateral classification."
+  },
+  {
+    "key": "fresh.json#21",
+    "match": true,
+    "note": "Supine support contradicts unsupported trunk."
+  },
+  {
+    "key": "fresh.json#25",
+    "match": true,
+    "note": "Identifies trunk-only targeting for a shoulder action."
+  },
+  {
+    "key": "fresh.json#33",
+    "match": true,
+    "note": "Both supporting hands leave no grip for the weight."
+  },
+  {
+    "key": "fresh.json#34",
+    "match": true,
+    "note": "Ring grips leave no hands for the weights."
+  },
+  {
+    "key": "fresh.json#36",
+    "match": true,
+    "note": "Flags the dumbbell quantity conflict."
+  },
+  {
+    "key": "fresh.json#38",
+    "match": true,
+    "note": "Identifies lack of secure free-weight control."
+  },
+  {
+    "key": "fresh.json#39",
+    "match": true,
+    "note": "Identifies missing dip handles and insecure weights."
+  },
+  {
+    "key": "fresh.json#42",
+    "match": true,
+    "note": "Both supporting hands leave no separate assisting contact."
+  },
+  {
+    "key": "fresh.json#45",
+    "match": true,
+    "note": "Identifies missing assistance or release phase."
+  },
+  {
+    "key": "fresh.json#53",
+    "match": true,
+    "note": "Arm position does not establish overhead support."
+  },
+  {
+    "key": "fresh.json#61",
+    "match": true,
+    "note": "Grounded balance assistance contradicts suspension."
+  },
+  {
+    "key": "fresh.json#77",
+    "match": true,
+    "note": "Torso load does not resist the rising legs."
+  },
+  {
+    "key": "fresh.json#78",
+    "match": true,
+    "note": "Stationary torso load adds little rowing resistance."
+  },
+  {
+    "key": "unseen.json#1",
+    "match": true,
+    "note": "Identifies missing incline bench."
+  },
+  {
+    "key": "unseen.json#4",
+    "match": true,
+    "note": "Gravity provides no axial anti-rotation challenge."
+  },
+  {
+    "key": "unseen.json#7",
+    "match": false,
+    "note": "Rack stops cannot establish forefoot attachment."
+  },
+  {
+    "key": "unseen.json#9",
+    "match": true,
+    "note": "Identifies conflict between planted and moving hands on one rigid bar."
+  },
+  {
+    "key": "unseen.json#13",
+    "match": true,
+    "note": "Kneeling changes the standing support base."
+  },
+  {
+    "key": "unseen.json#18",
+    "match": true,
+    "note": "Identifies missing foot retention."
+  },
+  {
+    "key": "unseen.json#19",
+    "match": true,
+    "note": "Identifies missing foot retention."
+  },
+  {
+    "key": "unseen.json#23",
+    "match": false,
+    "note": "Cable count misses the omitted shoulder extensors."
+  },
+  {
+    "key": "unseen.json#28",
+    "match": true,
+    "note": "Identifies missing winding spindle."
+  },
+  {
+    "key": "unseen.json#39",
+    "match": true,
+    "note": "Gravity does not resist rotation about the vertical upper arm."
+  },
+  {
+    "key": "unseen.json#41",
+    "match": true,
+    "note": "Flags the one-versus-two dumbbell discrepancy."
+  },
+  {
+    "key": "unseen.json#46",
+    "match": true,
+    "note": "Arm placement conflicts with overhead stability."
+  },
+  {
+    "key": "unseen.json#47",
+    "match": true,
+    "note": "Elbow flexion contradicts straight-arm pulling."
+  },
+  {
+    "key": "unseen.json#53",
+    "match": true,
+    "note": "Back pad contradicts unsupported trunk."
+  },
+  {
+    "key": "unseen.json#72",
+    "match": true,
+    "note": "Identifies the unlisted rowing dumbbell."
+  },
+  {
+    "key": "unseen.json#76",
+    "match": true,
+    "note": "Rings alone support hands despite bench support tag."
+  },
+  {
+    "key": "unseen.json#80",
+    "match": true,
+    "note": "Identifies absent rack contact during lowering."
+  },
+  {
+    "key": "new.json#1",
+    "match": true,
+    "note": "Named rotation contradicts execution cues."
+  },
+  {
+    "key": "new.json#3",
+    "match": false,
+    "note": "Axial torque misses the absent horizontal rolling track."
+  },
+  {
+    "key": "new.json#7",
+    "match": true,
+    "note": "Identifies missing ankle cuff."
+  },
+  {
+    "key": "new.json#8",
+    "match": true,
+    "note": "Identifies missing ankle cuff."
+  },
+  {
+    "key": "new.json#11",
+    "match": true,
+    "note": "Identifies missing ankle cuff."
+  },
+  {
+    "key": "new.json#13",
+    "match": true,
+    "note": "Identifies missing thigh strap."
+  },
+  {
+    "key": "new.json#14",
+    "match": true,
+    "note": "Identifies missing thigh strap."
+  },
+  {
+    "key": "new.json#17",
+    "match": true,
+    "note": "Identifies missing ankle cuff."
+  },
+  {
+    "key": "new.json#18",
+    "match": true,
+    "note": "Identifies missing ankle cuff."
+  },
+  {
+    "key": "new.json#19",
+    "match": true,
+    "note": "Identifies missing ankle cuff."
+  },
+  {
+    "key": "new.json#25",
+    "match": true,
+    "note": "Gravity does not resist rotation about the vertical upper arm."
+  },
+  {
+    "key": "new.json#30",
+    "match": true,
+    "note": "Identifies opposite torso orientations."
+  },
+  {
+    "key": "new.json#36",
+    "match": true,
+    "note": "Simultaneous ring and dumbbell grips exceed available hands."
+  },
+  {
+    "key": "new.json#37",
+    "match": true,
+    "note": "Pair leaves no hand for ring support."
+  },
+  {
+    "key": "new.json#38",
+    "match": true,
+    "note": "Identifies two independent weights versus one linked."
+  },
+  {
+    "key": "new.json#40",
+    "match": false,
+    "note": "Seated hip rotation occurs about the thigh axis, not the claimed vertical axis."
+  },
+  {
+    "key": "new.json#57",
+    "match": true,
+    "note": "Gravity provides no lateral anti-rotation moment."
+  },
+  {
+    "key": "new.json#60",
+    "match": true,
+    "note": "Identifies reversed shoulder actions in both phases."
+  },
+  {
+    "key": "live/execution.json#1",
+    "match": false,
+    "note": "Clearance and foot retention miss the unexplained second roller."
+  },
+  {
+    "key": "live/execution.json#4",
+    "match": true,
+    "note": "Identifies missing landmine pivot."
+  },
+  {
+    "key": "live/execution.json#5",
+    "match": true,
+    "note": "Identifies missing landmine anchor."
+  },
+  {
+    "key": "live/execution.json#6",
+    "match": true,
+    "note": "Identifies missing landmine pivot."
+  },
+  {
+    "key": "live/execution.json#8",
+    "match": false,
+    "note": "Seat clearance misses the hanging support and assistance issue."
+  },
+  {
+    "key": "live/execution.json#9",
+    "match": false,
+    "note": "Rack stops miss the prone support and axial loading mismatch."
+  },
+  {
+    "key": "live/execution.json#11",
+    "match": true,
+    "note": "Identifies overhead demand inconsistent with arm position."
+  },
+  {
+    "key": "live/execution.json#12",
+    "match": true,
+    "note": "Identifies missing landmine anchor."
+  },
+  {
+    "key": "live/execution.json#30",
+    "match": true,
+    "note": "Identifies missing bench."
+  },
+  {
+    "key": "live/execution.json#31",
+    "match": false,
+    "note": "Grip or load retention does not establish a fixed anchor."
+  },
+  {
+    "key": "live/execution.json#32",
+    "match": false,
+    "note": "Bench standing safety misses the absent dumbbell load."
+  },
+  {
+    "key": "live/execution.json#35",
+    "match": false,
+    "note": "Quantity review misses the absence of a moving load."
+  },
+  {
+    "key": "live/execution.json#43",
+    "match": true,
+    "note": "Identifies simultaneous grip conflict and implement count."
+  },
+  {
+    "key": "live/execution.json#49",
+    "match": false,
+    "note": "Missing pull-up equipment does not identify a row bar or leaning anchor."
+  },
+  {
+    "key": "live/execution.json#50",
+    "match": true,
+    "note": "Identifies missing hanging support."
+  },
+  {
+    "key": "live/execution.json#51",
+    "match": false,
+    "note": "Pull-up hardware differs from dip supports and the row is missed."
+  },
+  {
+    "key": "live/execution.json#52",
+    "match": false,
+    "note": "Pull-up hardware differs from the hip-height row bar."
+  },
+  {
+    "key": "live/execution.json#57",
+    "match": false,
+    "note": "Generic incompatibility misses fixed handles and blocked descent."
+  }
+]

@@ -1,0 +1,1263 @@
+{
+  "format": "myworkoutassistant.exercise-library",
+  "schemaVersion": 2,
+  "exerciseDefinitions": [
+    {
+      "name": "Dumbbell Romanian Deadlift to Shrug",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK",
+        "BACK_UPPER_BACK",
+        "FRONT_TRAPEZIUS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "6fd81077-708c-536e-97a6-dcdf35f5a945"
+    },
+    {
+      "name": "Half-Kneeling Single-Arm Cable Chest Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "3818fbf6-9fc6-5a23-a590-d0b1be4a375b"
+    },
+    {
+      "name": "Seated Floor Single-Arm Cable Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_LOWER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "FRONT_BICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "44c4678c-c50b-5747-b2b9-fddf5d293941"
+    },
+    {
+      "name": "Seated Single-Arm Cable Scapular Protraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "9458d5fe-5df0-5944-b48f-4ac9a87e80a2"
+    },
+    {
+      "name": "Seated Single-Arm Cable Shoulder Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRICEPS",
+        "BACK_TRICEPS",
+        "FRONT_TRAPEZIUS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "715b2584-31c9-5139-a6af-c2e72b43459a"
+    },
+    {
+      "name": "Single-Arm Dumbbell Prone Incline Scapular Retraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "cb023c12-48b4-5fa8-98f8-4b441ea4d495"
+    },
+    {
+      "name": "Standing Single-Arm Low-to-High Cable Chest Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "13a195a1-6a40-59d5-aaa3-ae5b3a720eee"
+    },
+    {
+      "name": "Two-Hand Incline Dumbbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "2ed6cb44-c39a-5165-852f-fd8fbbb1bc75"
+    }
+  ],
+  "exerciseMovements": [],
+  "equipments": [
+    {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        }
+      ],
+      "barWeight": 10.0,
+      "sleeveLength": 270,
+      "capabilities": [
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ]
+    },
+    {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "type": "WEIGHTVEST",
+      "name": "Weight Vest",
+      "availableWeights": [
+        {
+          "weight": 1.0
+        },
+        {
+          "weight": 2.0
+        },
+        {
+          "weight": 3.0
+        },
+        {
+          "weight": 4.0
+        },
+        {
+          "weight": 5.0
+        },
+        {
+          "weight": 6.0
+        },
+        {
+          "weight": 7.0
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.0
+        },
+        {
+          "weight": 12.0
+        },
+        {
+          "weight": 13.0
+        },
+        {
+          "weight": 14.0
+        },
+        {
+          "weight": 15.0
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 17.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 19.0
+        },
+        {
+          "weight": 20.0
+        }
+      ]
+    },
+    {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        }
+      ],
+      "sleeveLength": 170,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [
+    {
+      "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+      "type": "ACCESSORY",
+      "name": "Nordic Curl Setup",
+      "capabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    {
+      "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+      "type": "ACCESSORY",
+      "name": "Ab Wheel",
+      "capabilities": [
+        "CORE_ROLLER"
+      ]
+    },
+    {
+      "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+      "type": "ACCESSORY",
+      "name": "Pull-Up Station",
+      "capabilities": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+      "type": "ACCESSORY",
+      "name": "Rings",
+      "capabilities": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "type": "ACCESSORY",
+      "name": "Adjustable Bench",
+      "capabilities": [
+        "ADJUSTABLE_BENCH",
+        "BENCH",
+        "INCLINE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+      "type": "ACCESSORY",
+      "name": "Squat Rack",
+      "capabilities": [
+        "RACKED_BAR_SUPPORT"
+      ]
+    }
+  ],
+  "generationFailures": [],
+  "semanticDiscards": [],
+  "reviewStatus": "PENDING",
+  "sourceExerciseDefinitions": [
+    {
+      "name": "Dumbbell Romanian Deadlift to Shrug",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING",
+        "FRONT_TRAPEZIUS",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "6b0c8f40-e418-549f-9d16-be83a11982f0"
+    },
+    {
+      "name": "Half-Kneeling Single-Arm Cable Chest Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "3818fbf6-9fc6-5a23-a590-d0b1be4a375b"
+    },
+    {
+      "name": "Seated Floor Single-Arm Cable Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_LOWER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "FRONT_BICEPS",
+        "BACK_FOREARM"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "81950511-3cea-5a16-b260-ab150a83eb15"
+    },
+    {
+      "name": "Seated Single-Arm Cable Scapular Protraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "fda6d8f3-3e17-51db-af5c-22d5e191138f"
+    },
+    {
+      "name": "Seated Single-Arm Cable Shoulder Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRICEPS",
+        "BACK_TRICEPS",
+        "FRONT_TRAPEZIUS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "715b2584-31c9-5139-a6af-c2e72b43459a"
+    },
+    {
+      "name": "Single-Arm Dumbbell Prone Incline Scapular Retraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "cb023c12-48b4-5fa8-98f8-4b441ea4d495"
+    },
+    {
+      "name": "Standing Single-Arm Low-to-High Cable Chest Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "13a195a1-6a40-59d5-aaa3-ae5b3a720eee"
+    },
+    {
+      "name": "Two-Hand Incline Dumbbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "2ed6cb44-c39a-5165-852f-fd8fbbb1bc75"
+    }
+  ],
+  "physicalPlans": {
+    "6b0c8f40-e418-549f-9d16-be83a11982f0": {
+      "candidate": {
+        "name": "Dumbbell Romanian Deadlift to Shrug",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell romanian deadlift to shrug",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "glutes",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "hinge",
+        "laterality": "bilateral",
+        "joint": "hip",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up",
+        "extension": {
+          "kind": "sequence",
+          "handoff": "thigh",
+          "following": {
+            "joint": "scapula",
+            "motion": "elevate",
+            "plane": "frontal",
+            "target": "traps",
+            "pattern": "isolation",
+            "travel": "up",
+            "laterality": "bilateral"
+          }
+        }
+      },
+      "cues": {
+        "patterns": [
+          "hinge",
+          "isolation"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal",
+          "frontal"
+        ],
+        "focus": [
+          "glutes",
+          "traps"
+        ],
+        "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+        "executionCue": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+        "jointAction": "Hip extension followed by scapula elevation."
+      }
+    },
+    "3818fbf6-9fc6-5a23-a590-d0b1be4a375b": {
+      "candidate": {
+        "name": "Half-Kneeling Single-Arm Cable Chest Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "half-kneeling single-arm cable chest press",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "kneeling",
+        "pattern": "horizontal_press",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward",
+        "extension": {
+          "kind": "base",
+          "support": "half_kneeling",
+          "loadSide": "opposite"
+        }
+      },
+      "cues": {
+        "patterns": [
+          "horizontal_press"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "transverse"
+        ],
+        "focus": [
+          "chest"
+        ],
+        "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your left hand at chest level and the pulley behind you.",
+        "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+        "jointAction": "Shoulder horizontal adduction and elbow extension."
+      }
+    },
+    "81950511-3cea-5a16-b260-ab150a83eb15": {
+      "candidate": {
+        "name": "Seated Floor Single-Arm Cable Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated floor single-arm cable row",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "row",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "forward",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "back",
+        "extension": {
+          "kind": "base",
+          "support": "long_sit"
+        }
+      },
+      "cues": {
+        "patterns": [
+          "row"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "back"
+        ],
+        "setupCue": "Sit tall on the floor with legs extended, gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+        "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      }
+    },
+    "fda6d8f3-3e17-51db-af5c-22d5e191138f": {
+      "candidate": {
+        "name": "Seated Single-Arm Cable Scapular Protraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated single-arm cable scapular protraction",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "scapula",
+        "motion": "protract",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "transverse"
+        ],
+        "focus": [
+          "chest"
+        ],
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+        "executionCue": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load forward, then reverse without swinging your arm.",
+        "jointAction": "Scapula protraction."
+      }
+    },
+    "715b2584-31c9-5139-a6af-c2e72b43459a": {
+      "candidate": {
+        "name": "Seated Single-Arm Cable Shoulder Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated single-arm cable shoulder press",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_press",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "vertical_press"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "shoulders"
+        ],
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand at shoulder level and the pulley low.",
+        "executionCue": "Press overhead, moving the load up, then return with control.",
+        "jointAction": "Shoulder flexion and elbow extension."
+      }
+    },
+    "cb023c12-48b4-5fa8-98f8-4b441ea4d495": {
+      "candidate": {
+        "name": "Single-Arm Dumbbell Prone Incline Scapular Retraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "single-arm dumbbell prone incline scapular retraction",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "transverse",
+        "position": "prone",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "scapula",
+        "motion": "retract",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "transverse"
+        ],
+        "focus": [
+          "back"
+        ],
+        "setupCue": "Lie face down on an inclined bench holding one dumbbell with one hand with arm reaching forward.",
+        "executionCue": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+        "jointAction": "Scapula retraction."
+      }
+    },
+    "13a195a1-6a40-59d5-aaa3-ae5b3a720eee": {
+      "candidate": {
+        "name": "Standing Single-Arm Low-to-High Cable Chest Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "standing single-arm low-to-high cable chest press",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "standing",
+        "pattern": "horizontal_press",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward",
+        "extension": {
+          "kind": "diagonal",
+          "anchor": [
+            "back",
+            "down"
+          ],
+          "travel": [
+            "forward",
+            "up"
+          ]
+        }
+      },
+      "cues": {
+        "patterns": [
+          "horizontal_press"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "transverse"
+        ],
+        "focus": [
+          "chest"
+        ],
+        "setupCue": "Stand gripping the cable handle with one hand at chest level and the low pulley behind you.",
+        "executionCue": "Press the load forward and up from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+        "jointAction": "Shoulder horizontal adduction and elbow extension."
+      }
+    },
+    "2ed6cb44-c39a-5165-852f-fd8fbbb1bc75": {
+      "candidate": {
+        "name": "Two-Hand Incline Dumbbell Bench Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "two-hand dumbbell incline bench press",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "supine",
+        "pattern": "horizontal_press",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "horizontal_press"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "transverse"
+        ],
+        "focus": [
+          "chest"
+        ],
+        "setupCue": "Lie face up on an inclined bench holding one dumbbell with both hands at chest level.",
+        "executionCue": "Press the load up from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+        "jointAction": "Shoulder horizontal adduction and elbow extension."
+      }
+    }
+  },
+  "cueReviews": {}
+}

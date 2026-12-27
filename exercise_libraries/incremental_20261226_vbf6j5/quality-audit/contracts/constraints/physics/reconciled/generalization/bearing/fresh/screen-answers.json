@@ -1,0 +1,254 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "The forward foot and opposite knee stabilize a one-handed upward press against a low cable.",
+    "novel": false,
+    "noveltyReason": "Half-Kneeling Cable Single-Arm Shoulder Press — Same half-kneeling unilateral overhead press. Low placement is conventional."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "Both rope ends can rise from the shoulders against a low pulley in front of the incline seat.",
+    "novel": true,
+    "noveltyReason": "Cable Shoulder Press — An inclined backrest supports the torso during overhead pressing."
+  },
+  {
+    "n": 3,
+    "verdict": "valid",
+    "reason": "Chest support permits pulling a low rope upward toward the ribs with elbow flexion.",
+    "novel": false,
+    "noveltyReason": "Cable Chest-Supported Row — The prone bench supplies the same chest support. Rope grip alone adds little."
+  },
+  {
+    "n": 4,
+    "verdict": "valid",
+    "reason": "A forward low pull tensions the extended arms as the scapulae retract over the incline pad.",
+    "novel": false,
+    "noveltyReason": "Cable Incline Bench Scapular Retraction — Same inclined support and scapular movement with a rope attachment."
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "A front pulley resists a seated outward and backward sweep at chest height.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Reverse Fly — The flat seat stabilizes the pelvis while the trunk remains unsupported during the unilateral fly."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "Both hands can lift the rope forward from a low pulley clear of the seat.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Rope Front Raise — Already a seated rope raise. The cue does not require reclining or change the pull direction."
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "A level supinated forearm lets wrist flexion raise the dumbbell against gravity.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Incline Bench Seated Wrist Curl — Same inclined seat and wrist flexion. Working one wrist at a time leaves the local mechanics unchanged."
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "The vest loads the supporting ankle during plantar flexion. The single-leg setup resolves the plural heel cue.",
+    "novel": false,
+    "noveltyReason": "Weighted Vest Single-Leg Calf Raise — Same vest load and single-foot support."
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "The rear cable opposes the left-hand press while the right foot and left knee brace the trunk.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Chest Press — The contralateral half-kneeling base changes stabilization during the press."
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "Elevation lifts both rope ends against the low cable from the seat.",
+    "novel": false,
+    "noveltyReason": "Cable Incline Bench Seated Rope Shrug — Both prescribe a seated rope shrug. No change to the shrug path or explicit back bracing."
+  },
+  {
+    "n": 11,
+    "verdict": "valid",
+    "reason": "A stationary upper arm allows the dumbbell to rise through elbow flexion beside the inclined seat.",
+    "novel": false,
+    "noveltyReason": "Single-Arm Dumbbell Incline Curl — Same single-arm incline curl."
+  },
+  {
+    "n": 12,
+    "verdict": "valid",
+    "reason": "A rear cable resists forward shoulder-blade motion through the extended arm beside the torso.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Scapular Protraction — The flat seat fixes the pelvic base during a one-sided reach."
+  },
+  {
+    "n": 13,
+    "verdict": "valid",
+    "reason": "Straight arms transmit a small upward bar displacement as the shoulders reach off the floor.",
+    "novel": true,
+    "noveltyReason": "Barbell Incline Scapular Protraction — Floor support puts the torso horizontal and changes the bar line relative to the chest."
+  },
+  {
+    "n": 14,
+    "verdict": "verify",
+    "reason": "A single rope from behind must clear the incline backrest and torso to reach both hands. The routing is unspecified.",
+    "novel": false,
+    "noveltyReason": "Cable Incline Bench Supine Rope Scapular Protraction — Same incline bench and two-handed rope reach without a clear distinction in trunk contact."
+  },
+  {
+    "n": 15,
+    "verdict": "valid",
+    "reason": "The low cable can run beside the flat seat to the pressing hand throughout the ascent.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Shoulder Press — A bench seat removes standing leg drive and leaves the trunk unsupported."
+  },
+  {
+    "n": 16,
+    "verdict": "valid",
+    "reason": "The low pulley resists elbow flexion while both upper arms stay still.",
+    "novel": false,
+    "noveltyReason": "Cable Hammer Curl — The standard rope curl uses the same low pull and neutral hand position."
+  },
+  {
+    "n": 17,
+    "verdict": "valid",
+    "reason": "Two side-held dumbbells load knee and hip extension from a stationary split stance.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Split Squat (Dumbbell Pair) — Same paired load and fixed split stance."
+  },
+  {
+    "n": 18,
+    "verdict": "valid",
+    "reason": "The working arm can abduct outside the bench edge with a slightly bent elbow.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Seated Incline Lateral Raise — Same seated incline raise with one arm working at a time."
+  },
+  {
+    "n": 19,
+    "verdict": "valid",
+    "reason": "A soft elbow maintains the lever as the arm arcs inward and upward above the incline bench.",
+    "novel": false,
+    "noveltyReason": "Single-Arm Dumbbell Incline Bench Fly — Same unilateral incline fly."
+  },
+  {
+    "n": 20,
+    "verdict": "valid",
+    "reason": "Both hands can support a shared dumbbell above the chest and press it vertically from the incline.",
+    "novel": true,
+    "noveltyReason": "Two-Hand Dumbbell Bench Press — Inclining the torso changes the line of pressing relative to the chest with the same shared weight."
+  },
+  {
+    "n": 21,
+    "verdict": "valid",
+    "reason": "The shoulder rack preserves the load through the ascent and provides the start for the press.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Split Squat to Overhead Press — Same split squat followed by a shoulder-level overhead press."
+  },
+  {
+    "n": 22,
+    "verdict": "valid",
+    "reason": "The pad supports the chest while the free arm pulls the dumbbell up toward the ribs.",
+    "novel": false,
+    "noveltyReason": "One-Arm Dumbbell Incline Chest-Supported Row — Same unilateral chest-supported row on an incline."
+  },
+  {
+    "n": 23,
+    "verdict": "problem",
+    "reason": "The feet start split and stay planted. No backward step or return is cued, so this performs a split squat.",
+    "novel": false,
+    "noveltyReason": "Single-Arm Dumbbell Reverse Lunge — The named lift already exists and the opposite-hand load does not add a new step."
+  },
+  {
+    "n": 24,
+    "verdict": "valid",
+    "reason": "The bar can curl from just above the thighs through the upper arc with fixed upper arms.",
+    "novel": true,
+    "noveltyReason": "Seated Incline Barbell Curl — An upright flat seat removes the reclined support and the thighs limit the lower arc."
+  },
+  {
+    "n": 25,
+    "verdict": "verify",
+    "reason": "The thighs may support the bar before straight arms are loaded. No bar placement or clearance is given.",
+    "novel": false,
+    "noveltyReason": "Seated Incline Barbell Shrug — Both use a seated barbell shrug without a distinct loading path."
+  },
+  {
+    "n": 26,
+    "verdict": "valid",
+    "reason": "The low rear anchor opposes the forward and upward diagonal through elbow extension.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm High-to-Low Chest Press — The reversed diagonal changes the force direction and shoulder elevation demand."
+  },
+  {
+    "n": 27,
+    "verdict": "valid",
+    "reason": "The two dumbbells rise in converging arcs above the inclined torso with soft elbows.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Incline Fly — Same bilateral incline fly."
+  },
+  {
+    "n": 28,
+    "verdict": "valid",
+    "reason": "The hanging dumbbell clears the leg and loads the working shoulder after the ascent.",
+    "novel": false,
+    "noveltyReason": "Single-Dumbbell Split Squat to Shrug — Same single weight and split squat followed by a shrug."
+  },
+  {
+    "n": 29,
+    "verdict": "valid",
+    "reason": "Both weights hang through the hinge and can rise farther by shoulder elevation after hip extension.",
+    "novel": true,
+    "noveltyReason": "Single-Dumbbell Romanian Deadlift to Shrug — Two independent weights load both shoulders directly in the finishing shrug."
+  },
+  {
+    "n": 30,
+    "verdict": "valid",
+    "reason": "Floor contact and extended legs provide a long sitting base for a horizontal pull toward the ribs.",
+    "novel": true,
+    "noveltyReason": "Cable Seated Single-Arm Row — Explicit long sitting fixes the legs extended at floor level and changes trunk stabilization."
+  },
+  {
+    "n": 31,
+    "verdict": "valid",
+    "reason": "The handle can travel forward and upward from beside the thigh against a low cable.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Front Raise — Flat bench support limits leg drive during unilateral shoulder flexion."
+  },
+  {
+    "n": 32,
+    "verdict": "valid",
+    "reason": "The working arm has clearance beside the inclined seat for a low-cable abduction arc.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Shoulder Abduction — Incline seating supports the trunk and limits compensatory side bending."
+  },
+  {
+    "n": 33,
+    "verdict": "valid",
+    "reason": "On a flat pad the shoulder blades can reach forward to lift the bar vertically with elbows straight.",
+    "novel": true,
+    "noveltyReason": "Barbell Incline Scapular Protraction — Horizontal bench support changes the bar direction relative to the inclined torso."
+  },
+  {
+    "n": 34,
+    "verdict": "valid",
+    "reason": "Horizontal adduction brings the pair together against gravity above the flat bench.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Fly — The flat bench is the conventional dumbbell fly setup."
+  },
+  {
+    "n": 35,
+    "verdict": "valid",
+    "reason": "With the chest supported, the working shoulder blade can move toward the spine and lift the straight arm slightly.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Prone Incline Scapular Retraction — Same prone incline retraction with one side working at a time."
+  },
+  {
+    "n": 36,
+    "verdict": "valid",
+    "reason": "The flat seat leaves room to press one dumbbell vertically from shoulder height.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Seated Shoulder Press — The standard seated press already covers the bench setup and independent dumbbell path."
+  }
+]

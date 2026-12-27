@@ -1,0 +1,5 @@
+{
+  "M0": {"overhead": "yes", "arm": "variable", "load": "mixed"},
+  "M1": {"overhead": "no", "arm": "forward", "load": "hand"},
+  "M2": {"overhead": "no", "arm": "neutral", "load": "hand"}
+}

@@ -1,0 +1,84 @@
+[
+  {
+    "name": "Cable Bent-Over Single-Arm Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "d2640224-aea1-5919-a1e5-777ab4c71ee9"
+  },
+  {
+    "name": "Cable Seated Single-Arm Shrug",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "438959c8-ea88-5e25-8d73-ec150850eb6c"
+  },
+  {
+    "name": "Half-Kneeling Single-Arm Cable Lat Pulldown",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_LOWER_BACK",
+      "BACK_TRICEPS",
+      "FRONT_BICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "1e43955f-4941-5386-9817-c313b47f85ea"
+  },
+  {
+    "name": "Seated Single-Arm Cable Lat Pulldown",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "BACK_TRICEPS",
+      "FRONT_BICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "6b2072f9-a2e3-5ec8-95ae-6a67a4093890"
+  },
+  {
+    "name": "Two-Hand Dumbbell Prone Flat Bench Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "9b483ac9-4141-5761-a378-9b5122d810ef"
+  }
+]

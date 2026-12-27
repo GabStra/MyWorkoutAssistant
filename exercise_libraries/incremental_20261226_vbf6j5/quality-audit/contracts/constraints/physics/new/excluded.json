@@ -1,0 +1,185 @@
+[
+  {
+    "name": "Cable Hip Abduction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "8773f152-87e5-58b7-bf11-95a55147a68d"
+  },
+  {
+    "name": "Cable Hip Adduction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_ADDUCTORS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "ccc8a937-58f1-54ff-9959-f9db8d23bf1d"
+  },
+  {
+    "name": "Cable Standing Hip Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_HAMSTRING"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "21e07000-c5c6-504f-a266-7a6369adc180"
+  },
+  {
+    "name": "Dumbbell Chest-Supported Incline Row",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "ae5ca362-ac37-54a3-8916-9109fa0a5fda"
+  },
+  {
+    "name": "Weighted Vest Bench Hamstring Bridge",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": 45,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_HAMSTRING",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "d703f01c-dc7e-5eb7-8a1f-3dbd8c00db5c"
+  },
+  {
+    "name": "Weighted Vest Bench Side Plank Hip Abduction",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": 40,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_GLUTEAL",
+      "FRONT_OBLIQUES"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "d20d4d4b-a92c-56eb-858f-f2118dbd8c59"
+  },
+  {
+    "name": "Weighted Vest Bench Single-Arm Dumbbell Row",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": 50,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_LOWER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_TRAPEZIUS",
+      "BACK_FOREARM"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "214c41a0-e6dc-56a1-bdca-628b290268d5"
+  },
+  {
+    "name": "Weighted Vest Frog Pump",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": 35,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "7dff70c4-ec67-5935-b8d8-36a5def84034"
+  },
+  {
+    "name": "Weighted Vest Nordic Hamstring Curl Eccentric",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": 60,
+    "requiredAccessoryEquipmentIds": [
+      "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+    ],
+    "muscleGroups": [
+      "BACK_HAMSTRING"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_CALVES",
+      "BACK_GLUTEAL"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "ee68bf8a-c473-520b-af26-2fb4133c0eda"
+  },
+  {
+    "name": "Weighted Vest Ring Archer Row",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": 50,
+    "requiredAccessoryEquipmentIds": [
+      "860fedac-30a1-40fa-bfff-269484fa246b"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_TRICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "552ffd6d-9e60-5a8e-b126-ff664e8d3798"
+  },
+  {
+    "name": "Weighted Vest Ring Inverted Row Hold",
+    "exerciseType": "COUNTDOWN",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "860fedac-30a1-40fa-bfff-269484fa246b"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": null,
+    "id": "20bd49af-b9cd-52e2-9b16-615796e437fd"
+  }
+]

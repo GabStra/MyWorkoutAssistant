@@ -1,0 +1,20 @@
+{
+  "name": "Dumbbell Farmer's Carry",
+  "exerciseType": "COUNTUP",
+  "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [],
+  "muscleGroups": [
+    "FRONT_FOREARM",
+    "BACK_FOREARM"
+  ],
+  "secondaryMuscleGroups": [
+    "BACK_TRAPEZIUS",
+    "FRONT_DELTOIDS",
+    "BACK_DELTOIDS",
+    "FRONT_ABS",
+    "FRONT_OBLIQUES",
+    "BACK_LOWER_BACK"
+  ],
+  "exerciseCategory": null
+}

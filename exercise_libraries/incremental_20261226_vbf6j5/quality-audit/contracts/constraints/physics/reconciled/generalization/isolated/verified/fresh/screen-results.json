@@ -1,0 +1,1460 @@
+[
+  {
+    "n": 6,
+    "description": {
+      "name": "Cable Prone Incline Single-Arm Rear Delt Fly",
+      "setupCue": "Lie face down on a flat bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "problem",
+    "novel": false,
+    "reason": "The name requires a prone incline fly, but the setup and support specify a flat bench. The two torso angles cannot both be used.",
+    "noveltyReason": "Cable Prone Incline Single-Arm Rear Delt Fly — The named movement already exists. The conflicting flat setup does not establish a coherent new variation.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Cable Prone Incline Single-Arm Rear Delt Fly"
+  },
+  {
+    "n": 19,
+    "description": {
+      "name": "Cable Prone Incline Single-Arm Scapular Retraction",
+      "setupCue": "Lie face down on a flat bench gripping the cable handle with one hand with arm reaching forward and the pulley low.",
+      "executionCue": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "problem",
+    "novel": true,
+    "reason": "The title calls for incline support while both the prone setup and bench setting require flat support. These give different lines of pull relative to the chest.",
+    "noveltyReason": "Cable Incline Bench Scapular Retraction — Unilateral cable loading adds asymmetric stabilization to supported retraction, regardless of the unresolved bench angle.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Single-Arm Dumbbell Prone Incline Scapular Retraction",
+    "physicalReview": {
+      "comparisons": [
+        {
+          "name": "Cable Bent-Over Single-Arm Scapular Retraction",
+          "changes": {
+            "support": [
+              [
+                "hinged",
+                [],
+                null
+              ],
+              [
+                "prone",
+                [
+                  "bench_flat"
+                ],
+                null
+              ]
+            ]
+          }
+        }
+      ],
+      "decision": "force",
+      "initial": "repeat"
+    }
+  },
+  {
+    "n": 18,
+    "description": {
+      "name": "Cable Seated Incline Single-Arm Shrug",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A low cable beside the seat pulls down on the handle as the working shoulder elevates.",
+    "noveltyReason": "Cable Seated Single-Arm Shrug — The seat angle alone does not change unilateral scapular elevation against a low cable.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Cable Seated Single-Arm Shrug",
+    "physicalReview": {
+      "comparisons": [
+        {
+          "name": "Cable Single-Arm Shrug",
+          "changes": {
+            "support": [
+              [
+                "upright",
+                [],
+                null
+              ],
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Cable Incline Bench Seated Rope Shrug",
+          "changes": {
+            "limb": [
+              [
+                "bilateral",
+                null
+              ],
+              [
+                "unilateral",
+                null
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Cable Seated Single-Arm Shrug",
+          "changes": {
+            "support": [
+              [
+                "seated",
+                [
+                  "bench_flat"
+                ],
+                null
+              ],
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ]
+          }
+        }
+      ],
+      "decision": "repeat",
+      "initial": "repeat",
+      "mechanisms": [
+        "stability"
+      ],
+      "suspectedPlans": [
+        {
+          "axes": {
+            "bearingHands": 0,
+            "action": [
+              "isolation",
+              "scapula",
+              "elevate",
+              "effort"
+            ],
+            "support": [
+              "seated",
+              [
+                "bench_flat"
+              ],
+              null
+            ],
+            "force": [
+              "frontal",
+              "down",
+              "up"
+            ],
+            "limb": [
+              "unilateral",
+              null
+            ],
+            "sequence": []
+          },
+          "coupling": "line",
+          "loads": 1
+        }
+      ]
+    }
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Cable Seated Incline Single-Arm Overhead Triceps Extension",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand with elbow bent overhead and the pulley low.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With the low cable behind the working shoulder, the handle can pass beside the backrest as the elbow extends overhead.",
+    "noveltyReason": "Cable Seated Single-Arm Overhead Triceps Extension — The same seated overhead extension is described without a specified change in upper-arm position or resistance path.",
+    "held": false,
+    "difference": "stability",
+    "closest": "Cable Seated Single-Arm Overhead Triceps Extension",
+    "physicalReview": {
+      "comparisons": [
+        {
+          "name": "Cable Single-Arm Overhead Triceps Extension",
+          "changes": {
+            "support": [
+              [
+                "upright",
+                [],
+                null
+              ],
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Cable Seated Single-Arm Overhead Triceps Extension",
+          "changes": {
+            "support": [
+              [
+                "seated",
+                [
+                  "bench_flat"
+                ],
+                null
+              ],
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ]
+          }
+        }
+      ],
+      "decision": "stability",
+      "initial": "repeat",
+      "mechanisms": [
+        "stability"
+      ],
+      "suspectedPlans": [
+        {
+          "axes": {
+            "bearingHands": 0,
+            "action": [
+              "isolation",
+              "elbow",
+              "extend",
+              "effort"
+            ],
+            "support": [
+              "seated",
+              [
+                "bench_flat"
+              ],
+              null
+            ],
+            "force": [
+              "sagittal",
+              "down",
+              "up"
+            ],
+            "limb": [
+              "unilateral",
+              null
+            ],
+            "sequence": []
+          },
+          "coupling": "line",
+          "loads": 1
+        }
+      ]
+    }
+  },
+  {
+    "n": 21,
+    "description": {
+      "name": "Cable Seated Incline Single-Arm Wrist Curl",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand with forearm level and palm up and the pulley low.",
+      "executionCue": "Curl your palm toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist flexion."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The low pulley resists lifting the palm by wrist flexion with the forearm level and supinated.",
+    "noveltyReason": "Cable Seated Single-Arm Wrist Curl — The backrest adjustment leaves the same one-handed seated wrist curl and downward resistance.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Cable Seated Single-Arm Wrist Curl",
+    "physicalReview": {
+      "comparisons": [
+        {
+          "name": "Cable Single-Arm Wrist Flexion",
+          "changes": {
+            "support": [
+              [
+                "upright",
+                [],
+                null
+              ],
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Kneeling Cable Single-Arm Wrist Curl",
+          "changes": {
+            "support": [
+              [
+                "upright",
+                [],
+                null
+              ],
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Cable Seated Single-Arm Wrist Curl",
+          "changes": {
+            "support": [
+              [
+                "seated",
+                [
+                  "bench_flat"
+                ],
+                null
+              ],
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ]
+          }
+        }
+      ],
+      "decision": "repeat",
+      "initial": "repeat",
+      "mechanisms": [
+        "stability"
+      ],
+      "suspectedPlans": [
+        {
+          "axes": {
+            "bearingHands": 0,
+            "action": [
+              "isolation",
+              "wrist",
+              "flex",
+              "effort"
+            ],
+            "support": [
+              "seated",
+              [
+                "bench_flat"
+              ],
+              null
+            ],
+            "force": [
+              "sagittal",
+              "down",
+              "up"
+            ],
+            "limb": [
+              "unilateral",
+              null
+            ],
+            "sequence": []
+          },
+          "coupling": "line",
+          "loads": 1
+        }
+      ]
+    }
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Cable Seated Incline Single-Arm Reverse Wrist Curl",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand with forearm level and palm down and the pulley low.",
+      "executionCue": "Lift the back of your hand toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A low cable pulls down on the pronated hand as the wrist extends with the forearm level.",
+    "noveltyReason": "Seated Single-Arm Cable Wrist Extension — Reverse curling is wrist extension. The backrest angle does not change the level forearm or cable pull.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Seated Single-Arm Cable Wrist Extension",
+    "physicalReview": {
+      "comparisons": [
+        {
+          "name": "Cable Wrist Extension",
+          "changes": {
+            "support": [
+              [
+                "upright",
+                [],
+                null
+              ],
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Cable Reverse Wrist Curl",
+          "changes": {
+            "support": [
+              [
+                "upright",
+                [],
+                null
+              ],
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Seated Single-Arm Cable Wrist Extension",
+          "changes": {
+            "support": [
+              [
+                "seated",
+                [
+                  "bench_flat"
+                ],
+                null
+              ],
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ]
+          }
+        }
+      ],
+      "decision": "repeat",
+      "initial": "repeat",
+      "mechanisms": [
+        "stability"
+      ],
+      "suspectedPlans": [
+        {
+          "axes": {
+            "bearingHands": 0,
+            "action": [
+              "isolation",
+              "wrist",
+              "extend",
+              "effort"
+            ],
+            "support": [
+              "seated",
+              [
+                "bench_flat"
+              ],
+              null
+            ],
+            "force": [
+              "sagittal",
+              "down",
+              "up"
+            ],
+            "limb": [
+              "unilateral",
+              null
+            ],
+            "sequence": []
+          },
+          "coupling": "line",
+          "loads": 1
+        }
+      ]
+    }
+  },
+  {
+    "n": 10,
+    "description": {
+      "name": "Seated Cable Rope Curl",
+      "setupCue": "Sit on a flat bench gripping the cable rope with both hands and the pulley low.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "A low pulley in front of the bench can load the rope through elbow flexion with the upper arms fixed.",
+    "noveltyReason": "Standing Low-Pulley Rope Curl — Bench seating supports the pelvis and removes the standing leg contribution to stabilization.",
+    "held": false,
+    "difference": "action",
+    "closest": "Barbell Seated Curl"
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Seated Cable Rope Shoulder Press",
+      "setupCue": "Sit on a flat bench gripping the cable rope with both hands at shoulder level and the pulley low.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": true,
+    "reason": "A low pulley can resist an overhead press, but the rope must span both shoulders while its central cable clears the torso and flat bench. Routing is unclear.",
+    "noveltyReason": "Incline Bench Seated Low-Pulley Rope Shoulder Press — A flat seat removes the inclined back support during the overhead press and changes trunk stabilization.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Cable Shoulder Press"
+  },
+  {
+    "n": 11,
+    "description": {
+      "name": "Prone Bench Cable Rope Row",
+      "setupCue": "Lie face down on a flat bench gripping the cable rope with both hands with arms reaching forward and the pulley low.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "prone",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "The low forward cable can oppose a row, but the shared rope junction must clear the front edge of the flat pad as the elbows approach the ribs.",
+    "noveltyReason": "Cable Chest-Supported Row — Prone bench support is chest support. The rope alone does not establish a different rowing action.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Dumbbell Prone Bench Row",
+    "physicalReview": {
+      "comparisons": [
+        {
+          "name": "Prone Incline Cable Rope Row",
+          "changes": {
+            "support": [
+              [
+                "prone",
+                [
+                  "bench_incline"
+                ],
+                null
+              ],
+              [
+                "prone",
+                [
+                  "bench_flat"
+                ],
+                null
+              ]
+            ]
+          }
+        }
+      ],
+      "decision": "repeat",
+      "initial": "repeat"
+    }
+  },
+  {
+    "n": 14,
+    "description": {
+      "name": "Single-Arm Incline Bench Cable Fly",
+      "setupCue": "Lie face up on an inclined bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal adduction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "adduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A low pulley to the working side resists the inward arm arc over the inclined chest with a soft elbow.",
+    "noveltyReason": "Cable Single-Arm Incline Bench Fly — The name reorders the same unilateral incline bench cable fly.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Cable Single-Arm Incline Bench Fly",
+    "physicalReview": {
+      "comparisons": [
+        {
+          "name": "Cable Single-Arm Incline Fly",
+          "changes": {
+            "support": [
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ],
+              [
+                "supine",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ],
+            "force": [
+              [
+                "transverse",
+                "back",
+                "forward"
+              ],
+              [
+                "transverse",
+                "down",
+                "up"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Cable Single-Arm Incline Bench Fly",
+          "changes": {
+            "support": [
+              [
+                "seated",
+                [
+                  "bench_incline"
+                ],
+                null
+              ],
+              [
+                "supine",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ],
+            "force": [
+              [
+                "transverse",
+                "back",
+                "forward"
+              ],
+              [
+                "transverse",
+                "down",
+                "up"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Cable Single-Arm Fly",
+          "changes": {
+            "support": [
+              [
+                "upright",
+                [],
+                null
+              ],
+              [
+                "supine",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ],
+            "force": [
+              [
+                "transverse",
+                "back",
+                "forward"
+              ],
+              [
+                "transverse",
+                "down",
+                "up"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "Kneeling Cable Single-Arm Chest Fly",
+          "changes": {
+            "support": [
+              [
+                "upright",
+                [],
+                null
+              ],
+              [
+                "supine",
+                [
+                  "bench_incline"
+                ],
+                null
+              ]
+            ],
+            "force": [
+              [
+                "transverse",
+                "back",
+                "forward"
+              ],
+              [
+                "transverse",
+                "down",
+                "up"
+              ]
+            ]
+          }
+        }
+      ],
+      "decision": "repeat",
+      "initial": "repeat"
+    }
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Supine Cable Rope Scapular Protraction",
+      "setupCue": "Lie face up on a flat bench gripping the cable rope with both hands with arms extended in front of your chest and the pulley low.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula protraction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": true,
+    "reason": "Protraction can lift straight arms when supine. The shared cable needs a clear path past the head and bench to a low pulley, whose horizontal location is unspecified.",
+    "noveltyReason": "Cable Incline Bench Supine Rope Scapular Protraction — A flat back support changes the direction of the reach relative to the low pulley compared with an incline.",
+    "held": false,
+    "difference": "support",
+    "closest": "Cable Scapular Protraction"
+  },
+  {
+    "n": 15,
+    "description": {
+      "name": "Prone Bench Cable Rope Scapular Retraction",
+      "setupCue": "Lie face down on a flat bench gripping the cable rope with both hands with arms reaching forward and the pulley low.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": true,
+    "reason": "Straight-arm retraction can lift the hands slightly when prone. The forward reach and unspecified pulley position leave the vertical resistance and rope clearance at the bench edge uncertain.",
+    "noveltyReason": "Prone Incline Cable Rope Scapular Retraction — Flat chest support changes the angle of scapular travel relative to the low cable compared with inclined support.",
+    "held": false,
+    "difference": "support",
+    "closest": "Cable Scapular Retraction"
+  },
+  {
+    "n": 17,
+    "description": {
+      "name": "Incline Bench Seated Low-Pulley Rope Overhead Triceps Extension",
+      "setupCue": "Sit on an inclined bench gripping the cable rope with both hands with elbows bent overhead and the pulley low.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With the pulley behind the bench, the rope can pass behind the head as the forearms straighten against downward tension.",
+    "noveltyReason": "Cable Seated Overhead Rope Triceps Extension — The seated overhead rope extension already exists and the cues do not establish a different arm path.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Cable Seated Overhead Rope Triceps Extension"
+  },
+  {
+    "n": 20,
+    "description": {
+      "name": "Incline Bench Seated Low-Pulley Rope Wrist Extension",
+      "setupCue": "Sit on an inclined bench gripping the cable rope with both hands with forearms level and palms down and the pulley low.",
+      "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Gripping opposite rope branches palm down allows both wrists to extend against low tension while the forearms stay level.",
+    "noveltyReason": "Cable Seated Wrist Extension — The rope and inclined seat leave the seated wrist extension and level forearm position unchanged.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Cable Seated Wrist Extension"
+  },
+  {
+    "n": 1,
+    "description": {
+      "name": "Flat Bench Seated Low-Pulley Single-Arm Row",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+      "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The forward cable resists drawing the handle back to the ribs while seated on the bench.",
+    "noveltyReason": "Cable Seated Single-Arm Row — The flat seat and forward low pulley describe the usual seated unilateral row.",
+    "held": false,
+    "difference": "support",
+    "closest": "Cable Seated Single-Arm Row"
+  },
+  {
+    "n": 9,
+    "description": {
+      "name": "Flat Bench Supine Low-Pulley Single-Arm Chest Press",
+      "setupCue": "Lie face up on a flat bench gripping the cable handle with one hand at chest level and the pulley low.",
+      "executionCue": "Press the load up from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "A low pulley beside the bench resists the upward and inward press while the bench supports the trunk.",
+    "noveltyReason": "Cable Bench Press — A single off-center cable introduces a rotational demand during the flat bench press.",
+    "held": false,
+    "difference": "support",
+    "closest": "Cable Single-Arm Chest Press"
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Seated Two-Hand Dumbbell Front Raise",
+      "setupCue": "Sit on a flat bench holding one dumbbell with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Both hands can support one dumbbell in front of the thighs and raise it against gravity by flexing the shoulders.",
+    "noveltyReason": "Seated Dumbbell Front Raise — Sharing one dumbbell changes the grip while retaining the seated forward raise.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Seated Dumbbell Front Raise"
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Seated Two-Hand Dumbbell Curl",
+      "setupCue": "Sit on a flat bench holding one dumbbell with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The dumbbell can rise between the knees toward the chest as both elbows flex with the upper arms still.",
+    "noveltyReason": "Dumbbell Seated Bench Curl — A shared dumbbell grip preserves the seated bench curl and its gravity load.",
+    "held": false,
+    "difference": "support",
+    "closest": "Two-Hand Dumbbell Kneeling Curl"
+  },
+  {
+    "n": 12,
+    "description": {
+      "name": "Seated Incline Two-Hand Dumbbell Curl",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Both elbows can flex against gravity with the shared dumbbell in front of the lap and upper arms stable.",
+    "noveltyReason": "Seated Incline Dumbbell Curl — The same inclined seated curl uses a shared grip.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Seated Incline Dumbbell Curl"
+  },
+  {
+    "n": 16,
+    "description": {
+      "name": "Kneeling Two-Hand Dumbbell Front Raise",
+      "setupCue": "Kneel holding one dumbbell with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Kneeling leaves space in front of the thighs for both hands to raise the dumbbell against gravity.",
+    "noveltyReason": "Kneeling Dumbbell Front Raise — Using two hands on one weight is a grip variation of the kneeling raise.",
+    "held": true,
+    "difference": "repeat",
+    "closest": "Kneeling Dumbbell Front Raise"
+  },
+  {
+    "n": 13,
+    "description": {
+      "name": "Split-Stance Two-Hand Dumbbell Squat",
+      "setupCue": "Stand in a split stance with weight on the front foot holding one dumbbell with both hands.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise under control.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A stationary split stance permits front-leg loading as the hips and knees bend and extend under one dumbbell.",
+    "noveltyReason": "Dumbbell Split Squat (Single Dumbbell) — Front-foot emphasis and a two-hand hold describe the existing single-dumbbell split squat.",
+    "held": false,
+    "difference": "support",
+    "closest": "Dumbbell Split Squat"
+  }
+]

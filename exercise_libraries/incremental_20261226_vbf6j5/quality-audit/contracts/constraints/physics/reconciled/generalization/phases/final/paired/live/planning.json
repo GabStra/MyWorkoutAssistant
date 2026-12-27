@@ -1,0 +1,1203 @@
+{
+  "equipments": [
+    {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        }
+      ],
+      "barWeight": 10.0,
+      "sleeveLength": 270,
+      "capabilities": [
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ]
+    },
+    {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "type": "WEIGHTVEST",
+      "name": "Weight Vest",
+      "availableWeights": [
+        {
+          "weight": 1.0
+        },
+        {
+          "weight": 2.0
+        },
+        {
+          "weight": 3.0
+        },
+        {
+          "weight": 4.0
+        },
+        {
+          "weight": 5.0
+        },
+        {
+          "weight": 6.0
+        },
+        {
+          "weight": 7.0
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.0
+        },
+        {
+          "weight": 12.0
+        },
+        {
+          "weight": 13.0
+        },
+        {
+          "weight": 14.0
+        },
+        {
+          "weight": 15.0
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 17.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 19.0
+        },
+        {
+          "weight": 20.0
+        }
+      ]
+    },
+    {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        }
+      ],
+      "sleeveLength": 170,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [
+    {
+      "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+      "type": "ACCESSORY",
+      "name": "Nordic Curl Setup",
+      "capabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    {
+      "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+      "type": "ACCESSORY",
+      "name": "Ab Wheel",
+      "capabilities": [
+        "CORE_ROLLER"
+      ]
+    },
+    {
+      "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+      "type": "ACCESSORY",
+      "name": "Pull-Up Station",
+      "capabilities": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+      "type": "ACCESSORY",
+      "name": "Rings",
+      "capabilities": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "type": "ACCESSORY",
+      "name": "Adjustable Bench",
+      "capabilities": [
+        "ADJUSTABLE_BENCH",
+        "BENCH",
+        "INCLINE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+      "type": "ACCESSORY",
+      "name": "Squat Rack",
+      "capabilities": [
+        "RACKED_BAR_SUPPORT"
+      ]
+    }
+  ],
+  "exerciseDefinitions": [
+    {
+      "name": "Bent-Over Single-Arm Dumbbell Scapular Retraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_TRAPEZIUS",
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "e2add244-f4ac-5e06-a096-0d8c54fed94f",
+      "planningProfile": {
+        "version": 1,
+        "binding": "c132d67f0d35a3f33c7b4fb297bec491aba5e6adc8d05ff890e64fe9ce4f929f",
+        "derived": {
+          "name": "Bent-Over Single-Arm Dumbbell Scapular Retraction",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back",
+              "traps"
+            ],
+            "secondary": [
+              "shoulders"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "scapular retraction",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "transverse"
+          ],
+          "laterality": "unilateral",
+          "focus": [
+            "back"
+          ],
+          "commonMistake": "Shrugging the shoulder or bending the elbow instead of isolating scapular movement.",
+          "setupCue": "Hinge forward from standing holding one dumbbell with one hand with arm reaching forward.",
+          "executionCue": "Draw your shoulder blade together with straight arm, moving the load up, then return with control.",
+          "jointAction": "Scapula retraction."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Single-Arm Horizontal Abduction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_TRAPEZIUS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "5aa73e19-b072-5a8a-b88c-246cafac20a3",
+      "planningProfile": {
+        "version": 1,
+        "binding": "3b0270d86dcb934ea721c2c97233020e2b612ff377ebe182f0b91de3a7fd660f",
+        "derived": {
+          "name": "Cable Single-Arm Horizontal Abduction",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "shoulders"
+            ],
+            "secondary": [
+              "traps"
+            ]
+          },
+          "implement": "Cable",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "shoulder horizontal abduction",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "transverse"
+          ],
+          "laterality": "unilateral",
+          "focus": [
+            "shoulders"
+          ],
+          "commonMistake": "Rotating the torso or shrugging instead of keeping the shoulder blade stable.",
+          "progression": [
+            "load",
+            "range_of_motion",
+            "leverage"
+          ],
+          "setupCue": "Stand gripping the cable handle with one hand and the pulley in front.",
+          "executionCue": "Sweep your arm outward and back across the plane of your chest with a soft elbow, moving the load back, then return with control.",
+          "jointAction": "Shoulder horizontal abduction."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Split Squat to Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_GLUTEAL",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "183541cd-575b-52d7-a2ed-6eac5514d05e",
+      "planningProfile": {
+        "version": 1,
+        "binding": "73629a1dc4dc6798d9997fd3506cef64582edd4a934e113d4b77665490991253",
+        "derived": {
+          "name": "Dumbbell Split Squat to Overhead Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "quads",
+              "shoulders"
+            ],
+            "secondary": [
+              "glutes",
+              "triceps"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "split squat to overhead press",
+          "patterns": [
+            "squat",
+            "vertical_press"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "unilateral",
+          "focus": [
+            "quads",
+            "shoulders"
+          ],
+          "commonMistake": "Letting the torso lean forward or pressing before the legs finish extending.",
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "setupCue": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at shoulder height.",
+          "executionCue": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+          "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension.",
+          "demands": [
+            "balance",
+            "overhead_stability"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Squat to Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "FRONT_BICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_GLUTEAL"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "eb96d79e-33a6-5e86-aba5-f665ac11f2af",
+      "planningProfile": {
+        "version": 1,
+        "binding": "76667cec4d61c84fef831a34800265cdd4434411029749d24cacdb91dd20f3cf",
+        "derived": {
+          "name": "Dumbbell Squat to Curl",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "biceps",
+              "quads"
+            ],
+            "secondary": [
+              "glutes"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "squat to curl",
+          "patterns": [
+            "squat",
+            "isolation"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "quads",
+            "biceps"
+          ],
+          "commonMistake": "Swinging the torso or curling before the legs finish extending.",
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+          "executionCue": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+          "jointAction": "Hip and knee extension followed by elbow flexion."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Squat to Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_GLUTEAL",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "ffb8b5e6-bda0-55ef-8f9f-7096ad896df4",
+      "planningProfile": {
+        "version": 1,
+        "binding": "a5a0a2b64a6c6bc8595f99ef1ddd1d95e62fb88c5096182c0ff81cef5cbbd95f",
+        "derived": {
+          "name": "Dumbbell Squat to Overhead Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "quads",
+              "shoulders"
+            ],
+            "secondary": [
+              "glutes",
+              "triceps"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "squat press",
+          "patterns": [
+            "squat",
+            "vertical_press"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "focus": [
+            "quads",
+            "shoulders"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "commonMistake": "Losing spinal alignment or pressing before finishing the squat.",
+          "laterality": "bilateral",
+          "setupCue": "Stand holding one dumbbell with one hand at shoulder height.",
+          "executionCue": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+          "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Kneeling Barbell Wrist Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "29148e83-8b19-5176-bc54-f0bfb29ee5aa",
+      "planningProfile": {
+        "version": 1,
+        "binding": "1f228e448e8827adb1754568c81a58ab555f268bce0f60a0567255ce28c4e6ee",
+        "derived": {
+          "name": "Kneeling Barbell Wrist Extension",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "forearms"
+            ],
+            "secondary": []
+          },
+          "implement": "Barbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "wrist extension",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "focus": [
+            "forearms"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "commonMistake": "Using momentum or lifting elbows instead of moving only the wrists.",
+          "laterality": "bilateral",
+          "setupCue": "Kneel holding one barbell with both hands with forearms level and palms down.",
+          "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+          "jointAction": "Wrist extension."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Kneeling Cable Single-Arm Front Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "017386dc-6122-55ca-aa09-1f0a3eab7a1d",
+      "planningProfile": {
+        "version": 1,
+        "binding": "f7515398a013daeb93cdec1016dee125f0325b30f274fed65f8fdc19e2ee06b8",
+        "derived": {
+          "name": "Kneeling Cable Single-Arm Front Raise",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "shoulders"
+            ],
+            "secondary": [
+              "chest"
+            ]
+          },
+          "implement": "Cable",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "front raise",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "focus": [
+            "shoulders"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "commonMistake": "Leaning back or shrugging to lift the load.",
+          "laterality": "unilateral",
+          "setupCue": "Kneel gripping the cable handle with one hand and the pulley low.",
+          "executionCue": "Raise your arm in front of you, moving the load up, then return with control.",
+          "jointAction": "Shoulder flexion.",
+          "stabilizers": [
+            "abs"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Kneeling Cable Single-Arm Scapular Retraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_TRAPEZIUS",
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "8115500d-3072-5b8b-9ff2-d2b47e41ef39",
+      "planningProfile": {
+        "version": 1,
+        "binding": "e1bf49ff18704b48d2a844a08d42d94cc340897e1508787e52e0ad00f5b45b8f",
+        "derived": {
+          "name": "Kneeling Cable Single-Arm Scapular Retraction",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back",
+              "traps"
+            ],
+            "secondary": [
+              "shoulders"
+            ]
+          },
+          "implement": "Cable",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "scapular retraction",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "transverse"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "commonMistake": "Bending the elbow or rotating the torso instead of retracting the scapula.",
+          "laterality": "unilateral",
+          "setupCue": "Kneel gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+          "executionCue": "Draw your shoulder blade together with straight arm, moving the load back, then return with control.",
+          "jointAction": "Scapula retraction.",
+          "stabilizers": [
+            "abs"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "preparation",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Prone Dumbbell Scapular Retraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_TRAPEZIUS",
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "a86b45b2-cf32-518c-b708-ffd509ccf9ff",
+      "planningProfile": {
+        "version": 1,
+        "binding": "9b0e82070ae5566ed2b67177e9c456424cc10ef793cb4645271899c0b537e27a",
+        "derived": {
+          "name": "Prone Dumbbell Scapular Retraction",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back",
+              "traps"
+            ],
+            "secondary": [
+              "shoulders"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "transverse"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "back"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "setupCue": "Lie face down on a flat bench holding two dumbbells with both hands with arms reaching forward.",
+          "executionCue": "Draw your shoulder blades together with straight arms, moving the load up, then return with control.",
+          "jointAction": "Scapula retraction."
+        },
+        "unresolved": [
+          "bench",
+          "commonMistake",
+          "demands",
+          "family",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Single-Arm Dumbbell Curl and Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_BICEPS",
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "f662848f-a72a-5979-b948-4f9ec520253a",
+      "planningProfile": {
+        "version": 1,
+        "binding": "f5543ba2f5d9b60c8644105d341541583c36aaa5c6b4bc0dba570c44930ae1ce",
+        "derived": {
+          "name": "Single-Arm Dumbbell Curl and Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "biceps",
+              "shoulders"
+            ],
+            "secondary": [
+              "triceps"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "patterns": [
+            "isolation",
+            "vertical_press"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "unilateral",
+          "focus": [
+            "biceps",
+            "shoulders"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "setupCue": "Stand holding one dumbbell with one hand at thigh level.",
+          "executionCue": "Curl the load to shoulder height, then press overhead. Lower under control to the start.",
+          "jointAction": "Elbow flexion followed by shoulder flexion and elbow extension."
+        },
+        "unresolved": [
+          "bench",
+          "commonMistake",
+          "demands",
+          "family",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Single-Arm Dumbbell Seated Floor Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "84c0f975-1de1-5503-88cf-5b7770559cbd",
+      "planningProfile": {
+        "version": 1,
+        "binding": "6c7809a6162521ee59ce794d1eeb55dc24941855a7379c6df566b6912b0b16df",
+        "derived": {
+          "name": "Single-Arm Dumbbell Seated Floor Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest"
+            ],
+            "secondary": [
+              "shoulders",
+              "triceps"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "unilateral",
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "setupCue": "Sit tall on the floor with legs extended, holding one dumbbell with one hand at shoulder level.",
+          "executionCue": "Press overhead, moving the load up, then return with control.",
+          "jointAction": "Shoulder flexion and elbow extension.",
+          "stabilizers": [
+            "abs"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "commonMistake",
+          "demands",
+          "family",
+          "focus",
+          "patterns",
+          "preparation",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    }
+  ],
+  "planningReview": {
+    "version": 1,
+    "conflicts": []
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "P6": {
+    "position": "plank",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": ["platform"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "transverse", "start": "unknown", "end": "unknown"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P7": {
+    "position": "plank",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["suspend_feet"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "transverse", "start": "unknown", "end": "unknown"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P8": {
+    "position": "standing",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal", "start": "extended", "end": "flexed"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal", "start": "straight_down", "end": "bent_down", "pivot": "fixed_below"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "extended"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal", "start": "bent_down", "end": "straight_down", "pivot": "fixed_below"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P9": {
+    "position": "standing",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "ankle", "motion": "extend", "plane": "sagittal", "start": "neutral", "end": "plantarflexed"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "ankle", "motion": "flex", "plane": "sagittal", "start": "plantarflexed", "end": "neutral"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P10": {
+    "position": "plank",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "transverse", "start": "unknown", "end": "unknown"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

@@ -1,0 +1,110 @@
+[
+  {
+    "name": "Cable Kneeling Single-Arm Biceps Curl",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "previous": {
+      "source": "history",
+      "name": "Cable Single-Arm Curl",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "plan": {
+        "target": "biceps",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "elbow",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      }
+    },
+    "normalizedFields": [
+      "position"
+    ]
+  },
+  {
+    "name": "Cable Kneeling Single-Arm Lateral Raise",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "plan": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "previous": {
+      "source": "history",
+      "name": "Cable Single-Arm Shoulder Abduction",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "plan": {
+        "target": "shoulders",
+        "plane": "frontal",
+        "position": "standing",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "abduct",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      }
+    },
+    "normalizedFields": [
+      "position"
+    ]
+  }
+]

@@ -1,0 +1,312 @@
+[
+  {
+    "n": 1,
+    "verdict": "problem",
+    "reason": "Name promises rotation but cues forbid it. Forward rollout opens the hips and resists spinal extension, contrary to the joint action."
+  },
+  {
+    "n": 2,
+    "verdict": "problem",
+    "reason": "Upper back and feet need separated elevated supports. The single bench cannot support both as cued."
+  },
+  {
+    "n": 3,
+    "verdict": "problem",
+    "reason": "A bar racked at hip height has no horizontal rolling track on a racking-only rack."
+  },
+  {
+    "n": 4,
+    "verdict": "problem",
+    "reason": "The cue and bench setting require unavailable decline adjustment. Feet on a flat bench would suffice."
+  },
+  {
+    "n": 5,
+    "verdict": "verify",
+    "reason": "Step-over mechanics fit, but the adjustable bench must be stable and rated for standing and lateral stepping."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The bench can support the starting position before the torso rises toward the rings in a rigid row."
+  },
+  {
+    "n": 7,
+    "verdict": "problem",
+    "reason": "Requires an unavailable ankle strap. Driving the knee up primarily trains hip flexors, with only rectus femoris from the quads assisting."
+  },
+  {
+    "n": 8,
+    "verdict": "problem",
+    "reason": "Requires an unavailable ankle strap. Upright kneeling also limits heel travel as the knee is already bent."
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "High rope beside the head loads kneeling spinal flexion with hips stationary."
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "One handle held in both hands permits a diagonal chop to one side against cable resistance."
+  },
+  {
+    "n": 11,
+    "verdict": "problem",
+    "reason": "An ankle strap is unavailable and the single-ankle setup does not explain bilateral resistance."
+  },
+  {
+    "n": 12,
+    "verdict": "verify",
+    "reason": "No setup explains how the rope or handle safely applies resistance to the head during seated flexion."
+  },
+  {
+    "n": 13,
+    "verdict": "problem",
+    "reason": "Requires an unavailable thigh strap and cues one thigh despite bilateral metadata."
+  },
+  {
+    "n": 14,
+    "verdict": "problem",
+    "reason": "Requires an unavailable thigh strap and describes one thigh pulling inward despite bilateral metadata."
+  },
+  {
+    "n": 15,
+    "verdict": "problem",
+    "reason": "Forefoot strap is unavailable with the stated cable attachments."
+  },
+  {
+    "n": 16,
+    "verdict": "problem",
+    "reason": "Forefoot strap is unavailable. A grounded forefoot during heel rise also gives the cable little travel."
+  },
+  {
+    "n": 17,
+    "verdict": "problem",
+    "reason": "The prescribed ankle cuff is unavailable for loading external rotation."
+  },
+  {
+    "n": 18,
+    "verdict": "problem",
+    "reason": "The prescribed ankle cuff is unavailable for loading internal rotation."
+  },
+  {
+    "n": 19,
+    "verdict": "problem",
+    "reason": "Ankle cuff is unavailable and a front pulley pulls the ankle toward extension instead of resisting it with the hip neutral."
+  },
+  {
+    "n": 20,
+    "verdict": "problem",
+    "reason": "There is no specified connection for two dumbbells to serve as handles on an ordinary ab wheel."
+  },
+  {
+    "n": 21,
+    "verdict": "verify",
+    "reason": "A prone row fits the targets, but full arm hang with dumbbells depends on floor clearance beneath the flat bench."
+  },
+  {
+    "n": 22,
+    "verdict": "valid",
+    "reason": "One supported forearm can pronate with a dumbbell held off center for leverage."
+  },
+  {
+    "n": 23,
+    "verdict": "valid",
+    "reason": "One supported forearm can supinate with a dumbbell held off center for leverage."
+  },
+  {
+    "n": 24,
+    "verdict": "valid",
+    "reason": "Prone incline support and paired lateral raises load rear deltoids and scapular retractors."
+  },
+  {
+    "n": 25,
+    "verdict": "problem",
+    "reason": "With the elbow at the side and torso upright, gravity loads elbow flexion without resisting inward shoulder rotation."
+  },
+  {
+    "n": 26,
+    "verdict": "verify",
+    "reason": "No setup identifies where the dumbbell acts on the lifting leg or how the kneeling knee lift loads the quadriceps."
+  },
+  {
+    "n": 27,
+    "verdict": "valid",
+    "reason": "One overhead dumbbell increases the lateral bending moment as the obliques control the bend and return."
+  },
+  {
+    "n": 28,
+    "verdict": "verify",
+    "reason": "The upper-arm angle is unclear. A vertical humerus provides no gravitational torque about its rotation axis, unlike a raised elbow at shoulder height."
+  },
+  {
+    "n": 29,
+    "verdict": "verify",
+    "reason": "No cue establishes how one dumbbell loads a bilateral prone cobra while preserving its arm action."
+  },
+  {
+    "n": 30,
+    "verdict": "problem",
+    "reason": "Prone conflicts with the face-up incline press setup. The bench also supports the trunk despite the unsupported demand."
+  },
+  {
+    "n": 31,
+    "verdict": "problem",
+    "reason": "A flat dumbbell press gives the pull-up station no described role and the unsupported-trunk demand conflicts with bench support."
+  },
+  {
+    "n": 32,
+    "verdict": "problem",
+    "reason": "Rack uprights are used as bilateral upper-arm pads beyond the permitted light hand contact."
+  },
+  {
+    "n": 33,
+    "verdict": "valid",
+    "reason": "A single dumbbell supports a unilateral elbows-out rear-delt row."
+  },
+  {
+    "n": 34,
+    "verdict": "verify",
+    "reason": "Both hands carry weights. The ring role during the backward step is unspecified."
+  },
+  {
+    "n": 35,
+    "verdict": "verify",
+    "reason": "A rear foot could rest in a ring, but hand assistance would conflict with the pair. Confirm placement."
+  },
+  {
+    "n": 36,
+    "verdict": "problem",
+    "reason": "Both hands are occupied by dumbbells, leaving no hand for conventional ring-assisted squatting."
+  },
+  {
+    "n": 37,
+    "verdict": "problem",
+    "reason": "The cue places both dumbbells at the sides while expecting ring support with no free hand."
+  },
+  {
+    "n": 38,
+    "verdict": "problem",
+    "reason": "The bilateral cue calls for two dumbbells despite one listed. Hanging weights also assist depression."
+  },
+  {
+    "n": 39,
+    "verdict": "problem",
+    "reason": "Chest support contradicts unsupported_trunk. Full hanging clearance on a flat bench is also uncertain."
+  },
+  {
+    "n": 40,
+    "verdict": "problem",
+    "reason": "Gravity on a dumbbell at the outer knee does not oppose seated outward thigh rotation."
+  },
+  {
+    "n": 41,
+    "verdict": "verify",
+    "reason": "Confirm a way to load the rotating lower leg with one dumbbell and justify adductors as primary over the hip internal rotators."
+  },
+  {
+    "n": 42,
+    "verdict": "verify",
+    "reason": "The heel curl is sound, but no secure unilateral dumbbell placement through the arc is established."
+  },
+  {
+    "n": 43,
+    "verdict": "valid",
+    "reason": "A single front-held dumbbell can increase the demand of lifting both forefeet with heels planted."
+  },
+  {
+    "n": 44,
+    "verdict": "valid",
+    "reason": "One-sided timed loading challenges the obliques and lumbar stabilizers against side bending."
+  },
+  {
+    "n": 45,
+    "verdict": "valid",
+    "reason": "A supine single-arm raise from the side toward vertical loads the anterior deltoid."
+  },
+  {
+    "n": 46,
+    "verdict": "valid",
+    "reason": "A single dumbbell held off center can resist wrist deviation through the forearm muscles."
+  },
+  {
+    "n": 47,
+    "verdict": "valid",
+    "reason": "An inclined foot-supported ring pull targets scapular retractors with partial body weight."
+  },
+  {
+    "n": 48,
+    "verdict": "valid",
+    "reason": "Elevating the feet on a flat bench makes a higher ring-row load fraction plausible."
+  },
+  {
+    "n": 49,
+    "verdict": "valid",
+    "reason": "Timed hard pedal efforts with recovery fit anaerobic cycling and hip and knee extension."
+  },
+  {
+    "n": 50,
+    "verdict": "valid",
+    "reason": "Variable pacing and resistance fit an elapsed-time fartlek ride."
+  },
+  {
+    "n": 51,
+    "verdict": "valid",
+    "reason": "Short timed bursts with controlled recovery fit the bike and leg targets."
+  },
+  {
+    "n": 52,
+    "verdict": "valid",
+    "reason": "Alternating efforts around threshold at controlled cadence fit timed bike intervals."
+  },
+  {
+    "n": 53,
+    "verdict": "valid",
+    "reason": "Steady cadence is compatible with a timed climbing resistance pyramid, though its steps are unspecified."
+  },
+  {
+    "n": 54,
+    "verdict": "valid",
+    "reason": "Controlled pedal speed changes fit timed cadence drills."
+  },
+  {
+    "n": 55,
+    "verdict": "valid",
+    "reason": "Bench-supported alternating knee drives with a secured vest challenge abdominal bracing."
+  },
+  {
+    "n": 56,
+    "verdict": "valid",
+    "reason": "One hand supports the incline plank while the free hand taps, challenging trunk rotation control."
+  },
+  {
+    "n": 57,
+    "verdict": "problem",
+    "reason": "The cue assumes an anchored handle. Neither the vest nor the rack supplies a lateral pull."
+  },
+  {
+    "n": 58,
+    "verdict": "valid",
+    "reason": "Light hand balance allows a vest-loaded knee-dominant squat with hips held extended."
+  },
+  {
+    "n": 59,
+    "verdict": "valid",
+    "reason": "Knees on floor and hands on rings allow a partial-body-weight anti-extension rollout."
+  },
+  {
+    "n": 60,
+    "verdict": "problem",
+    "reason": "The cue pairs shoulder flexion with elbow flexion on descent. The shoulder moves into extension or horizontal abduction, reversing on ascent."
+  },
+  {
+    "n": 61,
+    "verdict": "valid",
+    "reason": "Kneeling ring reach and return with the vest plausibly load abdominal anti-extension."
+  },
+  {
+    "n": 62,
+    "verdict": "valid",
+    "reason": "Light rack contact leaves the front leg driving the vest-loaded rise and rear knee lift."
+  }
+]

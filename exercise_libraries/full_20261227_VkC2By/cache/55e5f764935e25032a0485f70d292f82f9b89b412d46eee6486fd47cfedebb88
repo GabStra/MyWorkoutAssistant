@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "front raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "support": ["standing_supported"],
+    "laterality": ["bilateral"],
+    "demands": ["unsupported_trunk"],
+    "stabilizers": ["abs", "traps"],
+    "focus": ["shoulders"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Shoulder flexion in the sagittal plane against cable resistance",
+    "setupCue": "Stand facing away from a low cable, hold the handle with an overhand grip, and brace the trunk",
+    "executionCue": "Raise the handle forward and upward with a smooth arc, keeping the elbow softly fixed",
+    "commonMistake": "Swinging the torso or shrugging the shoulders to lift the weight"
+  }
+}

@@ -1,0 +1,79 @@
+[
+  {
+    "scope": "Body weight",
+    "plans": 41,
+    "held": 0,
+    "variants": 20,
+    "history": 19,
+    "library": 0,
+    "available": 2,
+    "offered": 2,
+    "selected": 0
+  },
+  {
+    "scope": "Barbell",
+    "plans": 53,
+    "held": 0,
+    "variants": 4,
+    "history": 40,
+    "library": 3,
+    "available": 6,
+    "offered": 6,
+    "selected": 0
+  },
+  {
+    "scope": "Dumbbell Pair",
+    "plans": 75,
+    "held": 0,
+    "variants": 4,
+    "history": 60,
+    "library": 11,
+    "available": 0,
+    "offered": 0,
+    "selected": 0
+  },
+  {
+    "scope": "Weight Vest",
+    "plans": 50,
+    "held": 4,
+    "variants": 29,
+    "history": 17,
+    "library": 0,
+    "available": 0,
+    "offered": 0,
+    "selected": 0
+  },
+  {
+    "scope": "Cable",
+    "plans": 432,
+    "held": 0,
+    "variants": 243,
+    "history": 127,
+    "library": 18,
+    "available": 44,
+    "offered": 44,
+    "selected": 0
+  },
+  {
+    "scope": "Dumbbell",
+    "plans": 197,
+    "held": 8,
+    "variants": 68,
+    "history": 112,
+    "library": 2,
+    "available": 7,
+    "offered": 7,
+    "selected": 0
+  },
+  {
+    "scope": "Spin Bike",
+    "plans": 2,
+    "held": 0,
+    "variants": 0,
+    "history": 2,
+    "library": 0,
+    "available": 0,
+    "offered": 0,
+    "selected": 0
+  }
+]

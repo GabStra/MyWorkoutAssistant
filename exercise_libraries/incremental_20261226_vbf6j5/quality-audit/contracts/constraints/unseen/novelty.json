@@ -1,0 +1,482 @@
+[
+  {
+    "name": "Barbell Incline Rollout",
+    "keep": true,
+    "reason": "Inclined rolling path changes gravitational resistance relative to Barbell Rollout."
+  },
+  {
+    "name": "Barbell Kneeling Rollout",
+    "keep": false,
+    "reason": "Same action and support as Barbell Rollout."
+  },
+  {
+    "name": "Barbell Rack-Supported Calf Raise",
+    "keep": false,
+    "reason": "Same action and support as Barbell Standing Calf Raise."
+  },
+  {
+    "name": "Barbell Rack-Supported Pallof Press",
+    "keep": true,
+    "reason": "Barbell and rack replace the lateral cable resistance of Cable Pallof Press."
+  },
+  {
+    "name": "Barbell Rack-Supported Reverse Wrist Extension",
+    "keep": true,
+    "reason": "Rack support replaces the bench of Barbell Reverse Wrist Curl."
+  },
+  {
+    "name": "Barbell Rack-Supported Standing Good Morning",
+    "keep": false,
+    "reason": "Same action and support as Barbell Good Morning."
+  },
+  {
+    "name": "Barbell Rack-Supported Toe Raise",
+    "keep": true,
+    "reason": "Loaded ankle dorsiflexion differs from Barbell Standing Calf Raise."
+  },
+  {
+    "name": "Barbell Rack-Supported Wall Sit",
+    "keep": true,
+    "reason": "Barbell and rack loading differ from Weighted Vest Wall Sit."
+  },
+  {
+    "name": "Barbell Renegade Row",
+    "keep": true,
+    "reason": "Plank-supported barbell pull differs from Barbell Bent-Over Row and Dumbbell Renegade Row."
+  },
+  {
+    "name": "Barbell Seated Toe Raise",
+    "keep": true,
+    "reason": "Seated loaded dorsiflexion differs from the standing rack-supported toe raise."
+  },
+  {
+    "name": "Barbell Squat Clean",
+    "keep": false,
+    "reason": "Same action and support as Barbell Clean."
+  },
+  {
+    "name": "Barbell Squat Snatch",
+    "keep": false,
+    "reason": "Same action and support as Barbell Snatch."
+  },
+  {
+    "name": "Barbell Standing Rollout",
+    "keep": true,
+    "reason": "Foot support and long lever replace the standard knee-supported Barbell Rollout."
+  },
+  {
+    "name": "Bench Incline Push-Up Hold",
+    "keep": true,
+    "reason": "Sustained bent-arm chest isometric differs from straight-arm Incline Plank and dynamic Incline Push-Up."
+  },
+  {
+    "name": "Bench One-Arm Plank with Shoulder Tap",
+    "keep": true,
+    "reason": "Shoulder taps add dynamic unilateral load transfer to Incline Plank."
+  },
+  {
+    "name": "Bench Seated Leg Extension",
+    "keep": true,
+    "reason": "Unloaded knee extension differs from Dumbbell Seated Leg Extension."
+  },
+  {
+    "name": "Bench Single-Leg Hip Extension",
+    "keep": false,
+    "reason": "Same action and support as Single-Leg Bench Hip Thrust."
+  },
+  {
+    "name": "Cable Ankle Eversion",
+    "keep": true,
+    "reason": "Cable-resisted outward foot rotation differs from ankle flexion."
+  },
+  {
+    "name": "Cable Ankle Inversion",
+    "keep": true,
+    "reason": "Cable-resisted inward foot rotation differs from eversion."
+  },
+  {
+    "name": "Cable Hip Abduction",
+    "keep": false,
+    "reason": "Exact prior draft: Cable Hip Abduction."
+  },
+  {
+    "name": "Cable Hip Adduction",
+    "keep": false,
+    "reason": "Exact prior draft: Cable Hip Adduction."
+  },
+  {
+    "name": "Cable Jefferson Curl",
+    "keep": true,
+    "reason": "Segmental spinal flexion under cable load differs from Cable Romanian Deadlift."
+  },
+  {
+    "name": "Cable Kneeling Crunch",
+    "keep": false,
+    "reason": "Exact prior draft: Cable Kneeling Crunch."
+  },
+  {
+    "name": "Cable Kneeling High-to-Low Woodchop",
+    "keep": true,
+    "reason": "Knee support removes lower-body rotation from Cable Woodchop."
+  },
+  {
+    "name": "Cable Kneeling Overhead Triceps Extension",
+    "keep": true,
+    "reason": "Knee support changes stabilization during Cable Overhead Tricep Extension."
+  },
+  {
+    "name": "Cable Kneeling Shoulder Extension",
+    "keep": true,
+    "reason": "Knee support replaces standing or prone support for Cable Shoulder Extension."
+  },
+  {
+    "name": "Cable Scapular Protraction",
+    "keep": false,
+    "reason": "Same action and support as Cable Serratus Punch."
+  },
+  {
+    "name": "Cable Standing Hip Extension",
+    "keep": true,
+    "reason": "Isolated cable-resisted hip extension differs from bilateral Cable Pull-Through."
+  },
+  {
+    "name": "Cable Standing Low-to-High Woodchop",
+    "keep": false,
+    "reason": "Same action and support as Cable Reverse Woodchop."
+  },
+  {
+    "name": "Cable Standing Reverse Woodchop",
+    "keep": false,
+    "reason": "Same action and support as Cable Reverse Woodchop."
+  },
+  {
+    "name": "Cable Wrist Extension",
+    "keep": false,
+    "reason": "Exact prior draft: Cable Wrist Extension."
+  },
+  {
+    "name": "Cable Wrist Flexion",
+    "keep": false,
+    "reason": "Exact prior draft: Cable Wrist Flexion."
+  },
+  {
+    "name": "Cable Wrist Roller",
+    "keep": true,
+    "reason": "Rolling alternates wrist actions under continuous tension unlike Cable Wrist Curl."
+  },
+  {
+    "name": "Dumbbell Bench Supported Row",
+    "keep": false,
+    "reason": "Same action and support as Dumbbell Chest Supported Row."
+  },
+  {
+    "name": "Dumbbell Incline Fly Press",
+    "keep": true,
+    "reason": "Combines an incline fly and press with changing elbow angle and moment arm."
+  },
+  {
+    "name": "Dumbbell Incline Rear Delt Raise",
+    "keep": true,
+    "reason": "Bench supports the torso and both arms load together unlike Single-Arm Dumbbell Prone Incline Rear Delt Fly."
+  },
+  {
+    "name": "Dumbbell Incline Reverse-Grip Press",
+    "keep": false,
+    "reason": "Same action and support as Dumbbell Incline Bench Press."
+  },
+  {
+    "name": "Dumbbell Prone Incline T Raise",
+    "keep": false,
+    "reason": "Same action and support as Dumbbell Incline Rear Delt Raise."
+  },
+  {
+    "name": "Dumbbell Prone Incline Y Raise",
+    "keep": true,
+    "reason": "Paired incline bench-supported raise differs from unsupported Dumbbell Y Raise and Single-Arm Dumbbell Prone Y Raise."
+  },
+  {
+    "name": "Dumbbell Pull-Up",
+    "keep": false,
+    "reason": "Exact prior draft: Dumbbell Pull-Up."
+  },
+  {
+    "name": "Dumbbell Rack-Supported Split Squat",
+    "keep": true,
+    "reason": "Paired load versus Single-Arm Dumbbell Rack-Supported Split Squat."
+  },
+  {
+    "name": "Dumbbell Rear-Foot-Elevated Split Squat",
+    "keep": false,
+    "reason": "Same action and support as Dumbbell Bulgarian Split Squat (Dumbbell Pair, Adjustable Bench)."
+  },
+  {
+    "name": "Dumbbell Reverse Nordic Curl",
+    "keep": true,
+    "reason": "Dumbbell loading differs from Weighted Vest Reverse Nordic Curl."
+  },
+  {
+    "name": "Dumbbell Reverse-Grip Bench Press",
+    "keep": false,
+    "reason": "Same action and support as Dumbbell Bench Press."
+  },
+  {
+    "name": "Dumbbell Seated External Rotation",
+    "keep": true,
+    "reason": "Bench support and paired load differ from Single-Arm Dumbbell External Rotation."
+  },
+  {
+    "name": "Dumbbell Seated Tibialis Raise",
+    "keep": true,
+    "reason": "Bench-supported seated dorsiflexion differs from unsupported Dumbbell Tibialis Raise."
+  },
+  {
+    "name": "Dumbbell Single-Leg Hip Thrust",
+    "keep": true,
+    "reason": "Paired load versus the single weight in Single-Leg Dumbbell Hip Thrust."
+  },
+  {
+    "name": "Dumbbell Weighted Dip",
+    "keep": false,
+    "reason": "Exact prior draft: Dumbbell Weighted Dip."
+  },
+  {
+    "name": "Ring Bulgarian Row",
+    "keep": false,
+    "reason": "Same action and support as Elevated Ring Row."
+  },
+  {
+    "name": "Ring Feet-Supported Dip",
+    "keep": false,
+    "reason": "Same action and support as Adjustable Bench Ring Dip."
+  },
+  {
+    "name": "Ring Kneeling Rollout",
+    "keep": false,
+    "reason": "Same action and support as Ring Rollout."
+  },
+  {
+    "name": "Ring L-Pull-Up",
+    "keep": true,
+    "reason": "Ring suspension changes stabilization versus L-Sit Pull-Up."
+  },
+  {
+    "name": "Ring Pseudo-Planche Push-Up",
+    "keep": true,
+    "reason": "Forward lean shifts the load beyond the hands relative to Ring Push-Up."
+  },
+  {
+    "name": "Ring Rear-Lever Row",
+    "keep": true,
+    "reason": "Rear lever suspension replaces the foot support of Ring Row."
+  },
+  {
+    "name": "Ring Row with Feet on Bench",
+    "keep": false,
+    "reason": "Same action and support as Elevated Ring Row."
+  },
+  {
+    "name": "Ring Sportsman Curl",
+    "keep": false,
+    "reason": "Same action and support as Ring Biceps Curl."
+  },
+  {
+    "name": "Ring Support Dip",
+    "keep": false,
+    "reason": "Same action and support as Ring Dip."
+  },
+  {
+    "name": "Ring Walking Plank",
+    "keep": true,
+    "reason": "Traveling support adds dynamic weight transfer to Ring Plank Hold."
+  },
+  {
+    "name": "Single-Arm Dumbbell Jefferson Squat",
+    "keep": false,
+    "reason": "Same action and support as Dumbbell Jefferson Squat."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Bulgarian Split Squat",
+    "keep": false,
+    "reason": "Exact prior draft: Single-Arm Dumbbell Overhead Bulgarian Split Squat."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Lateral Lunge",
+    "keep": false,
+    "reason": "Exact prior draft: Single-Arm Dumbbell Overhead Lateral Lunge."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Reverse Lunge",
+    "keep": false,
+    "reason": "Exact prior draft: Single-Arm Dumbbell Overhead Reverse Lunge."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Split Squat",
+    "keep": false,
+    "reason": "Exact prior draft: Single-Arm Dumbbell Overhead Split Squat."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Step-Up",
+    "keep": false,
+    "reason": "Exact prior draft: Single-Arm Dumbbell Overhead Step-Up."
+  },
+  {
+    "name": "Single-Arm Dumbbell Prone Incline Curl",
+    "keep": false,
+    "reason": "Exact prior draft: Single-Arm Dumbbell Prone Incline Curl."
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Arnold Press",
+    "keep": true,
+    "reason": "Bench-supported unilateral press differs from Single-Arm Dumbbell Arnold Press and paired Dumbbell Seated Arnold Press."
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Hammer Curl",
+    "keep": false,
+    "reason": "Exact prior draft: Single-Arm Dumbbell Seated Hammer Curl."
+  },
+  {
+    "name": "Single-Dumbbell Front-Rack Lateral Lunge",
+    "keep": false,
+    "reason": "Same action and support as Single-Arm Dumbbell Front-Rack Lateral Lunge."
+  },
+  {
+    "name": "Single-Dumbbell Front-Rack Reverse Lunge",
+    "keep": false,
+    "reason": "Same action and support as Single-Arm Dumbbell Front-Rack Reverse Lunge."
+  },
+  {
+    "name": "Single-Dumbbell Front-Rack Split Squat",
+    "keep": false,
+    "reason": "Same action and support as Single-Arm Dumbbell Front-Rack Split Squat."
+  },
+  {
+    "name": "Single-Dumbbell Front-Rack Step-Up",
+    "keep": false,
+    "reason": "Same action and support as Single-Arm Dumbbell Front-Rack Step-Up."
+  },
+  {
+    "name": "Single-Dumbbell Rear-Foot-Elevated Split Squat",
+    "keep": false,
+    "reason": "Same action and support as Dumbbell Bulgarian Split Squat (Single Dumbbell, Adjustable Bench)."
+  },
+  {
+    "name": "Spin Bike Alternate-Leg Pedal Drill",
+    "keep": false,
+    "reason": "Same pedaling pattern as Spin Bike Single-Leg Drill with programming or wording changes only."
+  },
+  {
+    "name": "Spin Bike Descending Resistance Ride",
+    "keep": false,
+    "reason": "Same pedaling pattern as Spin Bike Descending Resistance Spin with programming or wording changes only."
+  },
+  {
+    "name": "Spin Bike High-Cadence Tempo Spin",
+    "keep": false,
+    "reason": "Same pedaling pattern as Spin Bike High-Cadence Light-Resistance Spin with programming or wording changes only."
+  },
+  {
+    "name": "Spin Bike Low-Cadence Heavy Tempo Grind",
+    "keep": false,
+    "reason": "Same pedaling pattern as Spin Bike Low-Cadence Heavy-Resistance Grind with programming or wording changes only."
+  },
+  {
+    "name": "Spin Bike Progressive Resistance Build",
+    "keep": false,
+    "reason": "Exact prior draft: Spin Bike Progressive Resistance Build."
+  },
+  {
+    "name": "Spin Bike Pyramid Interval Ride",
+    "keep": false,
+    "reason": "Same pedaling pattern as Timed Spin Bike Interval Ride with programming or wording changes only."
+  },
+  {
+    "name": "Spin Bike Recovery Flush",
+    "keep": false,
+    "reason": "Same pedaling pattern as Spin Bike Recovery Spin with programming or wording changes only."
+  },
+  {
+    "name": "Spin Bike Seated Quadrant Drill",
+    "keep": false,
+    "reason": "Same pedaling pattern as Spin Bike Quadrant Drill with programming or wording changes only."
+  },
+  {
+    "name": "Spin Bike Standing Recovery Pedaling",
+    "keep": false,
+    "reason": "Same pedaling pattern as Spin Bike Standing Flat with programming or wording changes only."
+  },
+  {
+    "name": "Spin Bike Standing Sprint Surge",
+    "keep": false,
+    "reason": "Same pedaling pattern as Spin Bike Standing Flat with programming or wording changes only."
+  },
+  {
+    "name": "Spin Bike Tabata Intervals",
+    "keep": false,
+    "reason": "Same pedaling pattern as Timed Spin Bike Interval Ride with programming or wording changes only."
+  },
+  {
+    "name": "Weighted Vest Australian Pull-Up",
+    "keep": true,
+    "reason": "Fixed bar support differs from the rings specified by Weighted Vest Inverted Row."
+  },
+  {
+    "name": "Weighted Vest Bench Hamstring Bridge",
+    "keep": true,
+    "reason": "Bench heel support changes leverage versus Weighted Vest Glute Bridge."
+  },
+  {
+    "name": "Weighted Vest Bench Side Plank Hip Abduction",
+    "keep": true,
+    "reason": "Active hip abduction added to a bench-supported weighted side plank."
+  },
+  {
+    "name": "Weighted Vest Bench Single-Arm Dumbbell Row",
+    "keep": true,
+    "reason": "Vest and unilateral dumbbell loading combined with bench support."
+  },
+  {
+    "name": "Weighted Vest Bench Split Squat with Front-Foot Elevation",
+    "keep": true,
+    "reason": "Front-foot elevation increases available hip and knee travel versus Weighted Vest Bulgarian Split Squat."
+  },
+  {
+    "name": "Weighted Vest Frog Pump",
+    "keep": false,
+    "reason": "Same action and support as Weighted Vest Glute Bridge."
+  },
+  {
+    "name": "Weighted Vest Ring Archer Row",
+    "keep": true,
+    "reason": "Asymmetric archer pull changes arm loading versus Weighted Vest Ring Row."
+  },
+  {
+    "name": "Weighted Vest Ring Bench Dip",
+    "keep": true,
+    "reason": "Bench foot support added to Weighted Vest Ring Dip."
+  },
+  {
+    "name": "Weighted Vest Ring Inverted Row",
+    "keep": false,
+    "reason": "Same action and support as Weighted Vest Ring Row."
+  },
+  {
+    "name": "Weighted Vest Ring Inverted Row Hold",
+    "keep": true,
+    "reason": "Sustained flexed-arm horizontal pull differs from dynamic Weighted Vest Ring Row and straight-arm Weighted Vest Ring Plank."
+  },
+  {
+    "name": "Weighted Vest Squat Rack Assisted Curtsy Lunge",
+    "keep": true,
+    "reason": "Vest adds resistance to Squat Rack Assisted Curtsy Lunge."
+  },
+  {
+    "name": "Weighted Vest Squat Rack Assisted Nordic Hamstring Curl",
+    "keep": true,
+    "reason": "Rack assistance added to the existing Nordic anchor and vest load of Weighted Vest Nordic Curl."
+  },
+  {
+    "name": "Weighted Vest Squat Rack Assisted Sissy Squat",
+    "keep": true,
+    "reason": "Rack assistance added to Weighted Vest Sissy Squat."
+  }
+]

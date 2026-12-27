@@ -1,0 +1,44 @@
+{
+  "M0": {
+    "purpose": "strength",
+    "posture": "articulating",
+    "translation": "stationary",
+    "pivot": "none",
+    "support": "free",
+    "location": "hands",
+    "availableHands": "neither",
+    "retention": "grip",
+    "quantities": "two",
+    "independentLoads": "two",
+    "sharedGrip": "no",
+    "clearance": "open"
+  },
+  "M1": {
+    "purpose": "stabilization",
+    "posture": "rigid",
+    "translation": "stationary",
+    "pivot": "none",
+    "support": "surface",
+    "location": "hands",
+    "availableHands": "neither",
+    "retention": "grip",
+    "quantities": "one",
+    "independentLoads": "one",
+    "sharedGrip": "no",
+    "clearance": "uncertain"
+  },
+  "M2": {
+    "purpose": "strength",
+    "posture": "articulating",
+    "translation": "stationary",
+    "pivot": "none",
+    "support": "surface",
+    "location": "hands",
+    "availableHands": "neither",
+    "retention": "grip",
+    "quantities": "one",
+    "independentLoads": "one",
+    "sharedGrip": "no",
+    "clearance": "uncertain"
+  }
+}

@@ -1,0 +1,1662 @@
+[
+  {
+    "sample": "Earlier",
+    "name": "Glute Bridge",
+    "verdict": "verify",
+    "observed": {
+      "position": "supine",
+      "contact": "body",
+      "anchor": "none",
+      "gripHands": 0,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "fixed",
+        "start": "level",
+        "end": "level",
+        "startShape": "straight",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [],
+    "status": "PASS"
+  },
+  {
+    "sample": "Earlier",
+    "name": "Hinged Dumbbell Hip Hinge",
+    "verdict": "valid",
+    "observed": {
+      "position": "hinged",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "fixed",
+        "start": "below",
+        "end": "below",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [],
+    "status": "PASS"
+  },
+  {
+    "sample": "Earlier",
+    "name": "Supine Dumbbell Wrist Curl",
+    "verdict": "verify",
+    "observed": {
+      "position": "supine",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "moving",
+        "start": "below",
+        "end": "above",
+        "startShape": "straight",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": "With the upper arms kept still and the wrists past the bench edge, the distal forearm moves upward while the dumbbells are held in the hands; an underhand grip does not permit an up-travel curling phase against gravity as described."
+    },
+    "errors": [
+      "Conflicting instructions: With the upper arms kept still and the wrists past the bench edge, the distal forearm moves upward while the dumbbells are held in the hands; an underhand grip does not permit an up-travel curling phase against gravity as described."
+    ],
+    "status": "PASS",
+    "second": {
+      "position": "supine",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "fixed",
+        "start": "below",
+        "end": "above",
+        "startShape": "straight",
+        "endShape": "bent",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [],
+    "corroborated": []
+  },
+  {
+    "sample": "Earlier",
+    "name": "Dumbbell Bench Triceps Extension",
+    "verdict": "valid",
+    "observed": {
+      "position": "supine",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "moving",
+        "start": "above",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [],
+    "status": "PASS"
+  },
+  {
+    "sample": "Earlier",
+    "name": "Dumbbell Kneeling Triceps Extension",
+    "verdict": "problem",
+    "observed": {
+      "position": "kneeling",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "fixed",
+        "start": "above",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "Cannot verify straight-limb load direction without proximal height at a fixed pivot"
+    ],
+    "status": "REVIEW",
+    "second": {
+      "position": "kneeling",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "fixed",
+        "start": "below",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "Straight segments must lie on opposite sides of the pivot at end"
+    ],
+    "corroborated": []
+  },
+  {
+    "sample": "Earlier",
+    "name": "Dumbbell Prone Wrist Curl",
+    "verdict": "problem",
+    "observed": {
+      "position": "prone",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "fixed",
+        "start": "level",
+        "end": "above",
+        "startShape": "straight",
+        "endShape": "bent",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "No matching wrist flex in frontal plane"
+    ],
+    "status": "REJECT",
+    "second": {
+      "position": "prone",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "fixed",
+        "start": "level",
+        "end": "above",
+        "startShape": "straight",
+        "endShape": "bent",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "No matching wrist flex in frontal plane"
+    ],
+    "corroborated": [
+      [
+        "actions",
+        [
+          [
+            "wrist",
+            "flex",
+            "sagittal"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "sample": "Earlier",
+    "name": "Incline Dumbbell Bench Press (Eccentric)",
+    "verdict": "problem",
+    "observed": {
+      "position": "supine",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_incline"
+      ],
+      "geometry": {
+        "proximal": "high",
+        "pivot": "fixed",
+        "start": "above",
+        "end": "level",
+        "startShape": "straight",
+        "endShape": "bent",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "down"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": "Setup has arms extended with dumbbells at upper chest, but execution begins by lowering toward that same position, so the stated starting position does not match the lowering phase."
+    },
+    "errors": [
+      "Conflicting instructions: Setup has arms extended with dumbbells at upper chest, but execution begins by lowering toward that same position, so the stated starting position does not match the lowering phase.",
+      "Incomplete endpoint geometry"
+    ],
+    "status": "REVIEW",
+    "second": {
+      "position": "supine",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_incline"
+      ],
+      "geometry": {
+        "proximal": "above",
+        "pivot": "moving",
+        "start": "below",
+        "end": "below",
+        "startShape": "straight",
+        "endShape": "bent",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "down"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": "The setup places the extended arms and dumbbells at upper chest, but the instruction then directs the dumbbells to be lowered from that already-extended starting position."
+    },
+    "secondErrors": [
+      "Conflicting instructions: The setup places the extended arms and dumbbells at upper chest, but the instruction then directs the dumbbells to be lowered from that already-extended starting position."
+    ],
+    "corroborated": []
+  },
+  {
+    "sample": "Recent",
+    "name": "Seated Dumbbell Lateral Raise",
+    "verdict": "valid",
+    "observed": {
+      "position": "seated",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "level",
+        "start": "below",
+        "end": "level",
+        "startShape": "straight",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "abduct",
+              "plane": "frontal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "adduct",
+              "plane": "frontal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [],
+    "status": "PASS"
+  },
+  {
+    "sample": "Recent",
+    "name": "Dumbbell Romanian Deadlift (Eccentric)",
+    "verdict": "problem",
+    "observed": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "moving",
+        "start": "level",
+        "end": "level",
+        "startShape": "straight",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "down"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "Straight segments cannot put the distal end near the proximal joint at end",
+      "No matching hip extend in sagittal plane"
+    ],
+    "status": "REVIEW",
+    "second": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "pivot": "moving",
+        "proximal": "unknown",
+        "start": "level",
+        "end": "below",
+        "startShape": "straight",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "down"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "trunk",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "trunk",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "No matching hip extend in sagittal plane"
+    ],
+    "corroborated": []
+  },
+  {
+    "sample": "Recent",
+    "name": "Dumbbell Bench Step-Up",
+    "verdict": "verify",
+    "observed": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "level",
+        "start": "below",
+        "end": "level",
+        "startShape": "straight",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "Incomplete endpoint geometry"
+    ],
+    "status": "PASS",
+    "second": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "pivot": "moving",
+        "proximal": "unknown",
+        "start": "below",
+        "end": "level",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "ankle",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "ankle",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [],
+    "corroborated": []
+  },
+  {
+    "sample": "Recent",
+    "name": "Cable Reverse Wrist Curl",
+    "verdict": "valid",
+    "observed": {
+      "position": "standing",
+      "contact": "handle",
+      "anchor": "forward",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "moving",
+        "distal": "unknown",
+        "start": "unknown",
+        "end": "unknown",
+        "startShape": "unknown",
+        "endShape": "unknown",
+        "startReach": "unknown",
+        "endReach": "unknown",
+        "displacement": "unknown"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "stationary",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "stationary",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "anchor: expected down, observed forward",
+      "No effort phase with up travel"
+    ],
+    "status": "PASS",
+    "second": {
+      "position": "standing",
+      "contact": "handle",
+      "anchor": "down",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "fixed",
+        "distal": "unknown",
+        "start": "unknown",
+        "end": "unknown",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [],
+    "corroborated": []
+  },
+  {
+    "sample": "Recent",
+    "name": "Single-Arm Dumbbell Prone Bench Row",
+    "verdict": "problem",
+    "observed": {
+      "position": "prone",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "above",
+        "pivot": "moving",
+        "start": "above",
+        "end": "below",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "No matching shoulder extend in transverse plane"
+    ],
+    "status": "REJECT",
+    "second": {
+      "position": "prone",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "moving",
+        "start": "below",
+        "end": "unknown",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "unknown",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "No matching shoulder extend in transverse plane"
+    ],
+    "corroborated": [
+      [
+        "actions",
+        [
+          [
+            "elbow",
+            "flex",
+            "sagittal"
+          ],
+          [
+            "shoulder",
+            "extend",
+            "sagittal"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "sample": "Recent",
+    "name": "Single-Arm Dumbbell Incline Bench Press",
+    "verdict": "problem",
+    "observed": {
+      "position": "seated",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [
+        "bench_incline"
+      ],
+      "geometry": {
+        "proximal": "above",
+        "pivot": "moving",
+        "start": "above",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "No matching shoulder flex in frontal plane"
+    ],
+    "status": "REJECT",
+    "second": {
+      "position": "seated",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [
+        "bench_incline"
+      ],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "moving",
+        "start": "below",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "No matching shoulder flex in frontal plane"
+    ],
+    "corroborated": [
+      [
+        "actions",
+        [
+          [
+            "elbow",
+            "extend",
+            "sagittal"
+          ],
+          [
+            "shoulder",
+            "flex",
+            "sagittal"
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "sample": "Recent",
+    "name": "Dumbbell Plank Reach",
+    "verdict": "problem",
+    "observed": {
+      "position": "plank",
+      "contact": "handle",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "above",
+        "pivot": "moving",
+        "start": "level",
+        "end": "level",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "level"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "forward",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "trunk",
+              "motion": "hold",
+              "plane": "transverse"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "back",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "trunk",
+              "motion": "hold",
+              "plane": "transverse"
+            }
+          ]
+        }
+      ],
+      "conflict": "The instructions say to keep the trunk braced and the hips unrotated, but they do not say how the hands bear weight while both are holding the dumbbell and reaching it along the floor."
+    },
+    "errors": [
+      "Conflicting instructions: The instructions say to keep the trunk braced and the hips unrotated, but they do not say how the hands bear weight while both are holding the dumbbell and reaching it along the floor.",
+      "contact: expected grip, observed handle",
+      "No effort phase with up travel"
+    ],
+    "status": "REJECT",
+    "second": {
+      "position": "plank",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 2,
+      "supports": [],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "moving",
+        "start": "level",
+        "end": "level",
+        "startShape": "straight",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "level"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "forward",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "back",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "supportHands: expected 0, observed 2",
+      "Straight segments cannot put the distal end near the proximal joint at start",
+      "No effort phase with up travel"
+    ],
+    "corroborated": [
+      [
+        "travel",
+        "forward"
+      ]
+    ]
+  },
+  {
+    "sample": "Recent",
+    "name": "Two-Hand Dumbbell Lying Triceps Extension",
+    "verdict": "valid",
+    "observed": {
+      "position": "supine",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "above",
+        "pivot": "fixed",
+        "start": "above",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": "With the upper arms vertical and still, lowering the dumbbell behind the head cannot occur without shoulder extension; shoulder motion is required despite the instruction to keep the upper arms still."
+    },
+    "errors": [
+      "Conflicting instructions: With the upper arms vertical and still, lowering the dumbbell behind the head cannot occur without shoulder extension; shoulder motion is required despite the instruction to keep the upper arms still.",
+      "Straight segments must lie on opposite sides of the pivot at end",
+      "Endpoint heights imply down travel, contrary to the described displacement"
+    ],
+    "status": "REVIEW",
+    "second": {
+      "position": "supine",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "fixed",
+        "start": "level",
+        "end": "below",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "Cannot verify straight-limb load direction without proximal height at a fixed pivot",
+      "Endpoint heights imply down travel, contrary to the described displacement"
+    ],
+    "corroborated": []
+  },
+  {
+    "sample": "Recent",
+    "name": "Single-Arm Dumbbell Standing Single-Leg Romanian Deadlift",
+    "verdict": "valid",
+    "observed": {
+      "position": "hinged",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 1,
+      "supports": [
+        "balance"
+      ],
+      "geometry": {
+        "proximal": "above",
+        "pivot": "fixed",
+        "start": "below",
+        "end": "below",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "down"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "position: expected standing, observed hinged"
+    ],
+    "status": "PASS",
+    "second": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 1,
+      "supports": [
+        "balance"
+      ],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "fixed",
+        "start": "level",
+        "end": "below",
+        "startShape": "straight",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "down"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [],
+    "corroborated": []
+  }
+]

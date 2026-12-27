@@ -1,0 +1,26 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Single-Arm Cable Lat Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_UPPER_BACK",
+          "BACK_TRAPEZIUS",
+          "BACK_LOWER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_TRICEPS",
+          "FRONT_BICEPS",
+          "BACK_FOREARM"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "Hip hinge with shrug",
+    "patterns": ["hinge", "isolation"],
+    "planes": ["sagittal", "frontal"],
+    "laterality": "bilateral",
+    "focus": ["glutes", "traps"],
+    "stabilizers": ["lowerBack", "shoulders"],
+    "setupCue": "Stand holding one barbell with both hands at thigh level.",
+    "executionCue": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+    "jointAction": "Hip extension followed by scapula elevation.",
+    "commonMistake": "Rounding the lower back during the hinge or bending the elbows during the shrug.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

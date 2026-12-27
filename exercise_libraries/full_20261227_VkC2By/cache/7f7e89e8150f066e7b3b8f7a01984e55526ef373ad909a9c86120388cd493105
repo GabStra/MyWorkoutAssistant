@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "family": "fly",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "support": ["bench"],
+    "laterality": ["bilateral"],
+    "demands": ["unsupported_trunk"],
+    "stabilizers": ["shoulders", "triceps", "abs"],
+    "focus": ["chest"],
+    "bench": ["incline"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Horizontal adduction of the arms at the shoulder with slight elbow flexion.",
+    "setupCue": "Lie on an incline bench, shoulders set, dumbbells held above the chest with soft elbows.",
+    "executionCue": "Open the arms outward until the chest stretches, then squeeze the dumbbells back together over the chest.",
+    "commonMistake": "Lowering too far or bending and extending the elbows, turning the fly into a press."
+  }
+}

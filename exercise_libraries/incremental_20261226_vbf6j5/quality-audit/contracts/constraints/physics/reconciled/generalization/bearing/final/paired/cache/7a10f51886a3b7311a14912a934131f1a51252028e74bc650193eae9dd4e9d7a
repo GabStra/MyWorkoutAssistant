@@ -1,0 +1,33 @@
+{
+  "P7": {
+    "position": "prone",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal", "start": "unknown", "end": "unknown"},
+          {"joint": "elbow", "motion": "hold", "pivot": "fixed_above", "plane": "sagittal", "start": "straight_level", "end": "straight_level"},
+          {"joint": "scapula", "motion": "retract", "plane": "transverse", "start": "protracted", "end": "retracted"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal", "start": "unknown", "end": "unknown"},
+          {"joint": "elbow", "motion": "hold", "pivot": "fixed_above", "plane": "sagittal", "start": "straight_level", "end": "straight_level"},
+          {"joint": "scapula", "motion": "protract", "plane": "transverse", "start": "retracted", "end": "protracted"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

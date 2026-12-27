@@ -1,0 +1,200 @@
+{
+  "9532423a-8ff6-54ae-a71a-3f95461767a4": {
+    "motion": {
+      "shoulder_first": "extend",
+      "shoulder_return": "flex",
+      "elbow_first": "flex",
+      "elbow_return": "extend",
+      "hip_first": "hold",
+      "hip_return": "hold",
+      "knee_first": "hold",
+      "knee_return": "hold",
+      "armSide": "both",
+      "legSide": "both"
+    },
+    "claim": {
+      "shoulder_first": "flex",
+      "shoulder_return": "extend",
+      "elbow_first": "flex",
+      "elbow_return": "extend",
+      "hip_first": "unknown",
+      "hip_return": "unknown",
+      "knee_first": "unknown",
+      "knee_return": "unknown",
+      "armSide": "both",
+      "legSide": "both"
+    },
+    "verification": {
+      "shoulder_first": "extend",
+      "shoulder_return": "flex",
+      "elbow_first": "flex",
+      "elbow_return": "extend",
+      "hip_first": "hold",
+      "hip_return": "hold",
+      "knee_first": "hold",
+      "knee_return": "hold"
+    }
+  },
+  "acf7c4e1-bc50-5d9f-a6d3-c777de6ab3c2": {
+    "contacts": {
+      "workingHands": "both",
+      "supportHands": "zero",
+      "supportSite": "trunk",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "8fdb946e-2cbf-5acd-a4f8-ea12f95a2e5b": {
+    "contacts": {
+      "workingHands": "one",
+      "supportHands": "unknown",
+      "supportSite": "unknown",
+      "trunkTask": "unknown",
+      "connection": "grip"
+    }
+  },
+  "ba551b38-7d44-5297-b033-70b383e32fc1": {
+    "contacts": {
+      "workingHands": "both",
+      "supportHands": "zero",
+      "supportSite": "trunk",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "a359938f-c249-5b1e-92bd-ca688dea12b7": {
+    "contacts": {
+      "workingHands": "one",
+      "supportHands": "zero",
+      "supportSite": "none",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "46dad1f4-4830-5eeb-babb-7bf217e8151d": {
+    "contacts": {
+      "workingHands": "one",
+      "supportHands": "zero",
+      "supportSite": "none",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "55e99f3e-ae09-59ed-bcba-a72c798afd37": {
+    "contacts": {
+      "workingHands": "both",
+      "supportHands": "zero",
+      "supportSite": "none",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "93d69b06-09f8-5d46-a1a9-573c4b4d7291": {
+    "contacts": {
+      "workingHands": "either",
+      "supportHands": "zero",
+      "supportSite": "none",
+      "trunkTask": "unknown",
+      "connection": "grip"
+    }
+  },
+  "28c963e9-637f-54dc-9ac3-815263cb1c2f": {
+    "contacts": {
+      "workingHands": "either",
+      "supportHands": "both",
+      "supportSite": "hands",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "320f5de8-84d2-55fb-a05a-57430d867243": {
+    "contacts": {
+      "workingHands": "either",
+      "supportHands": "both",
+      "supportSite": "hands",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "ad1ce0d5-399a-58d9-bf02-23d0fb5e35c0": {
+    "contacts": {
+      "workingHands": "either",
+      "supportHands": "both",
+      "supportSite": "hands",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "5d60c6b9-df88-56b8-ae2a-2281fe031b5f": {
+    "contacts": {
+      "workingHands": "both",
+      "supportHands": "both",
+      "supportSite": "hands",
+      "trunkTask": "moving",
+      "connection": "grip"
+    }
+  },
+  "52707115-f1a1-5335-ac23-929585f9a95a": {
+    "contacts": {
+      "workingHands": "both",
+      "supportHands": "zero",
+      "supportSite": "trunk",
+      "trunkTask": "resting",
+      "connection": "grip"
+    }
+  },
+  "155b8d4e-d3cb-575f-af06-48833a5b2e16": {
+    "contacts": {
+      "workingHands": "either",
+      "supportHands": "zero",
+      "supportSite": "none",
+      "trunkTask": "bracing",
+      "connection": "unknown"
+    }
+  },
+  "13b750b5-eb28-527d-b485-bb7bf2656b42": {
+    "contacts": {
+      "workingHands": "either",
+      "supportHands": "zero",
+      "supportSite": "none",
+      "trunkTask": "bracing",
+      "connection": "unknown"
+    }
+  },
+  "a2fd457e-12cb-54c2-b493-41853d3d7a9f": {
+    "contacts": {
+      "workingHands": "either",
+      "supportHands": "zero",
+      "supportSite": "none",
+      "trunkTask": "bracing",
+      "connection": "unknown"
+    }
+  },
+  "2b142b10-f815-5546-9ad9-f92ea1effe9f": {
+    "contacts": {
+      "workingHands": "either",
+      "supportHands": "zero",
+      "supportSite": "feet",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "fa2f439d-d25f-5012-9364-a80110aaa9db": {
+    "contacts": {
+      "workingHands": "both",
+      "supportHands": "both",
+      "supportSite": "hands",
+      "trunkTask": "bracing",
+      "connection": "unknown"
+    }
+  },
+  "2ece8ce1-6a49-53b3-9373-611811786275": {
+    "contacts": {
+      "workingHands": "both",
+      "supportHands": "zero",
+      "supportSite": "feet",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  }
+}

@@ -1,0 +1,408 @@
+[
+  {
+    "n": 1,
+    "verdict": "verify",
+    "reason": "Confirm the inclined back pad provides continuous, stable wheel travel without a gap or edge interfering.",
+    "id": "dd36f52e-f52c-56d5-a849-9bb878a16858",
+    "name": "Ab Wheel Incline Rollout"
+  },
+  {
+    "n": 2,
+    "verdict": "verify",
+    "reason": "Clarify whether the pike belongs to the return only. The mistake cue discourages the named hip action without identifying the phase.",
+    "id": "c99ebb12-2329-5262-9e0d-9227286ef004",
+    "name": "Ab Wheel Standing Pike Rollout"
+  },
+  {
+    "n": 3,
+    "verdict": "verify",
+    "reason": "A landmine press needs a stable pivot for the far end. A bar alone leaves the corner or anchoring arrangement unspecified.",
+    "id": "ab93574f-5dc6-51e1-b6aa-04dd8a0d8bd9",
+    "name": "Barbell Landmine Press"
+  },
+  {
+    "n": 4,
+    "verdict": "problem",
+    "reason": "The cue rows a dumbbell, but only a bench is listed and load is tracked as 35% body weight.",
+    "id": "fc6ea419-5e58-5fd2-a4dc-2a428c1bd0b1",
+    "name": "Bench Single-Arm Dumbbell Row"
+  },
+  {
+    "n": 5,
+    "verdict": "problem",
+    "reason": "The name specifies hip flexion while the cue isolates spinal flexion and discourages hinging at the hips.",
+    "id": "d884a229-c1c0-5e9f-a5da-808038791ce2",
+    "name": "Cable Kneeling Hip Flexion"
+  },
+  {
+    "n": 6,
+    "verdict": "problem",
+    "reason": "Scapular protraction targets serratus anterior. Obliques stabilize the trunk and are mislabeled as the primary focus.",
+    "id": "fdd3cc1f-a27c-5d39-9353-8c7021a0ac22",
+    "name": "Cable Kneeling Serratus Punch"
+  },
+  {
+    "n": 7,
+    "verdict": "problem",
+    "reason": "Shoulder extension loads the lats and posterior shoulder. The lower back braces the upright torso.",
+    "id": "7c5bdf75-59da-5b05-ac9b-8b7f8f820936",
+    "name": "Cable Standing Shoulder Extension"
+  },
+  {
+    "n": 8,
+    "verdict": "problem",
+    "reason": "The bilateral setup explicitly hangs and rows two dumbbells but lists only one.",
+    "id": "854ceaf8-0027-54dd-bd23-1166c5d84649",
+    "name": "Dumbbell Bench-Supported Rear Delt Row"
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "A prone incline position permits overhead elbow extension with two dumbbells and fixed upper arms.",
+    "id": "929f7b84-a702-5dee-9d9f-53ced48a8e93",
+    "name": "Dumbbell Chest-Supported Incline Triceps Extension"
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "Chest support and horizontal abduction with paired dumbbells match the rear-delt target.",
+    "id": "86e508a7-f9a1-57e2-84a2-fe7d3533209d",
+    "name": "Dumbbell Incline Bench Reverse Fly"
+  },
+  {
+    "n": 11,
+    "verdict": "problem",
+    "reason": "The setup specifies one dumbbell held in both hands but the gear requires two.",
+    "id": "995c7e2c-9ab6-52d1-9786-d10f4783caf2",
+    "name": "Dumbbell Incline Pullover"
+  },
+  {
+    "n": 12,
+    "verdict": "verify",
+    "reason": "The loaded single-leg hinge on top requires a bench stable and suitable for standing step-ups. Flat adjustment alone does not establish that.",
+    "id": "716d86dd-99dc-520b-8f15-f427e820e9eb",
+    "name": "Dumbbell Lateral Step-Up to Single-Leg RDL"
+  },
+  {
+    "n": 13,
+    "verdict": "valid",
+    "reason": "Two overhead dumbbells and a backward step fit the unilateral leg targets and stability cue.",
+    "id": "3ad49dc7-df54-5fae-a6ee-fa0c499c0887",
+    "name": "Dumbbell Overhead Reverse Lunge"
+  },
+  {
+    "n": 14,
+    "verdict": "valid",
+    "reason": "A seated straddle with chest against the incline pad allows both arms to hang for neutral-grip curls.",
+    "id": "2d8bf1dd-4067-5aaa-8a5c-540644a68cbd",
+    "name": "Dumbbell Prone Incline Hammer Curl"
+  },
+  {
+    "n": 15,
+    "verdict": "problem",
+    "reason": "A rack for racking bars provides no knee-height platforms to support two independent dumbbells.",
+    "id": "9eb51436-55cc-524e-a3e9-2b5e5b7227fd",
+    "name": "Dumbbell Rack Pull From Knee Height"
+  },
+  {
+    "n": 16,
+    "verdict": "problem",
+    "reason": "A square plank leaves no conventional upward overhead pressing path. A forward reach would also conflict with the horizontal chest press metadata.",
+    "id": "0082402f-a73f-5c07-9de3-80d45fa8315e",
+    "name": "Dumbbell Renegade Press"
+  },
+  {
+    "n": 17,
+    "verdict": "problem",
+    "reason": "Straight-leg reverse hypers provide no way to secure two separate dumbbells to the legs with this gear.",
+    "id": "10c8ea36-4e57-5dce-8705-b1449265689f",
+    "name": "Dumbbell Reverse Hypers on Bench"
+  },
+  {
+    "n": 18,
+    "verdict": "valid",
+    "reason": "A split-stance jump with weights at the sides matches the front-leg drive and landing cue.",
+    "id": "7054840a-f4f6-5796-b948-21af1f1f0b61",
+    "name": "Dumbbell Split Squat Jump"
+  },
+  {
+    "n": 19,
+    "verdict": "problem",
+    "reason": "The cue describes pressing while standing up and omits the defining overhead squat catch of a squat snatch.",
+    "id": "37ba6598-c837-510b-b515-1c23b362eed0",
+    "name": "Dumbbell Squat Snatch"
+  },
+  {
+    "n": 20,
+    "verdict": "valid",
+    "reason": "The hip hinge loads the posterior chain while the bilateral row works the upper back.",
+    "id": "c2f769a4-1fd1-517a-839b-aa9ff81a1d0e",
+    "name": "Dumbbell Standing Hip Hinge to Row"
+  },
+  {
+    "n": 21,
+    "verdict": "valid",
+    "reason": "Kneeling ring reach and return with the spine braced challenges abdominal control against extension and instability.",
+    "id": "7a68569b-a2be-57e3-a7a5-f04dcd4bc546",
+    "name": "Ring Kneeling Ab Rollout"
+  },
+  {
+    "n": 22,
+    "verdict": "valid",
+    "reason": "A pike push-up with hands on rings plausibly loads the anterior shoulders through partial body weight.",
+    "id": "379edfe9-4cb6-5c52-9e45-c2a3aa940c56",
+    "name": "Ring Pike Push-Up"
+  },
+  {
+    "n": 23,
+    "verdict": "valid",
+    "reason": "Timed reverse plank with hip extension and straight-arm ring support fits the glute target.",
+    "id": "0f74f168-4c86-5e59-993d-7ed2e582c58b",
+    "name": "Ring Reverse Plank Hold"
+  },
+  {
+    "n": 24,
+    "verdict": "valid",
+    "reason": "The bench can elevate the rear foot while the rings assist balance during the front-leg squat.",
+    "id": "f27825f4-5b45-51f5-895d-264ecb9003ac",
+    "name": "Ring Single-Leg Bulgarian Split Squat"
+  },
+  {
+    "n": 25,
+    "verdict": "problem",
+    "reason": "The cue and family describe maintaining a static hold, but body-weight repetition tracking omits duration.",
+    "id": "2dc8ea2c-ed6d-5c5f-ab12-07e52cd8268d",
+    "name": "Ring Support Turn-Out"
+  },
+  {
+    "n": 26,
+    "verdict": "valid",
+    "reason": "One dumbbell moved diagonally across a stable half-kneeling base fits the oblique emphasis.",
+    "id": "bbe1578f-c094-52ec-bf9a-3783d4e8a079",
+    "name": "Single-Dumbbell Half-Kneeling Woodchop"
+  },
+  {
+    "n": 27,
+    "verdict": "valid",
+    "reason": "Timed seated and standing intervals match the bike, leg targets and transition cue.",
+    "id": "22c396d5-435d-543e-8558-20e9d9ee16e0",
+    "name": "Spin Bike Alternating Seated and Standing Sprint"
+  },
+  {
+    "n": 28,
+    "verdict": "valid",
+    "reason": "Timed increases in seated pedaling cadence fit the bike and quadriceps emphasis.",
+    "id": "45739af3-0907-5817-b1d4-4d4ca5073a67",
+    "name": "Spin Bike Cadence Ladder"
+  },
+  {
+    "n": 29,
+    "verdict": "valid",
+    "reason": "A timed seated acceleration with both legs pedaling fits the equipment and cadence cue.",
+    "id": "8451f008-0ebb-5ced-8227-32528b370f19",
+    "name": "Spin Bike High-Cadence Sprint Surge"
+  },
+  {
+    "n": 30,
+    "verdict": "valid",
+    "reason": "Increasing resistance for a timed hill effort loads the quads and glutes. The interval can be repeated.",
+    "id": "6e8c24a9-cff2-5eb7-a6ce-20e4c8602687",
+    "name": "Spin Bike Hill Repeat Surge"
+  },
+  {
+    "n": 31,
+    "verdict": "valid",
+    "reason": "Progressive resistance changes and steady pedaling fit a timed bike ladder.",
+    "id": "dc0ac2f5-1777-5166-b788-ceca647a425c",
+    "name": "Spin Bike Resistance Ladder"
+  },
+  {
+    "n": 32,
+    "verdict": "valid",
+    "reason": "Moderate resistance changes at a steady rhythm fit a rolling tempo ride.",
+    "id": "84decb3b-a1c8-5780-a0ec-79d6f4755883",
+    "name": "Spin Bike Rolling Tempo Ride"
+  },
+  {
+    "n": 33,
+    "verdict": "verify",
+    "reason": "The seated attack setup assumes drops or hoods. Confirm the spin bike has either grip.",
+    "id": "7558f60b-16cf-5710-973e-4471fbfc016e",
+    "name": "Spin Bike Seated Attack Position"
+  },
+  {
+    "n": 34,
+    "verdict": "verify",
+    "reason": "The time trial is feasible, but the specified drops or hoods depend on the bike's handlebars.",
+    "id": "971cb699-6b91-56cc-abcc-60331c228af6",
+    "name": "Spin Bike Seated Endurance Time Trial"
+  },
+  {
+    "n": 35,
+    "verdict": "verify",
+    "reason": "Easy count-up cycling is coherent. Confirm the bike offers drops or hoods as cued.",
+    "id": "530239ac-8faa-5406-95be-0298e809e312",
+    "name": "Spin Bike Seated Recovery Spin"
+  },
+  {
+    "n": 36,
+    "verdict": "verify",
+    "reason": "Standing pedaling is plausible if the bike provides the specified hoods or drops.",
+    "id": "e9581ca3-33da-50af-83bd-81c9d6c2a22b",
+    "name": "Spin Bike Standing Attack Position"
+  },
+  {
+    "n": 37,
+    "verdict": "valid",
+    "reason": "Standing pedaling with hands on the bars and controlled trunk position fits a timed ride.",
+    "id": "dcbd446a-3471-59c5-9b8a-9e0902f772fb",
+    "name": "Spin Bike Standing Endurance Ride"
+  },
+  {
+    "n": 38,
+    "verdict": "valid",
+    "reason": "Slow controlled standing strokes match the leg targets and timed tracking.",
+    "id": "c96c5a41-4184-5ffe-8d12-b4607a6365a0",
+    "name": "Spin Bike Standing Low-Cadence Grind"
+  },
+  {
+    "n": 39,
+    "verdict": "valid",
+    "reason": "The seated-to-standing transition maintains cadence and uses ordinary bike grips.",
+    "id": "8428b95d-96c0-5b15-a47a-e9c257141cf5",
+    "name": "Spin Bike Two-Up Seated to Standing Surge"
+  },
+  {
+    "n": 40,
+    "verdict": "problem",
+    "reason": "Lying on a bench with only a rack provides no pressing resistance. Neither the 45% bodyweight load nor isolation fits the described press.",
+    "id": "b082e555-67d3-58d4-97e7-a6fa000e6092",
+    "name": "Squat Rack Assisted Bench Press Isolation"
+  },
+  {
+    "n": 41,
+    "verdict": "problem",
+    "reason": "The Nordic setup can secure the ankles, but a racking-only rack cannot supply the advertised assistance during the forward descent.",
+    "id": "1b32e1b9-aad8-5cab-8fb2-6431afcdf629",
+    "name": "Squat Rack Assisted Nordic Hamstring Curl Eccentric"
+  },
+  {
+    "n": 42,
+    "verdict": "problem",
+    "reason": "The cue calls for assistance from the rack during a hang. Light hand balance cannot unload a two-handed pull-up.",
+    "id": "059b27e3-7a2f-5a84-851f-49574972c7d4",
+    "name": "Squat Rack Assisted Pull-Up"
+  },
+  {
+    "n": 43,
+    "verdict": "problem",
+    "reason": "Both hands support the dip on rings. The rack cannot anchor rings or provide the named assistance, and 100% indicates no unloading.",
+    "id": "a8d5493e-2ab2-574f-8793-16eb708f0f28",
+    "name": "Squat Rack Assisted Ring Dip"
+  },
+  {
+    "n": 44,
+    "verdict": "problem",
+    "reason": "The ring push-up occupies both hands and the rack cannot serve as a suspension anchor or bodyweight support.",
+    "id": "bac24551-7c49-5a90-b929-a44266cfefe4",
+    "name": "Squat Rack Assisted Ring Push-Up"
+  },
+  {
+    "n": 45,
+    "verdict": "problem",
+    "reason": "The setup explicitly anchors the rings to a rack limited to racking weights.",
+    "id": "f351da01-b65b-56ea-9f4f-05266f7b28bb",
+    "name": "Squat Rack Assisted Ring Row"
+  },
+  {
+    "n": 46,
+    "verdict": "verify",
+    "reason": "Controlled circles require a wheel that can steer through the turn. Confirm the wheel can follow that path without lateral skidding.",
+    "id": "6c3e714e-bc2d-5da7-ae1b-362d831482f1",
+    "name": "Weighted Vest Ab Wheel Stir-the-Pot"
+  },
+  {
+    "n": 47,
+    "verdict": "valid",
+    "reason": "One forearm can support the inclined plank while the free hand taps the opposite shoulder and the trunk resists rotation.",
+    "id": "54a4e016-8007-5bf1-97f0-a92f27bb3dc8",
+    "name": "Weighted Vest Bench Single-Arm Plank with Shoulder Tap"
+  },
+  {
+    "n": 48,
+    "verdict": "problem",
+    "reason": "The row requires an unlisted dumbbell and unsupported rack chest contact. The vest and 42% bodyweight do not represent the hand load.",
+    "id": "808a3812-784c-5913-ab75-e7aa83897816",
+    "name": "Weighted Vest Bench-Supported Dumbbell Row with Rack-Supported Chest"
+  },
+  {
+    "n": 49,
+    "verdict": "valid",
+    "reason": "The station supports a timed straight-leg L hold with active shoulders and a secured vest.",
+    "id": "4bb83d9b-fb39-5e1d-aada-b56b7961dfd6",
+    "name": "Weighted Vest L-Sit Hang"
+  },
+  {
+    "n": 50,
+    "verdict": "problem",
+    "reason": "The name specifies a push-up station, the cue assumes dip handles on a pull-up station, and the suspended dip is classified as a horizontal press.",
+    "id": "c634c7d3-56a2-52f4-888d-39464b2687cc",
+    "name": "Weighted Vest Push-Up Station Dip"
+  },
+  {
+    "n": 51,
+    "verdict": "problem",
+    "reason": "The Nordic setup secures the ankles, but the specified rack cannot provide load assistance for a weighted Nordic descent.",
+    "id": "85d5e4ad-f160-5a57-8007-3bd6fa7012df",
+    "name": "Weighted Vest Rack-Assisted Nordic Hamstring Curl"
+  },
+  {
+    "n": 52,
+    "verdict": "problem",
+    "reason": "Standing on a bench is essential to the setup and the bench is missing from the gear list. Light rack contact is feasible.",
+    "id": "f5a6f8de-0b14-5109-a4ee-2549aea1c1a3",
+    "name": "Weighted Vest Rack-Assisted Pistol Squat on Bench"
+  },
+  {
+    "n": 53,
+    "verdict": "valid",
+    "reason": "The asymmetric shift toward one ring loads the working side of the chest while the feet support part of the weight.",
+    "id": "1bc272ad-f1bb-570c-8a99-549f2927c4bf",
+    "name": "Weighted Vest Ring Archer Push-Up"
+  },
+  {
+    "n": 54,
+    "verdict": "valid",
+    "reason": "Rings can partially unload a vested lateral squat while the working leg flexes and extends.",
+    "id": "f3ffa4ad-77b8-5f4f-abd1-942b4cadfd69",
+    "name": "Weighted Vest Ring Assisted Cossack Squat"
+  },
+  {
+    "n": 55,
+    "verdict": "valid",
+    "reason": "Forward ring support can assist a kneeling backward lean while the quadriceps control knee flexion and return.",
+    "id": "4918e730-7d6c-5678-b2ee-aaac6e3e30fd",
+    "name": "Weighted Vest Ring Assisted Reverse Nordic Curl"
+  },
+  {
+    "n": 56,
+    "verdict": "verify",
+    "reason": "A hinged ring row needs a backward weight shift and tension against the anchor. The setup leaves the pulling angle and 62% loading unclear.",
+    "id": "870a6a1d-bf6b-5be6-b34f-44e818921631",
+    "name": "Weighted Vest Ring Bent-Over Row"
+  },
+  {
+    "n": 57,
+    "verdict": "problem",
+    "reason": "The row is feasible, but the rigid trunk cue makes the lumbar extensors stabilizers. Listing the lower back as a primary rowing target misstates its role.",
+    "id": "850d75c2-c5d6-551a-8323-cb7213aa75b9",
+    "name": "Weighted Vest Ring Feet-Elevated Inverted Row"
+  },
+  {
+    "n": 58,
+    "verdict": "valid",
+    "reason": "Bench support for the rear foot and a vested front-leg drive fit the split squat and its quad and glute targets.",
+    "id": "b40d3b7a-9009-5248-91c7-2cc9f73e99f8",
+    "name": "Weighted Vest Single-Leg Bench Bulgarian Split Squat with Rear Foot on Bench"
+  }
+]

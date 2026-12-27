@@ -1,0 +1,62 @@
+{
+  "96ed9891-765a-5d71-8c10-4e73f59727d8": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "34473da5-98d8-5419-875b-cbcd5cf41235": {
+    "setupCue": "Setup requires facing away from a low pulley while holding the handle at shoulder height, but the cable anchor is down and the handle travel is described as up; this does not establish the stated downward resistance opposing the squat, and no pulley height or line of pull is specified to support holding at shoulder height.",
+    "executionCue": "Squat depth to about parallel is prescriptive rather than required by the plan, and the cue does not establish the cable resistance path for the single-arm split squat.",
+    "jointAction": "Joint names alone do not describe an action or hold."
+  },
+  "936e37ad-b666-5046-841c-b48b72fcf38f": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "6b4e5ea5-d489-5db8-9fcb-698c69640617": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "451a5d1a-7acc-5a3d-92a4-bcb2da2b532e": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "20f2a784-9b23-5c98-a53d-f64d3609d17a": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "c0928e64-0462-544d-ae56-d678df0c1d1f": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "short label 'knee hold' does not specify joint position or action"
+  },
+  "1a9f339a-1038-5566-b54c-634472dd3b01": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "short label 'hip hold' does not specify joint position or action"
+  },
+  "45c9731f-ba78-5234-92f9-87aec472718c": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "a8c9853e-bea6-5027-be72-bd4b49219de9": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "6d836715-3b43-5490-94a8-42b3f5027b87": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "5be6bc56-f579-5ce9-9b2e-94942b6c468e": {
+    "setupCue": "ok",
+    "executionCue": "full squat is a prescriptive fixed-range cue not supported by the plan",
+    "jointAction": "ok"
+  }
+}

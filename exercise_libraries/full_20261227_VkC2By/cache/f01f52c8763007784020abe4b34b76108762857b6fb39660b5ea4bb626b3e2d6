@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "family": "Hanging Leg Raise",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "focus": ["abs"],
+    "stabilizers": ["shoulders", "forearms", "back"],
+    "progression": ["duration", "leverage", "range_of_motion", "assistance"],
+    "jointAction": "Hip flexion held isometrically.",
+    "setupCue": "Hang from the pull-up bar with both hands with your thighs raised in front.",
+    "executionCue": "Keep your hips flexed and your legs still. Keep your torso steady.",
+    "commonMistake": "Letting the hips drop or swinging the legs instead of maintaining a static flexed position."
+  }
+}

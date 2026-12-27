@@ -1,0 +1,191 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "A straight arm above the chest transmits the short upward reach from the scapula against gravity.",
+    "novel": false,
+    "noveltyReason": "Single-Arm Dumbbell Supine Scapular Protraction — The flat bench specifies the usual face-up position for the same unilateral reach."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "The arms can hang throughout the split squat and the shoulders can elevate once the legs straighten.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Split Squat to Shrug — The same two movements already occur in this order."
+  },
+  {
+    "n": 3,
+    "verdict": "valid",
+    "reason": "The rear pulley opposes the forward press, and the planted foot and opposite knee provide a stable base.",
+    "novel": false,
+    "noveltyReason": "Half-Kneeling Single-Arm Cable Chest Press — The same press and support are named explicitly."
+  },
+  {
+    "n": 4,
+    "verdict": "valid",
+    "reason": "A low cable routed behind the shoulder resists straightening the raised elbow while seated.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Overhead Triceps Extension — The single handle retains the seated overhead elbow action and resistance direction."
+  },
+  {
+    "n": 5,
+    "verdict": "verify",
+    "reason": "Both hands must converge around one weight. The setup leaves unclear whether the hands clear the incline pad while reaching forward and lifting.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Prone Incline Scapular Retraction — The inclined support and scapular action are unchanged by sharing a dumbbell."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The high handle can descend toward the ribs as the shoulder extends and the elbow bends. A moderate load keeps the hips seated.",
+    "novel": false,
+    "noveltyReason": "Cable Single-Arm Lat Pulldown — Bench seating is a conventional base for the same overhead pull."
+  },
+  {
+    "n": 7,
+    "verdict": "problem",
+    "reason": "The title specifies one leg, but the plan and cues use both feet and never instruct lifting a foot. The ring can assist either version.",
+    "novel": false,
+    "noveltyReason": "Ring Assisted Calf Raise — The cued two-foot raise already exists with ring assistance."
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "A low handle held beside the body pulls down as both heels rise. Only the hand load is unilateral.",
+    "novel": false,
+    "noveltyReason": "Standing Cable Single-Arm Calf Raise — Only the order of the words changes."
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "With the forearm horizontal and palm down, lifting the knuckles extends the wrist against the low cable.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Wrist Extension — The handle selection leaves seated wrist extension unchanged."
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "The palm-up hand flexes upward against the low pulley with the forearm level.",
+    "novel": false,
+    "noveltyReason": "Cable Single-Arm Wrist Flexion — Wrist curl means flexion, and the seat adds no specified forearm support."
+  },
+  {
+    "n": 11,
+    "verdict": "valid",
+    "reason": "On a moderate incline both shoulders can reach forward and upward together with the elbows fixed.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Incline Supine Scapular Protraction — A shared grip retains the inclined face-up reach."
+  },
+  {
+    "n": 12,
+    "verdict": "valid",
+    "reason": "The centered weight can descend in front of the stance leg as the hips hinge, then rise with hip extension.",
+    "novel": false,
+    "noveltyReason": "Single-Leg Dumbbell Romanian Deadlift — Centering one weight in two hands retains the single-leg hinge and vertical resistance."
+  },
+  {
+    "n": 13,
+    "verdict": "valid",
+    "reason": "The one-leg setup identifies the working ankle despite plural heel wording. A single hand can carry the weight at the side.",
+    "novel": false,
+    "noveltyReason": "Single-Leg Dumbbell Calf Raise — Standing is already implied by the loaded single-leg raise."
+  },
+  {
+    "n": 14,
+    "verdict": "valid",
+    "reason": "A low rope can travel upward with the torso as the hips and knees straighten.",
+    "novel": false,
+    "noveltyReason": "Cable Squat — The rope changes the attachment without adding a distinct load path or squat phase."
+  },
+  {
+    "n": 15,
+    "verdict": "valid",
+    "reason": "With a soft elbow the single weight arcs upward toward the chest midline against gravity.",
+    "novel": false,
+    "noveltyReason": "Single-Arm Dumbbell Bench Fly — Flat is the conventional bench angle for this one-arm fly."
+  },
+  {
+    "n": 16,
+    "verdict": "problem",
+    "reason": "Pulling one shared weight toward the ribs puts the hands and weight directly under the occupied pad. The flat bench obstructs the finish without special clearance.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Prone Bench Row — The same prone row is described with a shared grip."
+  },
+  {
+    "n": 17,
+    "verdict": "valid",
+    "reason": "A deep hip hinge lets the shoulder blade draw back and up against the low cable with the elbow straight.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Scapular Retraction — The unsupported hinge redirects the pull toward a low anchor and adds sustained hip and trunk bracing."
+  },
+  {
+    "n": 18,
+    "verdict": "valid",
+    "reason": "The hand can start above the shoulder and the elbow descend alongside the torso without crossing the forward knee.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Lat Pulldown — The same-side planted foot and opposite grounded knee create an asymmetric base for the overhead pull."
+  },
+  {
+    "n": 19,
+    "verdict": "valid",
+    "reason": "A steep incline allows an overhead press with a low cable running beside the seat and resisting the rise.",
+    "novel": false,
+    "noveltyReason": "Seated Single-Arm Cable Shoulder Press — The unspecified incline does not establish a different press trajectory or explicit back contact."
+  },
+  {
+    "n": 20,
+    "verdict": "valid",
+    "reason": "With the torso hinged, the upper arm can sweep out toward shoulder level against the low cable while maintaining elbow angle.",
+    "novel": true,
+    "noveltyReason": "Cable Prone Incline Single-Arm Rear Delt Fly — An unsupported hip hinge replaces chest support and requires the trunk to resist rotation during the fly."
+  },
+  {
+    "n": 21,
+    "verdict": "verify",
+    "reason": "The curl is possible, but the setup never specifies thigh bracing or a forward lean to distinguish the named concentration curl.",
+    "novel": false,
+    "noveltyReason": "Cable Concentration Curl — The seated one-arm curl supplies no new bracing or force path beyond the named curl."
+  },
+  {
+    "n": 22,
+    "verdict": "valid",
+    "reason": "The handle can hang outside the seat and move upward with shoulder elevation against the low pulley.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Shrug — Bench seating removes the standing balance demand under an offset downward load."
+  },
+  {
+    "n": 23,
+    "verdict": "valid",
+    "reason": "Tall kneeling leaves the hands above a floor pulley so the rope can rise with the shoulders.",
+    "novel": true,
+    "noveltyReason": "Seated Cable Rope Shrug — Kneeling removes the seat and requires active hip extension to hold the torso upright under tension."
+  },
+  {
+    "n": 24,
+    "verdict": "valid",
+    "reason": "The arm can rise forward against a low cable routed alongside the inclined bench.",
+    "novel": false,
+    "noveltyReason": "Seated Incline Cable Rope Front Raise — The seated incline and upward shoulder flexion remain the same with a single handle."
+  },
+  {
+    "n": 25,
+    "verdict": "valid",
+    "reason": "A weight on each side clears the stance leg as the pelvis hinges and returns upright.",
+    "novel": false,
+    "noveltyReason": "Single-Leg Dumbbell Romanian Deadlift — The exact name already covers the paired-load hinge."
+  },
+  {
+    "n": 26,
+    "verdict": "valid",
+    "reason": "The floor supports the hips while the extended legs leave the elbow free to descend beside the ribs.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Lat Pulldown — Long sitting removes foot bracing and requires upright trunk control with both hips flexed and knees straight."
+  },
+  {
+    "n": 27,
+    "verdict": "verify",
+    "reason": "The flat pad and floor constrain a shared weight beneath the chest. The setup gives no position at the bench end to confirm clearance for a straight-arm reach.",
+    "novel": false,
+    "noveltyReason": "Prone Dumbbell Scapular Retraction — The shared grip and flat pad retain the prone straight-arm scapular action."
+  }
+]

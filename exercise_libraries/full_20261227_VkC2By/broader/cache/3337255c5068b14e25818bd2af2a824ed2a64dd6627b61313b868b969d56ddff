@@ -1,0 +1,87 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Barbell Jefferson Curl",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "muscleGroups": [
+          "BACK_LOWER_BACK",
+          "BACK_HAMSTRING"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_ABS",
+          "FRONT_OBLIQUES"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Barbell Kang Squat",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "muscleGroups": [
+          "FRONT_QUADRICEPS",
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_LOWER_BACK",
+          "BACK_HAMSTRING",
+          "FRONT_ABS"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Barbell Overhead Squat",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "muscleGroups": [
+          "FRONT_QUADRICEPS",
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_DELTOIDS",
+          "BACK_UPPER_BACK",
+          "FRONT_ABS",
+          "BACK_LOWER_BACK"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Barbell Push-Up",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": 64,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "muscleGroups": [
+          "FRONT_CHEST"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_DELTOIDS",
+          "FRONT_TRICEPS",
+          "FRONT_ABS"
+        ]
+      }
+    }
+  ]
+}

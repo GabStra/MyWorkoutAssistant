@@ -1,0 +1,53 @@
+[
+  {
+    "name": "Dumbbell Curl and Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_BICEPS",
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_FOREARM",
+      "FRONT_TRICEPS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "cd101e3f-262e-5027-9981-5d593d9a1666"
+  },
+  {
+    "name": "Ring-Assisted Single-Leg Calf Raise",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": null,
+    "bodyWeightPercentage": 95,
+    "requiredAccessoryEquipmentIds": [
+      "860fedac-30a1-40fa-bfff-269484fa246b"
+    ],
+    "muscleGroups": [
+      "BACK_CALVES"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "5935470d-b9f3-5745-b092-1b74f7248cc6"
+  },
+  {
+    "name": "Single-Arm Dumbbell Bent-Over Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "093a31bb-ab8d-510c-83e3-c295e826f4da"
+  }
+]

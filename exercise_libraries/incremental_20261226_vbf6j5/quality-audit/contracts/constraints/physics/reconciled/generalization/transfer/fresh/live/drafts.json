@@ -1,0 +1,121 @@
+[
+  {
+    "name": "Cable Kneeling Rope Straight-Arm Pulldown",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_LOWER_BACK",
+      "BACK_TRICEPS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "17e5c8ba-2a92-5faf-bf7a-138e7a1f0f02"
+  },
+  {
+    "name": "Cable Single-Arm Front Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "110fbdbb-4413-515b-aa27-06fa22b31095"
+  },
+  {
+    "name": "Cable Single-Arm Shrug",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_TRAPEZIUS",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "99934859-0ee8-5360-b723-f141b5d3a42c"
+  },
+  {
+    "name": "Dumbbell Incline Seated Shoulder Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRICEPS",
+      "FRONT_CHEST",
+      "BACK_DELTOIDS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "1425c94f-5968-5793-b1fe-ac54672d3cc0"
+  },
+  {
+    "name": "Dumbbell Seated Shoulder Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRICEPS",
+      "FRONT_CHEST",
+      "BACK_DELTOIDS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "2ede1467-d34b-53ca-9608-7f111eefb69d"
+  },
+  {
+    "name": "Prone Dumbbell Rear Delt Fly",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "9702aeec-347c-57a8-b371-68a0f519bbc3"
+  },
+  {
+    "name": "Seated Incline Dumbbell Lateral Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRAPEZIUS",
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "f52709ef-a765-5a64-926d-63dcd946ba09"
+  }
+]

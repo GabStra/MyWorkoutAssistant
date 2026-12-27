@@ -1,0 +1,12 @@
+{
+  "name": "Barbell Scapular Protraction",
+  "exerciseType": "WEIGHT",
+  "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [],
+  "muscleGroups": [
+    "FRONT_CHEST"
+  ],
+  "secondaryMuscleGroups": [],
+  "exerciseCategory": "ISOLATION"
+}

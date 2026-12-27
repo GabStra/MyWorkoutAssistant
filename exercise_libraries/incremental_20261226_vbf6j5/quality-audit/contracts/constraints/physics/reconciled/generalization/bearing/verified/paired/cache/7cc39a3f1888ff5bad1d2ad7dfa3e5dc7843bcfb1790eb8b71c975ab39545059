@@ -1,0 +1,27 @@
+{
+  "M0": {
+    "family": "Curl and Press",
+    "patterns": ["isolation", "vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["biceps", "shoulders"],
+    "stabilizers": ["forearms", "triceps"],
+    "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+    "executionCue": "Curl the load to shoulder height, then press overhead. Lower under control to the start.",
+    "jointAction": "Elbow flexion followed by shoulder flexion and elbow extension.",
+    "commonMistake": "Swinging the torso or arching the lower back to complete the press.",
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M1": {
+    "family": "Calf Raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["calves"],
+    "setupCue": "Stand on one leg with one hand lightly on rings.",
+    "executionCue": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "jointAction": "Ankle plantar flexion.",
+    "commonMistake": "Bouncing at the bottom or rolling onto the outside edge of the foot.",
+    "progression": ["load", "reps", "range_of_motion", "assistance"]
+  }
+}

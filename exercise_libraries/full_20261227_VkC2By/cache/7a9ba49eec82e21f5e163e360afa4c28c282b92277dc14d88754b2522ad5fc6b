@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "split squat",
+    "patterns": ["lunge", "squat"],
+    "planes": ["sagittal"],
+    "support": ["floor"],
+    "laterality": "unilateral",
+    "demands": ["unsupported_trunk", "balance", "grip"],
+    "stabilizers": ["abs", "obliques", "calves", "adductors", "lowerBack"],
+    "focus": ["quads", "glutes"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Hip and knee flexion and extension in a split stance.",
+    "setupCue": "Hold one dumbbell and set feet in a staggered stance with the rear foot elevated or on the floor.",
+    "executionCue": "Lower the back knee toward the floor while keeping the front foot planted, then drive through the front foot to stand.",
+    "commonMistake": "Allowing the front knee to cave inward or leaning the torso excessively forward."
+  }
+}

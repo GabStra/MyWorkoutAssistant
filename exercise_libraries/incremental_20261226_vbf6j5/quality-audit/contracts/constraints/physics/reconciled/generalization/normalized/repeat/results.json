@@ -1,0 +1,648 @@
+[
+  {
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Dumbbell Floor Press",
+      "setupCue": "Lie face up on the floor holding two dumbbells with both hands at chest level.",
+      "executionCue": "Press the load up from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back",
+      "extension": {
+        "kind": "base",
+        "support": "half_kneeling",
+        "loadSide": "same"
+      }
+    },
+    "description": {
+      "name": "Half-Kneeling Cable Single-Arm Row",
+      "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand with arm reaching forward and the pulley in front.",
+      "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Seated Cable Single-Arm Shoulder Abduction",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Raise your arm out to the side with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder abduction."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down"
+    },
+    "description": {
+      "name": "Incline Seated Cable Single-Arm Pulldown",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand overhead and the pulley high.",
+      "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Already represented",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Single-Arm Lat Pulldown"
+    ]
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down",
+      "extension": {
+        "kind": "base",
+        "support": "half_kneeling",
+        "loadSide": "opposite"
+      }
+    },
+    "description": {
+      "name": "Half-Kneeling Cable Single-Arm Pulldown",
+      "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your left hand overhead and the pulley high.",
+      "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "back"
+    },
+    "description": {
+      "name": "Incline Seated Cable Rope Row",
+      "setupCue": "Sit on an inclined bench gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load back, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Audit PASS",
+    "stage": "Audit PASS",
+    "id": "cef9d16c-3916-5cfe-8b8e-1f172952e2ee",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "seated",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward"
+    },
+    "description": {
+      "name": "Seated Cable Single-Arm Chest Press",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand at chest level and the pulley behind you.",
+      "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "novel": true,
+    "verdict": "valid",
+    "before": "Already represented",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Single-Arm Chest Press"
+    ]
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hinged",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Cable Single-Arm Bent-Over Row",
+      "setupCue": "Hinge forward from standing gripping the cable handle with one hand with arm reaching forward and the pulley low.",
+      "executionCue": "Draw your elbow back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "novel": true,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "seated",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward"
+    },
+    "description": {
+      "name": "Cable Single-Arm Incline Bench Press",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand at chest level and the pulley behind you.",
+      "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "novel": true,
+    "verdict": "valid",
+    "before": "Audit REVIEW",
+    "stage": "Audit REVIEW",
+    "id": "a4889ca4-038b-582c-a917-a955c482fcff",
+    "reasons": [
+      "Incline bench-horizontal press with the cable pulley behind you requires the upper arm to travel forward and across the body, not back against a resisting load; the described setup cannot load horizontal adduction."
+    ]
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "kneeling",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward",
+      "extension": {
+        "kind": "diagonal",
+        "anchor": [
+          "back",
+          "up"
+        ],
+        "travel": [
+          "forward",
+          "down"
+        ]
+      }
+    },
+    "description": {
+      "name": "Cable Half-Kneeling High-to-Low Single-Arm Chest Press",
+      "setupCue": "Kneel gripping the cable handle with one hand at chest level and the high pulley behind you.",
+      "executionCue": "Press the load forward and down from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Before emission",
+    "stage": "Before emission",
+    "id": null,
+    "reasons": [
+      "No kneeling support is provided; the only listed support is an unattached high pulley, so the half-kneeling position lacks a stability base."
+    ]
+  },
+  {
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Single-Arm Dumbbell Incline Bench Press",
+      "setupCue": "Lie face up on an inclined bench holding one dumbbell with one hand at chest level.",
+      "executionCue": "Press the load up from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Single-Arm Dumbbell Flat Bench Press",
+      "setupCue": "Lie face up on a flat bench holding one dumbbell with one hand at chest level.",
+      "executionCue": "Press the load up from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "prone",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Two-Hand Dumbbell Prone Incline Row",
+      "setupCue": "Lie face down on an inclined bench holding one dumbbell with both hands with arms reaching forward.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "novel": false,
+    "verdict": "verify",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Dumbbell",
+    "supports": {},
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Two-Hand Dumbbell Kneeling Curl",
+      "setupCue": "Kneel holding one dumbbell with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Dumbbell",
+    "supports": {},
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Two-Hand Dumbbell Kneeling Overhead Triceps Extension",
+      "setupCue": "Kneel holding one dumbbell with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Two-Hand Dumbbell Seated Overhead Triceps Extension",
+      "setupCue": "Sit on a flat bench holding one dumbbell with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  }
+]

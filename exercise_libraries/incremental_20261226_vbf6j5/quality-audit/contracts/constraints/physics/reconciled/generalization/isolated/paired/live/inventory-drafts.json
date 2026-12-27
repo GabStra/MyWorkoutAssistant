@@ -1,0 +1,124 @@
+[
+  {
+    "name": "Barbell Seated Curl",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_BICEPS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_FOREARM"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "b3b1dece-ab37-5b14-a86a-c47ad8648f12"
+  },
+  {
+    "name": "Dumbbell Romanian Deadlift to Shrug",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "FRONT_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_LOWER_BACK",
+      "BACK_FOREARM"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "d2036864-1275-5176-b8b1-7b9c852ba6be"
+  },
+  {
+    "name": "Half-Kneeling Single-Arm Cable Chest Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "0ea4403d-e89a-5c3a-8d8f-919e70427c8e"
+  },
+  {
+    "name": "Seated Flat Bench Single-Arm Cable Rear Delt Fly",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "ddd2aad8-e93c-5bad-b861-d291a942fd01"
+  },
+  {
+    "name": "Seated Incline Cable Single-Arm Lateral Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_TRAPEZIUS",
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "c8854364-f02a-530f-84ec-b718541ae785"
+  },
+  {
+    "name": "Single-Arm Seated Incline Bench Dumbbell Lateral Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "a68282de-6ab2-5a66-8422-bc01fde851f8"
+  },
+  {
+    "name": "Two-Hand Incline Dumbbell Bench Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "ff1f7478-febc-53db-bdcb-f591f24a8807"
+  }
+]

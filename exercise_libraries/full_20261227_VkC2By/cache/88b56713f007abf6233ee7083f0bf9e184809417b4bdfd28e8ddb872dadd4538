@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "family": "horizontal row",
+    "patterns": ["row"],
+    "planes": ["sagittal"],
+    "support": ["suspended"],
+    "laterality": ["bilateral"],
+    "demands": ["unsupported_trunk", "grip"],
+    "stabilizers": ["abs", "lowerBack", "glutes"],
+    "focus": ["back", "traps"],
+    "progression": ["leverage", "range_of_motion", "reps", "assistance"],
+    "preparation": ["hanging"],
+    "jointAction": "Scapular retraction with elbow flexion, pulling torso toward hands.",
+    "setupCue": "Grip rings at chest height, body straight and suspended, feet braced forward.",
+    "executionCue": "Pull elbows back and down, squeeze shoulder blades, keep body rigid as chest nears rings.",
+    "commonMistake": "Hips sagging or shrugging shoulders instead of retracting scapulae."
+  }
+}

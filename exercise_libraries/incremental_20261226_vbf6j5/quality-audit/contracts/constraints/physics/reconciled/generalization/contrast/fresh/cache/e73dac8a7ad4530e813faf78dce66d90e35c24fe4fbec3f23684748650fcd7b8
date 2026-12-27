@@ -1,0 +1,29 @@
+{
+  "M0": {
+    "supportHands": "both",
+    "otherHands": "none",
+    "timing": "same_contact",
+    "torso": "supported",
+    "workingArm": "neither",
+    "assistance": "absent",
+    "driver": "shoulder"
+  },
+  "M1": {
+    "supportHands": "none",
+    "otherHands": "one",
+    "timing": "simultaneous",
+    "torso": "supported",
+    "workingArm": "one",
+    "assistance": "absent",
+    "driver": "elbow"
+  },
+  "M2": {
+    "supportHands": "none",
+    "otherHands": "one",
+    "timing": "sequential",
+    "torso": "free",
+    "workingArm": "neither",
+    "assistance": "absent",
+    "driver": "multiple"
+  }
+}

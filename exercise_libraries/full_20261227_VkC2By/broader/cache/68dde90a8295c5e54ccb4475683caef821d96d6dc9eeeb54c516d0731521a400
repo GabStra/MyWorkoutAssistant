@@ -1,0 +1,359 @@
+{
+  "exercises": [
+    {
+      "name": "Single-Arm Dumbbell Chest Supported Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-chest-supported-row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Incline Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-incline-row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Reverse Fly",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-reverse-fly",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Single-Arm Dumbbell Rear Delt Fly",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-rear-delt-fly",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Single-Arm Dumbbell Shrug",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-shrug",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Single-Arm Dumbbell Standing Calf Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-standing-calf-raise",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Single-Arm Dumbbell Wrist Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-wrist-extension",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Single-Arm Dumbbell Overhead Triceps Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-overhead-triceps-extension",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Single-Arm Incline Dumbbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-incline-dumbbell-bench-press",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Fly",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-fly",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Single-Arm Dumbbell Incline Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-incline-row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Prone Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-prone-row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Prone Scapular Retraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm-dumbbell-prone-scapular-retraction",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    }
+  ]
+}

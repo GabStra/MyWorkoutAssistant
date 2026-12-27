@@ -1,0 +1,372 @@
+[
+  {
+    "name": "Ab Wheel Torso Rotation",
+    "keep": true,
+    "reason": "Axial torso rotation differs from lateral rollouts and wheel circles."
+  },
+  {
+    "name": "Barbell Hip Thrust with Feet on Bench",
+    "keep": false,
+    "reason": "Equivalent to Barbell Feet-Elevated Hip Thrust with the same load and support."
+  },
+  {
+    "name": "Barbell Rack-Supported Standing Rollout",
+    "keep": true,
+    "reason": "Rack support changes the standing barbell rollout."
+  },
+  {
+    "name": "Bench Decline Push-Up",
+    "keep": false,
+    "reason": "Equivalent to Decline Push-Up with the same load and support."
+  },
+  {
+    "name": "Bench Step-Over",
+    "keep": true,
+    "reason": "Crossing the bench adds a far-side descent to a step-up."
+  },
+  {
+    "name": "Bench Supported Inverted Row",
+    "keep": false,
+    "reason": "Equivalent to Ring Row with Feet on Bench with the same load and support."
+  },
+  {
+    "name": "Cable Hip Abduction",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Cable Hip Adduction",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Cable Hip Flexion",
+    "keep": true,
+    "reason": "Resisted hip flexion is distinct from extension and abduction."
+  },
+  {
+    "name": "Cable Kneeling Hamstring Curl",
+    "keep": true,
+    "reason": "Kneeling cable knee flexion is a new loading and support combination."
+  },
+  {
+    "name": "Cable Kneeling Pushdown Crunch",
+    "keep": false,
+    "reason": "Equivalent to Cable Kneeling Pull-Down Crunch with the same load and support."
+  },
+  {
+    "name": "Cable Kneeling Woodchop",
+    "keep": false,
+    "reason": "Equivalent to Cable Kneeling High-to-Low Woodchop with the same load and support."
+  },
+  {
+    "name": "Cable Prone Hamstring Curl",
+    "keep": true,
+    "reason": "A prone bench supports the body during cable knee flexion."
+  },
+  {
+    "name": "Cable Resisted Neck Flexion",
+    "keep": true,
+    "reason": "Direct cable resistance to neck flexion is new."
+  },
+  {
+    "name": "Cable Seated Hip Abduction",
+    "keep": true,
+    "reason": "Bench support changes hip abduction to a seated task."
+  },
+  {
+    "name": "Cable Seated Hip Adduction",
+    "keep": true,
+    "reason": "Bench support changes hip adduction to a seated task."
+  },
+  {
+    "name": "Cable Standing Ankle Dorsiflexion",
+    "keep": false,
+    "reason": "Equivalent to Cable Ankle Dorsiflexion with the same load and support."
+  },
+  {
+    "name": "Cable Standing Ankle Plantarflexion",
+    "keep": false,
+    "reason": "Equivalent to Cable Ankle Plantarflexion with the same load and support."
+  },
+  {
+    "name": "Cable Standing Hip Extension",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Cable Standing Hip External Rotation",
+    "keep": true,
+    "reason": "Cable resistance targets outward hip rotation."
+  },
+  {
+    "name": "Cable Standing Hip Internal Rotation",
+    "keep": true,
+    "reason": "Cable resistance targets inward hip rotation."
+  },
+  {
+    "name": "Cable Standing Leg Extension",
+    "keep": true,
+    "reason": "Cable-loaded knee extension differs from dumbbell or bench extensions."
+  },
+  {
+    "name": "Dumbbell Ab Wheel Rollout",
+    "keep": false,
+    "reason": "Equivalent to Dumbbell Weighted Ab Wheel Rollout with the same load and support."
+  },
+  {
+    "name": "Dumbbell Chest-Supported Incline Row",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Dumbbell Flat Bench Pull",
+    "keep": false,
+    "reason": "Equivalent to Dumbbell Bench Pull with the same load and support."
+  },
+  {
+    "name": "Dumbbell Forearm Pronation",
+    "keep": true,
+    "reason": "Rotating the forearm palm down differs from wrist curls."
+  },
+  {
+    "name": "Dumbbell Forearm Supination",
+    "keep": true,
+    "reason": "Rotating the forearm palm up reverses the pronation task."
+  },
+  {
+    "name": "Dumbbell Incline Reverse Fly",
+    "keep": false,
+    "reason": "Equivalent to Dumbbell Incline Rear Delt Raise with the same load and support."
+  },
+  {
+    "name": "Dumbbell Isometric Internal Rotation",
+    "keep": true,
+    "reason": "Static shoulder rotation against resistance differs from dynamic repetitions."
+  },
+  {
+    "name": "Dumbbell Kneeling Hip Flexor Lift",
+    "keep": true,
+    "reason": "Kneeling dumbbell-loaded hip flexion is a distinct task."
+  },
+  {
+    "name": "Dumbbell Overhead Lateral Flexion",
+    "keep": true,
+    "reason": "Overhead loading changes the lever and shoulder stabilization in a side bend."
+  },
+  {
+    "name": "Dumbbell Overhead Shoulder External Rotation",
+    "keep": true,
+    "reason": "An overhead humerus changes the shoulder rotation task and loading."
+  },
+  {
+    "name": "Dumbbell Prone Cobra",
+    "keep": true,
+    "reason": "A loaded prone cobra combines trunk extension and scapular control."
+  },
+  {
+    "name": "Dumbbell Prone Incline Press",
+    "keep": true,
+    "reason": "Prone support reverses the body orientation relative to a conventional incline press."
+  },
+  {
+    "name": "Dumbbell Pull-Up Station Bench Press",
+    "keep": false,
+    "reason": "Naming a pull-up station adds no distinct support role to the dumbbell bench press."
+  },
+  {
+    "name": "Dumbbell Rack-Supported Curl",
+    "keep": true,
+    "reason": "Rack bracing adds an external support to the curl."
+  },
+  {
+    "name": "Dumbbell Rack-Supported Incline Press",
+    "keep": true,
+    "reason": "The rack replaces bench support in the incline press."
+  },
+  {
+    "name": "Dumbbell Rear Delt Row",
+    "keep": true,
+    "reason": "A rear-delt row uses a different upper-arm path from a conventional row and elbow motion from a fly."
+  },
+  {
+    "name": "Dumbbell Ring Reverse Lunge",
+    "keep": true,
+    "reason": "Ring assistance and paired dumbbells combine distinct support and resistance."
+  },
+  {
+    "name": "Dumbbell Ring Split Squat",
+    "keep": true,
+    "reason": "Paired loading differs from the single overhead dumbbell ring split squat."
+  },
+  {
+    "name": "Dumbbell Ring Squat",
+    "keep": true,
+    "reason": "Ring assistance adds support to a loaded squat."
+  },
+  {
+    "name": "Dumbbell Ring Step-Up",
+    "keep": true,
+    "reason": "Ring support changes balance during loaded bench step-ups."
+  },
+  {
+    "name": "Dumbbell Scapular Depressor",
+    "keep": true,
+    "reason": "Scapular depression is the opposite action to shrugging."
+  },
+  {
+    "name": "Dumbbell Seal Row",
+    "keep": false,
+    "reason": "Equivalent to Dumbbell Bench Pull with the same load and support."
+  },
+  {
+    "name": "Dumbbell Seated Hip External Rotation",
+    "keep": true,
+    "reason": "Seated dumbbell resistance to outward hip rotation differs from cable work and clamshells."
+  },
+  {
+    "name": "Dumbbell Seated Hip Internal Rotation",
+    "keep": true,
+    "reason": "Seated dumbbell resistance to inward hip rotation is new."
+  },
+  {
+    "name": "Dumbbell Standing Knee Flexion",
+    "keep": true,
+    "reason": "Standing knee flexion changes support and the gravity profile from lying curls."
+  },
+  {
+    "name": "Dumbbell Standing Toe Raise",
+    "keep": false,
+    "reason": "Equivalent to Dumbbell Tibialis Raise with the same load and support."
+  },
+  {
+    "name": "Dumbbell Suitcase Hold",
+    "keep": true,
+    "reason": "Stationary unilateral bracing differs from walking with the load."
+  },
+  {
+    "name": "Dumbbell Supine Shoulder Flexion",
+    "keep": true,
+    "reason": "Supine shoulder flexion changes the gravity profile from standing raises."
+  },
+  {
+    "name": "Dumbbell Wrist Deviation",
+    "keep": true,
+    "reason": "Wrist deviation moves sideways across the wrist rather than flexing or extending it."
+  },
+  {
+    "name": "Ring Incline Pull-Up",
+    "keep": false,
+    "reason": "Equivalent to Ring Row with the same load and support."
+  },
+  {
+    "name": "Ring Inverted Row with Feet Elevated",
+    "keep": false,
+    "reason": "Equivalent to Ring Row with Feet on Bench with the same load and support."
+  },
+  {
+    "name": "Spin Bike Anaerobic Power Sprints",
+    "keep": false,
+    "reason": "Changes cycling intensity, cadence or interval programming only."
+  },
+  {
+    "name": "Spin Bike Fartlek Ride",
+    "keep": false,
+    "reason": "Changes cycling intensity, cadence or interval programming only."
+  },
+  {
+    "name": "Spin Bike Micro-Burst Intervals",
+    "keep": false,
+    "reason": "Changes cycling intensity, cadence or interval programming only."
+  },
+  {
+    "name": "Spin Bike Over-Under Intervals",
+    "keep": false,
+    "reason": "Changes cycling intensity, cadence or interval programming only."
+  },
+  {
+    "name": "Spin Bike Pyramid Climb",
+    "keep": false,
+    "reason": "Changes cycling intensity, cadence or interval programming only."
+  },
+  {
+    "name": "Spin Bike Tempo Cadence Drills",
+    "keep": false,
+    "reason": "Changes cycling intensity, cadence or interval programming only."
+  },
+  {
+    "name": "Weighted Vest Bench Hamstring Bridge",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Weighted Vest Bench Mountain Climber",
+    "keep": true,
+    "reason": "Bench support adds elevation to the vest mountain climber."
+  },
+  {
+    "name": "Weighted Vest Bench One-Arm Plank with Shoulder Tap",
+    "keep": true,
+    "reason": "Vest loading adds resistance to the bench shoulder tap."
+  },
+  {
+    "name": "Weighted Vest Bench Side Plank Hip Abduction",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Weighted Vest Bench Single-Arm Dumbbell Row",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Weighted Vest Frog Pump",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Weighted Vest Nordic Hamstring Curl Eccentric",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Weighted Vest Rack-Supported Pallof Press",
+    "keep": true,
+    "reason": "Vest loading and rack support differ from cable and barbell Pallof presses."
+  },
+  {
+    "name": "Weighted Vest Rack-Supported Sissy Squat",
+    "keep": true,
+    "reason": "Rack assistance changes the unsupported vest sissy squat."
+  },
+  {
+    "name": "Weighted Vest Ring Archer Row",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Weighted Vest Ring Inverted Row Hold",
+    "keep": false,
+    "reason": "Same name and loading as an existing draft."
+  },
+  {
+    "name": "Weighted Vest Ring Kneeling Rollout",
+    "keep": true,
+    "reason": "Knee support changes the lever compared with a full vest ring rollout."
+  },
+  {
+    "name": "Weighted Vest Ring Offset Push-Up",
+    "keep": true,
+    "reason": "Offset ring support introduces asymmetric pressing under vest load."
+  },
+  {
+    "name": "Weighted Vest Ring Rollout",
+    "keep": true,
+    "reason": "The full vest ring rollout combines ring support and torso load without knee support."
+  },
+  {
+    "name": "Weighted Vest Squat Rack Assisted Split Squat with Knee Drive",
+    "keep": true,
+    "reason": "Vest loading adds resistance to the rack-assisted knee-drive split squat."
+  }
+]

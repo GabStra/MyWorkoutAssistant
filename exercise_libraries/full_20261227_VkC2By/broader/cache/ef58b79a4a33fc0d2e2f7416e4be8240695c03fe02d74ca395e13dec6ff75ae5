@@ -1,0 +1,93 @@
+{
+  "M0": {
+    "position": "standing",
+    "moving": "legs",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "legs",
+    "quantity": "one",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "arc",
+    "contacts": ["ground", "hands"],
+    "features": ["none"]
+  },
+  "M1": {
+    "position": "suspended",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "none",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["hands", "feet"],
+    "features": ["none"]
+  },
+  "M2": {
+    "position": "prone",
+    "moving": "arms",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["chest", "seat", "hands"],
+    "features": ["none"]
+  },
+  "M3": {
+    "position": "standing",
+    "moving": "arms",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["ground"],
+    "features": ["none"]
+  },
+  "M4": {
+    "position": "standing",
+    "moving": "legs",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "legs",
+    "quantity": "one",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "arc",
+    "contacts": ["ground", "hands"],
+    "features": ["none"]
+  },
+  "M5": {
+    "position": "standing",
+    "moving": "arms",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["ground", "hands"],
+    "features": ["none"]
+  },
+  "M6": {
+    "position": "seated",
+    "moving": "legs",
+    "torso": "braced",
+    "effort": "locomotion",
+    "attachment": "feet",
+    "quantity": "none",
+    "grip": "none",
+    "retention": "none",
+    "path": "cyclic",
+    "contacts": ["seat", "feet"],
+    "features": ["none"]
+  }
+}

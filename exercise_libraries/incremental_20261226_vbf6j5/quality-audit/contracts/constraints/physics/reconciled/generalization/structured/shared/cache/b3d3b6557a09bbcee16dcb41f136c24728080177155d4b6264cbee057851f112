@@ -1,0 +1,175 @@
+{
+  "P0": {
+    "position": "standing",
+    "contact": "handle",
+    "anchor": "back",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "fixed",
+      "start": "below",
+      "startShape": "straight",
+      "startReach": "far",
+      "end": "level",
+      "endShape": "straight",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "standing",
+    "contact": "handle",
+    "anchor": "forward",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "fixed",
+      "start": "below",
+      "startShape": "straight",
+      "startReach": "far",
+      "end": "level",
+      "endShape": "straight",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "shoulder", "motion": "abduct", "plane": "frontal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "shoulder", "motion": "adduct", "plane": "frontal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P2": {
+    "position": "unknown",
+    "contact": "handle",
+    "anchor": "forward",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "fixed",
+      "start": "below",
+      "startShape": "straight",
+      "startReach": "far",
+      "end": "below",
+      "endShape": "bent",
+      "endReach": "far",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "wrist", "motion": "flex", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": "Forearm rests on the thigh with the wrist over the knee, supporting the hand, so cable resistance cannot be the only source of weight there; the starting hand position also implies a flexed, not extended, wrist."
+  },
+  "P3": {
+    "position": "unknown",
+    "contact": "rope",
+    "anchor": "forward",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "fixed",
+      "start": "below",
+      "startShape": "bent",
+      "startReach": "far",
+      "end": "below",
+      "endShape": "straight",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "wrist", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "wrist", "motion": "flex", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P4": {
+    "position": "prone",
+    "contact": "rope",
+    "anchor": "down",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "fixed",
+      "start": "below",
+      "startShape": "straight",
+      "startReach": "far",
+      "end": "level",
+      "endShape": "straight",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "shoulder", "motion": "abduct", "plane": "frontal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "shoulder", "motion": "adduct", "plane": "frontal"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

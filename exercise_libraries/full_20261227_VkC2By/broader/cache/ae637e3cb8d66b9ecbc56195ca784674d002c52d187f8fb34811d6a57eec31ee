@@ -1,0 +1,7 @@
+{
+  "M0": { "necessary": ["bench"] },
+  "M1": { "necessary": ["ankle_cuff"] },
+  "M2": { "necessary": [] },
+  "M3": { "necessary": [] },
+  "M4": { "necessary": [] }
+}

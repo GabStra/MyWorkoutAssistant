@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "unknown",
+    "mode": "compound",
+    "resistance": "body",
+    "anchor": "above",
+    "support": "implement",
+    "working": "translate",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  }
+}

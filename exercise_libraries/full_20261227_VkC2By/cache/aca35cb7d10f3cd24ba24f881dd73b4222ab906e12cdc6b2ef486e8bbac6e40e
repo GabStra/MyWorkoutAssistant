@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "front raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["abs", "lowerBack", "traps"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "jointAction": "Shoulder flexion.",
+    "setupCue": "Kneel holding one barbell with both hands.",
+    "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+    "commonMistake": "Swinging the torso or shrugging the shoulders to lift the bar."
+  }
+}

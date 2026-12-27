@@ -1,0 +1,28 @@
+{
+  "M0": {
+    "position": "standing",
+    "moving": "legs",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "none",
+    "grip": "one",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["ground", "hands"],
+    "features": ["none"]
+  },
+  "M1": {
+    "position": "standing",
+    "moving": "arms",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["ground"],
+    "features": ["none"]
+  }
+}

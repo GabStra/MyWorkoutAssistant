@@ -1,0 +1,40 @@
+{
+  "P12": {
+    "position": "prone",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "fixed",
+      "start": "below",
+      "end": "above",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal"},
+          {"joint": "shoulder", "motion": "abduct", "plane": "transverse"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal"},
+          {"joint": "shoulder", "motion": "adduct", "plane": "transverse"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

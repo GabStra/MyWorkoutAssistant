@@ -1,0 +1,19 @@
+{
+  "name": "Weighted Vest Ring Pull-Up",
+  "exerciseType": "WEIGHT",
+  "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [
+    "860fedac-30a1-40fa-bfff-269484fa246b"
+  ],
+  "muscleGroups": [
+    "BACK_UPPER_BACK",
+    "BACK_TRAPEZIUS",
+    "BACK_DELTOIDS"
+  ],
+  "secondaryMuscleGroups": [
+    "FRONT_BICEPS",
+    "BACK_FOREARM"
+  ],
+  "exerciseCategory": "HEAVY_COMPOUND"
+}

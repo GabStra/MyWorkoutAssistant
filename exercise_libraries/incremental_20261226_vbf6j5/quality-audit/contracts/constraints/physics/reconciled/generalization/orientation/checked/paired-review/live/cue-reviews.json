@@ -1,0 +1,52 @@
+{
+  "13a195a1-6a40-59d5-aaa3-ae5b3a720eee": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "2ed6cb44-c39a-5165-852f-fd8fbbb1bc75": {
+    "setupCue": "unsupported: an incline dumbbell press uses two dumbbells, one per hand, not one dumbbell held with both hands",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "d00749a7-4505-54db-a501-c946e946979c": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "0ea4403d-e89a-5c3a-8d8f-919e70427c8e": {
+    "setupCue": "Contradiction: cue places right foot forward while cable handle is in left hand with pulley behind, conflicting with listed unilateral and opposite-side load-side intent.",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "f392a9b4-3fbd-55b0-86ce-a4f3aac9d2e1": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "d730334b-e4a6-58a2-9eb5-3fd6adf4c005": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "44c4678c-c50b-5747-b2b9-fddf5d293941": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "ae0580b2-3ad4-561c-8214-4acc7865d10e": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "a3d911fd-8ba3-54e7-a738-1b6f0adf315a": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "48c8ba61-b351-56ac-8967-b450ecfa2f44": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  }
+}

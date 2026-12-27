@@ -1,0 +1,143 @@
+{
+  "P0": {
+    "position": "hanging",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "adduct", "plane": "transverse", "start": "adducted", "end": "neutral"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal", "start": "straight_down", "end": "bent_down", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "abduct", "plane": "transverse", "start": "neutral", "end": "adducted"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal", "start": "bent_down", "end": "straight_down", "pivot": "moving"}
+        ]
+      }
+    ],
+    "conflict": "The setup says to hang with straight arms, but the execution starts by drawing the upper arms toward the torso; the arm configuration for that initial upper-arm motion is not established."
+  },
+  "P1": {
+    "position": "kneeling",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": ["restrain_ankles"],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "trunk", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "knee", "motion": "flex", "plane": "sagittal", "start": "straight_down", "end": "bent_down", "pivot": "moving"},
+          {"joint": "trunk", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "neutral"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P2": {
+    "position": "kneeling",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": ["restrain_ankles"],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "neutral"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P3": {
+    "position": "kneeling",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["roll_hands"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "sagittal", "start": "neutral", "end": "neutral"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P4": {
+    "position": "plank",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["balance"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "sagittal", "start": "neutral", "end": "neutral"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P5": {
+    "position": "plank",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": ["suspend_feet"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "sagittal", "start": "neutral", "end": "neutral"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

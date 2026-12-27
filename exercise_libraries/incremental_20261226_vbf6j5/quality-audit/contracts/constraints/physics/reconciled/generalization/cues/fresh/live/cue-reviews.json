@@ -1,0 +1,52 @@
+{
+  "ead5e03a-ed29-5ee9-9511-2b6c0de1d5c1": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "38069f08-1d7d-5b5d-83ca-287fb8cd8067": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "f36f663e-7e60-5d03-847b-5f635a596fe4": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "eef36232-1d8d-5339-81e9-b29344246187": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "d716ee13-5ef1-5687-a0fb-2faa7a505484": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "e5e44a64-cc2f-52fe-8015-ae3361d628ce": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "d1c04539-1f0d-5195-859f-9527df2a7db6": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "55993285-510a-5a83-8a45-53e6cab3af61": {
+    "setupCue": "missing bicycle saddle and hand support, which the seated spin-bike plan does not specify",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "9dcc0e8e-7e08-5fad-ab52-649dc53bf72d": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "d6abf005-c851-57bf-a8bf-316d10dd343c": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  }
+}

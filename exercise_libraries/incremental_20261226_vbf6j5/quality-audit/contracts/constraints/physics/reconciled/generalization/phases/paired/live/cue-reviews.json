@@ -1,0 +1,32 @@
+{
+  "f6f33423-876d-5467-9148-ce4d21dc4533": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "bdfc6cb0-7252-5db4-9e8a-3128d3553881": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "37384010-b118-51b7-bec2-c6692c96c4af": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "51cd0657-c182-5ea5-8be4-d00f958f8283": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "eb96d79e-33a6-5e86-aba5-f665ac11f2af": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "29148e83-8b19-5176-bc54-f0bfb29ee5aa": {
+    "setupCue": "unsupported: kneeling setup gives no clear forearm support while a handheld barbell wrist extension requires the forearms to be braced",
+    "executionCue": "unsupported: lifting the backs of the hands toward the forearms is wrist extension, but with palms down the barbell load resists rather than assists; no forearm support is specified",
+    "jointAction": "ok"
+  }
+}

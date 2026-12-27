@@ -1,0 +1,112 @@
+{
+  "P12": {
+    "position": "prone",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "abduct",
+            "plane": "transverse",
+            "start": "adducted",
+            "end": "abducted"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "bent_level",
+            "end": "bent_level",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "adduct",
+            "plane": "transverse",
+            "start": "abducted",
+            "end": "adducted"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "bent_level",
+            "end": "bent_level",
+            "pivot": "moving"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P13": {
+    "position": "prone",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "retract",
+            "plane": "transverse",
+            "start": "retracted",
+            "end": "retracted"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "straight_level",
+            "end": "straight_level",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "protract",
+            "plane": "transverse",
+            "start": "retracted",
+            "end": "retracted"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "straight_level",
+            "end": "straight_level",
+            "pivot": "moving"
+          }
+        ]
+      }
+    ],
+    "conflict": "The cue says to glide the shoulder blades toward the spine (scapular retraction) to raise the load, but the starting position has the shoulders retracted and both arms reaching forward straighter, leaving no available retraction range to produce the upward load travel."
+  }
+}

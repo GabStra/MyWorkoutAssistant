@@ -1,0 +1,407 @@
+[
+  {
+    "n": 1,
+    "verdict": "problem",
+    "reason": "Incline bench support is specified but only a barbell is listed. A narrow bench also provides no track for the two plates."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "A bar on matching round plates can roll on the floor from kneeling under abdominal control."
+  },
+  {
+    "n": 3,
+    "verdict": "verify",
+    "reason": "A back-loaded calf raise can start from the rack, but the standing support tag leaves hand contact while securing the bar unclear."
+  },
+  {
+    "n": 4,
+    "verdict": "problem",
+    "reason": "Pressing a free bar straight ahead gives no lateral pull for Pallof anti-rotation. The rack cannot anchor it."
+  },
+  {
+    "n": 5,
+    "verdict": "problem",
+    "reason": "The cue rests both forearms on the rack, which has no authorized forearm support surface."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The rack can supply the starting bar height for the cued free-standing hip hinge."
+  },
+  {
+    "n": 7,
+    "verdict": "problem",
+    "reason": "The cue requires anchoring the bar over the forefoot. The rack provides no such restraint."
+  },
+  {
+    "n": 8,
+    "verdict": "verify",
+    "reason": "A timed loaded wall sit is plausible, but placement of the bar and the rack\u2019s role during entry and exit are unclear."
+  },
+  {
+    "n": 9,
+    "verdict": "problem",
+    "reason": "Both plank hands grip one rigid bar. The support hand cannot stay planted while the other rows that bar to the ribs as cued."
+  },
+  {
+    "n": 10,
+    "verdict": "verify",
+    "reason": "A bar across the feet needs sleeve or plate clearance and a stable contact point throughout dorsiflexion. Neither is established."
+  },
+  {
+    "n": 11,
+    "verdict": "problem",
+    "reason": "The clean ends in a front-rack catch, so the overhead stability demand is incorrect."
+  },
+  {
+    "n": 12,
+    "verdict": "valid",
+    "reason": "The wide-grip pull and overhead squat catch are feasible with one bar and match the main lower-body and upper-back demands."
+  },
+  {
+    "n": 13,
+    "verdict": "problem",
+    "reason": "The standing variant explicitly permits kneeling, changing the lever. Its braced sagittal rollout also lacks a rotational challenge."
+  },
+  {
+    "n": 14,
+    "verdict": "valid",
+    "reason": "Hands on an inclined bench permit a timed bent-elbow chest hold."
+  },
+  {
+    "n": 15,
+    "verdict": "valid",
+    "reason": "One hand can support the inclined plank while the other taps, challenging abdominal anti-rotation."
+  },
+  {
+    "n": 16,
+    "verdict": "problem",
+    "reason": "An upright bench setting is unavailable and 35% body weight overstates the load of the two lower legs and feet."
+  },
+  {
+    "n": 17,
+    "verdict": "problem",
+    "reason": "The bench supports the torso while only one bent leg lifts. A 65% body-weight load is inconsistent with that movement."
+  },
+  {
+    "n": 18,
+    "verdict": "problem",
+    "reason": "The outer forefoot attachment specified for eversion is unavailable with a rope or hand grip alone."
+  },
+  {
+    "n": 19,
+    "verdict": "problem",
+    "reason": "The inner forefoot attachment specified for inversion is unavailable with a rope or hand grip alone."
+  },
+  {
+    "n": 20,
+    "verdict": "valid",
+    "reason": "A low pulley ahead can load the controlled spinal and hip movement with a single handle."
+  },
+  {
+    "n": 21,
+    "verdict": "valid",
+    "reason": "One high side pulley and a two-handed grip allow the kneeling diagonal rotation."
+  },
+  {
+    "n": 22,
+    "verdict": "valid",
+    "reason": "A rope from the low pulley behind the kneeling lifter permits resisted overhead elbow extension."
+  },
+  {
+    "n": 23,
+    "verdict": "problem",
+    "reason": "Straight-arm shoulder extension mainly loads the lats. The lower back stabilizes and the triceps long head assists."
+  },
+  {
+    "n": 24,
+    "verdict": "problem",
+    "reason": "Facing the cable makes its pull assist forward protraction. Serratus anterior is the principal protractor."
+  },
+  {
+    "n": 25,
+    "verdict": "verify",
+    "reason": "A leg kickback requires secure distal contact. Whether the single handle accommodates the foot and stays in place is unknown."
+  },
+  {
+    "n": 26,
+    "verdict": "problem",
+    "reason": "The cue specifies trunk flexion on the low-to-high lift, which normally uses rotation with a braced or extending trunk."
+  },
+  {
+    "n": 27,
+    "verdict": "problem",
+    "reason": "The reverse chop is tagged for extension but describes a high-to-low chop instead of a low-to-high lift."
+  },
+  {
+    "n": 28,
+    "verdict": "problem",
+    "reason": "Neither a rope nor a single grip supplies the rotating spindle needed to wind the cable."
+  },
+  {
+    "n": 29,
+    "verdict": "valid",
+    "reason": "Incline chest support leaves both hands free to row the pair and retract the shoulder blades."
+  },
+  {
+    "n": 30,
+    "verdict": "valid",
+    "reason": "The inclined fly-to-press path uses both dumbbells and loads the chest."
+  },
+  {
+    "n": 31,
+    "verdict": "valid",
+    "reason": "Prone incline horizontal abduction with two dumbbells targets the rear deltoids."
+  },
+  {
+    "n": 32,
+    "verdict": "valid",
+    "reason": "A supinated two-dumbbell incline press with tucked elbows is feasible and chest-focused."
+  },
+  {
+    "n": 33,
+    "verdict": "valid",
+    "reason": "The prone T path loads the posterior deltoids with both arms free on the incline bench."
+  },
+  {
+    "n": 34,
+    "verdict": "problem",
+    "reason": "A prone overhead Y raise emphasizes lower trapezius and scapular upward rotation. Rear deltoids alone misstate the primary target."
+  },
+  {
+    "n": 35,
+    "verdict": "problem",
+    "reason": "Both hands hold dumbbells, leaving no free hand for the stated rack support."
+  },
+  {
+    "n": 36,
+    "verdict": "valid",
+    "reason": "The bench elevates the rear foot and both hands can carry the pair while the front leg works."
+  },
+  {
+    "n": 37,
+    "verdict": "valid",
+    "reason": "The listed Nordic setup secures the ankles and both dumbbells can be held at the chest during the knee-controlled lean."
+  },
+  {
+    "n": 38,
+    "verdict": "valid",
+    "reason": "A seated start can lead into the cued supine flat press with both dumbbells."
+  },
+  {
+    "n": 39,
+    "verdict": "problem",
+    "reason": "With the elbow at the side the dumbbell moves horizontally, so gravity does not resist external rotation. The unilateral cue also uses only one weight."
+  },
+  {
+    "n": 40,
+    "verdict": "problem",
+    "reason": "The bench metadata requires an unavailable upright setting. The seated single-dumbbell movement itself could use a flat bench if the weight rests securely."
+  },
+  {
+    "n": 41,
+    "verdict": "problem",
+    "reason": "Setup uses one dumbbell across the hip but gear specifies two."
+  },
+  {
+    "n": 42,
+    "verdict": "problem",
+    "reason": "Both arms row together despite unilateral metadata. A rear foot on a bench does not cue the wide-elbow Bulgarian ring row."
+  },
+  {
+    "n": 43,
+    "verdict": "valid",
+    "reason": "Bench-supported feet unload the ring dip and the inward press recruits chest."
+  },
+  {
+    "n": 44,
+    "verdict": "valid",
+    "reason": "Kneeling ring reach loads abdominal anti-extension at partial body weight."
+  },
+  {
+    "n": 45,
+    "verdict": "valid",
+    "reason": "Full suspension and a sustained horizontal leg hold fit back and abdominal work."
+  },
+  {
+    "n": 46,
+    "verdict": "problem",
+    "reason": "Hands near the hips during a forward-lean push-up contradict the overhead stability demand."
+  },
+  {
+    "n": 47,
+    "verdict": "problem",
+    "reason": "The arms-forward suspended setup describes a front lever, not a rear lever. Elbows bend despite straight-arm metadata and full suspension conflicts with 65%."
+  },
+  {
+    "n": 48,
+    "verdict": "valid",
+    "reason": "Elevated heels support part of the body while both arms row."
+  },
+  {
+    "n": 49,
+    "verdict": "valid",
+    "reason": "Suspended elbow flexion and supination plausibly load the biceps at an incline."
+  },
+  {
+    "n": 50,
+    "verdict": "valid",
+    "reason": "A ring dip loads chest and triceps at approximately full body weight."
+  },
+  {
+    "n": 51,
+    "verdict": "valid",
+    "reason": "Alternating forward ring reaches challenge trunk stability with feet supporting part of the load."
+  },
+  {
+    "n": 52,
+    "verdict": "problem",
+    "reason": "The cue prescribes active trunk rotation back to center rather than holding a stable staggered Jefferson stance. Trunk adduction is also unclear."
+  },
+  {
+    "n": 53,
+    "verdict": "problem",
+    "reason": "Back support contradicts the unsupported trunk demand. The specified upright bench position also needs confirmation."
+  },
+  {
+    "n": 54,
+    "verdict": "valid",
+    "reason": "A single front-racked weight suits the frontal-plane lunge and stated lower-body targets."
+  },
+  {
+    "n": 55,
+    "verdict": "valid",
+    "reason": "One shoulder-held load suits the stepping pattern and front-leg hip and knee extension."
+  },
+  {
+    "n": 56,
+    "verdict": "valid",
+    "reason": "One front-racked dumbbell and a stationary split stance match the listed targets."
+  },
+  {
+    "n": 57,
+    "verdict": "valid",
+    "reason": "A full foot on a flat bench and one shoulder-held weight allow the stated step-up."
+  },
+  {
+    "n": 58,
+    "verdict": "valid",
+    "reason": "Bench supports the rear foot while one dumbbell loads the front-leg drive."
+  },
+  {
+    "n": 59,
+    "verdict": "valid",
+    "reason": "Alternating emphasis between secured feet is feasible on linked pedals as a timed drill."
+  },
+  {
+    "n": 60,
+    "verdict": "valid",
+    "reason": "Progressively lowering bike resistance fits a timed seated ride."
+  },
+  {
+    "n": 61,
+    "verdict": "valid",
+    "reason": "Fast smooth seated cycling matches cadence and time tracking."
+  },
+  {
+    "n": 62,
+    "verdict": "valid",
+    "reason": "Deliberate pedal pressure fits a timed high-resistance seated effort."
+  },
+  {
+    "n": 63,
+    "verdict": "valid",
+    "reason": "Planned cadence and resistance changes fit timed cycling intervals."
+  },
+  {
+    "n": 64,
+    "verdict": "valid",
+    "reason": "Light seated pedaling and easy breathing fit a timed recovery spin."
+  },
+  {
+    "n": 65,
+    "verdict": "valid",
+    "reason": "Focusing on successive phases of a seated pedal circle is feasible on a spin bike."
+  },
+  {
+    "n": 66,
+    "verdict": "valid",
+    "reason": "Easy standing cycling is feasible with controlled cadence and enough pedal resistance."
+  },
+  {
+    "n": 67,
+    "verdict": "valid",
+    "reason": "Standing acceleration with secure hand contact matches a timed bike sprint."
+  },
+  {
+    "n": 68,
+    "verdict": "valid",
+    "reason": "Hard and recovery phases can be timed on the spin bike."
+  },
+  {
+    "n": 69,
+    "verdict": "verify",
+    "reason": "The row requires a load-bearing hip-height bar. The pull-up station's low adjustment is unconfirmed."
+  },
+  {
+    "n": 70,
+    "verdict": "valid",
+    "reason": "A vest laid across the hips can load a heel-elevated hamstring bridge."
+  },
+  {
+    "n": 71,
+    "verdict": "valid",
+    "reason": "The vest loads side-plank support while the raised leg abducts against gravity."
+  },
+  {
+    "n": 72,
+    "verdict": "problem",
+    "reason": "The row requires an unlisted dumbbell and should track that external weight. The supported torso is not the rowing load."
+  },
+  {
+    "n": 73,
+    "verdict": "valid",
+    "reason": "A flat bench allows a high front-foot split stance with the rear foot grounded."
+  },
+  {
+    "n": 74,
+    "verdict": "valid",
+    "reason": "A secured vest can add torso load during a soles-together glute bridge."
+  },
+  {
+    "n": 75,
+    "verdict": "valid",
+    "reason": "A planted stance and asymmetric pull toward one ring permit a vest-loaded archer row."
+  },
+  {
+    "n": 76,
+    "verdict": "problem",
+    "reason": "The joint action assigns hand support to both rings and bench while the setup puts both hands on rings and hips off the bench."
+  },
+  {
+    "n": 77,
+    "verdict": "valid",
+    "reason": "A worn vest and grounded feet allow a partial-bodyweight bilateral ring row."
+  },
+  {
+    "n": 78,
+    "verdict": "valid",
+    "reason": "A worn vest adds load while the top-position ring row is timed."
+  },
+  {
+    "n": 79,
+    "verdict": "valid",
+    "reason": "The rack provides only light balance contact during the vested crossover step."
+  },
+  {
+    "n": 80,
+    "verdict": "problem",
+    "reason": "The Nordic setup secures the ankles but no rack assistance is described. The hinge tag conflicts with maintaining hip extension during knee motion."
+  },
+  {
+    "n": 81,
+    "verdict": "problem",
+    "reason": "The descent cue sends knees backward. A sissy squat requires forward knee travel as the aligned thighs and torso lean back."
+  }
+]

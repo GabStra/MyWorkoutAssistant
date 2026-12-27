@@ -1,0 +1,6 @@
+[
+ {"key":"before/mutation/t704","match":false,"note":"Missing hardware is unrelated to line reversal. Excluded pair."},
+ {"key":"before/mutation/t709","match":true,"note":"Identifies the bench bearing the load and loss of anti-bending torque."},
+ {"key":"after/mutation/t704","match":false,"note":"Missing hardware is unrelated to line reversal. Excluded pair."},
+ {"key":"after/mutation/t709","match":true,"note":"Identifies the bench bearing the load and loss of anti-bending torque."}
+]

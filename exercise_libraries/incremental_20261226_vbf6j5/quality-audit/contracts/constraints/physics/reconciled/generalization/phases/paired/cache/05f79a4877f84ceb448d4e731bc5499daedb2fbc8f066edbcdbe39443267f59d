@@ -1,0 +1,58 @@
+{
+  "M0": {
+    "family": "squat to press",
+    "patterns": ["squat", "vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["quads", "shoulders"],
+    "stabilizers": ["glutes", "triceps"],
+    "demands": ["overhead_stability", "balance"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension.",
+    "setupCue": "Stand in a split stance holding a dumbbell at each shoulder.",
+    "executionCue": "Lower into a split squat, drive up, then press the dumbbells overhead before returning with control.",
+    "commonMistake": "Losing balance or pressing before the legs finish driving upward."
+  },
+  "M1": {
+    "family": "squat to curl",
+    "patterns": ["squat", "isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["quads", "biceps"],
+    "stabilizers": ["glutes"],
+    "demands": ["unsupported_trunk"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Hip and knee extension followed by elbow flexion.",
+    "setupCue": "Stand holding a dumbbell in each hand at thigh level.",
+    "executionCue": "Squat down, stand up, then curl the dumbbells to shoulder height and lower with control.",
+    "commonMistake": "Using momentum from the squat to swing the weights into the curl."
+  },
+  "M2": {
+    "family": "wrist isolation",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["forearms"],
+    "stabilizers": [],
+    "demands": ["grip"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Wrist extension.",
+    "setupCue": "Kneel holding a barbell with both hands, forearms supported and palms down.",
+    "executionCue": "Lift the backs of the hands toward the forearms, then lower the barbell with control.",
+    "commonMistake": "Moving the elbows or lifting the forearms instead of only the wrists."
+  },
+  "M3": {
+    "family": "scapular isolation",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["back"],
+    "stabilizers": ["traps"],
+    "demands": ["unsupported_trunk"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Scapula retraction.",
+    "setupCue": "Kneel facing a cable pulley and grip the handle with one hand, arm reaching forward.",
+    "executionCue": "Pull the shoulder blade back with a straight arm, then return the handle with control.",
+    "commonMistake": "Bending the elbow or rotating the torso instead of retracting the scapula."
+  }
+}

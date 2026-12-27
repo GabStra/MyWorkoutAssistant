@@ -1,0 +1,22 @@
+{
+  "M0": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "M1": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "M2": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "M3": {
+    "setupCue": "ok",
+    "executionCue": "unsupported: 'out to the sides' introduces a bilateral cue for a unilateral raise",
+    "jointAction": "ok"
+  }
+}

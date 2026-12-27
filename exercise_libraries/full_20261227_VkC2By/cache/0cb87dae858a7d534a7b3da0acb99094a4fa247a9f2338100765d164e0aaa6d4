@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "row",
+    "patterns": ["row"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["back"],
+    "stabilizers": ["lowerBack", "shoulders", "biceps", "abs", "obliques"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "jointAction": "Shoulder extension and elbow flexion.",
+    "setupCue": "Stand gripping the cable handle with one hand, arm reaching forward, pulley in front.",
+    "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+    "commonMistake": "Rotating the torso or shrugging the shoulder instead of keeping the trunk braced."
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "M0": {
+    "family": "Cyclic Locomotion",
+    "patterns": ["locomotion"],
+    "planes": ["sagittal"],
+    "laterality": "alternating",
+    "focus": ["quads"],
+    "stabilizers": ["calves", "glutes", "hamstrings"],
+    "progression": ["duration", "distance", "leverage"],
+    "setupCue": "Stand with both feet on the machine pedals.",
+    "executionCue": "Alternate legs through smooth pedal strokes.",
+    "jointAction": "Alternating hip and knee flexion and extension.",
+    "commonMistake": "Rocking the torso excessively or letting the hips shift side to side."
+  },
+  "M1": {
+    "family": "Wrist Isolation",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["forearms"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "setupCue": "Sit on an inclined bench holding one dumbbell with both hands with forearms level and palms down.",
+    "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+    "jointAction": "Wrist extension.",
+    "commonMistake": "Using momentum or lifting the forearms off the bench."
+  },
+  "M2": {
+    "family": "Hip Hinge",
+    "patterns": ["hinge"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["glutes"],
+    "stabilizers": ["hamstrings", "lowerBack"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "setupCue": "Stand holding one dumbbell with both hands.",
+    "executionCue": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "jointAction": "Hip extension.",
+    "commonMistake": "Rounding the lower back or bending the knees too much."
+  },
+  "M3": {
+    "family": "Squat",
+    "patterns": ["squat"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["quads"],
+    "stabilizers": ["glutes", "adductors", "lowerBack"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "setupCue": "Stand wearing a weight vest.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise under control.",
+    "jointAction": "Hip and knee extension.",
+    "commonMistake": "Letting the knees cave inward or the heels lift off the floor."
+  }
+}

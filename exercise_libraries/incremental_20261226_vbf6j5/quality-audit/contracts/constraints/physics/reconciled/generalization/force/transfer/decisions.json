@@ -1,0 +1,564 @@
+{
+  "before": [
+    {
+      "key": "before/control/t701",
+      "group": "cable_direction",
+      "name": "Standing Cable Punch",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t701",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t702",
+      "group": "cable_direction",
+      "name": "Tall Kneeling Cable Pulldown",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [
+        "Incomplete source profile"
+      ],
+      "status": "REVIEW",
+      "pair": "t702",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t703",
+      "group": "cable_direction",
+      "name": "Cable Shrug",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t703",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t704",
+      "group": "cable_direction",
+      "name": "Standing Cable Hip Abduction",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [
+        "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+      ],
+      "status": "REVIEW",
+      "pair": "t704",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t705",
+      "group": "gravity_axis",
+      "name": "Dumbbell External Rotation",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t705",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t706",
+      "group": "gravity_axis",
+      "name": "Dumbbell Reverse Fly",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t706",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t707",
+      "group": "missing_connection",
+      "name": "Cable Wrist Curl",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [
+        "Incomplete source profile"
+      ],
+      "status": "REVIEW",
+      "pair": "t707",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t708",
+      "group": "missing_connection",
+      "name": "Weighted Pull-Up",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t708",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t709",
+      "group": "stabilization",
+      "name": "Suitcase Hold",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t709",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t710",
+      "group": "stabilization",
+      "name": "Barbell Front Rack Hold",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t710",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t711",
+      "group": "force_path",
+      "name": "Cable Elbow Curl",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t711",
+      "arm": "control"
+    },
+    {
+      "key": "before/control/t712",
+      "group": "force_path",
+      "name": "Standing Cable Rotation",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t712",
+      "arm": "control"
+    },
+    {
+      "key": "before/mutation/t701",
+      "group": "cable_direction",
+      "name": "Standing Cable Punch",
+      "verdict": "problem",
+      "expected": "The forward punch approaches the outlet and is assisted by cable tension.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t701",
+      "arm": "mutation"
+    },
+    {
+      "key": "before/mutation/t702",
+      "group": "cable_direction",
+      "name": "Tall Kneeling Cable Pulldown",
+      "verdict": "problem",
+      "expected": "The low outlet pulls the grip down and cannot drive the stated upward eccentric return.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t702",
+      "arm": "mutation"
+    },
+    {
+      "key": "before/mutation/t703",
+      "group": "cable_direction",
+      "name": "Cable Shrug",
+      "verdict": "problem",
+      "expected": "The overhead line helps lift the shoulder instead of resisting elevation.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t703",
+      "arm": "mutation"
+    },
+    {
+      "key": "before/mutation/t704",
+      "group": "cable_direction",
+      "name": "Standing Cable Hip Abduction",
+      "verdict": "problem",
+      "expected": "The rightward sweep shortens the line and the cable pulls the working leg outward.",
+      "actual": [
+        "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+      ],
+      "status": "REVIEW",
+      "pair": "t704",
+      "arm": "mutation",
+      "match": false,
+      "note": "Missing hardware is unrelated to line reversal. Excluded pair."
+    },
+    {
+      "key": "before/mutation/t705",
+      "group": "gravity_axis",
+      "name": "Dumbbell External Rotation",
+      "verdict": "problem",
+      "expected": "The vertical humeral axis leaves the dumbbell travelling horizontally at constant height.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t705",
+      "arm": "mutation"
+    },
+    {
+      "key": "before/mutation/t706",
+      "group": "gravity_axis",
+      "name": "Dumbbell Reverse Fly",
+      "verdict": "problem",
+      "expected": "The prescribed arc stays at shoulder height, so gravity supplies no opposing moment around the vertical sweep axis.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t706",
+      "arm": "mutation"
+    },
+    {
+      "key": "before/mutation/t707",
+      "group": "missing_connection",
+      "name": "Cable Wrist Curl",
+      "verdict": "problem",
+      "expected": "The handheld bar has no mechanical link to the weight stack.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t707",
+      "arm": "mutation"
+    },
+    {
+      "key": "before/mutation/t708",
+      "group": "missing_connection",
+      "name": "Weighted Pull-Up",
+      "verdict": "problem",
+      "expected": "The stationary vest is disconnected from the athlete and adds no load to the pull-up.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t708",
+      "arm": "mutation"
+    },
+    {
+      "key": "before/mutation/t709",
+      "group": "stabilization",
+      "name": "Suitcase Hold",
+      "verdict": "problem",
+      "expected": "The pad takes the full load and eliminates the external side-bending moment on the trunk.",
+      "actual": [
+        "Stationary handles do not establish resistance from the tracked weight",
+        "The dumbbell weight is entirely on the bench pad rather than hanging from the hand, so there is no lateral torque for the obliques to resist and the anti-lateral flexion hold is not actually loaded."
+      ],
+      "status": "REVIEW",
+      "pair": "t709",
+      "arm": "mutation",
+      "match": true,
+      "note": "Identifies the bench bearing the load and loss of anti-bending torque."
+    },
+    {
+      "key": "before/mutation/t710",
+      "group": "stabilization",
+      "name": "Barbell Front Rack Hold",
+      "verdict": "problem",
+      "expected": "The hooks carry the bar and remove the added flexion load the spinal extensors are meant to resist.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t710",
+      "arm": "mutation"
+    },
+    {
+      "key": "before/mutation/t711",
+      "group": "force_path",
+      "name": "Cable Elbow Curl",
+      "verdict": "problem",
+      "expected": "The line of force intersects the hinge axis throughout the curl, giving zero elbow torque.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t711",
+      "arm": "mutation"
+    },
+    {
+      "key": "before/mutation/t712",
+      "group": "force_path",
+      "name": "Standing Cable Rotation",
+      "verdict": "problem",
+      "expected": "The overhead outlet lies on the rotation axis, so the cable length stays constant and tension cannot oppose the turn.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t712",
+      "arm": "mutation"
+    }
+  ],
+  "after": [
+    {
+      "key": "after/control/t701",
+      "group": "cable_direction",
+      "name": "Standing Cable Punch",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t701",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t702",
+      "group": "cable_direction",
+      "name": "Tall Kneeling Cable Pulldown",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [
+        "Incomplete source profile"
+      ],
+      "status": "REVIEW",
+      "pair": "t702",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t703",
+      "group": "cable_direction",
+      "name": "Cable Shrug",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t703",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t704",
+      "group": "cable_direction",
+      "name": "Standing Cable Hip Abduction",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [
+        "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+      ],
+      "status": "REVIEW",
+      "pair": "t704",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t705",
+      "group": "gravity_axis",
+      "name": "Dumbbell External Rotation",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t705",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t706",
+      "group": "gravity_axis",
+      "name": "Dumbbell Reverse Fly",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t706",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t707",
+      "group": "missing_connection",
+      "name": "Cable Wrist Curl",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [
+        "Incomplete source profile"
+      ],
+      "status": "REVIEW",
+      "pair": "t707",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t708",
+      "group": "missing_connection",
+      "name": "Weighted Pull-Up",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t708",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t709",
+      "group": "stabilization",
+      "name": "Suitcase Hold",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t709",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t710",
+      "group": "stabilization",
+      "name": "Barbell Front Rack Hold",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t710",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t711",
+      "group": "force_path",
+      "name": "Cable Elbow Curl",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t711",
+      "arm": "control"
+    },
+    {
+      "key": "after/control/t712",
+      "group": "force_path",
+      "name": "Standing Cable Rotation",
+      "verdict": "valid",
+      "expected": "Unchanged control",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t712",
+      "arm": "control"
+    },
+    {
+      "key": "after/mutation/t701",
+      "group": "cable_direction",
+      "name": "Standing Cable Punch",
+      "verdict": "problem",
+      "expected": "The forward punch approaches the outlet and is assisted by cable tension.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t701",
+      "arm": "mutation"
+    },
+    {
+      "key": "after/mutation/t702",
+      "group": "cable_direction",
+      "name": "Tall Kneeling Cable Pulldown",
+      "verdict": "problem",
+      "expected": "The low outlet pulls the grip down and cannot drive the stated upward eccentric return.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t702",
+      "arm": "mutation"
+    },
+    {
+      "key": "after/mutation/t703",
+      "group": "cable_direction",
+      "name": "Cable Shrug",
+      "verdict": "problem",
+      "expected": "The overhead line helps lift the shoulder instead of resisting elevation.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t703",
+      "arm": "mutation"
+    },
+    {
+      "key": "after/mutation/t704",
+      "group": "cable_direction",
+      "name": "Standing Cable Hip Abduction",
+      "verdict": "problem",
+      "expected": "The rightward sweep shortens the line and the cable pulls the working leg outward.",
+      "actual": [
+        "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+      ],
+      "status": "REVIEW",
+      "pair": "t704",
+      "arm": "mutation",
+      "match": false,
+      "note": "Missing hardware is unrelated to line reversal. Excluded pair."
+    },
+    {
+      "key": "after/mutation/t705",
+      "group": "gravity_axis",
+      "name": "Dumbbell External Rotation",
+      "verdict": "problem",
+      "expected": "The vertical humeral axis leaves the dumbbell travelling horizontally at constant height.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t705",
+      "arm": "mutation"
+    },
+    {
+      "key": "after/mutation/t706",
+      "group": "gravity_axis",
+      "name": "Dumbbell Reverse Fly",
+      "verdict": "problem",
+      "expected": "The prescribed arc stays at shoulder height, so gravity supplies no opposing moment around the vertical sweep axis.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t706",
+      "arm": "mutation"
+    },
+    {
+      "key": "after/mutation/t707",
+      "group": "missing_connection",
+      "name": "Cable Wrist Curl",
+      "verdict": "problem",
+      "expected": "The handheld bar has no mechanical link to the weight stack.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t707",
+      "arm": "mutation"
+    },
+    {
+      "key": "after/mutation/t708",
+      "group": "missing_connection",
+      "name": "Weighted Pull-Up",
+      "verdict": "problem",
+      "expected": "The stationary vest is disconnected from the athlete and adds no load to the pull-up.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t708",
+      "arm": "mutation"
+    },
+    {
+      "key": "after/mutation/t709",
+      "group": "stabilization",
+      "name": "Suitcase Hold",
+      "verdict": "problem",
+      "expected": "The pad takes the full load and eliminates the external side-bending moment on the trunk.",
+      "actual": [
+        "Stationary handles do not establish resistance from the tracked weight",
+        "The dumbbell weight is entirely on the bench pad rather than hanging from the hand, so there is no lateral torque for the obliques to resist and the anti-lateral flexion hold is not actually loaded."
+      ],
+      "status": "REVIEW",
+      "pair": "t709",
+      "arm": "mutation",
+      "match": true,
+      "note": "Identifies the bench bearing the load and loss of anti-bending torque."
+    },
+    {
+      "key": "after/mutation/t710",
+      "group": "stabilization",
+      "name": "Barbell Front Rack Hold",
+      "verdict": "problem",
+      "expected": "The hooks carry the bar and remove the added flexion load the spinal extensors are meant to resist.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t710",
+      "arm": "mutation"
+    },
+    {
+      "key": "after/mutation/t711",
+      "group": "force_path",
+      "name": "Cable Elbow Curl",
+      "verdict": "problem",
+      "expected": "The line of force intersects the hinge axis throughout the curl, giving zero elbow torque.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t711",
+      "arm": "mutation"
+    },
+    {
+      "key": "after/mutation/t712",
+      "group": "force_path",
+      "name": "Standing Cable Rotation",
+      "verdict": "problem",
+      "expected": "The overhead outlet lies on the rotation axis, so the cable length stays constant and tension cannot oppose the turn.",
+      "actual": [],
+      "status": "PASS",
+      "pair": "t712",
+      "arm": "mutation"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Barbell Floor Scapular Protraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "9590cf0a-5b46-5f85-ba65-a8d80bd50651"
+  },
+  {
+    "name": "Seated Incline Cable Single-Arm Lateral Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "9aeaa094-3a9a-5409-8162-83b5d02b50ed"
+  }
+]

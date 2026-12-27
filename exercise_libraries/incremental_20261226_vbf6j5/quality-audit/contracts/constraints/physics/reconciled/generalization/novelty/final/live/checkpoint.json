@@ -1,0 +1,1227 @@
+{
+  "format": "myworkoutassistant.exercise-library",
+  "schemaVersion": 2,
+  "exerciseDefinitions": [
+    {
+      "name": "Cable Kneeling Single-Arm Scapular Protraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "6be6a97a-aa86-5cfd-9923-09e9edb3c620"
+    },
+    {
+      "name": "Dumbbell Incline Seated Shoulder Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "ec3cfb05-84c3-5500-9800-4551b1c8ca01"
+    },
+    {
+      "name": "Dumbbell Incline Seated Wrist Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "09f659e7-2d90-56c0-8e41-51b4192e947e"
+    },
+    {
+      "name": "Kneeling Dumbbell Front Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "63319a17-520b-507e-a429-901cb713bdbe"
+    },
+    {
+      "name": "Two-Hand Dumbbell Bent-Over Scapular Retraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_TRAPEZIUS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "c14ce469-5a2c-58c0-b9c5-c0700515e036"
+    }
+  ],
+  "exerciseMovements": [],
+  "equipments": [
+    {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        }
+      ],
+      "barWeight": 10.0,
+      "sleeveLength": 270,
+      "capabilities": [
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ]
+    },
+    {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "type": "WEIGHTVEST",
+      "name": "Weight Vest",
+      "availableWeights": [
+        {
+          "weight": 1.0
+        },
+        {
+          "weight": 2.0
+        },
+        {
+          "weight": 3.0
+        },
+        {
+          "weight": 4.0
+        },
+        {
+          "weight": 5.0
+        },
+        {
+          "weight": 6.0
+        },
+        {
+          "weight": 7.0
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.0
+        },
+        {
+          "weight": 12.0
+        },
+        {
+          "weight": 13.0
+        },
+        {
+          "weight": 14.0
+        },
+        {
+          "weight": 15.0
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 17.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 19.0
+        },
+        {
+          "weight": 20.0
+        }
+      ]
+    },
+    {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        }
+      ],
+      "sleeveLength": 170,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [
+    {
+      "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+      "type": "ACCESSORY",
+      "name": "Nordic Curl Setup",
+      "capabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    {
+      "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+      "type": "ACCESSORY",
+      "name": "Ab Wheel",
+      "capabilities": [
+        "CORE_ROLLER"
+      ]
+    },
+    {
+      "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+      "type": "ACCESSORY",
+      "name": "Pull-Up Station",
+      "capabilities": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+      "type": "ACCESSORY",
+      "name": "Rings",
+      "capabilities": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "type": "ACCESSORY",
+      "name": "Adjustable Bench",
+      "capabilities": [
+        "ADJUSTABLE_BENCH",
+        "BENCH",
+        "INCLINE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+      "type": "ACCESSORY",
+      "name": "Squat Rack",
+      "capabilities": [
+        "RACKED_BAR_SUPPORT"
+      ]
+    }
+  ],
+  "generationFailures": [],
+  "semanticDiscards": [
+    "Barbell Kneeling Curl: missing mandatory capabilities ['RACKED_BAR_SUPPORT']; A loaded barbell kneeling curl begins with the bar at kneeling shoulder height, which requires rack support for a safe self-setup; the named exercise has no clean or other self-setup. | independently confirmed: Barbell Kneeling Curl: missing mandatory capabilities ['RACKED_BAR_SUPPORT']; A loaded barbell kneeling curl begins with the bar at kneeling shoulder height, which requires rack support for a safe self-setup; the named exercise has no clean or other self-setup.",
+    "Barbell Kneeling Shrug: missing mandatory capabilities ['RACKED_BAR_SUPPORT']; A loaded barbell kneeling shrug begins with the bar held at kneeling shoulder height, requiring rack support for a safe self-setup; the named exercise has no clean or other self-setup. | independently confirmed: Barbell Kneeling Shrug: missing mandatory capabilities ['RACKED_BAR_SUPPORT']; A loaded barbell kneeling shrug begins with the bar held at kneeling shoulder height, requiring rack support for a safe self-setup; the named exercise has no clean or other self-setup.",
+    "Seated Barbell Front Raise: missing mandatory capabilities ['RACKED_BAR_SUPPORT']; A loaded barbell seated front raise begins with the bar at seated shoulder height, which requires rack or handoff support; the named exercise has no clean or other self-setup. | independently confirmed: Seated Barbell Front Raise: missing mandatory capabilities ['RACKED_BAR_SUPPORT']; A loaded barbell seated front raise begins with the bar at seated shoulder height, which requires rack or handoff support; the named exercise has no clean or other self-setup.",
+    "Seated Incline Barbell Shrug: missing mandatory capabilities ['RACKED_BAR_SUPPORT']; A loaded barbell seated incline shrug begins with the bar at seated shoulder height, requiring rack or handoff support; the named exercise has no clean or other self-setup. | independently confirmed: Seated Incline Barbell Shrug: missing mandatory capabilities ['RACKED_BAR_SUPPORT']; A loaded barbell seated incline shrug begins with the bar at seated shoulder height, requiring rack or handoff support; the named exercise has no clean or other self-setup."
+  ],
+  "reviewStatus": "PENDING",
+  "sourceExerciseDefinitions": [
+    {
+      "name": "Barbell Kneeling Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_BICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_FOREARM"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "425b1b71-c9a9-554d-8113-a6f4a755d5ea"
+    },
+    {
+      "name": "Barbell Kneeling Shrug",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "6e841636-5227-5419-a665-f43aaa9860c4"
+    },
+    {
+      "name": "Cable Kneeling Single-Arm Scapular Protraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "7363ebbb-15d6-5436-9037-a69619b4ce17"
+    },
+    {
+      "name": "Dumbbell Incline Seated Shoulder Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRICEPS",
+        "FRONT_CHEST"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "c6983f1b-7a50-5b23-b791-786c6ee33bfc"
+    },
+    {
+      "name": "Dumbbell Incline Seated Wrist Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "09f659e7-2d90-56c0-8e41-51b4192e947e"
+    },
+    {
+      "name": "Kneeling Dumbbell Front Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_CHEST",
+        "FRONT_TRAPEZIUS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "7871f28f-3825-59d6-b12f-119b11b635c9"
+    },
+    {
+      "name": "Seated Barbell Front Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_CHEST",
+        "FRONT_TRAPEZIUS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "132daa9a-d650-5e61-9ace-72cb8020d2b4"
+    },
+    {
+      "name": "Seated Incline Barbell Shrug",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRAPEZIUS",
+        "BACK_NECK"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "706e57d5-a706-5c27-b499-b8207554254e"
+    },
+    {
+      "name": "Two-Hand Dumbbell Bent-Over Scapular Retraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_TRAPEZIUS",
+        "BACK_DELTOIDS",
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "2bbcefb1-7978-5874-b61b-4fd5d550e855"
+    }
+  ],
+  "physicalPlans": {
+    "425b1b71-c9a9-554d-8113-a6f4a755d5ea": {
+      "candidate": {
+        "name": "Barbell Kneeling Curl",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell kneeling curl",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "biceps",
+        "plane": "sagittal",
+        "position": "kneeling",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "elbow",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "biceps"
+        ],
+        "setupCue": "Kneel holding one barbell with both hands.",
+        "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+        "jointAction": "Elbow flexion."
+      }
+    },
+    "6e841636-5227-5419-a665-f43aaa9860c4": {
+      "candidate": {
+        "name": "Barbell Kneeling Shrug",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell kneeling shrug",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "traps",
+        "plane": "frontal",
+        "position": "kneeling",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "scapula",
+        "motion": "elevate",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "frontal"
+        ],
+        "focus": [
+          "traps"
+        ],
+        "setupCue": "Kneel holding one barbell with both hands.",
+        "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+        "jointAction": "Scapula elevation."
+      }
+    },
+    "7363ebbb-15d6-5436-9037-a69619b4ce17": {
+      "candidate": {
+        "name": "Cable Kneeling Single-Arm Scapular Protraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "cable kneeling single-arm scapular protraction",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "kneeling",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "scapula",
+        "motion": "protract",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "transverse"
+        ],
+        "focus": [
+          "chest"
+        ],
+        "setupCue": "Kneel gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+        "executionCue": "Reach through straight arm to spread your shoulder blade, moving the load forward, then return with control.",
+        "jointAction": "Scapula protraction."
+      }
+    },
+    "c6983f1b-7a50-5b23-b791-786c6ee33bfc": {
+      "candidate": {
+        "name": "Dumbbell Incline Seated Shoulder Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell incline seated shoulder press",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_press",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "vertical_press"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "shoulders"
+        ],
+        "setupCue": "Sit on an inclined bench holding one dumbbell with one hand at shoulder level.",
+        "executionCue": "Press overhead, moving the load up, then return with control.",
+        "jointAction": "Shoulder flexion and elbow extension."
+      }
+    },
+    "09f659e7-2d90-56c0-8e41-51b4192e947e": {
+      "candidate": {
+        "name": "Dumbbell Incline Seated Wrist Extension",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell incline seated wrist extension",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "forearms",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "wrist",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "forearms"
+        ],
+        "setupCue": "Sit on an inclined bench holding one dumbbell with one hand with forearm level and palm down.",
+        "executionCue": "Lift the back of your hand toward your forearm, moving the load up, then return with control.",
+        "jointAction": "Wrist extension."
+      }
+    },
+    "7871f28f-3825-59d6-b12f-119b11b635c9": {
+      "candidate": {
+        "name": "Kneeling Dumbbell Front Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "kneeling dumbbell front raise",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "kneeling",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "shoulders"
+        ],
+        "setupCue": "Kneel holding one dumbbell with one hand.",
+        "executionCue": "Raise your arm in front of you, moving the load up, then return with control.",
+        "jointAction": "Shoulder flexion."
+      }
+    },
+    "132daa9a-d650-5e61-9ace-72cb8020d2b4": {
+      "candidate": {
+        "name": "Seated Barbell Front Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated barbell front raise",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "shoulder",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "shoulders"
+        ],
+        "setupCue": "Sit on a flat bench holding one barbell with both hands.",
+        "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+        "jointAction": "Shoulder flexion."
+      }
+    },
+    "706e57d5-a706-5c27-b499-b8207554254e": {
+      "candidate": {
+        "name": "Seated Incline Barbell Shrug",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated incline barbell shrug",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "traps",
+        "plane": "frontal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "scapula",
+        "motion": "elevate",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "frontal"
+        ],
+        "focus": [
+          "traps"
+        ],
+        "setupCue": "Sit on an inclined bench holding one barbell with both hands.",
+        "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+        "jointAction": "Scapula elevation."
+      }
+    },
+    "2bbcefb1-7978-5874-b61b-4fd5d550e855": {
+      "candidate": {
+        "name": "Two-Hand Dumbbell Bent-Over Scapular Retraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "two-hand dumbbell bent-over scapular retraction",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "transverse",
+        "position": "hinged",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "scapula",
+        "motion": "retract",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "transverse"
+        ],
+        "focus": [
+          "back"
+        ],
+        "setupCue": "Hinge forward from standing holding one dumbbell with both hands with arms reaching forward.",
+        "executionCue": "Draw your shoulder blades together with straight arms, moving the load up, then return with control.",
+        "jointAction": "Scapula retraction."
+      }
+    }
+  },
+  "cueReviews": {}
+}

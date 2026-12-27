@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "lateral raise",
+    "patterns": ["isolation"],
+    "planes": ["frontal"],
+    "support": ["unsupported"],
+    "laterality": ["bilateral"],
+    "demands": ["unsupported_trunk"],
+    "focus": ["shoulders"],
+    "stabilizers": ["abs", "traps", "back"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "jointAction": "Abduction of the glenohumeral joint in the frontal plane.",
+    "setupCue": "Stand tall with a dumbbell in each hand at your sides, elbows slightly bent.",
+    "executionCue": "Raise the dumbbells out to the sides until they reach shoulder height, then lower with control.",
+    "commonMistake": "Using momentum by swinging the torso or shrugging the shoulders."
+  }
+}

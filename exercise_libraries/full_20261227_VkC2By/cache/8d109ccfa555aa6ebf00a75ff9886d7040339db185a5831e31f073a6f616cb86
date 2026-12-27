@@ -1,0 +1,19 @@
+{
+  "M0": {
+    "family": "push-up",
+    "patterns": ["horizontal_press"],
+    "planes": ["sagittal"],
+    "support": ["bench"],
+    "laterality": ["bilateral"],
+    "demands": ["unsupported_trunk"],
+    "stabilizers": ["abs", "shoulders", "triceps"],
+    "focus": ["chest"],
+    "progression": ["leverage", "assistance", "range_of_motion", "reps"],
+    "bench": ["incline"],
+    "preparation": ["elevated"],
+    "jointAction": "elbows flex then extend while shoulders flex horizontally and adduct",
+    "setupCue": "Place hands on an incline bench, set a straight line from head to heels, and brace the trunk.",
+    "executionCue": "Lower the chest toward the bench with elbows angled back, then press away without sagging the hips.",
+    "commonMistake": "Letting the hips sag or flaring the elbows too wide, which shifts load away from the chest."
+  }
+}

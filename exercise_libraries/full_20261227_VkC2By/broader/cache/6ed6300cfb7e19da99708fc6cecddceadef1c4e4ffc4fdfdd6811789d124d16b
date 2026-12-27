@@ -1,0 +1,93 @@
+{
+  "M0": {
+    "position": "standing",
+    "moving": "legs",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "two",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "vertical",
+    "contacts": ["feet", "ground"],
+    "features": ["impact_on_support"]
+  },
+  "M1": {
+    "position": "seated",
+    "moving": "arms",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "one",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["hands", "side"],
+    "features": ["none"]
+  },
+  "M2": {
+    "position": "inverted",
+    "moving": "torso",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "none",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "diagonal",
+    "contacts": ["hands", "feet", "other"],
+    "features": ["none"]
+  },
+  "M3": {
+    "position": "standing",
+    "moving": "arms",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["hands", "feet", "ground"],
+    "features": ["none"]
+  },
+  "M4": {
+    "position": "prone",
+    "moving": "arms",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "none",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["hands", "chest", "feet"],
+    "features": ["none"]
+  },
+  "M5": {
+    "position": "seated",
+    "moving": "arms",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "none",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["hands", "forearms", "side"],
+    "features": ["none"]
+  },
+  "M6": {
+    "position": "unknown",
+    "moving": "arms",
+    "torso": "unknown",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["hands", "unknown"],
+    "features": ["none"]
+  }
+}

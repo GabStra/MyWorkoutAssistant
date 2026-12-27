@@ -1,0 +1,42 @@
+{
+  "M0": {
+    "family": "front raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["abs", "obliques", "traps"],
+    "setupCue": "Sit on an inclined bench gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Raise your arm in front of you, moving the load up, then return with control.",
+    "jointAction": "Shoulder flexion.",
+    "commonMistake": "Shrugging the shoulder or leaning back to lift the load.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  },
+  "M1": {
+    "family": "shoulder press",
+    "patterns": ["vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["abs", "obliques", "traps"],
+    "demands": ["overhead_stability"],
+    "setupCue": "Sit on an inclined bench gripping the cable handle with one hand at shoulder level and the pulley low.",
+    "executionCue": "Press overhead, moving the load up, then return with control.",
+    "jointAction": "Shoulder flexion and elbow extension.",
+    "commonMistake": "Arching the back or letting the elbow flare wide during the press.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  },
+  "M2": {
+    "family": "scapular retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["back", "traps"],
+    "stabilizers": ["shoulders", "abs"],
+    "setupCue": "Lie face down on a flat bench holding one dumbbell with both hands with arms reaching forward.",
+    "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "jointAction": "Scapula retraction.",
+    "commonMistake": "Bending the elbows or lifting the dumbbell by extending the spine.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  }
+}

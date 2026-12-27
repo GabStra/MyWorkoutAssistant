@@ -1,0 +1,114 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "A front pulley resists the two-handed pull toward the ribs. The bench seat and planted feet can stabilize the row.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Row — The rope changes grip, and the cue establishes no distinct chest support or pull angle."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "The floor limits upper-arm descent while both dumbbells rise against gravity as the elbows straighten.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Floor Press — Same bilateral press and floor stop."
+  },
+  {
+    "n": 3,
+    "verdict": "valid",
+    "reason": "The rear cable resists the forward press. The seated lifter can brace through the feet and resist rotation without a backrest.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Chest Press — A flat bench carries body weight and limits lower-body drive during the asymmetric press."
+  },
+  {
+    "n": 4,
+    "verdict": "valid",
+    "reason": "The bench supports the torso while the single dumbbell rises over the working shoulder. The offset load requires trunk stability.",
+    "novel": false,
+    "noveltyReason": "Single-Arm Dumbbell Bench Press — Flat is the conventional bench setup and adds no new phase or load path."
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "A high rear pulley opposes the forward and downward press. Half-kneeling is practical, though only the title specifies the split base.",
+    "novel": false,
+    "noveltyReason": "Cable Single-Arm High-to-Low Chest Press — The same diagonal press is already present. Kneeling alone adds no distinct action to the cue."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The right arm can row alongside the forward right knee with the left knee grounded and the pulley ahead.",
+    "novel": false,
+    "noveltyReason": "Half-Kneeling Cable Single-Arm Row — The same row already uses a split kneeling base. Choosing the forward-foot side is a stance detail."
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "Both hands can cradle one dumbbell behind the head and lift it by straightening the elbows from a stable kneeling base.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Kneeling Overhead Triceps Extension — The two-hand hold specifies a conventional grip for the same overhead extension."
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "A flat seat leaves room to lower one shared dumbbell behind the head and extend the elbows upward.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Seated Overhead Triceps Extension — The seated overhead extension already allows a shared dumbbell."
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "An inclined backrest supports the torso during the upward press. Shoulder flexion accompanies the inward sweep at an incline.",
+    "novel": false,
+    "noveltyReason": "Single-Arm Dumbbell Incline Bench Press — Exact match for the unilateral incline press."
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "With the cable beside the backrest, a rear pulley resists the forward press and the incline pad supports the torso.",
+    "novel": true,
+    "noveltyReason": "Cable Incline Bench Press — Loading only one side creates a rotational demand absent from a symmetric incline press."
+  },
+  {
+    "n": 11,
+    "verdict": "valid",
+    "reason": "A high pulley can resist pulling one elbow down from overhead with the torso reclined and the arm clear of the pad.",
+    "novel": false,
+    "noveltyReason": "Seated Single-Arm Cable Lat Pulldown — The same seated overhead pull is cued with no required change in force direction or torso contact."
+  },
+  {
+    "n": 12,
+    "verdict": "valid",
+    "reason": "A low cable routed clear of the seat resists the outward arm lift while the elbow stays slightly bent.",
+    "novel": false,
+    "noveltyReason": "Cable Single-Arm Shoulder Abduction — Sitting changes the base but leaves the isolated shoulder action and low line of resistance intact."
+  },
+  {
+    "n": 13,
+    "verdict": "verify",
+    "reason": "Both hands converge under the chest. The incline pad or frame may block the shared dumbbell before the elbows reach the ribs. Clearance is unspecified.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Prone Incline Row — The same prone support and rowing action are present. The shared grip supplies no distinct movement sequence."
+  },
+  {
+    "n": 14,
+    "verdict": "valid",
+    "reason": "The grounded left knee and forward right foot leave the left arm free to pull down from the high pulley.",
+    "novel": false,
+    "noveltyReason": "Half-Kneeling Single-Arm Cable Lat Pulldown — Omitting “lat” and specifying the opposite foot leave the same unilateral pulldown."
+  },
+  {
+    "n": 15,
+    "verdict": "valid",
+    "reason": "With the torso hinged, drawing the elbow toward the ribs raises the handle away from a low pulley while the trunk resists twisting.",
+    "novel": true,
+    "noveltyReason": "Cable Bent-Over Row — A one-sided cable pull adds rotational demand to the unsupported hinge."
+  },
+  {
+    "n": 16,
+    "verdict": "valid",
+    "reason": "Both hands can cradle one dumbbell in front of the thighs and raise it by flexing the elbows while kneeling.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Kneeling Curl — The shared hold changes grip without changing the elbow action, support or resistance direction."
+  }
+]

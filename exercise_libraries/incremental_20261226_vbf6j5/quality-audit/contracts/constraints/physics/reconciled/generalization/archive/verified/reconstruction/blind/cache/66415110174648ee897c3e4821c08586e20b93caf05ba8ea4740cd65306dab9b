@@ -1,0 +1,20 @@
+{
+  "R0": [null, "unilateral", null, null, null, "extension", "sagittal"],
+  "R1": ["standing", "unilateral", null, null, null, "squat", "sagittal"],
+  "R2": ["standing", "bilateral", null, null, null, "horizontal_press", "transverse"],
+  "R3": ["hanging", "bilateral", null, null, null, "isometric", "sagittal"],
+  "R4": ["standing", "unilateral", null, null, ["forward"], "horizontal_press", "transverse"],
+  "R5": ["standing", "unilateral", null, null, null, "hinge", "sagittal"],
+  "R6": ["standing", "bilateral", null, null, null, "extension", "sagittal"],
+  "R7": ["standing", "bilateral", null, ["low"], null, "isolation", "frontal"],
+  "R8": ["standing", "bilateral", null, ["low"], null, "flexion", "sagittal"],
+  "R9": ["seated", "unilateral", null, null, null, "other", "sagittal"],
+  "R10": ["plank", "bilateral", null, null, null, "extension", "sagittal"],
+  "R11": ["supine", "unilateral", ["incline"], null, null, "horizontal_press", "sagittal"],
+  "R12": ["seated", "bilateral", null, null, null, "rotation", "transverse"],
+  "R13": ["standing", "bilateral", null, null, ["up"], "flexion", "sagittal"],
+  "R14": ["supine", "bilateral", null, null, null, "extension", "sagittal"],
+  "R15": ["seated", "unilateral", null, null, null, "flexion", "sagittal"],
+  "R16": ["seated", "bilateral", null, null, null, "extension", "sagittal"],
+  "R17": ["standing", "bilateral", null, null, null, "lunge", "sagittal"]
+}

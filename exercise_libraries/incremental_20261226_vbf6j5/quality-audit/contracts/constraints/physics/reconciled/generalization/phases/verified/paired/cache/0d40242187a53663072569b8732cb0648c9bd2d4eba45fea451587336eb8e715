@@ -1,0 +1,54 @@
+{
+  "M0": {
+    "family": "scapular retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["back"],
+    "stabilizers": ["traps"],
+    "jointAction": "Scapular retraction.",
+    "setupCue": "Hinge forward from standing holding one dumbbell with one hand with arm reaching forward.",
+    "executionCue": "Draw your shoulder blade together with straight arm, moving the load up, then return with control.",
+    "commonMistake": "Shrugging the shoulder or bending the elbow instead of isolating scapular retraction.",
+    "progression": ["load", "range_of_motion"]
+  },
+  "M1": {
+    "family": "horizontal abduction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["back", "traps"],
+    "jointAction": "Shoulder horizontal abduction.",
+    "setupCue": "Stand gripping the cable handle with one hand and the pulley in front.",
+    "executionCue": "Sweep your arm outward and back across the plane of your chest with a soft elbow, moving the load back, then return with control.",
+    "commonMistake": "Using trunk rotation or momentum to swing the arm rather than moving only at the shoulder.",
+    "progression": ["load", "range_of_motion"]
+  },
+  "M2": {
+    "family": "squat to curl",
+    "patterns": ["squat", "isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["quads", "biceps"],
+    "stabilizers": ["glutes"],
+    "jointAction": "Hip and knee extension followed by elbow flexion.",
+    "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+    "commonMistake": "Using back swing to start the curl or losing posture during the squat.",
+    "progression": ["load", "reps"]
+  },
+  "M3": {
+    "family": "wrist extension",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["forearms"],
+    "stabilizers": [],
+    "jointAction": "Wrist extension.",
+    "setupCue": "Kneel holding one barbell with both hands with forearms level and palms down.",
+    "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+    "commonMistake": "Lifting the forearms off the support or using momentum instead of moving only the wrists.",
+    "progression": ["load", "range_of_motion"]
+  }
+}

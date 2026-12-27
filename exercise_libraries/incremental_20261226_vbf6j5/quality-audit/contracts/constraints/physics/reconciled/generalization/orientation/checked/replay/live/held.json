@@ -1,0 +1,16 @@
+[
+  {
+    "id": "6ebd01a5-8b4e-5363-9d8b-6905a2323532",
+    "name": "Seated Single-Arm Cable Scapular Protraction",
+    "reasons": [
+      "primary target"
+    ]
+  },
+  {
+    "id": "7934705b-a96b-5242-8175-bb132504beb0",
+    "name": "Standing Single-Arm Low-to-High Cable Chest Press",
+    "reasons": [
+      "setupCue"
+    ]
+  }
+]

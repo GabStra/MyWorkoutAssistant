@@ -1,0 +1,76 @@
+{
+  "controls": 840,
+  "attempted": 3642,
+  "rejected": 3642,
+  "checks": {
+    "Hand capacity": {
+      "attempted": 818,
+      "rejected": 818,
+      "reasons": {
+        "Simultaneous grips exceed two hands": 818
+      }
+    },
+    "Support permission": {
+      "attempted": 509,
+      "rejected": 509,
+      "reasons": {
+        "Unsupported role on linked equipment": 509
+      }
+    },
+    "Cable attachment": {
+      "attempted": 424,
+      "rejected": 424,
+      "reasons": {
+        "Missing cable interface": 424
+      }
+    },
+    "Cable direction": {
+      "attempted": 424,
+      "rejected": 424,
+      "reasons": {
+        "Load direction conflicts with effort or controlled return": 424
+      }
+    },
+    "Effort travel": {
+      "attempted": 822,
+      "rejected": 822,
+      "reasons": {
+        "Load direction conflicts with effort or controlled return": 822
+      }
+    },
+    "Single-joint moment arm": {
+      "attempted": 579,
+      "rejected": 579,
+      "reasons": {
+        "Load passes through the working pivot without a moment arm": 579
+      }
+    },
+    "Wearable load transfer": {
+      "attempted": 50,
+      "rejected": 50,
+      "reasons": {
+        "Support bypasses the wearable load": 50
+      }
+    },
+    "Static contact": {
+      "attempted": 16,
+      "rejected": 16,
+      "reasons": {
+        "Hold and displacement disagree": 16
+      }
+    }
+  },
+  "options": {
+    "original": 757,
+    "base": 33,
+    "sequence": 34,
+    "diagonal": 8,
+    "offset": 8
+  },
+  "extensionMutationsRejected": {
+    "base": 33,
+    "sequence": 68,
+    "diagonal": 16,
+    "offset": 8
+  }
+}

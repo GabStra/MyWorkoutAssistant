@@ -1,0 +1,99 @@
+{
+  "P1": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "trunk",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "flexed"
+          },
+          {
+            "joint": "hip",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "flexed"
+          },
+          {
+            "joint": "knee",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "flexed",
+            "pivot": "fixed_above"
+          }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "trunk",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "flexed",
+            "end": "neutral"
+          },
+          {
+            "joint": "hip",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "flexed",
+            "end": "neutral"
+          },
+          {
+            "joint": "knee",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "flexed",
+            "end": "neutral",
+            "pivot": "fixed_above"
+          }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "elevate",
+            "plane": "frontal",
+            "start": "neutral",
+            "end": "elevated"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "depress",
+            "plane": "frontal",
+            "start": "elevated",
+            "end": "neutral"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

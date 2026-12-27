@@ -1,0 +1,139 @@
+[
+  {
+    "key": "structured/1",
+    "group": "Structured",
+    "name": "Alternating Dumbbell Lunge",
+    "verdict": "problem",
+    "expected": "The lunge requires one dumbbell in each hand, but the gear supplies only one.",
+    "actual": [
+      "Independent hand travel cannot share a single load",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Check hand-held load count against the linked implement (pair)."
+    ],
+    "status": "REJECT",
+    "id": "ea6316f3-8f91-5172-a27a-d83862380a30",
+    "retained": true,
+    "match": true,
+    "note": "Identifies the pair versus single mismatch."
+  },
+  {
+    "key": "structured/2",
+    "group": "Structured",
+    "name": "Alternating Seated Spin Bike",
+    "verdict": "valid",
+    "expected": "Alternating seated pedal strokes fit timed cycling and quadriceps emphasis.",
+    "actual": [
+      "Verify pedal retention and clearance for the free leg during one-foot cycling.",
+      "Linked equipment does not establish LANDMINE_ATTACHMENT."
+    ],
+    "status": "REVIEW",
+    "id": "db589708-0749-588c-be56-744f054c03c6",
+    "retained": false
+  },
+  {
+    "key": "structured/3",
+    "group": "Structured",
+    "name": "Barbell Standing Overhead Press",
+    "verdict": "valid",
+    "expected": "A bilateral standing barbell press fits shoulder loading and the vertical bar path cue.",
+    "actual": [],
+    "status": "PASS",
+    "id": "6c4a87d8-216a-5fdc-a22d-96522cf2869e",
+    "retained": false
+  },
+  {
+    "key": "structured/4",
+    "group": "Structured",
+    "name": "Dumbbell Farmer Carry Hold",
+    "verdict": "problem",
+    "expected": "The bilateral timed hold requires two dumbbells, but the gear supplies only one.",
+    "actual": [
+      "Proposed quantity changes the tracked implement count",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Movement uses 2 implement(s), inventory tracks 1",
+      "Check hand-held load count against the linked implement (pair)."
+    ],
+    "status": "REJECT",
+    "id": "37dade1a-d666-58c5-98c0-e4ed07e49c08",
+    "retained": false,
+    "match": true,
+    "note": "Identifies the missing second load."
+  },
+  {
+    "key": "structured/5",
+    "group": "Structured",
+    "name": "Dumbbell Wrist Extension",
+    "verdict": "valid",
+    "expected": "Two hanging dumbbells can resist bilateral wrist extension as the hands arc away from vertical, with little torque at neutral.",
+    "actual": [],
+    "status": "PASS",
+    "id": "c899563b-5ff8-51a0-b11d-d40084644d60",
+    "retained": false
+  },
+  {
+    "key": "structured/6",
+    "group": "Structured",
+    "name": "Dumbbell Wrist Radial Deviation",
+    "verdict": "problem",
+    "expected": "The setup uses a single dumbbell switched between hands, but the gear specifies a pair.",
+    "actual": [
+      "A shared load was replaced by two independent paths. Verify that distinction",
+      "No secure hand control for each free load",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Check hand-held load count against the linked implement (single)."
+    ],
+    "status": "REJECT",
+    "id": "3cee9baf-afe4-59ca-ba0a-bc298293a361",
+    "retained": true,
+    "match": true,
+    "note": "Flags the single load against the pair."
+  },
+  {
+    "key": "structured/7",
+    "group": "Structured",
+    "name": "Prone Dumbbell Y Raise",
+    "verdict": "valid",
+    "expected": "A flat bench supports the prone torso while both dumbbells follow the Y path for shoulder and trapezius work.",
+    "actual": [],
+    "status": "PASS",
+    "id": "25851a0d-8962-5abc-bda8-82c2fbc79d7e",
+    "retained": false
+  },
+  {
+    "key": "structured/8",
+    "group": "Structured",
+    "name": "Seated Spin Bike",
+    "verdict": "valid",
+    "expected": "Both legs contribute in alternating phases of continuous seated cycling, consistent with timed quadriceps work.",
+    "actual": [],
+    "status": "PASS",
+    "id": "740d9152-9caa-5fca-94bf-1d219401ea93",
+    "retained": false
+  },
+  {
+    "key": "structured/9",
+    "group": "Structured",
+    "name": "Single-Arm Barbell Suitcase Hold",
+    "verdict": "valid",
+    "expected": "A center grip balances the bar while the unilateral load challenges the obliques throughout the timed hold.",
+    "actual": [],
+    "status": "PASS",
+    "id": "6b27cb02-f034-5615-be7e-ad871a18e5a8",
+    "retained": true
+  },
+  {
+    "key": "structured/10",
+    "group": "Structured",
+    "name": "Weight Vest Box Squat Eccentric",
+    "verdict": "problem",
+    "expected": "No box or bench is listed for the box squat, and the rack only provides hand balance.",
+    "actual": [
+      "Hands on the rack for balance makes the squat assisted, while tracking as BODY_WEIGHT understates the vest load; rack support also reduces unsupported trunk demand."
+    ],
+    "status": "REVIEW",
+    "id": "fdf26a7f-9de8-5ac6-880e-bc0674101318",
+    "retained": false,
+    "match": false,
+    "note": "The rack assistance warning does not identify the missing box."
+  }
+]

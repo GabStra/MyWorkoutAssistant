@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "position": "standing",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "one",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "vertical",
+    "contacts": ["feet"],
+    "features": ["none"]
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "0ea4403d-e89a-5c3a-8d8f-919e70427c8e": {
+    "objections": {
+      "setupCue": "unsupported: no equipment support roles are declared, so the half-kneeling base is not defined"
+    },
+    "facts": {
+      "base": {
+        "initialPosition": "kneeling",
+        "ordinaryFloorAvailable": true,
+        "floorRequiresEquipmentRole": false,
+        "equipmentRoles": {}
+      },
+      "contact": {
+        "primaryContact": "single cable handle only",
+        "loadGrips": 1,
+        "equipmentSupportHands": 0
+      },
+      "load": {
+        "forceComponents": [
+          "back"
+        ],
+        "loadedEndpointTravel": "forward",
+        "externalForceOnMotion": "opposes",
+        "distanceToFixedPulley": "increases"
+      }
+    },
+    "votes": [
+      {
+        "fact": "base",
+        "quote": "Kneel on your left knee with your right foot forward",
+        "reason": "The setup places the body in a stable half-kneeling position on the floor using only one knee and the opposite foot, requiring no equipment support; the floor supports the base while the single left hand holds the load, consistent with the zero-support-hands and unilateral setup."
+      },
+      {
+        "fact": "hold",
+        "quote": "Kneel on your left knee with your right foot forward gripping the cable handle in your left hand at chest level and the pulley behind you.",
+        "reason": "The declared setup is internally insufficient and unsafe to reconstruct. The plan specifies half-kneeling with an opposite-side load and a rear anchor, but the setup cue kneels on the left knee while holding the handle in the left hand: the load is on the same side as the down knee, contrary to the declared opposite-load-side extension. No bracing or counter-support is declared for a HIGH-demand unilateral cable press from half-kneeling, and the cue provides no stance width, trunk orientation, or support role that would establish stability against the rearward cable force. The unstated half-kneeling base therefore cannot be treated as supported equipment role or floor role, so the objection that no equipment support roles are declared is not resolved. Separate execution details also remain ambiguous: drawing the upper arm across the chest while pressing forward does not uniquely establish the requested transverse-plane horizontal-adduction path and return, and the cue does not show how the braced torso resists the offset pull. Because the setup, stability, and path conflict with the plan, the item must be held."
+      }
+    ],
+    "cleared": false
+  },
+  "79d9a41b-3473-599a-a1fe-62855590a226": {
+    "objections": {
+      "setupCue": "unsupported: seated setup implies pelvic/bench contact, but no support role is declared"
+    },
+    "facts": {
+      "base": {
+        "initialPosition": "seated",
+        "ordinaryFloorAvailable": true,
+        "floorRequiresEquipmentRole": false,
+        "equipmentRoles": {
+          "S4": "bench_flat"
+        }
+      },
+      "contact": {
+        "primaryContact": "single cable handle only",
+        "loadGrips": 1,
+        "equipmentSupportHands": 0
+      },
+      "load": {
+        "forceComponents": [
+          "forward"
+        ],
+        "loadedEndpointTravel": "back",
+        "externalForceOnMotion": "opposes",
+        "distanceToFixedPulley": "increases"
+      }
+    },
+    "votes": [
+      {
+        "fact": "load",
+        "quote": "Sweep your upper arm outward and back at chest height, then reverse under control.",
+        "reason": "With the pulley anchored in front, drawing the handle back in the transverse plane lengthens the loaded cable path, so the forward force opposes the effort and the distance to the fixed pulley increases."
+      },
+      {
+        "fact": "hold",
+        "quote": "Sit on a flat bench gripping the cable handle with one hand",
+        "reason": "The only objection says the seated setup requires pelvic/bench contact but no support role is declared. That premise fails: the plan explicitly declares supports S4 = bench_flat, supportHands 0, and the facts include equipmentRoles S4 = bench_flat. Thus the bench-flat support role is present, and the stated objection does not stand. However, because the instruction is to substantiate premises and cite a fact only when it directly disproves all objections, and the supplied factual keys do not themselves state the bench support role, the conservative output is hold rather than selecting a fact that does not directly refute the objection as framed."
+      }
+    ],
+    "cleared": false
+  }
+}

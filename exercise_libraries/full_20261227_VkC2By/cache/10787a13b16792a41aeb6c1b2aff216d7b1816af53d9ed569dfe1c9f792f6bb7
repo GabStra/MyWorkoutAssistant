@@ -1,0 +1,17 @@
+{
+  "M0": [
+    "patterns",
+    "planes",
+    "support",
+    "laterality",
+    "focus",
+    "stabilizers",
+    "progression",
+    "bench",
+    "family",
+    "jointAction",
+    "setupCue",
+    "executionCue",
+    "commonMistake"
+  ]
+}

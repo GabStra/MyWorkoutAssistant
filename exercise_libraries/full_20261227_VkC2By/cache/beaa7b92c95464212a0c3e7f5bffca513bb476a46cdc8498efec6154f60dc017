@@ -1,0 +1,19 @@
+{
+  "M0": {
+    "family": "fly",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "support": ["bench"],
+    "laterality": ["bilateral"],
+    "demands": ["eccentric_emphasis"],
+    "stabilizers": ["shoulders", "abs"],
+    "focus": ["chest"],
+    "bench": ["flat", "incline", "decline"],
+    "preparation": ["rack"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Shoulder horizontal adduction with slight elbow flexion.",
+    "setupCue": "Lie on a bench with a dumbbell in each hand, arms raised over the chest, palms facing inward.",
+    "executionCue": "Open the arms wide in an arc with soft elbows, then bring the dumbbells back together over the chest.",
+    "commonMistake": "Bending the elbows excessively and turning the fly into a press, or lowering the weights too far and straining the shoulders."
+  }
+}

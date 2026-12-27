@@ -1,0 +1,30 @@
+{
+  "M0": {
+    "issue": "target",
+    "reason": "Hinge specifies hip extension, but standing extension to lower load is eccentric hip flexion; shrug elevation adds scapula/trapezius, yet 'BACK_NECK' is not the prime mover."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "target",
+    "reason": "The row's prime movers are shoulder extensors (lat/delts) and elbow flexors; back deltoids are a weak stabilizer, not a primary mover."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "joint",
+    "reason": "Setup has low pulley behind the body, so pressing forward and up draws the arm into flexion with horizontal adduction; horizontal adduction alone omits the upward pressing component."
+  },
+  "M6": {
+    "issue": "target",
+    "reason": "Bilateral incline dumbbell press's primary target is chest (pec major), with front delts and triceps as support; listing FRONT_CHEST is acceptable, but the setup says one dumbbell with both hands while execution says dumbbells, a mismatch."
+  }
+}

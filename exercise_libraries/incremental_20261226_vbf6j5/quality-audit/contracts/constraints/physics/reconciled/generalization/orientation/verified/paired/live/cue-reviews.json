@@ -1,0 +1,17 @@
+{
+  "675ad68f-fd5b-564d-8a18-3f1965683026": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "13a195a1-6a40-59d5-aaa3-ae5b3a720eee": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "2ed6cb44-c39a-5165-852f-fd8fbbb1bc75": {
+    "setupCue": "Conflicts with unilateral dumbbell press: one dumbbell with both hands does not match the two-grip, two-hand bilateral press mechanics.",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  }
+}

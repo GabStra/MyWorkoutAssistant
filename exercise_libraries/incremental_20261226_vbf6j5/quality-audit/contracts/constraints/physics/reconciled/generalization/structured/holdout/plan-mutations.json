@@ -1,0 +1,153 @@
+{
+  "controls": 4,
+  "attempted": 16,
+  "rejected": 16,
+  "checks": {
+    "Hand capacity": {
+      "attempted": 4,
+      "rejected": 4,
+      "reasons": {
+        "Simultaneous grips exceed two hands": 4
+      }
+    },
+    "Support permission": {
+      "attempted": 4,
+      "rejected": 4,
+      "reasons": {
+        "Unsupported role on linked equipment": 4
+      }
+    },
+    "Cable attachment": {
+      "attempted": 0,
+      "rejected": 0,
+      "reasons": {}
+    },
+    "Cable direction": {
+      "attempted": 0,
+      "rejected": 0,
+      "reasons": {}
+    },
+    "Effort travel": {
+      "attempted": 4,
+      "rejected": 4,
+      "reasons": {
+        "Load direction conflicts with effort or controlled return": 4
+      }
+    },
+    "Single-joint moment arm": {
+      "attempted": 4,
+      "rejected": 4,
+      "reasons": {
+        "Load passes through the working pivot without a moment arm": 4
+      }
+    },
+    "Wearable load transfer": {
+      "attempted": 0,
+      "rejected": 0,
+      "reasons": {}
+    },
+    "Static contact": {
+      "attempted": 0,
+      "rejected": 0,
+      "reasons": {}
+    }
+  },
+  "decisions": [
+    {
+      "id": "98323b3f-7942-57dd-b4a0-c02dfd1c287a",
+      "check": "Hand capacity",
+      "change": "supportHands",
+      "reason": "Simultaneous grips exceed two hands"
+    },
+    {
+      "id": "98323b3f-7942-57dd-b4a0-c02dfd1c287a",
+      "check": "Support permission",
+      "change": "S4.bench_flat",
+      "reason": "Unsupported role on linked equipment"
+    },
+    {
+      "id": "98323b3f-7942-57dd-b4a0-c02dfd1c287a",
+      "check": "Effort travel",
+      "change": "travel",
+      "reason": "Load direction conflicts with effort or controlled return"
+    },
+    {
+      "id": "98323b3f-7942-57dd-b4a0-c02dfd1c287a",
+      "check": "Single-joint moment arm",
+      "change": "lever",
+      "reason": "Load passes through the working pivot without a moment arm"
+    },
+    {
+      "id": "8643f671-54ee-5af4-b77c-08a0c1108bfd",
+      "check": "Hand capacity",
+      "change": "supportHands",
+      "reason": "Simultaneous grips exceed two hands"
+    },
+    {
+      "id": "8643f671-54ee-5af4-b77c-08a0c1108bfd",
+      "check": "Support permission",
+      "change": "S4.bench_flat",
+      "reason": "Unsupported role on linked equipment"
+    },
+    {
+      "id": "8643f671-54ee-5af4-b77c-08a0c1108bfd",
+      "check": "Effort travel",
+      "change": "travel",
+      "reason": "Load direction conflicts with effort or controlled return"
+    },
+    {
+      "id": "8643f671-54ee-5af4-b77c-08a0c1108bfd",
+      "check": "Single-joint moment arm",
+      "change": "lever",
+      "reason": "Load passes through the working pivot without a moment arm"
+    },
+    {
+      "id": "99dbe108-0bd6-5dfd-9f0d-598ffa14bbbc",
+      "check": "Hand capacity",
+      "change": "supportHands",
+      "reason": "Simultaneous grips exceed two hands"
+    },
+    {
+      "id": "99dbe108-0bd6-5dfd-9f0d-598ffa14bbbc",
+      "check": "Support permission",
+      "change": "S4.bench_flat",
+      "reason": "Unsupported role on linked equipment"
+    },
+    {
+      "id": "99dbe108-0bd6-5dfd-9f0d-598ffa14bbbc",
+      "check": "Effort travel",
+      "change": "travel",
+      "reason": "Load direction conflicts with effort or controlled return"
+    },
+    {
+      "id": "99dbe108-0bd6-5dfd-9f0d-598ffa14bbbc",
+      "check": "Single-joint moment arm",
+      "change": "lever",
+      "reason": "Load passes through the working pivot without a moment arm"
+    },
+    {
+      "id": "4d835b2d-ee7c-58c2-a789-fc7f008a2e2b",
+      "check": "Hand capacity",
+      "change": "supportHands",
+      "reason": "Simultaneous grips exceed two hands"
+    },
+    {
+      "id": "4d835b2d-ee7c-58c2-a789-fc7f008a2e2b",
+      "check": "Support permission",
+      "change": "S4.bench_incline",
+      "reason": "Unsupported role on linked equipment"
+    },
+    {
+      "id": "4d835b2d-ee7c-58c2-a789-fc7f008a2e2b",
+      "check": "Effort travel",
+      "change": "travel",
+      "reason": "Load direction conflicts with effort or controlled return"
+    },
+    {
+      "id": "4d835b2d-ee7c-58c2-a789-fc7f008a2e2b",
+      "check": "Single-joint moment arm",
+      "change": "lever",
+      "reason": "Load passes through the working pivot without a moment arm"
+    }
+  ]
+}

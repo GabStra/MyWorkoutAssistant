@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Dumbbell Curl and Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_BICEPS",
+      "FRONT_TRICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "cc43d66a-ae38-5c6f-b337-4188f6cdcaa9"
+  }
+]

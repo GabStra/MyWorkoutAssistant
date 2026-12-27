@@ -1,0 +1,135 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "Pulling back and up from a low front pulley loads elbow flexion and shoulder extension while kneeling.",
+    "novel": true,
+    "noveltyReason": "Cable Seated Single-Arm Row — The low-to-high pull changes force direction and knees replace the seat."
+  },
+  {
+    "n": 2,
+    "verdict": "verify",
+    "reason": "The low pulley can resist reaching up, but the route of the shared rope junction past the inclined backrest and head is unclear.",
+    "novel": true,
+    "noveltyReason": "Supine Cable Single-Arm Scapular Protraction — The incline changes torso support and both arms share one cable."
+  },
+  {
+    "n": 3,
+    "verdict": "valid",
+    "reason": "Both heels can rise against gravity with the dumbbell hanging on one side.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Standing Calf Raise — A one-handed hold preserves the bilateral ankle action and floor support."
+  },
+  {
+    "n": 4,
+    "verdict": "valid",
+    "reason": "After hip extension the weight hangs beside the thigh, allowing the loaded shoulder to elevate without a grip change.",
+    "novel": true,
+    "noveltyReason": "Dumbbell Romanian Deadlift (Single Dumbbell) — The shrug adds a distinct resisted action after the hinge."
+  },
+  {
+    "n": 5,
+    "verdict": "verify",
+    "reason": "A single rear cable runs toward the torso. Rope length and routing around the shoulders are unspecified, so clearance at full reach is uncertain.",
+    "novel": true,
+    "noveltyReason": "Cable Chest Press — The bench provides pelvic support during the horizontal press."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The forward cable resists drawing the working shoulder blade toward the spine with the elbow straight.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Scapular Retraction — Bench support transfers the reaction to the seated pelvis during the one-sided pull."
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "A low pulley behind the kneeling lifter can tension the rope as the elbows straighten overhead.",
+    "novel": false,
+    "noveltyReason": "Cable Kneeling Overhead Triceps Extension — Naming the rope only specifies the attachment for the same kneeling extension."
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "From above the thighs the rope can rise clear of the legs through shoulder flexion against a low pulley.",
+    "novel": true,
+    "noveltyReason": "Cable Front Raise — The bench supports the pelvis and limits lower-body assistance during the raise."
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "The rope can hang in front of the thighs toward a low pulley while shoulder elevation lifts the hands a short distance.",
+    "novel": true,
+    "noveltyReason": "Cable Shrug — The inclined bench changes torso support and orientation relative to the low cable."
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "The low cable can pass beside the left shoulder and hip, clear of the forward right leg during the press.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Shoulder Press — The opposite foot and grounded knee form an asymmetric base for the one-sided overhead load."
+  },
+  {
+    "n": 11,
+    "verdict": "valid",
+    "reason": "A low cable beside the bench resists the curling forearm while the upper arm remains stationary.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Curl — The inclined backrest supports a reclined torso and permits the upper arm to hang behind it."
+  },
+  {
+    "n": 12,
+    "verdict": "valid",
+    "reason": "The pelvis rests on the floor, leaving one hand free to press against a low cable beside the hip.",
+    "novel": true,
+    "noveltyReason": "Cable Single-Arm Shoulder Press — Long sitting removes leg drive and requires upright trunk control without a backrest."
+  },
+  {
+    "n": 13,
+    "verdict": "valid",
+    "reason": "The straight right arm can sweep down outside the forward right knee against the high cable.",
+    "novel": false,
+    "noveltyReason": "Kneeling Cable Single-Arm Straight-Arm Pulldown — Putting the working-side foot forward refines the kneeling stance without changing the high cable or pull."
+  },
+  {
+    "n": 14,
+    "verdict": "valid",
+    "reason": "The dumbbell stays beside the thigh through the ascent and can then curl to the shoulder from standing.",
+    "novel": false,
+    "noveltyReason": "Single-Dumbbell Split Squat to Curl — The same one-handed split squat and subsequent curl already appear by name."
+  },
+  {
+    "n": 15,
+    "verdict": "valid",
+    "reason": "The flat bench elevates both hands while the toes stay grounded and the torso bears the vest during the hold.",
+    "novel": true,
+    "noveltyReason": "Weighted Vest Plank — Elevating the hands on the bench changes body inclination and the distribution of support forces."
+  },
+  {
+    "n": 16,
+    "verdict": "valid",
+    "reason": "The left arm can extend toward the left hip against the high pulley with the forward right knee clear of its path.",
+    "novel": false,
+    "noveltyReason": "Kneeling Cable Single-Arm Straight-Arm Pulldown — Advancing the opposite foot is a stance variation of the same kneeling unilateral pull."
+  },
+  {
+    "n": 17,
+    "verdict": "valid",
+    "reason": "The forward cable resists the left elbow drawing back beside the ribs, clear of the right support leg.",
+    "novel": true,
+    "noveltyReason": "Cable Standing Single-Arm Row — Grounding one knee changes the support and bracing available against the forward pull."
+  },
+  {
+    "n": 18,
+    "verdict": "valid",
+    "reason": "The hinge places the chest toward the floor so horizontal abduction lifts the dumbbell against gravity.",
+    "novel": false,
+    "noveltyReason": "Single-Arm Dumbbell Rear Delt Fly — Bent-over describes the usual unsupported setup for the same unilateral fly."
+  },
+  {
+    "n": 19,
+    "verdict": "valid",
+    "reason": "The dumbbell hangs clear during the split squat and rises with the loaded shoulder after the legs straighten.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Split Squat to Shrug — Specifying one dumbbell preserves the existing split squat and shrug sequence."
+  }
+]

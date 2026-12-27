@@ -1,0 +1,6 @@
+{
+  "M0": ["patterns", "planes", "laterality", "focus"],
+  "M1": ["patterns", "planes", "laterality", "focus"],
+  "M2": ["patterns", "planes", "laterality", "focus", "stabilizers"],
+  "M3": ["patterns", "planes", "laterality", "focus", "stabilizers"]
+}

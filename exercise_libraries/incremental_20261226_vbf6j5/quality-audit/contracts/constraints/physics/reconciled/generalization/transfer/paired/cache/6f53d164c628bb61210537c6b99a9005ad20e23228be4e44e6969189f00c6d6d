@@ -1,0 +1,26 @@
+{
+  "P0": {
+    "name": "Single-Dumbbell Standing Romanian Deadlift",
+    "setupCue": "Stand upright holding one dumbbell in one hand at arm's length in front of the thigh, feet hip-width, spine neutral.",
+    "executionCue": "Hinge at the hips with a slight knee bend, lower the dumbbell along the leg, then extend the hips to return upright.",
+    "jointAction": "extend"
+  },
+  "P1": {
+    "name": "Dumbbell Incline Bench Wrist Extension",
+    "setupCue": "Sit on an adjustable incline bench with forearms resting on the pad and one dumbbell held in both hands, palms down.",
+    "executionCue": "Let the wrists flex over the bench edge, then extend the wrists to lift the dumbbell, keeping the forearms supported.",
+    "jointAction": "extend"
+  },
+  "P2": {
+    "name": "Dumbbell Seated Shrug",
+    "setupCue": "Sit upright on a flat bench with one dumbbell held in both hands, arms straight down at the sides, torso braced.",
+    "executionCue": "Elevate the shoulders toward the ears, pause, then lower the dumbbell under control to the starting position.",
+    "jointAction": "elevate"
+  },
+  "P3": {
+    "name": "Two-Hand Dumbbell Romanian Deadlift",
+    "setupCue": "Stand upright with feet hip-width and one dumbbell held in both hands at arm's length in front of the thighs.",
+    "executionCue": "Hinge at the hips with a soft knee bend, lower the dumbbell along the legs, then extend the hips to stand upright.",
+    "jointAction": "extend"
+  }
+}

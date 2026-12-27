@@ -1,0 +1,12 @@
+{
+  "9590cf0a-5b46-5f85-ba65-a8d80bd50651": {
+    "setupCue": "unsupported: a handheld barbell held with both hands cannot be positioned as a fixed load for supine floor scapular protraction; no anchor or support is specified, and the setup conflicts with the stated transverse-plane, up-travel effort",
+    "executionCue": "unsupported: reaching through straight arms to move a handheld barbell upward implies shoulder flexion rather than pure scapular protraction, and the cue does not describe the resistance path for a free load",
+    "jointAction": "ok"
+  },
+  "9aeaa094-3a9a-5409-8162-83b5d02b50ed": {
+    "setupCue": "ok",
+    "executionCue": "unsupported: 'out to the sides' is not supported by a low-pulley anchor for frontal-plane shoulder abduction, because cable resistance then has a downward and lateral component rather than the stated opposing down/up travel",
+    "jointAction": "ok"
+  }
+}

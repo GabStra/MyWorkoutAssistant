@@ -1,0 +1,12 @@
+{
+  "M0": {
+    "family": "row",
+    "patterns": ["row"],
+    "planes": ["sagittal"],
+    "focus": ["back"],
+    "setupCue": "Sit on an inclined bench gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+    "executionCue": "Draw your elbows back toward your ribs, moving the load back, then return with control.",
+    "jointAction": "Shoulder extension and elbow flexion.",
+    "commonMistake": "Using momentum and shrugging the shoulders instead of pulling with the back."
+  }
+}

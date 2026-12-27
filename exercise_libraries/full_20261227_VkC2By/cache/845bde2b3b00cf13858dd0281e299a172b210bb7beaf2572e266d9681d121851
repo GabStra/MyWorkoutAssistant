@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "position": "standing",
+    "moving": "torso",
+    "torso": "rotates",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "one",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["ground"],
+    "features": ["none"]
+  }
+}

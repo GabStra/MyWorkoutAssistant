@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Bodyweight Squat with Weight Vest",
+    "keep": true,
+    "reason": "The required squat rack adds support to Weighted Vest Squat, and Squat Rack Assisted Squat lacks the vest load."
+  },
+  {
+    "name": "Dumbbell Offset Standing Crunch",
+    "keep": false,
+    "reason": "An offset standing oblique crunch with a single dumbbell describes Dumbbell Side Bend without a separate movement specified."
+  },
+  {
+    "name": "Glute Bridge",
+    "keep": false,
+    "reason": "The required bench and bodyweight load match Elevated Glute Bridge."
+  },
+  {
+    "name": "Hinged Dumbbell Hip Hinge",
+    "keep": false,
+    "reason": "A bilateral dumbbell hip hinge already appears as Dumbbell Romanian Deadlift (Dumbbell Pair)."
+  },
+  {
+    "name": "One-Arm Dumbbell Incline Chest-Supported Row",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Incline Row already uses one dumbbell and an incline bench for the same supported pull."
+  },
+  {
+    "name": "Supine Dumbbell Triceps Extension",
+    "keep": false,
+    "reason": "Dumbbell Skull Crusher is the same supine elbow extension with paired dumbbells and a bench."
+  },
+  {
+    "name": "Supine Dumbbell Wrist Curl",
+    "keep": true,
+    "reason": "Supine bench support changes body position and support relative to the existing unsupported Dumbbell Wrist Curl."
+  },
+  {
+    "name": "Weight Vest Inverted Row on Rings",
+    "keep": false,
+    "reason": "Weighted Vest Ring Inverted Row already combines the same pull, rings and vest."
+  }
+]

@@ -1,0 +1,67 @@
+[
+  {
+    "name": "Cable Seated Single-Arm Shrug",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_TRAPEZIUS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "438959c8-ea88-5e25-8d73-ec150850eb6c"
+  },
+  {
+    "name": "Half-Kneeling Single-Arm Cable Lat Pulldown",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_BICEPS",
+      "BACK_LOWER_BACK"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "f3d38c53-35cb-5b1a-95b4-13a4bc389faa"
+  },
+  {
+    "name": "Seated Single-Arm Cable Lat Pulldown",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "1052fa31-0ed3-5fad-b21a-92502d823b70"
+  },
+  {
+    "name": "Two-Hand Dumbbell Prone Flat Bench Scapular Retraction",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS",
+      "BACK_DELTOIDS"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "b8d8c891-80d3-5fa0-b8c7-940ba38ccb63"
+  }
+]

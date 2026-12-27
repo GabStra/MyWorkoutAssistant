@@ -1,0 +1,87 @@
+{
+  "M0": {
+    "family": "push-up",
+    "patterns": ["horizontal_press"],
+    "planes": ["sagittal", "transverse"],
+    "support": ["suspended"],
+    "laterality": "unilateral",
+    "demands": ["unsupported_trunk", "balance"],
+    "stabilizers": ["abs", "obliques", "back"],
+    "focus": ["chest"],
+    "progression": ["leverage", "range_of_motion", "assistance"],
+    "text": {
+      "jointAction": "Horizontal shoulder adduction with elbow extension and trunk stability.",
+      "setupCue": "Suspend rings at chest height, grip each ring, and extend arms toward the side with body angled.",
+      "executionCue": "Lower the chest toward the working ring by bending the elbow, then press back to the side.",
+      "commonMistake": "Letting the hips sag or rotating the torso instead of keeping a rigid plank."
+    }
+  },
+  "M1": {
+    "family": "face pull",
+    "patterns": ["row"],
+    "planes": ["transverse"],
+    "support": ["suspended"],
+    "laterality": "bilateral",
+    "demands": ["grip"],
+    "stabilizers": ["abs", "lowerBack"],
+    "focus": ["back", "shoulders"],
+    "progression": ["leverage", "range_of_motion", "reps"],
+    "text": {
+      "jointAction": "Horizontal shoulder abduction with external rotation and scapular retraction.",
+      "setupCue": "Anchor rings at upper-chest height, grip handles with palms facing in, and step back to create tension.",
+      "executionCue": "Pull the rings toward the face while driving elbows high and back, then return under control.",
+      "commonMistake": "Shrugging the shoulders or pulling with the elbows low, reducing rear-shoulder involvement."
+    }
+  },
+  "M2": {
+    "family": "inverted row",
+    "patterns": ["row"],
+    "planes": ["sagittal"],
+    "support": ["suspended"],
+    "laterality": "bilateral",
+    "demands": ["grip", "unsupported_trunk"],
+    "stabilizers": ["abs", "glutes", "lowerBack"],
+    "focus": ["back"],
+    "progression": ["leverage", "range_of_motion", "reps"],
+    "text": {
+      "jointAction": "Horizontal shoulder extension with elbow flexion and scapular retraction.",
+      "setupCue": "Suspend rings below chest height, grip both, and position body underneath with heels supported.",
+      "executionCue": "Pull the chest toward the rings by driving elbows back, then lower with a straight body.",
+      "commonMistake": "Leading with the hips or letting the shoulders roll forward at the bottom."
+    }
+  },
+  "M3": {
+    "family": "knee tuck",
+    "patterns": ["flexion"],
+    "planes": ["sagittal"],
+    "support": ["suspended"],
+    "laterality": "bilateral",
+    "demands": ["unsupported_trunk", "balance"],
+    "stabilizers": ["shoulders", "back"],
+    "focus": ["abs"],
+    "progression": ["leverage", "range_of_motion", "duration"],
+    "text": {
+      "jointAction": "Hip flexion with posterior pelvic tilt and trunk flexion.",
+      "setupCue": "Support the body on the rings with arms straight and knees bent beneath the hips.",
+      "executionCue": "Draw the knees toward the chest by curling the pelvis, then lower slowly without swinging.",
+      "commonMistake": "Using momentum or letting the shoulders drift forward instead of controlling the trunk."
+    }
+  },
+  "M4": {
+    "family": "L-sit",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "support": ["suspended"],
+    "laterality": "bilateral",
+    "demands": ["unsupported_trunk", "balance", "grip"],
+    "stabilizers": ["back", "abs"],
+    "focus": ["abs"],
+    "progression": ["leverage", "duration", "assistance"],
+    "text": {
+      "jointAction": "Isometric hip flexion with trunk stabilization and shoulder depression.",
+      "setupCue": "Support the body on the rings with arms straight and shoulders pressed down away from the ears.",
+      "executionCue": "Lift the legs forward while keeping the torso upright and the pelvis neutral, then hold.",
+      "commonMistake": "Shrugging the shoulders or letting the hips sag behind the rings."
+    }
+  }
+}

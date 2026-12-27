@@ -1,0 +1,122 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Single-Arm Seated Incline Dumbbell Shrug",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with one hand.",
+      "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "One arm can hang beside the incline bench so elevation of that shoulder lifts the dumbbell clear of the seat.",
+    "noveltyReason": "Seated Incline Dumbbell Shrug — Loading only one shoulder makes elevation unilateral and adds an asymmetric load against the supported torso."
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Two-Hand Seated Incline Dumbbell Front Raise",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The incline bench braces the torso and both hands can lift the dumbbell forward from above the thighs through shoulder flexion.",
+    "noveltyReason": "Seated Incline Dumbbell Front Raise — The shared grip preserves the same support, shoulder motion and gravitational resistance."
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Two-Hand Seated Incline Dumbbell Shrug",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with both hands.",
+      "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "With the back reclined, a shared dumbbell can rest on the lap. The setup leaves unclear how both hands keep it suspended throughout the short shrug.",
+    "noveltyReason": "Seated Incline Dumbbell Shrug — Sharing one dumbbell changes the grip while preserving incline support and bilateral elevation."
+  }
+]

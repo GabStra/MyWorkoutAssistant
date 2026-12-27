@@ -1,0 +1,123 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Ring-Assisted Single-Leg Calf Raise",
+      "setupCue": "Stand on one leg with one hand lightly on rings.",
+      "executionCue": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+      "jointAction": "Ankle plantar flexion."
+    },
+    "plan": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "balance"
+      },
+      "supportHands": 1,
+      "percentage": 95,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Body weight",
+    "supports": {
+      "S3": "Rings"
+    }
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Dumbbell Curl and Press",
+      "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+      "executionCue": "Curl the load to shoulder height, then press overhead. Lower under control to the start.",
+      "jointAction": "Elbow flexion followed by shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "shoulder",
+        "following": {
+          "joint": "multiple",
+          "motion": "compound",
+          "plane": "sagittal",
+          "target": "shoulders",
+          "pattern": "vertical_press",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {}
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Single-Arm Dumbbell Prone Bench Scapular Retraction",
+      "setupCue": "Hinge forward with left hand and knee on a flat bench, right foot on the floor and one dumbbell hanging in your right hand.",
+      "executionCue": "Draw your shoulder blade together with straight arm, moving the load up, then return with control.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "hinged",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 1,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "base",
+        "support": "hand_knee"
+      }
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  }
+]

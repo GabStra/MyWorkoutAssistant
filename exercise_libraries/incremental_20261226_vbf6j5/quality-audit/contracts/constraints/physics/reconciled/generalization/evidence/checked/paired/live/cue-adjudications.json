@@ -1,0 +1,25 @@
+{
+  "2ed6cb44-c39a-5165-852f-fd8fbbb1bc75": {
+    "objections": {
+      "setupCue": "setup describes one dumbbell held with both hands, but the movement is a two-dumbbell incline press with bilateral handheld load; no evidence of a single shared implement"
+    },
+    "facts": {
+      "missing_equipment_role": {
+        "S4": "bench_incline"
+      },
+      "floor_requires_equipment": {
+        "posture": "supine",
+        "floorAvailable": true
+      }
+    },
+    "votes": [
+      {
+        "claim": "The setup cue describes one two-hand-held dumbbell rather than two separately gripped dumbbells.",
+        "objectionQuote": "setup describes one dumbbell held with both hands",
+        "cueQuote": "holding one dumbbell with both hands at chest level",
+        "reason": "The entire rejection rests on the premise that the setup cue specifies a single shared dumbbell instead of the record's bilateral two-grip dumbbell arrangement. The setup cue explicitly says one dumbbell with both hands, so the factual premise is supported; this is neither a missing equipment-role, floor-equipment, cable-shortening, nor fixed-elbow objection, so it is other."
+      }
+    ],
+    "cleared": false
+  }
+}

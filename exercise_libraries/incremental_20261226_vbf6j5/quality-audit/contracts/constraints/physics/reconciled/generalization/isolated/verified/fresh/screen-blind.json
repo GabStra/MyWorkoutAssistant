@@ -1,0 +1,750 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Flat Bench Seated Low-Pulley Single-Arm Row",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+      "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Cable Seated Incline Single-Arm Reverse Wrist Curl",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand with forearm level and palm down and the pulley low.",
+      "executionCue": "Lift the back of your hand toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Supine Cable Rope Scapular Protraction",
+      "setupCue": "Lie face up on a flat bench gripping the cable rope with both hands with arms extended in front of your chest and the pulley low.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula protraction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Seated Two-Hand Dumbbell Front Raise",
+      "setupCue": "Sit on a flat bench holding one dumbbell with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Seated Cable Rope Shoulder Press",
+      "setupCue": "Sit on a flat bench gripping the cable rope with both hands at shoulder level and the pulley low.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Cable Prone Incline Single-Arm Rear Delt Fly",
+      "setupCue": "Lie face down on a flat bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Cable Seated Incline Single-Arm Overhead Triceps Extension",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand with elbow bent overhead and the pulley low.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Seated Two-Hand Dumbbell Curl",
+      "setupCue": "Sit on a flat bench holding one dumbbell with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 9,
+    "description": {
+      "name": "Flat Bench Supine Low-Pulley Single-Arm Chest Press",
+      "setupCue": "Lie face up on a flat bench gripping the cable handle with one hand at chest level and the pulley low.",
+      "executionCue": "Press the load up from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 10,
+    "description": {
+      "name": "Seated Cable Rope Curl",
+      "setupCue": "Sit on a flat bench gripping the cable rope with both hands and the pulley low.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 11,
+    "description": {
+      "name": "Prone Bench Cable Rope Row",
+      "setupCue": "Lie face down on a flat bench gripping the cable rope with both hands with arms reaching forward and the pulley low.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "prone",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 12,
+    "description": {
+      "name": "Seated Incline Two-Hand Dumbbell Curl",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 13,
+    "description": {
+      "name": "Split-Stance Two-Hand Dumbbell Squat",
+      "setupCue": "Stand in a split stance with weight on the front foot holding one dumbbell with both hands.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise under control.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {}
+  },
+  {
+    "n": 14,
+    "description": {
+      "name": "Single-Arm Incline Bench Cable Fly",
+      "setupCue": "Lie face up on an inclined bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal adduction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "adduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 15,
+    "description": {
+      "name": "Prone Bench Cable Rope Scapular Retraction",
+      "setupCue": "Lie face down on a flat bench gripping the cable rope with both hands with arms reaching forward and the pulley low.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 16,
+    "description": {
+      "name": "Kneeling Two-Hand Dumbbell Front Raise",
+      "setupCue": "Kneel holding one dumbbell with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {}
+  },
+  {
+    "n": 17,
+    "description": {
+      "name": "Incline Bench Seated Low-Pulley Rope Overhead Triceps Extension",
+      "setupCue": "Sit on an inclined bench gripping the cable rope with both hands with elbows bent overhead and the pulley low.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 18,
+    "description": {
+      "name": "Cable Seated Incline Single-Arm Shrug",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 19,
+    "description": {
+      "name": "Cable Prone Incline Single-Arm Scapular Retraction",
+      "setupCue": "Lie face down on a flat bench gripping the cable handle with one hand with arm reaching forward and the pulley low.",
+      "executionCue": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 20,
+    "description": {
+      "name": "Incline Bench Seated Low-Pulley Rope Wrist Extension",
+      "setupCue": "Sit on an inclined bench gripping the cable rope with both hands with forearms level and palms down and the pulley low.",
+      "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 21,
+    "description": {
+      "name": "Cable Seated Incline Single-Arm Wrist Curl",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand with forearm level and palm up and the pulley low.",
+      "executionCue": "Curl your palm toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist flexion."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  }
+]

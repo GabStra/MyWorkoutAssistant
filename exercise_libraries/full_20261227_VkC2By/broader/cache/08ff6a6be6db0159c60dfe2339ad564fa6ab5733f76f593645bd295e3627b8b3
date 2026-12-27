@@ -1,0 +1,11 @@
+{
+  "M0": {
+    "identity": "contradicts",
+    "impact": "absent",
+    "roller": "absent",
+    "control": "support_only",
+    "torso": "supported",
+    "resistance": "bracing",
+    "clearance": "under_support"
+  }
+}

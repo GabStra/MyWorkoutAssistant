@@ -1,0 +1,43 @@
+{
+  "M0": {
+    "family": "Curl and Press",
+    "patterns": ["isolation", "vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["biceps", "shoulders"],
+    "stabilizers": ["forearms", "traps", "triceps", "abs"],
+    "demands": ["overhead_stability"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Elbow flexion followed by shoulder flexion and elbow extension.",
+    "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+    "executionCue": "Curl the load to shoulder height, then press overhead. Lower under control to the start.",
+    "commonMistake": "Using momentum from the hips or leaning back during the press."
+  },
+  "M1": {
+    "family": "Calf Raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["calves"],
+    "stabilizers": ["abs", "glutes"],
+    "demands": ["balance"],
+    "progression": ["load", "reps", "range_of_motion", "assistance"],
+    "jointAction": "Ankle plantar flexion.",
+    "setupCue": "Stand on one leg with one hand lightly on rings.",
+    "executionCue": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "commonMistake": "Pulling with the ring hand or letting the ankle roll outward."
+  },
+  "M2": {
+    "family": "Scapular Retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["back"],
+    "stabilizers": ["shoulders", "traps", "abs", "lowerBack"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Scapula retraction.",
+    "setupCue": "Hinge forward with left hand and knee on a flat bench, right foot on the floor and one dumbbell hanging in your right hand.",
+    "executionCue": "Draw your shoulder blade together with straight arm, moving the load up, then return with control.",
+    "commonMistake": "Bending the elbow and rowing instead of moving only the shoulder blade."
+  }
+}

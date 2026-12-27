@@ -1,0 +1,17 @@
+[
+  {
+    "id": "9590cf0a-5b46-5f85-ba65-a8d80bd50651",
+    "name": "Barbell Floor Scapular Protraction",
+    "reasons": [
+      "setupCue",
+      "executionCue"
+    ]
+  },
+  {
+    "id": "9aeaa094-3a9a-5409-8162-83b5d02b50ed",
+    "name": "Seated Incline Cable Single-Arm Lateral Raise",
+    "reasons": [
+      "executionCue"
+    ]
+  }
+]

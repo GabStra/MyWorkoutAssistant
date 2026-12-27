@@ -1,0 +1,80 @@
+{
+  "M0": {
+    "segment": "whole_body",
+    "joint": "trunk",
+    "axis": "horizontal",
+    "mode": "brace",
+    "resistance": "worn",
+    "anchor": "below",
+    "support": "floor",
+    "working": "stationary",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "floor"
+  },
+  "M1": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "unknown",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "suspension",
+    "working": "lift",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M2": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "suspension",
+    "working": "translate",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M3": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "suspension",
+    "working": "lift",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M4": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "vertical",
+    "mode": "brace",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "suspension",
+    "working": "stationary",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M5": {
+    "segment": "trunk",
+    "joint": "trunk",
+    "axis": "horizontal",
+    "mode": "brace",
+    "resistance": "worn",
+    "anchor": "below",
+    "support": "none",
+    "working": "stationary",
+    "contact": "none",
+    "timing": "same_phase",
+    "torso": "free"
+  }
+}

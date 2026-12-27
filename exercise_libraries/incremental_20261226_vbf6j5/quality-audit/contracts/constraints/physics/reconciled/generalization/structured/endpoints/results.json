@@ -1,0 +1,397 @@
+[
+  {
+    "n": 1,
+    "verdict": "verify",
+    "reason": "With the pelvis on the bench and feet on the floor, the hips may already be near extension. Confirm foot placement and usable bridge range before applying the 60% estimate.",
+    "id": "73d01dc9-f755-561f-8f9c-675beb25afa8",
+    "name": "Glute Bridge",
+    "errors": [],
+    "observed": {
+      "position": "supine",
+      "contact": "body",
+      "anchor": "none",
+      "gripHands": 0,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "fixed",
+        "start": "level",
+        "end": "level",
+        "startShape": "straight",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    }
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "Bilateral hip extension from a hinged start loads the glutes and hamstrings with one dumbbell per hand. Weight tracking fits.",
+    "id": "32381f27-2f94-548e-a7b0-044f7fe693a3",
+    "name": "Hinged Dumbbell Hip Hinge",
+    "errors": [],
+    "observed": {
+      "position": "hinged",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "fixed",
+        "start": "below",
+        "end": "below",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    }
+  },
+  {
+    "n": 3,
+    "verdict": "verify",
+    "reason": "Palms-up wrist flexion fits the forearm target and paired weights. Confirm the bench can support both upper arms beside the torso while allowing the dumbbells to clear the edges throughout the curl.",
+    "id": "64d9621c-d382-58be-a490-2d7c2a00406b",
+    "name": "Supine Dumbbell Wrist Curl",
+    "errors": [
+      "Conflicting instructions: With the upper arms kept still and the wrists past the bench edge, the distal forearm moves upward while the dumbbells are held in the hands; an underhand grip does not permit an up-travel curling phase against gravity as described."
+    ],
+    "observed": {
+      "position": "supine",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "moving",
+        "start": "below",
+        "end": "above",
+        "startShape": "straight",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": "With the upper arms kept still and the wrists past the bench edge, the distal forearm moves upward while the dumbbells are held in the hands; an underhand grip does not permit an up-travel curling phase against gravity as described."
+    }
+  },
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "Supine bilateral elbow extension with one dumbbell per hand matches the triceps target, flat bench and weight tracking.",
+    "id": "98323b3f-7942-57dd-b4a0-c02dfd1c287a",
+    "name": "Dumbbell Bench Triceps Extension",
+    "errors": [],
+    "observed": {
+      "position": "supine",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "level",
+        "pivot": "moving",
+        "start": "above",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    }
+  },
+  {
+    "n": 2,
+    "verdict": "problem",
+    "reason": "With elbows planted on the flat bench and shoulders at or above bench height, straightening the arms sends the weights forward and down past vertical. Gravity assists that part of extension instead of loading the triceps.",
+    "id": "8643f671-54ee-5af4-b77c-08a0c1108bfd",
+    "name": "Dumbbell Kneeling Triceps Extension",
+    "errors": [
+      "Cannot verify straight-limb load direction without proximal height at a fixed pivot"
+    ],
+    "observed": {
+      "position": "kneeling",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "fixed",
+        "start": "above",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    }
+  },
+  {
+    "n": 3,
+    "verdict": "problem",
+    "reason": "With palms down and forearms supported, lifting the weights requires wrist extension, primarily by the dorsal forearm. The flexion cue, joint action and frontal plane conflict with the movement.",
+    "id": "99dbe108-0bd6-5dfd-9f0d-598ffa14bbbc",
+    "name": "Dumbbell Prone Wrist Curl",
+    "errors": [
+      "No matching wrist flex in frontal plane"
+    ],
+    "observed": {
+      "position": "prone",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_flat"
+      ],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "fixed",
+        "start": "level",
+        "end": "above",
+        "startShape": "straight",
+        "endShape": "bent",
+        "startReach": "far",
+        "endReach": "far",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "wrist",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    }
+  },
+  {
+    "n": 4,
+    "verdict": "problem",
+    "reason": "The listed shoulder horizontal abduction during lowering is a transverse-plane action, inconsistent with the sagittal-only metadata. The start also places the weights at the chest despite extended arms.",
+    "id": "4d835b2d-ee7c-58c2-a789-fc7f008a2e2b",
+    "name": "Incline Dumbbell Bench Press (Eccentric)",
+    "errors": [
+      "Conflicting instructions: Setup has arms extended with dumbbells at upper chest, but execution begins by lowering toward that same position, so the stated starting position does not match the lowering phase.",
+      "Incomplete endpoint geometry"
+    ],
+    "observed": {
+      "position": "supine",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 2,
+      "supportHands": 0,
+      "supports": [
+        "bench_incline"
+      ],
+      "geometry": {
+        "proximal": "high",
+        "pivot": "fixed",
+        "start": "above",
+        "end": "level",
+        "startShape": "straight",
+        "endShape": "bent",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "down"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": "Setup has arms extended with dumbbells at upper chest, but execution begins by lowering toward that same position, so the stated starting position does not match the lowering phase."
+    }
+  }
+]

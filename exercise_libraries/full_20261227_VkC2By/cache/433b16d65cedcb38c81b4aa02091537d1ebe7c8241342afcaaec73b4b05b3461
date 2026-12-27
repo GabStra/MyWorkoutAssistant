@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "lateral lunge",
+    "patterns": ["lunge"],
+    "planes": ["frontal"],
+    "support": ["unsupported"],
+    "laterality": ["unilateral"],
+    "demands": ["unstable_trunk"],
+    "focus": ["adductors", "glutes", "quads"],
+    "stabilizers": ["calves", "abs", "obliques"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Lateral shift of hips with knee and hip flexion in frontal plane, then return.",
+    "setupCue": "Stand tall, feet wide, hold one dumbbell at chest or side, brace trunk.",
+    "executionCue": "Push hips toward one side, bend that knee, keep other leg straight, then return.",
+    "commonMistake": "Letting the moving knee cave inward or leaning torso excessively forward."
+  }
+}

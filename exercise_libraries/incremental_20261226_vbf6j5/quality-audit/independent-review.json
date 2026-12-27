@@ -1,0 +1,267 @@
+[
+  {
+    "n": 18,
+    "id": "50a009cb-7d3d-5846-ab2b-65d6e7559cf0",
+    "name": "Barbell Cuban Press",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The elbows can rise and shoulders rotate while the hands remain the same distance apart on the bar. The validator inferred that the hands must spread.",
+    "action": "Keep the fixed-grip version. The 10 kg empty bar is the minimum available load, so individual suitability still matters.",
+    "validatorReasons": [
+      "Rigid connection prevents independent hand paths"
+    ]
+  },
+  {
+    "n": 160,
+    "id": "e3a0c231-ab95-5e4f-a3bf-fdbec2f347d1",
+    "name": "Dumbbell Hip Thrust (Dumbbell Pair, Adjustable Bench)",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "A pair can be placed across the hips with each hand steadying one weight. Nothing requires the weights to balance freely. The records give no contrary cue.",
+    "action": "Specify one weight per hip with hand control. If they do not fit, use the existing single-weight version #161.",
+    "validatorReasons": [
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  },
+  {
+    "n": 190,
+    "id": "24d37cb4-efe6-5799-ba3c-448e912553b7",
+    "name": "Dumbbell Seated Calf Raise (Single Dumbbell, Adjustable Bench)",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "A hand can steady one weight on the working thigh above the knee while the heel rises. Both hands are available.",
+    "action": "Specify the loaded side and how to switch legs.",
+    "validatorReasons": [
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  },
+  {
+    "n": 196,
+    "id": "340466f9-d34f-5569-88e7-3e4937720ae5",
+    "name": "Dumbbell Snatch",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "Two dumbbells can be snatched together. The model assumed a one-arm variant despite no such cue. #254 already covers the single-arm version.",
+    "action": "Rename to Double-Dumbbell Snatch and preserve pair tracking.",
+    "validatorReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2"
+    ]
+  },
+  {
+    "n": 204,
+    "id": "67f6c263-9973-5499-8416-90f125e97d4c",
+    "name": "Dumbbell Thruster",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "A single weight can be held at the chest in both hands and pressed overhead. #205 already links the pair.",
+    "action": "Label #204 Single-Dumbbell Thruster and #205 Double-Dumbbell Thruster.",
+    "validatorReasons": [
+      "Movement uses 2 implement(s), inventory tracks 1"
+    ]
+  },
+  {
+    "n": 277,
+    "id": "c3e3e44c-16f0-5006-ac49-a9b844ddca8b",
+    "name": "Weighted Dumbbell Crunch",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "One weight held against the chest moves with the upper torso. No second weight is required.",
+    "action": "Specify one weight held close to the chest.",
+    "validatorReasons": [
+      "Movement uses 2 implement(s), inventory tracks 1"
+    ]
+  },
+  {
+    "n": 285,
+    "id": "9489aa9b-7690-53f8-b99c-afb25a125567",
+    "name": "Weighted Vest Hanging Leg Raise",
+    "active": true,
+    "verdict": "Correct the definition",
+    "reason": "The vest increases the mass hanging from the bar. It adds little direct torque against hip flexion when the legs rise. The entry targets the abs.",
+    "action": "Use #217 for leg-raise progression. If retained, describe the vest as extra hanging load and track it separately from leg resistance.",
+    "validatorReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ]
+  },
+  {
+    "n": 352,
+    "id": "a61a5109-1885-51e7-aea3-e9ef24f081e1",
+    "name": "Dumbbell Lying Leg Raise",
+    "active": true,
+    "verdict": "Verify the setup",
+    "reason": "The record does not say where the weight sits. A weight at the feet can resist leg elevation, but its security depends on the shape and contact. A second dumbbell is unnecessary.",
+    "action": "Require documented placement and secure retention before automatic selection. Do not rely on a friction-only grip over the body.",
+    "validatorReasons": [
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  },
+  {
+    "n": 363,
+    "id": "c9611158-b932-5558-86bf-368f3255e65a",
+    "name": "Dumbbell Woodchop",
+    "active": true,
+    "verdict": "Verify the setup",
+    "reason": "The pair link implies two loads. A conventional shared grip uses one, already represented by #210. #395 is single-arm. No cue establishes which path or grip distinguishes #363.",
+    "action": "Document two independently controlled weights and the combined load, or map to #210 if the intended movement uses one shared weight. Do not merge history on a guess.",
+    "validatorReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2"
+    ]
+  },
+  {
+    "n": 449,
+    "id": "4de69f5c-2e0e-58f3-aed0-b32a4b6ca4f3",
+    "name": "Dumbbell Clamshell",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "One hand can stabilize a single weight on the outer thigh while the top knee rises. The record specifies unilateral motion. No pinch grip between the legs is necessary.",
+    "action": "Describe hand stabilization and placement on the thigh above the knee.",
+    "validatorReasons": [
+      "Number of independently loaded implements unresolved",
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  },
+  {
+    "n": 453,
+    "id": "6ad10885-acc7-566a-bfc2-526cb38468d2",
+    "name": "Dumbbell Donkey Kick",
+    "active": true,
+    "verdict": "Verify the setup",
+    "reason": "The cue explicitly relies on a bent knee retaining a loose dumbbell. Shape, contact and loss of knee flexion affect whether the weight stays in place.",
+    "action": "Withhold automatic loading until retention is established. Prefer an unloaded variation if the weight can slip.",
+    "validatorReasons": [
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  },
+  {
+    "n": 460,
+    "id": "d1b2d89f-7be4-5a86-ab73-6735619ce32e",
+    "name": "Dumbbell Lying Leg Curl",
+    "active": true,
+    "verdict": "Verify the setup",
+    "reason": "The cue specifies gripping the dumbbell between the feet while prone. The weight list does not establish head shape, foot purchase or secure retention through the arc.",
+    "action": "Verify the specific implement and restraint. Exclude from automatic selection if the weight can slip.",
+    "validatorReasons": [
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  },
+  {
+    "n": 464,
+    "id": "38d266c9-08e6-52a8-abbb-6de8b940bbae",
+    "name": "Dumbbell Reverse Hyperextension",
+    "active": true,
+    "verdict": "Verify the setup",
+    "reason": "The cue describes lifting both legs without saying how the dumbbell is attached. Bench height and end clearance are also unknown.",
+    "action": "Require stable torso support, adequate clearance and a documented load attachment. Otherwise use the unloaded movement if the bench permits it.",
+    "validatorReasons": [
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  },
+  {
+    "n": 465,
+    "id": "caada25f-d44a-5763-9615-2daef34fa1d3",
+    "name": "Dumbbell Seated Leg Extension",
+    "active": true,
+    "verdict": "Verify the setup",
+    "reason": "The entry specifies bilateral knee extension without showing how the feet secure the load or whether the weight clears the floor at the bottom.",
+    "action": "Verify seat height, clearance and secure attachment throughout the arc.",
+    "validatorReasons": [
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  },
+  {
+    "n": 502,
+    "id": "f7303772-151d-5372-9172-4914e6aeebb3",
+    "name": "Single-Leg Dumbbell Hip Thrust",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The cue places one weight over the hip and leaves the hands free to stabilize it. No hands-free balance is required.",
+    "action": "Add an explicit hand-control cue over the working hip.",
+    "validatorReasons": [
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  },
+  {
+    "n": 521,
+    "id": "b1dd4186-5d8a-590c-a59f-d4adbcf57613",
+    "name": "Weighted Vest Butt Kicks",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The record is timed. During running-style contacts the vest loads the body as it steps. The flagged lack of direct resistance to knee flexion does not invalidate a conditioning drill.",
+    "action": "Keep as conditioning with active foot contacts. Do not credit vest mass as isolated hamstring resistance.",
+    "validatorReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ]
+  },
+  {
+    "n": 532,
+    "id": "059852c0-febc-54d3-b685-e9ffc354d4fd",
+    "name": "Weighted Vest Flutter Kick",
+    "active": true,
+    "verdict": "Correct the definition",
+    "reason": "In the usual supine version the floor supports the vest while the legs alternate. The entry specifies no elevated torso or distinct stabilization demand.",
+    "action": "Use an unweighted timed movement or explicitly define a raised-torso hold. Do not count the vest as added leg resistance.",
+    "validatorReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ]
+  },
+  {
+    "n": 546,
+    "id": "b2a127bf-95da-5fec-8a3f-66c23b2a6c58",
+    "name": "Weighted Vest Ring Curl",
+    "active": true,
+    "verdict": "Correct the definition",
+    "reason": "The cue starts upright with the elbows at the sides. It does not establish a backward lean or body travel that would oppose the curl. A vest can contribute once that geometry is fixed.",
+    "action": "Rewrite with a backward lean, taut straps and upper arms held forward. Flexing the elbows should draw the body upward toward the rings.",
+    "validatorReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ]
+  },
+  {
+    "n": 547,
+    "id": "bb48f050-763c-5310-a338-88445df53353",
+    "name": "Weighted Vest Ring Face Pull",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "A straight body can pivot around the feet and rise toward the rings. Keeping the body stable does not require the chest to stay at a fixed height.",
+    "action": "Clarify the backward lean, taut rings and body travel toward the handles.",
+    "validatorReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ]
+  },
+  {
+    "n": 548,
+    "id": "168add5f-ca6a-5742-b00a-e04303affe05",
+    "name": "Weighted Vest Ring Fly",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "With a forward lean, bringing the arms together raises the supported torso. Rigidity preserves alignment while the chest travels.",
+    "action": "Clarify the forward lean, starting tension and torso travel.",
+    "validatorReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ]
+  },
+  {
+    "n": 556,
+    "id": "56a4c54d-4cc1-5120-a4e9-914cbe23ad8b",
+    "name": "Weighted Vest Ring Triceps Extension",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "From a forward lean, extending the elbows moves the torso away from the rings and upward. A secured vest contributes to this load.",
+    "action": "Add the forward lean and a straight body line with moving shoulders.",
+    "validatorReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ]
+  },
+  {
+    "n": 559,
+    "id": "e24f111e-5278-5da2-88fe-518f44ea63e5",
+    "name": "Weighted Vest Scissor Kick",
+    "active": false,
+    "verdict": "Correct the definition",
+    "reason": "The written cue explicitly presses the lower back down while the legs alternate. The floor supports most vest mass. The described movement also overlaps #532.",
+    "action": "Keep archived. Revisit only if the leg pattern or torso demand is explicitly distinct.",
+    "validatorReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ]
+  }
+]

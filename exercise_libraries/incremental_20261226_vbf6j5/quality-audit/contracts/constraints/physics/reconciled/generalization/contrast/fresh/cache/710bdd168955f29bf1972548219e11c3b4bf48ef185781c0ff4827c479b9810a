@@ -1,0 +1,26 @@
+{
+  "P6": {
+    "closest": "N0",
+    "difference": "support"
+  },
+  "P7": {
+    "closest": "N0",
+    "difference": "support"
+  },
+  "P8": {
+    "closest": "N0",
+    "difference": "uncertain"
+  },
+  "P9": {
+    "closest": "N2",
+    "difference": "support"
+  },
+  "P10": {
+    "closest": "N0",
+    "difference": "support"
+  },
+  "P11": {
+    "closest": "N1",
+    "difference": "support"
+  }
+}

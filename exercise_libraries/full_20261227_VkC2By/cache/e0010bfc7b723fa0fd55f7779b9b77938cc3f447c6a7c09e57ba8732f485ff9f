@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "single-leg hinge",
+    "patterns": ["hinge"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["glutes", "hamstrings"],
+    "stabilizers": ["lowerBack", "glutes", "hamstrings", "calves", "abs"],
+    "demands": ["balance", "unsupported_trunk"],
+    "progression": ["load", "range_of_motion", "leverage"],
+    "jointAction": "Hip extension with knee stability.",
+    "setupCue": "Stand on one leg gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Push your hips back with soft knees, then extend your hips to stand, drawing the cable up as you rise.",
+    "commonMistake": "Rounding the lower back or letting the hip hike as you hinge."
+  }
+}

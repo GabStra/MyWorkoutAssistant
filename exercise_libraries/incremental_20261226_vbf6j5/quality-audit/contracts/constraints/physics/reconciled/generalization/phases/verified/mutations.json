@@ -1,0 +1,9 @@
+{
+  "cleanReadings": 43,
+  "rejected": {
+    "contact loss": 90,
+    "reversed load travel": 86,
+    "missing joint motion": 124,
+    "missing final phase": 39
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "task": "other",
+    "torso": "other"
+  },
+  "M1": {
+    "task": "leg_hold",
+    "torso": "other"
+  },
+  "M2": {
+    "task": "other",
+    "torso": "other"
+  },
+  "M3": {
+    "task": "other",
+    "torso": "moving"
+  }
+}

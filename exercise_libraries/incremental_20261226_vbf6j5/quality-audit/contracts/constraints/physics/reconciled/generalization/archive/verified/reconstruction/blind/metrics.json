@@ -1,0 +1,61 @@
+{
+  "position": {
+    "disagreed": 46,
+    "references": 40,
+    "compared": 28,
+    "matched": 24,
+    "abstained": 93,
+    "agreed": 319,
+    "invalid": 2
+  },
+  "laterality": {
+    "agreed": 301,
+    "references": 127,
+    "compared": 111,
+    "matched": 107,
+    "disagreed": 26,
+    "abstained": 10,
+    "invalid": 1
+  },
+  "bench": {
+    "abstained": 29,
+    "references": 15,
+    "compared": 3,
+    "matched": 2,
+    "agreed": 9,
+    "disagreed": 2
+  },
+  "pulley": {
+    "abstained": 21,
+    "agreed": 5
+  },
+  "travel": {
+    "abstained": 307,
+    "invalid": 11,
+    "disagreed": 2,
+    "agreed": 23,
+    "references": 2,
+    "compared": 0,
+    "matched": 0
+  },
+  "pattern": {
+    "disagreed": 53,
+    "invalid": 6,
+    "abstained": 62,
+    "agreed": 326,
+    "multiple": 32,
+    "references": 61,
+    "compared": 54,
+    "matched": 50
+  },
+  "plane": {
+    "agreed": 316,
+    "abstained": 83,
+    "disagreed": 26,
+    "invalid": 2,
+    "references": 102,
+    "compared": 78,
+    "matched": 78,
+    "multiple": 11
+  }
+}

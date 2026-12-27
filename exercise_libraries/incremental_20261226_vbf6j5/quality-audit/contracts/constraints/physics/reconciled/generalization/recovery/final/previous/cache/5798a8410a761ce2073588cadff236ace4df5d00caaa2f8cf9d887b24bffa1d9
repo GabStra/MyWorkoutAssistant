@@ -1,0 +1,41 @@
+{
+  "P0": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "down",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "wrist",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent_level",
+            "end": "neutral"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "wrist",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "bent_level"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

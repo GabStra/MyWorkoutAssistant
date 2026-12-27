@@ -1,0 +1,137 @@
+[
+  {
+    "name": "Bodyweight Squat with Weight Vest",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": 95,
+    "requiredAccessoryEquipmentIds": [
+      "31159650-e64d-47ba-95b3-a63ce301dbac"
+    ],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_ADDUCTORS",
+      "FRONT_ADDUCTORS",
+      "BACK_CALVES"
+    ],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "b56360a6-36d6-562f-9ee4-a4744abd998b"
+  },
+  {
+    "name": "Dumbbell Offset Standing Crunch",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_OBLIQUES",
+      "FRONT_ABS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "f083bfb7-3e09-59a6-b19c-909ce6e8d368"
+  },
+  {
+    "name": "Glute Bridge",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": null,
+    "bodyWeightPercentage": 60,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_HAMSTRING"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "73d01dc9-f755-561f-8f9c-675beb25afa8"
+  },
+  {
+    "name": "Hinged Dumbbell Hip Hinge",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_LOWER_BACK"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "32381f27-2f94-548e-a7b0-044f7fe693a3"
+  },
+  {
+    "name": "One-Arm Dumbbell Incline Chest-Supported Row",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS",
+      "BACK_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_BICEPS",
+      "BACK_FOREARM"
+    ],
+    "exerciseCategory": "ISOLATION",
+    "id": "886fea3d-e395-514e-8d42-8d645bff1fc1"
+  },
+  {
+    "name": "Supine Dumbbell Triceps Extension",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_TRICEPS"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "5a3ca470-5964-5679-b3d9-6586c1451315"
+  },
+  {
+    "name": "Supine Dumbbell Wrist Curl",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_FOREARM"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "ISOLATION",
+    "id": "64d9621c-d382-58be-a490-2d7c2a00406b"
+  },
+  {
+    "name": "Weight Vest Inverted Row on Rings",
+    "exerciseType": "BODY_WEIGHT",
+    "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+    "bodyWeightPercentage": 85,
+    "requiredAccessoryEquipmentIds": [
+      "860fedac-30a1-40fa-bfff-269484fa246b"
+    ],
+    "muscleGroups": [
+      "BACK_UPPER_BACK",
+      "BACK_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_BICEPS"
+    ],
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "id": "3995d6e8-94de-5022-b00e-d9f697f27379"
+  }
+]

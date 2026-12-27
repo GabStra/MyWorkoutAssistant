@@ -1,0 +1,95 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Bent-Over Single-Arm Dumbbell Scapular Retraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_UPPER_BACK",
+          "BACK_TRAPEZIUS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS"
+        ],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Cable Single-Arm Horizontal Abduction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_TRAPEZIUS"
+        ],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Dumbbell Split Squat to Overhead Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_QUADRICEPS",
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_GLUTEAL",
+          "FRONT_TRICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Dumbbell Squat to Curl",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_QUADRICEPS",
+          "FRONT_BICEPS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_GLUTEAL"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_5",
+      "definition": {
+        "name": "Dumbbell Squat to Overhead Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_QUADRICEPS",
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_GLUTEAL",
+          "FRONT_TRICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    }
+  ]
+}

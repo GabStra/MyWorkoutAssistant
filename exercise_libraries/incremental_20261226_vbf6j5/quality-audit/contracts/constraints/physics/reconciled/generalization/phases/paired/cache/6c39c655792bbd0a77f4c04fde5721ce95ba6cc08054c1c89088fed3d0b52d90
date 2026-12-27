@@ -1,0 +1,177 @@
+{
+  "slots": {
+    "P13": {
+      "position": "standing",
+      "contact": "handle",
+      "anchor": "up",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "joint": "shoulder",
+        "proximal": "level",
+        "pivot": "moving",
+        "start": "level",
+        "end": "below",
+        "startShape": "bent",
+        "endShape": "bent",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "down"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": "The high pulley is behind the person while the handle starts at chest level and the instruction is to move it forward, requiring the cable to pass through the body; the stated path is not physically available from that configuration."
+    },
+    "P14": {
+      "position": "standing",
+      "contact": "handle",
+      "anchor": "up",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "joint": "shoulder",
+        "proximal": "level",
+        "pivot": "moving",
+        "start": "level",
+        "end": "below",
+        "startShape": "straight",
+        "endShape": "bent",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "down"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": [
+            "back",
+            "down"
+          ],
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": [
+            "forward",
+            "up"
+          ],
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "P15": {
+      "position": "seated",
+      "contact": "handle",
+      "anchor": "forward",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [
+        "bench_incline"
+      ],
+      "geometry": {
+        "joint": "shoulder",
+        "proximal": "above",
+        "pivot": "moving",
+        "start": "level",
+        "end": "level",
+        "startShape": "bent",
+        "endShape": "bent",
+        "startReach": "near",
+        "endReach": "far",
+        "displacement": "back"
+      },
+      "phases": [
+        {
+          "mode": "effort",
+          "travel": "back",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "extend",
+              "plane": "transverse"
+            },
+            {
+              "joint": "elbow",
+              "motion": "extend",
+              "plane": "unknown"
+            }
+          ]
+        },
+        {
+          "mode": "eccentric",
+          "travel": "forward",
+          "actions": [
+            {
+              "joint": "shoulder",
+              "motion": "flex",
+              "plane": "transverse"
+            },
+            {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "unknown"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    }
+  }
+}

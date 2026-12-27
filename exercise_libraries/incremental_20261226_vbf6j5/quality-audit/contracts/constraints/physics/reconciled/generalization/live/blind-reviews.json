@@ -1,0 +1,233 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "Bench-elevated feet and a bar across the hips load hip extension.",
+    "id": "19ec64ed-3c49-52de-84c5-30ad8a7b4acb",
+    "name": "Barbell Feet-Elevated Glute Bridge"
+  },
+  {
+    "n": 2,
+    "verdict": "verify",
+    "reason": "Confirm a secure corner pivot for the free bar end since no anchor is listed.",
+    "id": "8039a944-1e8e-592f-9e62-ed82df5d7219",
+    "name": "Barbell Landmine Kneeling Press"
+  },
+  {
+    "n": 3,
+    "verdict": "problem",
+    "reason": "An ankle strap is unavailable and the name does not identify a kickback.",
+    "id": "a39bec2d-e38f-5cc5-af51-3a76e7de56dc",
+    "name": "Cable Kebne Fawn"
+  },
+  {
+    "n": 4,
+    "verdict": "problem",
+    "reason": "The seated bilateral preacher pad arrangement is absent from the adjustable bench.",
+    "id": "d78a0f88-9b8a-5a1a-9310-6651207cd159",
+    "name": "Dumbbell Preacher Curl"
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "Upright seated curls with two neutral-grip dumbbells are feasible.",
+    "id": "e6357585-980f-5dc2-95d2-2e781e447c66",
+    "name": "Dumbbell Seated Hammer Curl"
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "Pulling toward one ring biases that side while feet share the load.",
+    "id": "f5e4f370-1b2d-5374-a877-99d192e355ec",
+    "name": "Ring Archer Row"
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "Ring straps can assist a timed inverted straight-arm support.",
+    "id": "3df93c3c-1fb2-535a-aeac-55137ee02a43",
+    "name": "Ring Assisted Handstand"
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "Light ring support permits a unilateral hinge with free-leg counterbalance.",
+    "id": "e9b9866b-90c2-5163-83b4-2b1e7e3a50a2",
+    "name": "Ring Assisted Single-Leg Romanian Deadlift"
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "Leaning back with grounded feet allows the described ring-assisted squat.",
+    "id": "1a543f28-62a1-5571-8f4f-3d6da7d4e28c",
+    "name": "Ring Inverted Squat"
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "Straight-arm turned-out support challenges chest and shoulders isometrically.",
+    "id": "d42a1b78-17aa-5f4f-9d1d-52f1b637f87d",
+    "name": "Ring Outward Turn-Out Support Hold"
+  },
+  {
+    "n": 11,
+    "verdict": "problem",
+    "reason": "Bending elbows again from plank repeats a push-up. The transition to upright dip support is missing.",
+    "id": "592fd0e4-da8e-593e-8249-6bc2534d8666",
+    "name": "Ring Push-Up to Dip"
+  },
+  {
+    "n": 12,
+    "verdict": "problem",
+    "reason": "A free hang loads the rings with essentially full body weight, inconsistent with 60%.",
+    "id": "9d3bbc89-d01d-56ef-9941-28831b7ff651",
+    "name": "Ring Scapular Pull-Up"
+  },
+  {
+    "n": 13,
+    "verdict": "verify",
+    "reason": "Body position and support are unclear, leaving resistance direction and 75% load uncertain.",
+    "id": "0fcd6a9d-4103-5c8b-b48d-3994cee677e7",
+    "name": "Ring Straight-Arm Press"
+  },
+  {
+    "n": 14,
+    "verdict": "valid",
+    "reason": "Heels in low rings permit a bent-knee bridge with grounded shoulders.",
+    "id": "cad43635-cb78-5c55-b429-93c94338e74a",
+    "name": "Ring-Supported Glute Bridge"
+  },
+  {
+    "n": 15,
+    "verdict": "verify",
+    "reason": "Confirm a secure grip placing the mass above the hand since a symmetric dumbbell has no inherent bottoms-up orientation.",
+    "id": "fd794c04-ee76-5fbe-93c4-1530288c91ae",
+    "name": "Single-Arm Dumbbell Bottoms-Up Overhead Hold"
+  },
+  {
+    "n": 16,
+    "verdict": "problem",
+    "reason": "The Copenhagen plank needs elevated top-leg support absent from the listed setup.",
+    "id": "93474101-193b-5d36-9a04-78f38506c078",
+    "name": "Single-Arm Dumbbell Copenhagen Plank"
+  },
+  {
+    "n": 17,
+    "verdict": "valid",
+    "reason": "A floor-start single-dumbbell deadlift permits the described hip and knee drive.",
+    "id": "e23312af-c73e-583f-b41e-e5af176cde4e",
+    "name": "Single-Arm Dumbbell Pendlay-Style Floor Deadlift"
+  },
+  {
+    "n": 18,
+    "verdict": "problem",
+    "reason": "The lower back stabilizes the plank and is misclassified as a primary rowing target.",
+    "id": "c624442f-a742-5958-9391-08758e508c67",
+    "name": "Single-Arm Dumbbell Renegade Row"
+  },
+  {
+    "n": 19,
+    "verdict": "verify",
+    "reason": "A hanging dumbbell assists depression. The arm position needed to oppose depression is unspecified.",
+    "id": "f5c01732-15d0-59c5-afab-e73c7bd69ecf",
+    "name": "Single-Arm Dumbbell Scapular Depressor Hold"
+  },
+  {
+    "n": 20,
+    "verdict": "problem",
+    "reason": "No connection transfers the handheld load to hip rotation and adductors are a poor primary match.",
+    "id": "ebfe27fb-e3eb-597d-9751-bed2ae96de29",
+    "name": "Single-Arm Dumbbell Seated Hip Internal Rotation"
+  },
+  {
+    "n": 21,
+    "verdict": "valid",
+    "reason": "A timed unilateral suitcase hold challenges lateral trunk stability.",
+    "id": "4ba859f5-3714-5065-8477-5da2009a099d",
+    "name": "Single-Arm Dumbbell Suitcase Hold"
+  },
+  {
+    "n": 22,
+    "verdict": "valid",
+    "reason": "A single overhead dumbbell loads the trunk during a waiter carry and its weight can be tracked.",
+    "id": "0bd16ffd-0de0-5a64-b57b-0c21659961f0",
+    "name": "Single-Arm Dumbbell Waiter Carry"
+  },
+  {
+    "n": 23,
+    "verdict": "valid",
+    "reason": "A progressive cadence reduction is compatible with controlled pedaling and elapsed time.",
+    "id": "fc62f024-9ade-549d-9813-582d0dc44ed8",
+    "name": "Spin Bike Descending-Cadence Ride"
+  },
+  {
+    "n": 24,
+    "verdict": "verify",
+    "reason": "Confirm the bike provides enough resistance at zero speed to hold a pedal against steady pressure.",
+    "id": "22e17028-9c34-5242-8e47-1fa7b0ef2a30",
+    "name": "Spin Bike Isometric Pedal Hold"
+  },
+  {
+    "n": 25,
+    "verdict": "valid",
+    "reason": "Brief high-cadence efforts and recoveries match a timed micro-interval ride.",
+    "id": "4f647ac8-68c5-54e3-a28b-e23ea4ad76c6",
+    "name": "Spin Bike Micro-Interval Ride"
+  },
+  {
+    "n": 26,
+    "verdict": "valid",
+    "reason": "Steady seated pedaling matches the ride and its lower-body targets.",
+    "id": "1f6e833e-86ee-5172-b176-3b8e5e64de79",
+    "name": "Spin Bike Seated Flat"
+  },
+  {
+    "n": 27,
+    "verdict": "problem",
+    "reason": "The bench supports the vest while only one leg moves. The vest adds no meaningful hip-extension resistance and 45% overstates the moving load.",
+    "id": "a87b68c0-fb95-5f49-aa3c-a08106845fd7",
+    "name": "Weighted Vest Bench Single-Leg Hip Extension"
+  },
+  {
+    "n": 28,
+    "verdict": "valid",
+    "reason": "Both legs propel the vested body sideways and absorb the landing.",
+    "id": "de0cc153-afa4-55a9-89c4-2dd3184d2721",
+    "name": "Weighted Vest Double-Leg Lateral Hop"
+  },
+  {
+    "n": 29,
+    "verdict": "valid",
+    "reason": "A secured vest increases load in a timed deep shoulder-extension hang.",
+    "id": "ffc9aace-e75b-5ea6-923f-d38fd89aa8ef",
+    "name": "Weighted Vest Ring German Hang"
+  },
+  {
+    "n": 30,
+    "verdict": "valid",
+    "reason": "A secured vest loads the inverted hold and upper-back stabilization.",
+    "id": "5914a127-7866-5b39-bc29-d029adaa88a5",
+    "name": "Weighted Vest Ring Inverted Hang"
+  },
+  {
+    "n": 31,
+    "verdict": "valid",
+    "reason": "A vest adds resistance to a feet-supported ring curl with partial body weight.",
+    "id": "ed3dbc45-7b26-5a22-89d6-4f6e04a5e9a7",
+    "name": "Weighted Vest Ring Pelican Curl"
+  },
+  {
+    "n": 32,
+    "verdict": "valid",
+    "reason": "One leg drives and absorbs the lateral hop while carrying the vest.",
+    "id": "64fe6453-e98d-58c1-bf17-0a541841b7c5",
+    "name": "Weighted Vest Single-Leg Lateral Hop"
+  },
+  {
+    "n": 33,
+    "verdict": "problem",
+    "reason": "The cue sends the athlete forward despite the stationary name.",
+    "id": "18b96b74-bca1-5ba7-8a5b-bf25c685a633",
+    "name": "Weighted Vest Stationary Bound"
+  }
+]

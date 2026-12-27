@@ -1,0 +1,96 @@
+{
+  "P1": {
+    "position": "kneeling",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": ["restrain_ankles"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "level",
+      "end": "above",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "near",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "forward",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "back",
+        "actions": [
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P3": {
+    "position": "kneeling",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["roll_hands"],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "level"
+    },
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "unknown"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P5": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["roll_hands"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "level"
+    },
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "unknown"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

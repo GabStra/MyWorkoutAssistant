@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Stand on both feet with a vertical torso wearing one mounted weight vest. Push hips back with soft knees and chest traveling posteriorly, then extend hips to return torso upright. The mounted vest tracks the chest; chest height is vertical throughout.",
+    "quantity": "one",
+    "hands": "neither",
+    "retention": "mounted",
+    "height": "vertical",
+    "support": "free",
+    "grip": "none",
+    "pivot": "hips",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

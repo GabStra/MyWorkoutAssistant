@@ -1,0 +1,67 @@
+{
+  "ff1f7478-febc-53db-bdcb-f591f24a8807": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "8df52110-d6ae-54fa-a97e-96797ef582bb": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "0ea4403d-e89a-5c3a-8d8f-919e70427c8e": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "b7852185-63ca-58dc-963f-7d039f618929": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "edde7a59-75d9-5a3a-8944-76a499da4233": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "9aeaa094-3a9a-5409-8162-83b5d02b50ed": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "6ebd01a5-8b4e-5363-9d8b-6905a2323532": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "48c8ba61-b351-56ac-8967-b450ecfa2f44": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "7934705b-a96b-5242-8175-bb132504beb0": {
+    "setupCue": "Conflicts with the low-to-high diagonal: chest-level start does not match the low pulley behind the lifter and forward-up travel.",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "b19992a1-eb4d-5708-a4d0-f2b3c856bf3b": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "44c4678c-c50b-5747-b2b9-fddf5d293941": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "743e88c3-f83c-5cd5-b338-4063ab397d30": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "2f99ba0d-9bed-5fec-8f05-0672ad51e592": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  }
+}

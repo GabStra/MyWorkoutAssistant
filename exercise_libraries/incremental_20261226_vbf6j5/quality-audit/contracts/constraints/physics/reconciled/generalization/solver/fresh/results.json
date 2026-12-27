@@ -1,0 +1,172 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Flat Bench Prone Single-Arm Cable Row",
+      "setupCue": "Lie face down on a flat bench gripping the cable handle with one hand with arm reaching forward and the pulley low.",
+      "executionCue": "Draw your elbow back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "prone",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": true,
+    "reason": "Check the low pulley placement beside the bench. Reaching forward can produce a mostly backward pull with limited upward travel or cable clearance.",
+    "noveltyReason": "Prone Bench Cable Rope Row — A unilateral handle permits a pull beside the bench and loads one side of the supported torso instead of sharing the rope across both arms.",
+    "reconstruction": "REVIEW",
+    "stage": "Reconstruction REVIEW",
+    "id": null,
+    "reasons": [
+      "Phase 1, shoulder: Joint endpoints do not establish the reported motion",
+      "Phase 2, shoulder: Joint endpoints do not establish the reported motion",
+      "No matching multiple compound in sagittal plane"
+    ]
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Cable Kneeling Single-Arm Lateral Raise",
+      "setupCue": "Kneel gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Raise your arm out to the side with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A low cable can resist lateral arm elevation from kneeling with the elbow slightly bent.",
+    "noveltyReason": "Cable Lateral Raise — Kneeling retains the same low-cable abduction.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "cbc6cf14-820b-5f84-b9d7-caa48065904f",
+    "reasons": []
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Cable Kneeling Single-Arm Bicep Curl",
+      "setupCue": "Kneel gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A low pulley resists elbow flexion while the upper arm stays still.",
+    "noveltyReason": "Cable Single-Arm Curl — Kneeling changes the stance only.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "3326eff6-e906-58ac-bf74-c9dce6a66bf3",
+    "reasons": []
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Standing Single-Arm Cable Triceps Pushdown",
+      "setupCue": "Stand gripping the cable handle with one hand with elbow bent and the pulley high.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load down, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A high pulley opposes downward elbow extension with the upper arm stationary.",
+    "noveltyReason": "Cable Single-Arm Triceps Pushdown — Standing makes the customary setup explicit.",
+    "reconstruction": "PASS",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Single-Arm Triceps Pushdown"
+    ]
+  }
+]

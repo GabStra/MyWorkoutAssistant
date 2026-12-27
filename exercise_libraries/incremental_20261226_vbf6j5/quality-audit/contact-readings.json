@@ -1,0 +1,1532 @@
+{
+  "contacts": {
+    "f9d1310a-1e37-5de9-b654-76699033bd73": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "extra_support"
+    },
+    "3e80cc3d-a659-5b79-a36a-b162c74f6ae5": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "fd79e2cb-f802-504a-8bef-2bcf00220b80": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "50a009cb-7d3d-5846-ab2b-65d6e7559cf0": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "8aded436-084f-58bd-9562-152dfc555fe7": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "7652f436-a9b7-56c2-aa87-35522862509e": {
+      "identity": "contradicts",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "a4a8dc45-7ddb-5044-9834-e25fc60507c4": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "8f31eae6-fc64-5053-8309-fb3705328a93": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "4715a4fb-e090-5ae5-873a-ff8d8ebb9ed2": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "52c487b3-34fa-5675-a3a9-f73227943b77": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "2e99601c-e814-5802-8ca6-e158c01e55ca": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "under_support"
+    },
+    "67966f57-c663-56e2-a9a9-2f5cd75f1373": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "9e6add62-de5d-5630-832f-f2241a13ce77": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "6751fdec-484c-5c66-95ce-2c235ce4ba81": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "resting",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "e0255620-1647-51d1-9590-1bcc98dc6c78": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "dd461d5b-03a6-5983-88ef-6c96ba88cd7b": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "a5d15371-9dd3-52a4-93da-6ac2d79a49a8": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "167a07d6-ff04-5b35-9a2a-7ebfd7f79521": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "conditioning",
+      "clearance": "normal"
+    },
+    "0e537a6c-f9c0-5792-902a-af3910db82db": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "e3a0c231-ab95-5e4f-a3bf-fdbec2f347d1": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "2fc73dcd-2b09-5fad-b474-9814087b0870": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "b95b909b-21e6-5407-b9be-6f0ce8d5c306": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "2fe1ff29-a880-5095-9fa9-c8fa8785f482": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "d2b583c5-0e3c-5ca8-a990-84b74d2196cc": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "531463a1-bb50-5265-8eda-13fbf9a1b7e2": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "fdd120b5-3489-5f3c-9ac9-b63c200d7815": {
+      "identity": "incomplete",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "4c2a8ef5-2ffd-5140-a384-58016c830edc": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "7d4e6cbd-e29f-52ad-a5cd-ccf4abc56bab": {
+      "identity": "contradicts",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "support_only",
+      "torso": "stationary",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "aea27563-40b8-5946-a446-0f36f0a1886c": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "0762af4b-5056-5db5-89ea-a5e40dde5a66": {
+      "identity": "contradicts",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "30028e26-d420-5570-a10c-256aa23b8716": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "ab406af0-5c55-5ddf-b34c-b70641f14cfe": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "24d37cb4-efe6-5799-ba3c-448e912553b7": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "6ba8ae0b-025c-591b-aecc-7364ed26ccb6": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "15adb343-aff4-5801-8a96-8c4d1389fed3": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "340466f9-d34f-5569-88e7-3e4937720ae5": {
+      "identity": "contradicts",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "b51e754e-0e45-5824-ab7c-0c4cf0d20f89": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "5d210094-5f6e-5f1d-875b-2d5dcc3ad5de": {
+      "identity": "matches",
+      "impact": "elevated",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "67f6c263-9973-5499-8416-90f125e97d4c": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "d77aeba6-9f11-51bc-8f9d-604bbd6f254c": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "4d7bedd5-1184-53c3-a6cc-7613a3bcf5f6": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "531cbbfe-21fa-57c0-b971-c97e2b19b136": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "8bd033bf-f14e-5362-825b-aebe2d292361": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "25b279b7-b30e-50cc-a187-fd7cce26d4b7": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "cd59a507-f19c-5761-9278-ed87343d8f13": {
+      "identity": "contradicts",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "c3e3e44c-16f0-5006-ac49-a9b844ddca8b": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "8f57b65f-a7ad-54e2-ab10-f890e9f255a9": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "hands",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "c1167331-c7bb-5fc2-b316-f687d1b3e4df": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "9489aa9b-7690-53f8-b99c-afb25a125567": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "75bb80c8-c082-5cf9-b5c6-9eb3ddb41405": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "suspended_hold",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "56869f24-01af-5958-8761-43a31946ac43": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "supported",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "6d3b7a10-2e0a-5690-b9d4-c305779ec37a": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "e6e1de47-2fcf-5aae-b4a8-3868f3837d12": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "56c2788d-9ab2-594f-8efb-7dbcee29e79b": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "supported",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "9c1f5236-b385-5d76-bc2d-2acf2b6bef5c": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "6403d724-af03-5dbc-b4bb-b9eb7327a551": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "ef5a9cdf-a996-5cab-acdd-a05b7cbf8a7e": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "1b714dbe-a5ee-5dba-9db0-e31dcec032d0": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "0f218584-d636-5f61-ab53-11b431168a07": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "28fff280-7902-5af3-8f4f-469629f7c781": {
+      "identity": "matches",
+      "impact": "elevated",
+      "roller": "absent",
+      "control": "absent",
+      "torso": "rises",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "47ff5547-68f8-5ab7-8752-bd2016023652": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "8bba575e-f5eb-5305-9412-fece3625e6dc": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "a61a5109-1885-51e7-aea3-e9ef24f081e1": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "supported",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "11327f7f-21d2-5848-a87c-ab24236d5dec": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "f348ef92-28fe-5328-8e22-bf3f47bd87a9": {
+      "identity": "contradicts",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "stationary",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "e0224990-853c-5c9c-845d-b33952a0ad6f": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "c9611158-b932-5558-86bf-368f3255e65a": {
+      "identity": "contradicts",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "e167b521-232a-5830-94b7-0ad4c53cd2f3": {
+      "identity": "matches",
+      "impact": "elevated",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "eefb5d10-3605-54e2-880e-d244ad9377aa": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "resting",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "046bd870-a798-580b-ad69-b7dc5e510daf": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "cf6a821e-75c2-514f-bd8a-2439c8b654f4": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "4f385fa6-a8b2-506a-a27a-f7ff1bc65393": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "8a3297c5-0f11-5f9f-97ec-dd0592f054df": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "ad3a5344-3349-512e-ad14-516e4b5fa0dc": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "5d4e31de-eee5-5712-bbb5-98e1fc138694": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "suspended_hold",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "6b5f1d24-65a5-5eb8-b0c4-baca0d752ebe": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "c7a85fd8-3872-5ae1-8ffe-db41985a238c": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "29dd8b9f-761c-558a-8a6d-d2cbb47c5c78": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "hands",
+      "control": "shared",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "5e7b5c41-45d5-52d8-b6bc-7b85084ca449": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "758cc223-6dc7-5fb0-9077-d94adbdcbeaf": {
+      "identity": "matches",
+      "impact": "elevated",
+      "roller": "absent",
+      "control": "absent",
+      "torso": "supported",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "498e9d82-c16a-5bec-8e09-159755b7209d": {
+      "identity": "contradicts",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "support_only",
+      "torso": "supported",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "0397a07c-3be0-5654-98ed-b528e26ddfc6": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "4de69f5c-2e0e-58f3-aed0-b32a4b6ca4f3": {
+      "identity": "contradicts",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "943520db-d8a7-5a0f-b845-2c53c156bc88": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "58a9db3d-8835-5f03-b675-355e3c886df1": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "6ad10885-acc7-566a-bfc2-526cb38468d2": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "feet",
+      "control": "pinched",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "09eaf0bf-c483-5edd-9375-188b3057c849": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "0a908a2d-e631-54b5-b661-64bac015f33d": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "d1b2d89f-7be4-5a86-ab73-6735619ce32e": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "pinched",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "bba70eb4-9f94-592b-ad84-6d201bb5ab91": {
+      "identity": "contradicts",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "81f1fd01-c571-5d9f-8725-1e5ce3e7cd66": {
+      "identity": "incomplete",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "under_support"
+    },
+    "162f9b21-5388-50e2-9d25-6bde6c4922d2": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "38d266c9-08e6-52a8-abbb-6de8b940bbae": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "pinched",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "caada25f-d44a-5763-9615-2daef34fa1d3": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "96ffd569-ffc0-5064-a4f6-4e7b072e9866": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "8ecc5ba6-e4b2-56e6-9baf-ae8b3a380966": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "c5331b90-fa58-5f36-a9ec-d1224c15f67c": {
+      "identity": "contradicts",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "5df4537d-0aa6-5ef6-bc59-daa5a8730166": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "5d990c9c-98c2-5e4e-afab-3e25b0dfa433": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "1643f628-341d-5ad6-931f-94e487ab8c0c": {
+      "identity": "incomplete",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "supported",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "360a7ef4-9c5b-562b-add1-ab7210ce362f": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "pinched",
+      "torso": "supported",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "9baacf87-573e-5976-9075-d20a3ab51822": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "f7303772-151d-5372-9172-4914e6aeebb3": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "extra_support"
+    },
+    "f0c97422-a136-5dce-bcf1-f85c7f957bec": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "support_only",
+      "torso": "stationary",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "349d2987-ee33-5913-a90b-2f4f488251c5": {
+      "identity": "incomplete",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "resting",
+      "torso": "suspended_hold",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "7c3aa7dc-4acf-528e-8a5a-889851e3bbd6": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "support_only",
+      "torso": "stationary",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "b32442f7-0c47-5ce4-a0bf-fa7516a7f614": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "shared",
+      "torso": "stationary",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "8a38a21f-31fc-537f-be4e-b72820f6e328": {
+      "identity": "contradicts",
+      "impact": "floor",
+      "roller": "hands",
+      "control": "mounted",
+      "torso": "unknown",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "2fe52946-de2a-515b-8306-a1b841315516": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "rises",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "09d4aba5-97b3-52ef-9c20-50d199483f3d": {
+      "identity": "matches",
+      "impact": "elevated",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "40c3af75-1b8d-5cec-90a0-b5e57d7b620f": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "3db26d8e-adb6-5735-b32f-be4bf76bc096": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "784e9d9e-6bb5-5976-84c5-1cbbba70cee4": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "b1dd4186-5d8a-590c-a59f-d4adbcf57613": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "26be7013-bd90-5610-9554-536a4e8c7835": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "e5d97233-f547-528a-969d-d36fa6337779": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "b0d2ef6d-1ffd-5dd2-8cdb-e621773ed022": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "f061261f-c4db-5bef-9e89-39951d2f63a9": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "suspended_hold",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "b20bbabf-d872-581b-967a-be014c340ca5": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "supported",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "059852c0-febc-54d3-b685-e9ffc354d4fd": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "ff7595d3-b3e1-50af-9140-79a5c627600d": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "f9145e39-7abf-59c2-ae13-380a6f7e5b23": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "a7f6d407-8b4c-5ea5-a1da-6efafb1fa21e": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "ece70ccf-bbf7-523e-b767-b64ef10f8561": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "b2a127bf-95da-5fec-8a3f-66c23b2a6c58": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "bb48f050-763c-5310-a338-88445df53353": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "168add5f-ca6a-5742-b00a-e04303affe05": {
+      "identity": "contradicts",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "supported",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "a76ffe96-49f3-58d9-a019-3816a627dc76": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "under_support"
+    },
+    "56a4c54d-4cc1-5120-a4e9-914cbe23ad8b": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "e24f111e-5278-5da2-88fe-518f44ea63e5": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "c262a35b-8ce2-50dd-8ed0-d0c6d7526b8c": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "supported",
+      "resistance": "incidental",
+      "clearance": "normal"
+    },
+    "537aabde-32bb-59aa-81b9-beb8692bd768": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "b7985a81-a228-5a13-a5a9-580d6c16ac00": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "hands",
+      "control": "mounted",
+      "torso": "pivots",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "666aa15c-70f4-5204-9ca7-927a932502b8": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "0ccabc77-284e-5765-8778-6c496bd12ac7": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "rises",
+      "resistance": "direct",
+      "clearance": "normal"
+    }
+  },
+  "stances": {
+    "5e7b5c41-45d5-52d8-b6bc-7b85084ca449": {
+      "required": "symmetric",
+      "described": "symmetric"
+    },
+    "498e9d82-c16a-5bec-8e09-159755b7209d": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "58a9db3d-8835-5f03-b675-355e3c886df1": {
+      "required": "staggered",
+      "described": "symmetric"
+    },
+    "6ad10885-acc7-566a-bfc2-526cb38468d2": {
+      "required": "unilateral",
+      "described": "unilateral"
+    },
+    "09eaf0bf-c483-5edd-9375-188b3057c849": {
+      "required": "straddle",
+      "described": "symmetric"
+    },
+    "0a908a2d-e631-54b5-b661-64bac015f33d": {
+      "required": "staggered",
+      "described": "staggered"
+    },
+    "d1b2d89f-7be4-5a86-ab73-6735619ce32e": {
+      "required": "unilateral",
+      "described": "unspecified"
+    },
+    "81f1fd01-c571-5d9f-8725-1e5ce3e7cd66": {
+      "required": "unspecified",
+      "described": "symmetric"
+    },
+    "162f9b21-5388-50e2-9d25-6bde6c4922d2": {
+      "required": "staggered",
+      "described": "symmetric"
+    },
+    "96ffd569-ffc0-5064-a4f6-4e7b072e9866": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "8ecc5ba6-e4b2-56e6-9baf-ae8b3a380966": {
+      "required": "unilateral",
+      "described": "unilateral"
+    },
+    "c5331b90-fa58-5f36-a9ec-d1224c15f67c": {
+      "required": "symmetric",
+      "described": "symmetric"
+    },
+    "5df4537d-0aa6-5ef6-bc59-daa5a8730166": {
+      "required": "staggered",
+      "described": "staggered"
+    },
+    "360a7ef4-9c5b-562b-add1-ab7210ce362f": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "9baacf87-573e-5976-9075-d20a3ab51822": {
+      "required": "unilateral",
+      "described": "unspecified"
+    },
+    "f7303772-151d-5372-9172-4914e6aeebb3": {
+      "required": "unilateral",
+      "described": "unilateral"
+    },
+    "f0c97422-a136-5dce-bcf1-f85c7f957bec": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "7c3aa7dc-4acf-528e-8a5a-889851e3bbd6": {
+      "required": "symmetric",
+      "described": "symmetric"
+    },
+    "b32442f7-0c47-5ce4-a0bf-fa7516a7f614": {
+      "required": "unilateral",
+      "described": "symmetric"
+    },
+    "2fe52946-de2a-515b-8306-a1b841315516": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "09d4aba5-97b3-52ef-9c20-50d199483f3d": {
+      "required": "unspecified",
+      "described": "symmetric"
+    },
+    "40c3af75-1b8d-5cec-90a0-b5e57d7b620f": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "3db26d8e-adb6-5735-b32f-be4bf76bc096": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "784e9d9e-6bb5-5976-84c5-1cbbba70cee4": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "b1dd4186-5d8a-590c-a59f-d4adbcf57613": {
+      "required": "unilateral",
+      "described": "symmetric"
+    },
+    "26be7013-bd90-5610-9554-536a4e8c7835": {
+      "required": "symmetric",
+      "described": "symmetric"
+    },
+    "e5d97233-f547-528a-969d-d36fa6337779": {
+      "required": "unspecified",
+      "described": "symmetric"
+    },
+    "b0d2ef6d-1ffd-5dd2-8cdb-e621773ed022": {
+      "required": "unilateral",
+      "described": "unilateral"
+    },
+    "f061261f-c4db-5bef-9e89-39951d2f63a9": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "ece70ccf-bbf7-523e-b767-b64ef10f8561": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "b2a127bf-95da-5fec-8a3f-66c23b2a6c58": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "bb48f050-763c-5310-a338-88445df53353": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "168add5f-ca6a-5742-b00a-e04303affe05": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "a76ffe96-49f3-58d9-a019-3816a627dc76": {
+      "required": "unilateral",
+      "described": "symmetric"
+    },
+    "e24f111e-5278-5da2-88fe-518f44ea63e5": {
+      "required": "staggered",
+      "described": "unspecified"
+    },
+    "c262a35b-8ce2-50dd-8ed0-d0c6d7526b8c": {
+      "required": "unilateral",
+      "described": "unilateral"
+    },
+    "537aabde-32bb-59aa-81b9-beb8692bd768": {
+      "required": "unilateral",
+      "described": "unilateral"
+    },
+    "b7985a81-a228-5a13-a5a9-580d6c16ac00": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "666aa15c-70f4-5204-9ca7-927a932502b8": {
+      "required": "symmetric",
+      "described": "symmetric"
+    },
+    "0ccabc77-284e-5765-8778-6c496bd12ac7": {
+      "required": "staggered",
+      "described": "staggered"
+    }
+  },
+  "retries": {
+    "6ba8ae0b-025c-591b-aecc-7364ed26ccb6": {
+      "proposal": {
+        "technique": "Stand on one leg holding one dumbbell in each hand at the thighs. Hinge at the hip with the torso rigid and the free leg extending behind, lowering both dumbbells freely beside the body until the hamstrings stretch, then return upright.",
+        "quantity": "two",
+        "hands": "both",
+        "retention": "grip",
+        "height": "vertical",
+        "support": "free",
+        "grip": "fixed",
+        "pivot": "hips",
+        "purpose": "strength",
+        "clearance": "open",
+        "contact": "ground"
+      },
+      "checks": {
+        "assessment": "A single-leg hip hinge with a rigid torso and trailing free leg while lowering dumbbells beside the body is a physically plausible way to load the standing-leg hamstrings, glutes, and adductors, with the free leg acting as a counterbalance.",
+        "compatible": true
+      },
+      "contacts": {
+        "identity": "matches",
+        "impact": "floor",
+        "roller": "absent",
+        "control": "two_hands",
+        "torso": "pivots",
+        "resistance": "direct",
+        "clearance": "normal"
+      }
+    },
+    "8f57b65f-a7ad-54e2-ab10-f890e9f255a9": {
+      "proposal": {
+        "technique": "Kneel with an ab wheel directly below the shoulders and grip its two handles; one weighted vest is mounted on the torso. Roll the wheel forward as the rigid torso travels forward and lowers, then pull back to the starting position.",
+        "quantity": "one",
+        "hands": "both",
+        "retention": "mounted",
+        "height": "horizontal",
+        "support": "suspended",
+        "grip": "fixed",
+        "pivot": "none",
+        "purpose": "strength",
+        "clearance": "open",
+        "contact": "ground"
+      },
+      "checks": {
+        "assessment": "Kneeling rollout with hands on the ab wheel and a torso-mounted weighted vest is biomechanically plausible: the vest loads the moving torso, and the abs resist lumbar extension while the wheel rolls forward and back.",
+        "compatible": true
+      },
+      "contacts": {
+        "identity": "matches",
+        "impact": "floor",
+        "roller": "hands",
+        "control": "mounted",
+        "torso": "pivots",
+        "resistance": "bracing",
+        "clearance": "normal"
+      }
+    },
+    "6d3b7a10-2e0a-5690-b9d4-c305779ec37a": {
+      "proposal": {
+        "technique": "Sit upright on the floor with knees bent and feet planted. Wear one weighted vest mounted to the chest. Keep the torso upright and rotate the rigid torso left and right about the waist, carrying the vest with the chest; obliques resist the rotation. No hands grip or steady the vest.",
+        "quantity": "one",
+        "hands": "neither",
+        "retention": "mounted",
+        "height": "vertical",
+        "support": "surface",
+        "grip": "none",
+        "pivot": "hips",
+        "purpose": "strength",
+        "clearance": "open",
+        "contact": "ground"
+      },
+      "checks": {
+        "assessment": "A torso-mounted weighted vest adds load that the obliques must resist while the upright torso rotates, so the movement is biomechanically plausible without needing hand support.",
+        "compatible": true
+      },
+      "contacts": {
+        "identity": "matches",
+        "impact": "floor",
+        "roller": "absent",
+        "control": "mounted",
+        "torso": "pivots",
+        "resistance": "direct",
+        "clearance": "normal"
+      }
+    },
+    "e0224990-853c-5c9c-845d-b33952a0ad6f": {
+      "proposal": {
+        "technique": "Stand with a hip hinge, torso inclined forward and chest unsupported. Hold one dumbbell in each hand, elbows flexed. Extend both elbows to straighten the arms against gravity, then return to start.",
+        "quantity": "two",
+        "hands": "both",
+        "retention": "grip",
+        "height": "vertical",
+        "support": "free",
+        "grip": "independent",
+        "pivot": "none",
+        "purpose": "strength",
+        "clearance": "open",
+        "contact": "ground"
+      },
+      "checks": {
+        "assessment": "A forward hip-hinged torso with elbows flexed allows gravity-resistant elbow extension with dumbbells, making bilateral triceps kickbacks physically plausible without chest support.",
+        "compatible": true
+      },
+      "contacts": {
+        "identity": "matches",
+        "impact": "absent",
+        "roller": "absent",
+        "control": "two_hands",
+        "torso": "supported",
+        "resistance": "direct",
+        "clearance": "normal"
+      }
+    },
+    "29dd8b9f-761c-558a-8a6d-d2cbb47c5c78": {
+      "proposal": {
+        "technique": "Kneel with both hands gripping the ab wheel handle, wheel on the floor ahead. Keep hips and shoulders rigid as the wheel rolls forward, extending the shoulders and drawing the chest toward the floor against torso-extension resistance; then roll back to the start. One ab wheel is under load.",
+        "quantity": "one",
+        "hands": "both",
+        "retention": "grip",
+        "height": "horizontal",
+        "support": "surface",
+        "grip": "fixed",
+        "pivot": "none",
+        "purpose": "strength",
+        "clearance": "open",
+        "contact": "ground"
+      },
+      "checks": {
+        "assessment": "A kneeling ab-wheel rollout driven by shoulder extension with a rigid torso is a plausible bodyweight movement, though it is a rollout rather than a knee tuck.",
+        "compatible": true
+      },
+      "contacts": {
+        "identity": "matches",
+        "impact": "floor",
+        "roller": "hands",
+        "control": "two_hands",
+        "torso": "stationary",
+        "resistance": "direct",
+        "clearance": "normal"
+      }
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "P7": {
+    "position": "standing",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "pivot": "moving",
+      "proximal": "above",
+      "start": "level",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"},
+          {"joint": "trunk", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"},
+          {"joint": "trunk", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P8": {
+    "position": "standing",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "pivot": "fixed",
+      "proximal": "above",
+      "start": "below",
+      "end": "above",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "ankle", "motion": "compound", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {"joint": "ankle", "motion": "hold", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "ankle", "motion": "compound", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P10": {
+    "position": "hanging",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "geometry": {
+      "pivot": "fixed",
+      "proximal": "above",
+      "start": "below",
+      "end": "above",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {"joint": "hip", "motion": "hold", "plane": "sagittal"},
+          {"joint": "knee", "motion": "hold", "plane": "sagittal"},
+          {"joint": "trunk", "motion": "hold", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P11": {
+    "position": "hanging",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "geometry": {
+      "pivot": "fixed",
+      "proximal": "above",
+      "start": "below",
+      "end": "above",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {"joint": "knee", "motion": "hold", "plane": "sagittal"},
+          {"joint": "trunk", "motion": "hold", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

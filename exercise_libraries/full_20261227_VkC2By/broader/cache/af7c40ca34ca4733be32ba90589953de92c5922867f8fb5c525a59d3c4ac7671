@@ -1,0 +1,80 @@
+{
+  "M0": {
+    "segment": "shin",
+    "joint": "knee",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "none",
+    "working": "unknown",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "free"
+  },
+  "M1": {
+    "segment": "trunk",
+    "joint": "trunk",
+    "axis": "horizontal",
+    "mode": "brace",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "stationary",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M2": {
+    "segment": "upper_arm",
+    "joint": "elbow",
+    "axis": "horizontal",
+    "mode": "brace",
+    "resistance": "worn",
+    "anchor": "below",
+    "support": "suspension",
+    "working": "stationary",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M3": {
+    "segment": "upper_arm",
+    "joint": "shoulder",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "ahead",
+    "support": "suspension",
+    "working": "translate",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M4": {
+    "segment": "forearm",
+    "joint": "shoulder",
+    "axis": "horizontal",
+    "mode": "brace",
+    "resistance": "worn",
+    "anchor": "above",
+    "support": "suspension",
+    "working": "stationary",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M5": {
+    "segment": "upper_arm",
+    "joint": "elbow",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "above",
+    "support": "suspension",
+    "working": "translate",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  }
+}

@@ -1,0 +1,35 @@
+# Mechanical coverage before selection
+
+Compared 543 retained entries from the 569-entry base and 365 earlier structured records. Historical records include rejected drafts. Coverage does not imply prior approval. Variants collapse equivalent signatures within the option pool.
+
+| Scope | Plans | Held | Variants | History | Library | Available | Offered | Selected |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Body weight | 41 | 0 | 20 | 18 | 1 | 2 | 2 | 1 |
+| Barbell | 53 | 0 | 4 | 31 | 5 | 13 | 13 | 5 |
+| Dumbbell Pair | 74 | 0 | 4 | 53 | 10 | 7 | 7 | 4 |
+| Weight Vest | 50 | 4 | 29 | 16 | 0 | 1 | 1 | 1 |
+| Cable | 424 | 0 | 243 | 51 | 11 | 119 | 80 | 16 |
+| Dumbbell | 196 | 8 | 68 | 75 | 11 | 34 | 34 | 13 |
+| Spin Bike | 2 | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
+| Total | 840 | 12 | 368 | 246 | 38 | 176 | 137 | 40 |
+
+The selector can see up to 80 options per scope. Conflicting matches remain eligible after options without a proposed match. The alias check runs after reconstruction, before emission.
+
+The screen reviewed 36 descriptions and sent 3 suspected repeats for a second model judgment after comparing physical plans. It reopened 2 for reconstruction. Independent review classified 1 of those as novel.
+
+| Screen outcome | Novel | Repeat |
+|---|---:|---:|
+| Held | 6 | 21 |
+| Sent to reconstruction | 8 | 1 |
+
+| Mechanics | Plans | Available | Offered | Selected | Described | Valid and novel | Audit passes | Valid novel passes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| original | 757 | 154 | 118 | 32 | 5 | 4 | 1 | 1 |
+| base | 33 | 8 | 8 | 3 | 2 | 2 | 0 | 0 |
+| sequence | 34 | 8 | 8 | 3 | 1 | 1 | 0 | 0 |
+| diagonal | 8 | 5 | 2 | 1 | 1 | 1 | 0 | 0 |
+| offset | 8 | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
+
+8 distinct tasks were independently judged valid and novel after grouping descriptions with identical setups, contacts and ordered joint actions within an implement. Novelty is relative to the historical names available to the reviewers.
+
+[Screened cases](fresh/screen-results.json) · [Final audit](fresh/report.md) · [Detailed evidence](fresh/live/generation.json)

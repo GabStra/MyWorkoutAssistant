@@ -1,0 +1,10 @@
+{
+  "R0": [null, "bilateral", null, null, null, "isolation", "sagittal"],
+  "R1": ["seated", "unilateral", "upright", null, null, "vertical_press", "frontal"],
+  "R2": ["prone", "bilateral", "flat", null, null, "isolation", "sagittal"],
+  "R3": ["prone", "bilateral", "incline", null, null, "isolation", "frontal"],
+  "R4": ["standing", "bilateral", null, null, null, "isolation", "sagittal"],
+  "R5": ["standing", "unilateral", null, "high", null, "straight_arm_pull", null],
+  "R6": [null, "unilateral", "incline", null, null, "isolation", null],
+  "R7": [null, "unilateral", "incline", null, null, "row", "sagittal"]
+}

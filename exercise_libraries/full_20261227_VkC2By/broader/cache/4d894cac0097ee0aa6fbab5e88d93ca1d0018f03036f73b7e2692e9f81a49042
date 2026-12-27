@@ -1,0 +1,9 @@
+{
+  "M0": { "height": "changes", "impact": "continuous" },
+  "M1": { "height": "changes", "impact": "continuous" },
+  "M2": { "height": "changes", "impact": "continuous" },
+  "M3": { "height": "changes" },
+  "M4": { "height": "changes" },
+  "M5": { "height": "changes", "impact": "continuous", "roller": "feet" },
+  "M6": { "height": "changes" }
+}

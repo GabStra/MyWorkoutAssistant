@@ -1,0 +1,412 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "A kneeling rollout held at extension challenges abdominal bracing for the timed interval."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "The rack allows a behind-the-hips pickup for loaded scapular elevation with straight arms."
+  },
+  {
+    "n": 3,
+    "verdict": "verify",
+    "reason": "The seated hinge needs enough clearance for the rigid bar to pass the knees and reach the lower ribs."
+  },
+  {
+    "n": 4,
+    "verdict": "verify",
+    "reason": "The bench supports the rear foot, but the cues leave mounting and recovering the back-loaded bar without a rack unresolved."
+  },
+  {
+    "n": 5,
+    "verdict": "problem",
+    "reason": "The wide turned-out stance and inside grip describe a sumo deadlift despite the conventional-stance name."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "A shoulder-height bar can be pressed from tall kneeling with the stated trunk and overhead demands."
+  },
+  {
+    "n": 7,
+    "verdict": "verify",
+    "reason": "The far end needs a stable pivot, and the setup never specifies how the bar is secured against slipping."
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "A bar can be lifted overhead before alternating reverse lunges with the stated leg and stabilization demands."
+  },
+  {
+    "n": 9,
+    "verdict": "problem",
+    "reason": "The rack provides a starting position only, while the name implies support during the free Zercher squat."
+  },
+  {
+    "n": 10,
+    "verdict": "problem",
+    "reason": "Rack preparation is explicit but the linked incline bench and barbell provide no rack."
+  },
+  {
+    "n": 11,
+    "verdict": "problem",
+    "reason": "Standing supported misrepresents a free-standing overhead press with no external support."
+  },
+  {
+    "n": 12,
+    "verdict": "problem",
+    "reason": "The floor supports the supine trunk despite the unsupported-trunk demand, even though resisting rotation is necessary."
+  },
+  {
+    "n": 13,
+    "verdict": "problem",
+    "reason": "The specified rack preparation has no linked rack for the one-arm barbell start."
+  },
+  {
+    "n": 14,
+    "verdict": "problem",
+    "reason": "The listed rack start requires an unlinked rack even though a floor snatch could enable another setup."
+  },
+  {
+    "n": 15,
+    "verdict": "problem",
+    "reason": "Rack preparation is listed without a rack, and the described high pull, rotation and press is a compound sequence."
+  },
+  {
+    "n": 16,
+    "verdict": "valid",
+    "reason": "The wide stance and soft-knee hip hinge fit a loaded sumo Romanian deadlift."
+  },
+  {
+    "n": 17,
+    "verdict": "valid",
+    "reason": "A centrally balanced bar permits a skilled unilateral get-up with substantial grip and overhead demands."
+  },
+  {
+    "n": 18,
+    "verdict": "valid",
+    "reason": "A forearm on a flat bench supports timed trunk rotations while the obliques maintain the side plank."
+  },
+  {
+    "n": 19,
+    "verdict": "valid",
+    "reason": "The bench supports the lower forearm while the free arm reaches under the braced torso during the timed set."
+  },
+  {
+    "n": 20,
+    "verdict": "problem",
+    "reason": "The far-hand raise is unilateral despite the bilateral label, and frontal abduction emphasizes the lateral deltoid."
+  },
+  {
+    "n": 21,
+    "verdict": "problem",
+    "reason": "The supine floor position supports the trunk despite the unsupported-trunk tag, with abdominal anti-extension still required."
+  },
+  {
+    "n": 22,
+    "verdict": "problem",
+    "reason": "The cues describe an ordinary rope pull-through without a frog stance or other distinguishing frog technique."
+  },
+  {
+    "n": 23,
+    "verdict": "valid",
+    "reason": "A side-on kneeling press with one handle loads the obliques as they resist rotation."
+  },
+  {
+    "n": 24,
+    "verdict": "valid",
+    "reason": "A high rope held beside the head resists kneeling spinal flexion with the stated abdominal focus."
+  },
+  {
+    "n": 25,
+    "verdict": "problem",
+    "reason": "Straight-arm shoulder extension primarily recruits the lats, while the listed lower back does not drive the pull."
+  },
+  {
+    "n": 26,
+    "verdict": "problem",
+    "reason": "The described shoulder sweep is lat-driven and the lower back serves mainly to stabilize the torso."
+  },
+  {
+    "n": 27,
+    "verdict": "verify",
+    "reason": "The floor position is unclear, so it is uncertain how both hands circle the handle while the trunk stays supported or suspended."
+  },
+  {
+    "n": 28,
+    "verdict": "verify",
+    "reason": "Bilateral wrist curls need a workable two-hand grip and forearm support, neither of which the setup identifies clearly."
+  },
+  {
+    "n": 29,
+    "verdict": "valid",
+    "reason": "An inclined bench supports the chest and leaves both dumbbells free for an upper-back row."
+  },
+  {
+    "n": 30,
+    "verdict": "verify",
+    "reason": "The overhead lateral raise is feasible, but the missing cues leave the lateral deltoid emphasis unclear under front and back labels."
+  },
+  {
+    "n": 31,
+    "verdict": "verify",
+    "reason": "Without technique cues it is unclear whether Pendlay-style means a dead-stop hinge or a rowing action inconsistent with the leg targets."
+  },
+  {
+    "n": 32,
+    "verdict": "valid",
+    "reason": "A prone incline row with two dumbbells allows scapular retraction and upper-back loading."
+  },
+  {
+    "n": 33,
+    "verdict": "problem",
+    "reason": "The cue refers to one dumbbell despite a required pair and gives no way to carry both while hanging."
+  },
+  {
+    "n": 34,
+    "verdict": "problem",
+    "reason": "Both hands grip the rings with no described way to carry two dumbbells, and a feet-supported row does not lift full body weight."
+  },
+  {
+    "n": 35,
+    "verdict": "verify",
+    "reason": "The setup requires an upright backrest, which the specified flat and incline settings do not guarantee."
+  },
+  {
+    "n": 36,
+    "verdict": "problem",
+    "reason": "The instructions explicitly use one dumbbell held in both hands despite the linked pair."
+  },
+  {
+    "n": 37,
+    "verdict": "valid",
+    "reason": "The bilateral suitcase variation places one dumbbell beside each leg for a neutral-grip deadlift."
+  },
+  {
+    "n": 38,
+    "verdict": "problem",
+    "reason": "Both hands grip the wheel and the kneeling setup provides no way to secure the two dumbbells or justify full body-weight loading."
+  },
+  {
+    "n": 39,
+    "verdict": "problem",
+    "reason": "The setup calls for parallel dip bars absent from the listed pull-up equipment and never explains carrying both dumbbells."
+  },
+  {
+    "n": 40,
+    "verdict": "verify",
+    "reason": "The ankle anchor and two weights allow a Nordic descent, but the prescribed assisted return leaves the assistance source unclear with both hands occupied."
+  },
+  {
+    "n": 41,
+    "verdict": "problem",
+    "reason": "A light balance grip on the rings does not explain tracking only 55 percent of body weight for bilateral heel raises."
+  },
+  {
+    "n": 42,
+    "verdict": "problem",
+    "reason": "Hanging by both hands from the station leaves no hands to hold the rings, and hanging from the rings alone supplies no assistance."
+  },
+  {
+    "n": 43,
+    "verdict": "valid",
+    "reason": "Light ring support permits a controlled bodyweight hinge through the glutes and hamstrings."
+  },
+  {
+    "n": 44,
+    "verdict": "valid",
+    "reason": "The Nordic anchor secures the ankles while the rings let the arms unload the hamstrings during descent."
+  },
+  {
+    "n": 45,
+    "verdict": "problem",
+    "reason": "Pulling toward the rings from a hang describes no actual unloading mechanism and emphasizes traps over the main lat pull."
+  },
+  {
+    "n": 46,
+    "verdict": "problem",
+    "reason": "The rear hip extends as the leg steps back, contrary to the stated rear hip flexion."
+  },
+  {
+    "n": 47,
+    "verdict": "valid",
+    "reason": "A fixed staggered stance and light ring support allow front-leg quad and glute work."
+  },
+  {
+    "n": 48,
+    "verdict": "valid",
+    "reason": "Facing the rings and using them for balance supports a bilateral bodyweight squat."
+  },
+  {
+    "n": 49,
+    "verdict": "problem",
+    "reason": "Neither the setup nor the pressing cue establishes an offset between the hands or rings."
+  },
+  {
+    "n": 50,
+    "verdict": "problem",
+    "reason": "The single dumbbell snatch is freestanding despite the supported standing label, and the rear deltoids are overstated as prime movers."
+  },
+  {
+    "n": 51,
+    "verdict": "problem",
+    "reason": "The hip-driven swing has no external support despite its supported standing label."
+  },
+  {
+    "n": 52,
+    "verdict": "valid",
+    "reason": "One dumbbell stays overhead through the floor transitions and lunge, matching the stated balance and stability demands."
+  },
+  {
+    "n": 53,
+    "verdict": "problem",
+    "reason": "The windmill never establishes the overhead dumbbell position and lists quads as primary despite describing a rotational hinge."
+  },
+  {
+    "n": 54,
+    "verdict": "valid",
+    "reason": "A single front-racked dumbbell loads the lateral shift and bent-leg drive through the quads, glutes and adductors."
+  },
+  {
+    "n": 55,
+    "verdict": "valid",
+    "reason": "A backward step under one front-racked dumbbell matches the unilateral leg and trunk demands."
+  },
+  {
+    "n": 56,
+    "verdict": "problem",
+    "reason": "Calling any forward knee travel beyond the toes a mistake mislabels normal split-squat mechanics."
+  },
+  {
+    "n": 57,
+    "verdict": "verify",
+    "reason": "The bench must be stable and suitable for standing step-ups with a dumbbell on one side."
+  },
+  {
+    "n": 58,
+    "verdict": "valid",
+    "reason": "A flat bench supports the rear foot and the single overhead dumbbell adds the stated balance demand."
+  },
+  {
+    "n": 59,
+    "verdict": "valid",
+    "reason": "The lateral step and return with one overhead load fit the leg targets and stability demands."
+  },
+  {
+    "n": 60,
+    "verdict": "valid",
+    "reason": "An overhead dumbbell reverse lunge is feasible with one weight and the listed balance and trunk demands."
+  },
+  {
+    "n": 61,
+    "verdict": "problem",
+    "reason": "Both feet remain grounded and the free hand only steadies against a ring, so suspended support is misleading."
+  },
+  {
+    "n": 62,
+    "verdict": "valid",
+    "reason": "The staggered stance and single overhead load match a weighted split squat with overhead stabilization."
+  },
+  {
+    "n": 63,
+    "verdict": "verify",
+    "reason": "Standing on the bench under an overhead load requires a stable surface suitable for stepping onto."
+  },
+  {
+    "n": 64,
+    "verdict": "valid",
+    "reason": "A rack upright within reach behind one side can steady the free hand while leaving the backward step clear."
+  },
+  {
+    "n": 65,
+    "verdict": "valid",
+    "reason": "The free hand can brace on an upright while the other carries the dumbbell through the split squat."
+  },
+  {
+    "n": 66,
+    "verdict": "valid",
+    "reason": "Low-resistance seated pedaling fits a timed recovery interval and alternating leg action."
+  },
+  {
+    "n": 67,
+    "verdict": "problem",
+    "reason": "The action specifies increasing resistance despite the descending title and the cue about resistance dropping."
+  },
+  {
+    "n": 68,
+    "verdict": "valid",
+    "reason": "Light resistance and rapid alternating strokes fit a timed high-cadence seated spin."
+  },
+  {
+    "n": 69,
+    "verdict": "problem",
+    "reason": "The cranks alternate despite bilateral labeling, and changing leverage is not an ordinary spin-bike progression."
+  },
+  {
+    "n": 70,
+    "verdict": "problem",
+    "reason": "The resistance build is coherent but the pedal strokes alternate despite the bilateral label."
+  },
+  {
+    "n": 71,
+    "verdict": "problem",
+    "reason": "The cue explicitly describes alternating pedal action while the metadata labels it bilateral."
+  },
+  {
+    "n": 72,
+    "verdict": "problem",
+    "reason": "The seated sprint uses alternating pedal strokes despite the bilateral classification."
+  },
+  {
+    "n": 73,
+    "verdict": "valid",
+    "reason": "An upright supports the cross-back step while the lead leg drives the body back up."
+  },
+  {
+    "n": 74,
+    "verdict": "valid",
+    "reason": "A side grip on an upright permits a lateral weight shift and return through the quads and adductors."
+  },
+  {
+    "n": 75,
+    "verdict": "valid",
+    "reason": "Holding an upright behind the body can assist a controlled backward lean from kneeling with hips extended."
+  },
+  {
+    "n": 76,
+    "verdict": "valid",
+    "reason": "A supported shift onto the rear foot after rising allows the specified front-knee lift."
+  },
+  {
+    "n": 77,
+    "verdict": "problem",
+    "reason": "The vest rests on the supported torso and adds little resistance to lifting the legs, while the grip cue never defines a gun hold."
+  },
+  {
+    "n": 78,
+    "verdict": "problem",
+    "reason": "The vest loads the hinged torso but supplies no resistance to pulling the elbows back, and one arm is braced."
+  },
+  {
+    "n": 79,
+    "verdict": "valid",
+    "reason": "A timed bar hang with a secured vest directly challenges forearm grip endurance."
+  },
+  {
+    "n": 80,
+    "verdict": "problem",
+    "reason": "The ring row is feasible but the lower back stabilizes the rigid trunk instead of driving the row."
+  },
+  {
+    "n": 81,
+    "verdict": "problem",
+    "reason": "The eccentric descent requires resisting knee extension, whereas the cue describes controlling knee flexion."
+  },
+  {
+    "n": 82,
+    "verdict": "verify",
+    "reason": "The rack may allow a press against its uprights, but the hand placement and usable grip spacing are unspecified."
+  }
+]

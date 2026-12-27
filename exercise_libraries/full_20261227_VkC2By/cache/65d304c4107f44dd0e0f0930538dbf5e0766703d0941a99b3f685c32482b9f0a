@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "body",
+    "anchor": "below",
+    "support": "suspension",
+    "working": "translate",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "P0": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "pivot": "fixed",
+      "proximal": "above",
+      "start": "above",
+      "end": "above",
+      "startShape": "bent",
+      "endShape": "straight",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": "The contact is held overhead and the elbows are bent, so extending the elbows cannot move the load up; it moves the load down, and the return moves it up."
+  },
+  "P4": {
+    "position": "kneeling",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "pivot": "fixed",
+      "proximal": "above",
+      "start": "level",
+      "end": "above",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P5": {
+    "position": "hinged",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "pivot": "fixed",
+      "proximal": "above",
+      "start": "level",
+      "end": "level",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "level"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "level",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "retract",
+            "plane": "transverse"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "level",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "protract",
+            "plane": "transverse"
+          }
+        ]
+      }
+    ],
+    "conflict": "With the arms straight and reaching forward from a hinge, drawing the shoulder blades together moves the load back, not up; the return moves it forward."
+  }
+}

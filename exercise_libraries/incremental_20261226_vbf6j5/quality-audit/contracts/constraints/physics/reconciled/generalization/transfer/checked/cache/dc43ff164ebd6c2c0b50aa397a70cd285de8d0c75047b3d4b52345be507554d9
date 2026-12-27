@@ -1,0 +1,36 @@
+{
+  "slots": {
+    "M0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "M1": {
+      "issue": "target",
+      "reason": "Lateral raise is shoulder abduction, driven primarily by the middle deltoids; front and back deltoids listed as primary but not middle."
+    },
+    "M2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "M3": {
+      "issue": "demand",
+      "reason": "Single-arm RDL with one dumbbell in one hand while standing on both feet does not create the anti-rotation demand implied; setup otherwise supports hip hinge."
+    },
+    "M4": {
+      "issue": "support",
+      "reason": "Setup says stand with both feet on the machine pedals; spin bike pedals are normally used seated or standing on bicycle support, and standing pedaling would need handlebar/body support not specified."
+    },
+    "M5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "M6": {
+      "issue": "none",
+      "reason": ""
+    },
+    "M7": {
+      "issue": "tracking",
+      "reason": "Weighted vest adds external load, but tracking is BODY_WEIGHT; dressed body weight moving does not capture the added vest mass."
+    }
+  }
+}

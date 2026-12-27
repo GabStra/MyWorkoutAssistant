@@ -1,0 +1,5 @@
+{
+  "M0": ["family", "patterns", "laterality", "focus", "commonMistake"],
+  "M1": ["family", "patterns", "laterality", "focus", "demands", "commonMistake"],
+  "M2": ["family", "patterns", "laterality", "focus", "stabilizers", "commonMistake"]
+}

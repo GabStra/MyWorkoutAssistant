@@ -1,0 +1,58 @@
+[
+  {
+    "n": 1,
+    "verdict": "verify",
+    "reason": "A straight bar across the thighs must clear both advancing knees. The cues leave unclear whether the descent permits a quad-led squat or becomes a hinge.",
+    "novel": true,
+    "noveltyReason": "Dumbbell Squat to Shrug — A rigid bar spanning both knees constrains the squat path in a way separate side loads do not."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "The bar returns to thigh height as the hips extend, allowing a separate standing shrug and shoulder reset.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Romanian Deadlift to Shrug — Linking the hands preserves the same gravity-loaded hinge and standing shrug in the same order."
+  },
+  {
+    "n": 3,
+    "verdict": "problem",
+    "reason": "The high pulley and downward extension describe a pushdown. The setup gives no overhead arm position or torso angle to reconcile that path with the name.",
+    "novel": false,
+    "noveltyReason": "Cable Kneeling Rope Overhead Triceps Extension — Exact name match, including posture and attachment."
+  },
+  {
+    "n": 4,
+    "verdict": "verify",
+    "reason": "With the back reclined, a shared dumbbell can rest on the lap. The setup leaves unclear how both hands keep it suspended throughout the short shrug.",
+    "novel": false,
+    "noveltyReason": "Seated Incline Dumbbell Shrug — Sharing one dumbbell changes the grip while preserving incline support and bilateral elevation."
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "The flat bench supports sitting and the front cable resists pulling the rope toward the ribs through shoulder extension and elbow flexion.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Row — The rope changes the handhold while preserving the seated horizontal pull."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The flat bench supports the torso while straight arms transmit a small upward reach against gravity as the shoulder blades spread.",
+    "novel": false,
+    "noveltyReason": "Two-Hand Dumbbell Supine Scapular Protraction — The same two-handed supine reach is described with the words reordered."
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "The incline bench braces the torso and both hands can lift the dumbbell forward from above the thighs through shoulder flexion.",
+    "novel": false,
+    "noveltyReason": "Seated Incline Dumbbell Front Raise — The shared grip preserves the same support, shoulder motion and gravitational resistance."
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "One arm can hang beside the incline bench so elevation of that shoulder lifts the dumbbell clear of the seat.",
+    "novel": true,
+    "noveltyReason": "Seated Incline Dumbbell Shrug — Loading only one shoulder makes elevation unilateral and adds an asymmetric load against the supported torso."
+  }
+]

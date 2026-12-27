@@ -1,0 +1,80 @@
+{
+  "M0": {
+    "position": "supine",
+    "moving": "pelvis",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hips",
+    "quantity": "one",
+    "grip": "one",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["back", "feet", "hands"],
+    "features": ["none"]
+  },
+  "M1": {
+    "position": "standing",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "one",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["feet", "hands"],
+    "features": ["impact_on_support"]
+  },
+  "M2": {
+    "position": "standing",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "one",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "vertical",
+    "contacts": ["feet", "other"],
+    "features": ["impact_on_support"]
+  },
+  "M3": {
+    "position": "other",
+    "moving": "static",
+    "torso": "supported",
+    "effort": "isometric",
+    "attachment": "none",
+    "quantity": "none",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "stationary",
+    "contacts": ["hands", "feet", "back"],
+    "features": ["none"]
+  },
+  "M4": {
+    "position": "standing",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "one",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["feet", "hands"],
+    "features": ["impact_on_support"]
+  },
+  "M5": {
+    "position": "supine",
+    "moving": "pelvis",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "one",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "vertical",
+    "contacts": ["back", "feet"],
+    "features": ["none"]
+  }
+}

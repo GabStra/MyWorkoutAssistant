@@ -1,0 +1,1450 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Ring Straight-Arm Pull",
+      "setupCue": "Hang from rings with both hands.",
+      "executionCue": "With straight arms, draw your upper arms toward your torso to lift your body, then lower yourself with control.",
+      "jointAction": "Shoulder extension."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "straight_arm_pull",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "hang"
+      },
+      "supportHands": 2,
+      "percentage": 100,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Body weight",
+    "supports": {
+      "S3": "Rings"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "Straight-arm shoulder extension can raise the body into a lever, but the cue leaves body rotation, lever length and endpoint unspecified. Full-body leverage may exceed moderate demand.",
+    "noveltyReason": "Hanging Straight-Arm Pulldown — Same hanging straight-arm body lift. Ring freedom alone does not establish a different task."
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Barbell Standing Overhead Triceps Extension",
+      "setupCue": "Stand holding one barbell with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Fixed overhead upper arms let the triceps raise the bar by extending the elbows.",
+    "noveltyReason": "Barbell Overhead Triceps Extension — Standing makes the usual posture explicit."
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Barbell Standing Reverse Wrist Curl",
+      "setupCue": "Stand holding one barbell with both hands with forearms level and palms down.",
+      "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Level pronated forearms let wrist extension raise a light bar. Holding the forearms level adds static elbow effort.",
+    "noveltyReason": "Barbell Reverse Wrist Curl — Same wrist action and loading while standing."
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Barbell Kneeling Shrug",
+      "setupCue": "Kneel holding one barbell with both hands.",
+      "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A tall kneel with the bar in front of the thighs permits loaded scapular elevation.",
+    "noveltyReason": "Barbell Shrug — Kneeling changes the base only."
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Barbell Kneeling Curl",
+      "setupCue": "Kneel holding one barbell with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The bar can clear the thighs in tall kneeling as elbow flexion raises it.",
+    "noveltyReason": "Barbell Curl — Same bilateral curl from a kneeling stance."
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Barbell Kneeling Wrist Curl",
+      "setupCue": "Kneel holding one barbell with both hands with forearms level and palms up.",
+      "executionCue": "Curl your palms toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist flexion."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With level supinated forearms, wrist flexion lifts the bar against gravity. A light load is practical unsupported.",
+    "noveltyReason": "Barbell Wrist Curl — Kneeling leaves the wrist task unchanged."
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Barbell Bent-Over Scapular Retraction",
+      "setupCue": "Hinge forward from standing holding one barbell with both hands with arms reaching forward.",
+      "executionCue": "Draw your shoulder blades together with straight arms, moving the load up, then return with control.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "hinged",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "A sufficiently deep hinge lets the bar hang beneath the shoulders so straight-arm retraction raises it against gravity.",
+    "noveltyReason": "Dumbbell Prone Incline Scapular Retraction — The unsupported loaded hinge requires sustained hip and trunk extension while the shoulder blades move. The historical prone version supports the torso and Barbell Bent-Over Row adds elbow motion."
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Seated Barbell Front Raise",
+      "setupCue": "Sit on a flat bench holding one barbell with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The bar can start just above the thighs and rise through shoulder flexion while seated.",
+    "noveltyReason": "Barbell Front Raise — Sitting preserves the same forward raise and gravity load."
+  },
+  {
+    "n": 9,
+    "description": {
+      "name": "Seated Incline Barbell Triceps Extension",
+      "setupCue": "Sit on an inclined bench holding one barbell with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With the bar behind the head clear of the bench, extending the elbows raises it overhead.",
+    "noveltyReason": "Barbell Overhead Triceps Extension — An inclined seat adds support without specifying a distinct upper-arm angle or path."
+  },
+  {
+    "n": 10,
+    "description": {
+      "name": "Seated Incline Barbell Reverse Wrist Curl",
+      "setupCue": "Sit on an inclined bench holding one barbell with both hands with forearms level and palms down.",
+      "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A light bar can rise through wrist extension with level pronated forearms even on an inclined seat.",
+    "noveltyReason": "Barbell Reverse Wrist Curl — The specified level forearms preserve the same load direction."
+  },
+  {
+    "n": 11,
+    "description": {
+      "name": "Seated Incline Barbell Overhead Press",
+      "setupCue": "Sit on an inclined bench holding one barbell with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "A steep backrest and clear bar path permit an overhead press. The unspecified incline leaves open a lower-angle chest press.",
+    "noveltyReason": "Barbell Seated Overhead Press — No distinct pressing angle is established. Seated Incline Dumbbell Shoulder Press also covers the incline posture."
+  },
+  {
+    "n": 12,
+    "description": {
+      "name": "Seated Incline Barbell Shrug",
+      "setupCue": "Sit on an inclined bench holding one barbell with both hands.",
+      "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "A straight bar must span the thighs. Confirm a suspended start with enough clearance for the short shrug without lifting the arms forward.",
+    "noveltyReason": "Seated Incline Dumbbell Shrug — Same seated elevation task. A shared bar complicates clearance without establishing a different target action."
+  },
+  {
+    "n": 13,
+    "description": {
+      "name": "Seated Incline Barbell Curl",
+      "setupCue": "Sit on an inclined bench holding one barbell with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "A bar across the lap limits elbow extension and prevents the arms hanging beside the reclined torso. Specify the start and usable range.",
+    "noveltyReason": "Barbell Incline Curl — Same implement, incline and elbow action."
+  },
+  {
+    "n": 14,
+    "description": {
+      "name": "Barbell Seated Reverse Wrist Curl",
+      "setupCue": "Sit on an inclined bench holding one barbell with both hands with forearms level and palms up.",
+      "executionCue": "Curl your palms toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist flexion."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "problem",
+    "novel": false,
+    "reason": "The name says reverse wrist curl while palms up and wrist flexion describe a conventional wrist curl.",
+    "noveltyReason": "Barbell Wrist Curl — The actual cues reproduce the palms-up curl regardless of the conflicting title."
+  },
+  {
+    "n": 15,
+    "description": {
+      "name": "Barbell Incline Scapular Protraction",
+      "setupCue": "Lie face up on an inclined bench holding one barbell with both hands with arms extended in front of your chest.",
+      "executionCue": "Reach through straight arms to spread your shoulder blades, moving the load up, then return with control.",
+      "jointAction": "Scapula protraction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "Straight-arm reaching can raise the bar by protraction, primarily loading serratus anterior. Confirm whether chest includes serratus or is intended to mean pectorals.",
+    "noveltyReason": "Dumbbell Incline Supine Scapular Protraction — Same supported protraction against gravity with the hands coupled by a bar."
+  },
+  {
+    "n": 16,
+    "description": {
+      "name": "Barbell Kneeling Overhead Triceps Extension",
+      "setupCue": "Kneel holding one barbell with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Tall kneeling allows overhead elbow extension with the upper arms held still.",
+    "noveltyReason": "Barbell Overhead Triceps Extension — Only the lower-body stance changes."
+  },
+  {
+    "n": 17,
+    "description": {
+      "name": "Barbell Seated Press",
+      "setupCue": "Sit on a flat bench holding one barbell with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "An upright seated lifter can press from shoulder height overhead through shoulder flexion and elbow extension.",
+    "noveltyReason": "Barbell Seated Overhead Press — The cue resolves the shortened name to the same press."
+  },
+  {
+    "n": 18,
+    "description": {
+      "name": "Dumbbell Kneeling Curl",
+      "setupCue": "Kneel holding two dumbbells with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Dumbbells can pass beside the thighs while the elbows flex in tall kneeling.",
+    "noveltyReason": "Dumbbell Bicep Curl — Kneeling changes the base without changing the curl."
+  },
+  {
+    "n": 19,
+    "description": {
+      "name": "Dumbbell Seated Bench Curl",
+      "setupCue": "Sit on a flat bench holding two dumbbells with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Sitting with a dumbbell at either side allows elbow flexion with stationary upper arms.",
+    "noveltyReason": "Dumbbell Bicep Curl — The flat seat changes posture only. No new arm position or resistance path is specified."
+  },
+  {
+    "n": 20,
+    "description": {
+      "name": "Dumbbell Incline Bench Seated Wrist Curl",
+      "setupCue": "Sit on an inclined bench holding two dumbbells with both hands with forearms level and palms up.",
+      "executionCue": "Curl your palms toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist flexion."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "An inclined seat allows level forearms. Palms up, curling the hands upward loads wrist flexion.",
+    "noveltyReason": "Dumbbell Wrist Curl — Seat choice leaves forearm orientation and the resisted wrist action unchanged."
+  },
+  {
+    "n": 21,
+    "description": {
+      "name": "Dumbbell Incline Bench Seated Reverse Wrist Curl",
+      "setupCue": "Sit on an inclined bench holding two dumbbells with both hands with forearms level and palms down.",
+      "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "An inclined seat allows level forearms. Palms down, raising the knuckles loads wrist extension.",
+    "noveltyReason": "Dumbbell Reverse Wrist Curl — Seat choice leaves forearm orientation and the resisted wrist action unchanged."
+  },
+  {
+    "n": 22,
+    "description": {
+      "name": "Dumbbell Seated Wrist Curl",
+      "setupCue": "Sit on a flat bench holding two dumbbells with both hands with forearms level and palms up.",
+      "executionCue": "Curl your palms toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist flexion."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A flat seat allows level forearms. Palms up, curling the hands upward loads wrist flexion.",
+    "noveltyReason": "Dumbbell Wrist Curl — Seat choice leaves forearm orientation and the resisted wrist action unchanged."
+  },
+  {
+    "n": 23,
+    "description": {
+      "name": "Dumbbell Seated Reverse Wrist Curl",
+      "setupCue": "Sit on a flat bench holding two dumbbells with both hands with forearms level and palms down.",
+      "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A flat seat allows level forearms. Palms down, raising the knuckles loads wrist extension.",
+    "noveltyReason": "Dumbbell Reverse Wrist Curl — Seat choice leaves forearm orientation and the resisted wrist action unchanged."
+  },
+  {
+    "n": 24,
+    "description": {
+      "name": "Weighted Vest Hanging Straight-Arm Pulldown",
+      "setupCue": "Hang from rings with both hands wearing a weight vest.",
+      "executionCue": "With straight arms, draw your upper arms toward your torso to lift your body, then lower yourself with control.",
+      "jointAction": "Shoulder extension."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "straight_arm_pull",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "hang"
+      },
+      "supportHands": 2,
+      "percentage": 100,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Weight Vest",
+    "supports": {
+      "S3": "Rings"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "A straight-arm ring pull can raise the body by rotating it toward a front lever. The cue omits body angle and endpoint, so a weighted lever raise and a short scapular pull are hard to distinguish.",
+    "noveltyReason": "Weighted Vest Hanging Straight-Arm Pulldown — Exact historical name and same weighted hanging pull."
+  },
+  {
+    "n": 25,
+    "description": {
+      "name": "Cable Single-Arm Straight-Arm Pulldown",
+      "setupCue": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+      "executionCue": "Draw your straight arm toward your sides, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "straight_arm_pull",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The high cable opposes pulling the extended arm down toward the hip, loading the lats.",
+    "noveltyReason": "Cable Straight Arm Pulldown — Working one side at a time preserves the same high-cable shoulder extension."
+  },
+  {
+    "n": 26,
+    "description": {
+      "name": "Cable Single-Arm Scapular Protraction",
+      "setupCue": "Stand gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+      "executionCue": "Reach through straight arm to spread your shoulder blade, moving the load forward, then return with control.",
+      "jointAction": "Scapula protraction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Standing with the pulley behind the body resists forward shoulder-blade movement through a straight arm. Serratus anterior is the main chest-wall mover.",
+    "noveltyReason": "Cable Scapular Protraction — The straight-arm cable reach is the same protraction task."
+  },
+  {
+    "n": 27,
+    "description": {
+      "name": "Cable Kneeling Single-Arm Scapular Protraction",
+      "setupCue": "Kneel gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+      "executionCue": "Reach through straight arm to spread your shoulder blade, moving the load forward, then return with control.",
+      "jointAction": "Scapula protraction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Kneeling with the pulley behind the body resists forward shoulder-blade movement through a straight arm. Serratus anterior is the main chest-wall mover.",
+    "noveltyReason": "Cable Kneeling Serratus Punch — The straight-arm cable reach is the same protraction task."
+  },
+  {
+    "n": 28,
+    "description": {
+      "name": "Cable Kneeling Single-Arm Overhead Triceps Extension",
+      "setupCue": "Kneel gripping the cable handle with one hand with elbow bent and the pulley high.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load down, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "problem",
+    "novel": false,
+    "reason": "The name promises overhead extension, but the setup never puts the upper arm overhead. Extending downward against a high cable describes a pushdown.",
+    "noveltyReason": "Cable Single-Arm Triceps Pushdown — The described pushdown adds kneeling only. The named overhead version also exists as Cable Kneeling Overhead Triceps Extension."
+  },
+  {
+    "n": 29,
+    "description": {
+      "name": "Standing Dumbbell Wrist Extension",
+      "setupCue": "Stand holding one dumbbell with one hand with forearm level and palm down.",
+      "executionCue": "Lift the back of your hand toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A level, pronated forearm lets gravity oppose lifting the back of the hand. A light load is practical without a support.",
+    "noveltyReason": "Dumbbell Standing Reverse Wrist Curl — Wrist extension and reverse wrist curl describe the same lift."
+  },
+  {
+    "n": 30,
+    "description": {
+      "name": "Kneeling Dumbbell Front Raise",
+      "setupCue": "Kneel holding one dumbbell with one hand.",
+      "executionCue": "Raise your arm in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Raising one dumbbell forward from kneeling loads shoulder flexion against gravity.",
+    "noveltyReason": "Kneeling Dumbbell Front Raise — Exact historical name and same forward raise."
+  },
+  {
+    "n": 31,
+    "description": {
+      "name": "Kneeling Dumbbell Overhead Triceps Extension",
+      "setupCue": "Kneel holding one dumbbell with one hand with elbow bent overhead.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Fixing the upper arm overhead and lifting the dumbbell by straightening the elbow loads the triceps.",
+    "noveltyReason": "Dumbbell Kneeling Overhead Triceps Extension — Same kneeling overhead extension with one working arm specified."
+  },
+  {
+    "n": 32,
+    "description": {
+      "name": "Kneeling Dumbbell Wrist Curl",
+      "setupCue": "Kneel holding one dumbbell with one hand with forearm level and palm up.",
+      "executionCue": "Curl your palm toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist flexion."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A level, supinated forearm places the dumbbell against wrist flexion. Kneeling works with a manageable load.",
+    "noveltyReason": "Single-Arm Dumbbell Wrist Curl — Kneeling leaves the wrist task unchanged."
+  },
+  {
+    "n": 33,
+    "description": {
+      "name": "Dumbbell Incline Seated Wrist Extension",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with one hand with forearm level and palm down.",
+      "executionCue": "Lift the back of your hand toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist extension."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Keeping the forearm level and palm down lets the wrist extensors raise the dumbbell even with a reclined torso.",
+    "noveltyReason": "Single-Arm Dumbbell Wrist Extension — The inclined seat changes support while the forearm remains level."
+  },
+  {
+    "n": 34,
+    "description": {
+      "name": "Dumbbell Incline Seated Shoulder Press",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with one hand at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A steep bench incline allows a one-arm press from shoulder height to overhead against gravity.",
+    "noveltyReason": "Dumbbell Incline Seated Shoulder Press — Exact historical name. Specifying one arm preserves the press."
+  },
+  {
+    "n": 35,
+    "description": {
+      "name": "Single-Arm Prone Dumbbell Rear Delt Fly",
+      "setupCue": "Lie face down on a flat bench holding one dumbbell with one hand.",
+      "executionCue": "Sweep your arm outward and back across the plane of your chest with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With the working shoulder clear of the bench edge, sweeping the slightly bent arm outward against gravity loads the rear deltoid.",
+    "noveltyReason": "Prone Dumbbell Rear Delt Fly — Using one arm retains the prone fly and its resistance direction."
+  },
+  {
+    "n": 36,
+    "description": {
+      "name": "Single-Arm Incline Seated Dumbbell Overhead Triceps Extension",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with one hand with elbow bent overhead.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With the upper arm held overhead and enough headrest clearance, straightening the elbow lifts the weight against gravity.",
+    "noveltyReason": "Dumbbell Incline Seated Overhead Triceps Extension — The same seated overhead extension is performed one arm at a time."
+  },
+  {
+    "n": 37,
+    "description": {
+      "name": "Two-Hand Dumbbell Overhead Triceps Extension",
+      "setupCue": "Stand holding one dumbbell with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "Both hands can share a dumbbell overhead while the triceps extend the elbows against gravity.",
+    "noveltyReason": "Standing Dumbbell Overhead Triceps Extension — Sharing one dumbbell between the hands is a grip variation."
+  },
+  {
+    "n": 38,
+    "description": {
+      "name": "Two-Hand Dumbbell Bent-Over Scapular Retraction",
+      "setupCue": "Hinge forward from standing holding one dumbbell with both hands with arms reaching forward.",
+      "executionCue": "Draw your shoulder blades together with straight arms, moving the load up, then return with control.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "hinged",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "verify",
+    "novel": false,
+    "reason": "A deep hinge with arms hanging under the shoulders lets retraction lift the weight slightly. Reaching forward could instead place the weight far ahead of the shoulders and load a static front raise.",
+    "noveltyReason": "Dumbbell Prone Incline Scapular Retraction — The hinge replaces bench support and the hands share one weight. The intended straight-arm scapular squeeze against gravity is unchanged."
+  }
+]

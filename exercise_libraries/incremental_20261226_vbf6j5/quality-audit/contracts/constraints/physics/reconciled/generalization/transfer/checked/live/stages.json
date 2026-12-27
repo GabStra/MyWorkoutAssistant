@@ -1,0 +1,13 @@
+{
+  "scopes": 7,
+  "physicalPlans": 7,
+  "inventoryDrafts": 7,
+  "emitted": 7,
+  "excluded": 0,
+  "eligible": 7,
+  "planned": 7,
+  "sourceDigest": "14fb16c233cd83305f6bea5dfcae42f6c315233db9ba03cd8dcec9b3b7e47ea6",
+  "mechanics": 7,
+  "audited": 7,
+  "replayVerified": true
+}

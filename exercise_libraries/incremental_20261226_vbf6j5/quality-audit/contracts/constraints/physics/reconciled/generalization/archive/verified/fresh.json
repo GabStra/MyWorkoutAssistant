@@ -1,0 +1,117 @@
+{
+  "result": {
+    "sample": "fresh",
+    "comparisons": 3,
+    "enriched": 0,
+    "changed": [],
+    "disputes": [],
+    "sameOutput": true
+  },
+  "reviews": [
+    {
+      "plan": {
+        "target": "traps",
+        "plane": "frontal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "scapula",
+        "motion": "elevate",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Single-Arm Seated Incline Dumbbell Shrug",
+        "setupCue": "Sit on an inclined bench holding one dumbbell with one hand.",
+        "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+        "jointAction": "Scapula elevation."
+      },
+      "previous": "Single-Arm Seated Dumbbell Shrug",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "shoulder",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Two-Hand Seated Incline Dumbbell Front Raise",
+        "setupCue": "Sit on an inclined bench holding one dumbbell with both hands.",
+        "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+        "jointAction": "Shoulder flexion."
+      },
+      "previous": "Single-Arm Incline Seated Dumbbell Front Raise",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "traps",
+        "plane": "frontal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "scapula",
+        "motion": "elevate",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Two-Hand Seated Incline Dumbbell Shrug",
+        "setupCue": "Sit on an inclined bench holding one dumbbell with both hands.",
+        "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+        "jointAction": "Scapula elevation."
+      },
+      "previous": "Seated Incline Dumbbell Shrug",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Stand facing away with a single cable handle in each hand at shoulder height, arms extended and torso upright. With both hands gripping the handles, pull them apart horizontally into shoulder horizontal abduction, keep shoulders down, then return under control. One dual-handle cable attachment is loaded on the high pulley.",
+    "quantity": "one",
+    "hands": "both",
+    "retention": "grip",
+    "height": "vertical",
+    "support": "free",
+    "grip": "independent",
+    "pivot": "none",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

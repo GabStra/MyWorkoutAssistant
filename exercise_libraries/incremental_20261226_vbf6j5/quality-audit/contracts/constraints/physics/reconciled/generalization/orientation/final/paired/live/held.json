@@ -1,0 +1,16 @@
+[
+  {
+    "id": "48c8ba61-b351-56ac-8967-b450ecfa2f44",
+    "name": "Single-Arm Dumbbell Prone Incline Scapular Retraction",
+    "reasons": [
+      "executionCue"
+    ]
+  },
+  {
+    "id": "eea05a57-7be5-525d-9001-8d51ffd8b326",
+    "name": "Two-Hand Incline Dumbbell Bench Press",
+    "reasons": [
+      "setupCue"
+    ]
+  }
+]

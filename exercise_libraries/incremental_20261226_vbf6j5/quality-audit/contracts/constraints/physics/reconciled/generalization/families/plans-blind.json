@@ -1,0 +1,312 @@
+[
+  {
+    "n": 1,
+    "primary": "Cable",
+    "plan": {
+      "pattern": "rotation",
+      "mode": "effort",
+      "motion": "rotate",
+      "torso": "moving",
+      "joint": "trunk",
+      "target": "obliques",
+      "plane": "transverse",
+      "axis": "vertical",
+      "position": "standing",
+      "lever": "offset",
+      "anchor": "left",
+      "contact": "handle",
+      "gripHands": 1,
+      "laterality": "unilateral",
+      "supportHands": 0,
+      "supports": {},
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "right"
+    },
+    "description": {
+      "setupCue": "Stand tall with torso neutral and pulley at chest height to your left. Hold the handle in one hand at arm's length straight ahead with the cable taut.",
+      "executionCue": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+      "jointAction": "Transverse trunk rotation to the right and controlled return."
+    },
+    "supports": {}
+  },
+  {
+    "n": 2,
+    "primary": "Cable",
+    "plan": {
+      "pattern": "anti_rotation",
+      "mode": "brace",
+      "motion": "hold",
+      "torso": "braced",
+      "joint": "trunk",
+      "target": "obliques",
+      "plane": "transverse",
+      "axis": "vertical",
+      "position": "standing",
+      "lever": "offset",
+      "anchor": "left",
+      "contact": "rope",
+      "gripHands": 2,
+      "laterality": "bilateral",
+      "supportHands": 0,
+      "supports": {},
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "stationary"
+    },
+    "description": {
+      "setupCue": "Stand tall with torso neutral and pulley at chest height to your left. Hold a rope end in each hand at arm's length straight ahead with the cable taut.",
+      "executionCue": "Hold the load still at chest height. Keep hips and shoulders square as the cable pulls sideways.",
+      "jointAction": "Isometric trunk anti-rotation in the transverse plane."
+    },
+    "supports": {}
+  },
+  {
+    "n": 3,
+    "primary": "Cable",
+    "plan": {
+      "pattern": "anti_rotation",
+      "mode": "brace",
+      "motion": "hold",
+      "torso": "braced",
+      "joint": "trunk",
+      "target": "obliques",
+      "plane": "transverse",
+      "axis": "vertical",
+      "position": "kneeling",
+      "lever": "offset",
+      "anchor": "left",
+      "contact": "rope",
+      "gripHands": 2,
+      "laterality": "bilateral",
+      "supportHands": 0,
+      "supports": {},
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "stationary"
+    },
+    "description": {
+      "setupCue": "Kneel tall with torso neutral and pulley at chest height to your left. Hold a rope end in each hand at arm's length straight ahead with the cable taut.",
+      "executionCue": "Hold the load still at chest height. Keep hips and shoulders square as the cable pulls sideways.",
+      "jointAction": "Isometric trunk anti-rotation in the transverse plane."
+    },
+    "supports": {}
+  },
+  {
+    "n": 4,
+    "primary": "Cable",
+    "plan": {
+      "pattern": "anti_rotation",
+      "mode": "brace",
+      "motion": "hold",
+      "torso": "braced",
+      "joint": "trunk",
+      "target": "obliques",
+      "plane": "transverse",
+      "axis": "vertical",
+      "position": "standing",
+      "lever": "offset",
+      "anchor": "left",
+      "contact": "handle",
+      "gripHands": 1,
+      "laterality": "unilateral",
+      "supportHands": 0,
+      "supports": {},
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "stationary"
+    },
+    "description": {
+      "setupCue": "Stand tall with torso neutral and pulley at chest height to your left. Hold the handle in one hand at arm's length straight ahead with the cable taut.",
+      "executionCue": "Hold the load still at chest height. Keep hips and shoulders square as the cable pulls sideways.",
+      "jointAction": "Isometric trunk anti-rotation in the transverse plane."
+    },
+    "supports": {}
+  },
+  {
+    "n": 5,
+    "primary": "Cable",
+    "plan": {
+      "pattern": "rotation",
+      "mode": "effort",
+      "motion": "rotate",
+      "torso": "moving",
+      "joint": "trunk",
+      "target": "obliques",
+      "plane": "transverse",
+      "axis": "vertical",
+      "position": "kneeling",
+      "lever": "offset",
+      "anchor": "left",
+      "contact": "rope",
+      "gripHands": 2,
+      "laterality": "bilateral",
+      "supportHands": 0,
+      "supports": {},
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "right"
+    },
+    "description": {
+      "setupCue": "Kneel tall with torso neutral and pulley at chest height to your left. Hold a rope end in each hand at arm's length straight ahead with the cable taut.",
+      "executionCue": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+      "jointAction": "Transverse trunk rotation to the right and controlled return."
+    },
+    "supports": {}
+  },
+  {
+    "n": 6,
+    "primary": "Dumbbell",
+    "plan": {
+      "pattern": "carry",
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "standing",
+      "joint": "multiple",
+      "motion": "cycle",
+      "axis": "changing",
+      "mode": "cyclic",
+      "travel": "cyclic",
+      "laterality": "unilateral",
+      "gripHands": 1,
+      "contact": "grip",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null
+    },
+    "description": {
+      "setupCue": "Stand tall holding one dumbbell in one hand at your side. Keep your path clear.",
+      "executionCue": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+      "jointAction": "Hips and knees cycle through flexion and extension while the trunk stays braced."
+    },
+    "supports": {}
+  },
+  {
+    "n": 7,
+    "primary": "Cable",
+    "plan": {
+      "pattern": "rotation",
+      "mode": "effort",
+      "motion": "rotate",
+      "torso": "moving",
+      "joint": "trunk",
+      "target": "obliques",
+      "plane": "transverse",
+      "axis": "vertical",
+      "position": "standing",
+      "lever": "offset",
+      "anchor": "left",
+      "contact": "rope",
+      "gripHands": 2,
+      "laterality": "bilateral",
+      "supportHands": 0,
+      "supports": {},
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "right"
+    },
+    "description": {
+      "setupCue": "Stand tall with torso neutral and pulley at chest height to your left. Hold a rope end in each hand at arm's length straight ahead with the cable taut.",
+      "executionCue": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+      "jointAction": "Transverse trunk rotation to the right and controlled return."
+    },
+    "supports": {}
+  },
+  {
+    "n": 8,
+    "primary": "Dumbbell Pair",
+    "plan": {
+      "pattern": "carry",
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "standing",
+      "joint": "multiple",
+      "motion": "cycle",
+      "axis": "changing",
+      "mode": "cyclic",
+      "travel": "cyclic",
+      "laterality": "bilateral",
+      "gripHands": 2,
+      "contact": "grip",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null
+    },
+    "description": {
+      "setupCue": "Stand tall holding two dumbbells, one in each hand at your sides. Keep your path clear.",
+      "executionCue": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+      "jointAction": "Hips and knees cycle through flexion and extension while the trunk stays braced."
+    },
+    "supports": {}
+  },
+  {
+    "n": 9,
+    "primary": "Cable",
+    "plan": {
+      "pattern": "rotation",
+      "mode": "effort",
+      "motion": "rotate",
+      "torso": "moving",
+      "joint": "trunk",
+      "target": "obliques",
+      "plane": "transverse",
+      "axis": "vertical",
+      "position": "kneeling",
+      "lever": "offset",
+      "anchor": "left",
+      "contact": "handle",
+      "gripHands": 1,
+      "laterality": "unilateral",
+      "supportHands": 0,
+      "supports": {},
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "right"
+    },
+    "description": {
+      "setupCue": "Kneel tall with torso neutral and pulley at chest height to your left. Hold the handle in one hand at arm's length straight ahead with the cable taut.",
+      "executionCue": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+      "jointAction": "Transverse trunk rotation to the right and controlled return."
+    },
+    "supports": {}
+  },
+  {
+    "n": 10,
+    "primary": "Cable",
+    "plan": {
+      "pattern": "anti_rotation",
+      "mode": "brace",
+      "motion": "hold",
+      "torso": "braced",
+      "joint": "trunk",
+      "target": "obliques",
+      "plane": "transverse",
+      "axis": "vertical",
+      "position": "kneeling",
+      "lever": "offset",
+      "anchor": "left",
+      "contact": "handle",
+      "gripHands": 1,
+      "laterality": "unilateral",
+      "supportHands": 0,
+      "supports": {},
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "stationary"
+    },
+    "description": {
+      "setupCue": "Kneel tall with torso neutral and pulley at chest height to your left. Hold the handle in one hand at arm's length straight ahead with the cable taut.",
+      "executionCue": "Hold the load still at chest height. Keep hips and shoulders square as the cable pulls sideways.",
+      "jointAction": "Isometric trunk anti-rotation in the transverse plane."
+    },
+    "supports": {}
+  }
+]

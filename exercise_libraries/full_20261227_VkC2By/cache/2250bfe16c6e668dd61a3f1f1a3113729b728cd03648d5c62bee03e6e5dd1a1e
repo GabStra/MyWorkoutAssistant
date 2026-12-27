@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "anti_extension",
+    "patterns": ["anti_rotation", "flexion"],
+    "planes": ["sagittal"],
+    "support": ["floor"],
+    "laterality": "bilateral",
+    "demands": ["unsupported_trunk", "eccentric_emphasis"],
+    "stabilizers": ["shoulders", "lowerBack", "glutes"],
+    "focus": ["abs", "obliques"],
+    "progression": ["leverage", "range_of_motion", "reps"],
+    "jointAction": "Resists lumbar extension while flexing hips and shoulders through the rollout.",
+    "setupCue": "Kneel with the wheel under the shoulders, spine neutral, and ribs stacked over the pelvis.",
+    "executionCue": "Brace the trunk and roll forward slowly, keeping the hips and spine moving as one unit.",
+    "commonMistake": "Letting the lower back sag into extension or the hips drop as the wheel travels out."
+  }
+}

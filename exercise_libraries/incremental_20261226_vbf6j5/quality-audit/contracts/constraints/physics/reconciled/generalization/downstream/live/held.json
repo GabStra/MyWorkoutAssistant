@@ -1,0 +1,17 @@
+[
+  {
+    "id": "936e37ad-b666-5046-841c-b48b72fcf38f",
+    "name": "Dumbbell Prone Incline Shoulder Abduction",
+    "reasons": [
+      "executionCue",
+      "jointAction"
+    ]
+  },
+  {
+    "id": "5be6bc56-f579-5ce9-9b2e-94942b6c468e",
+    "name": "Weight Vest Squat",
+    "reasons": [
+      "executionCue"
+    ]
+  }
+]

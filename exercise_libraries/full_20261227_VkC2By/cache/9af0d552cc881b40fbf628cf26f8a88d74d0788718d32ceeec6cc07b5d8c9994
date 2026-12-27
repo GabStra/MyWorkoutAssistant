@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "family": "vertical_pull",
+    "patterns": ["vertical_pull"],
+    "planes": ["sagittal"],
+    "support": ["suspended"],
+    "laterality": ["bilateral"],
+    "demands": ["grip", "unsupported_trunk"],
+    "stabilizers": ["shoulders", "abs", "forearms"],
+    "focus": ["back", "traps"],
+    "progression": ["assistance", "load", "reps", "range_of_motion"],
+    "preparation": ["hanging"],
+    "jointAction": "Shoulder extension and adduction with elbow flexion, pulling the body upward.",
+    "setupCue": "Grip the bar with palms facing you, hang with arms extended and trunk engaged.",
+    "executionCue": "Pull elbows down toward ribs until chin clears the bar, then lower under control.",
+    "commonMistake": "Using momentum or shrugging shoulders instead of initiating with the back."
+  }
+}

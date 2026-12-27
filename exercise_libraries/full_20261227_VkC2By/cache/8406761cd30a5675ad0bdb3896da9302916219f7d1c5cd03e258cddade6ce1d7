@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "hip hinge",
+    "patterns": ["hinge"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["glutes"],
+    "stabilizers": ["hamstrings", "lowerBack", "abs", "obliques"],
+    "demands": ["balance", "unsupported_trunk"],
+    "jointAction": "Hip extension with knee maintained in slight flexion.",
+    "setupCue": "Stand on one leg wearing a weight vest, with the other leg free.",
+    "executionCue": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "commonMistake": "Rounding the lower back or letting the knee cave as the hips shift back.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

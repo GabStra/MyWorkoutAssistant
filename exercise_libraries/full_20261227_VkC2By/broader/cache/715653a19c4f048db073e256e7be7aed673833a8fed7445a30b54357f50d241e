@@ -1,0 +1,9 @@
+{
+  "M0": { "objects": "two", "security": "helD" },
+  "M1": { "objects": "one", "security": "held", "impact": "continuous" },
+  "M2": { "objects": "one", "security": "held" },
+  "M3": { "objects": "two", "security": "held" },
+  "M4": { "objects": "one", "security": "held" },
+  "M5": { "objects": "one", "security": "held", "impact": "continuous" },
+  "M6": { "objects": "one", "security": "held", "impact": "continuous" }
+}

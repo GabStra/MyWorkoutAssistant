@@ -1,0 +1,291 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Cable Seated Single-Arm Shrug",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Cable Seated Single-Arm Concentration Curl",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Cable Seated Single-Arm Overhead Triceps Extension",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand with elbow bent overhead and the pulley low.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Cable Seated Single-Arm Wrist Curl",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand with forearm level and palm up and the pulley low.",
+      "executionCue": "Curl your palm toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist flexion."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Seated Single-Arm Cable Lat Pulldown",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand overhead and the pulley high.",
+      "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Half-Kneeling Single-Arm Cable Lat Pulldown",
+      "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand overhead and the pulley high.",
+      "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down",
+      "extension": {
+        "kind": "base",
+        "support": "half_kneeling",
+        "loadSide": "same"
+      }
+    },
+    "primary": "Cable",
+    "supports": {}
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Seated Single-Arm Cable Lat Pulldown",
+      "setupCue": "Sit tall on the floor with legs extended, gripping the cable handle with one hand overhead and the pulley high.",
+      "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down",
+      "extension": {
+        "kind": "base",
+        "support": "long_sit"
+      }
+    },
+    "primary": "Cable",
+    "supports": {}
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Two-Hand Dumbbell Prone Flat Bench Scapular Retraction",
+      "setupCue": "Lie face down on a flat bench holding one dumbbell with both hands with arms reaching forward.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  }
+]

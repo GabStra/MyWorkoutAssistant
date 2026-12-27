@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "family": "Horizontal Row",
+    "patterns": ["row"],
+    "planes": ["transverse"],
+    "support": ["standing_supported"],
+    "laterality": ["bilateral"],
+    "demands": ["axial_loading", "unsupported_trunk", "grip"],
+    "stabilizers": ["abs", "obliques", "glutes", "hamstrings", "lowerBack"],
+    "focus": ["back", "traps"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "preparation": ["floor"],
+    "jointAction": "Shoulder extension and adduction with elbow flexion, trunk held rigid.",
+    "setupCue": "Stand over bar, hinge until torso is near parallel to floor, grip just outside legs, spine neutral.",
+    "executionCue": "Pull bar explosively to lower chest, keep torso still, then lower under control to floor.",
+    "commonMistake": "Using hip extension or torso rise to lift the bar instead of pulling with the back and arms."
+  }
+}

@@ -1,0 +1,794 @@
+{
+  "phase": {
+    "9a8282bd-ef3f-5e2f-b601-5e767acb0e80": {
+      "transition": "other"
+    },
+    "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6": {
+      "transition": "other"
+    },
+    "5e7b5c41-45d5-52d8-b6bc-7b85084ca449": {
+      "transition": "other"
+    },
+    "7ae307c9-c36d-50a4-9716-f2e1e24a5677": {
+      "transition": "other"
+    },
+    "55914ae9-485f-5b96-ba0e-e83c01c46c4a": {
+      "transition": "other"
+    },
+    "8d85eab5-eb12-53c0-a86a-11e7efe24a1f": {
+      "transition": "other"
+    },
+    "f28a553b-a1bf-5481-afa3-f4b266e60e0a": {
+      "transition": "other"
+    },
+    "758cc223-6dc7-5fb0-9077-d94adbdcbeaf": {
+      "transition": "other"
+    },
+    "384c5fcf-3884-517d-a019-413b34d15c82": {
+      "transition": "other"
+    },
+    "484fd607-dbb7-5082-976f-61e9c0039fab": {
+      "transition": "other"
+    },
+    "dae31a5c-60de-5650-83e0-caca26353162": {
+      "transition": "other"
+    },
+    "1d17a4e2-484a-523d-8dbf-05a8273d7c36": {
+      "transition": "other"
+    },
+    "c998af5c-0f8a-5718-8775-bc4dbe92229e": {
+      "transition": "other"
+    },
+    "bb0d1c8e-409f-5247-9a3e-3995483e76bb": {
+      "transition": "other"
+    },
+    "ce093ef5-9e9e-549f-9dc9-200be7a1ddfd": {
+      "transition": "other"
+    },
+    "547f67e5-c060-5cf8-bd7c-45bf35b61865": {
+      "transition": "other"
+    },
+    "ae1befc3-050d-58b3-826b-67d228412357": {
+      "transition": "other"
+    },
+    "cd7a1cd3-bbcc-54b8-ae9e-c7f9af2e9589": {
+      "transition": "other"
+    },
+    "584ea4fd-7280-5244-b9a6-f6c724ba4f69": {
+      "transition": "other"
+    },
+    "77294622-2187-5665-9bbd-0a31964f3853": {
+      "transition": "other"
+    },
+    "a562d790-c9fc-5ddc-9564-64c23493c8a6": {
+      "transition": "other"
+    },
+    "91e7121c-480d-5a3f-866e-59453af15be3": {
+      "transition": "other"
+    },
+    "1ec39806-5627-539e-b6f9-5de49317db18": {
+      "transition": "other"
+    },
+    "07818f3f-cc38-5fcb-a8ab-d7a7b2badc35": {
+      "transition": "other"
+    },
+    "bba828d7-1141-5d98-85f9-503db94b0be8": {
+      "transition": "other"
+    },
+    "19bd2f11-22c1-57ea-b125-9aa8115cab85": {
+      "transition": "wedge_under"
+    },
+    "0397a07c-3be0-5654-98ed-b528e26ddfc6": {
+      "transition": "other"
+    },
+    "a2c97720-16e4-59c2-a27b-a1524e17cc0b": {
+      "transition": "other"
+    },
+    "6ad10885-acc7-566a-bfc2-526cb38468d2": {
+      "transition": "other"
+    },
+    "cc6c364b-d87f-52d1-87e3-73147883654f": {
+      "transition": "other"
+    },
+    "b3c5a8a3-beb9-5b05-a2b5-28bb2334d348": {
+      "transition": "other"
+    },
+    "d80e9cc5-5212-519c-abd0-ec30438dee95": {
+      "transition": "other"
+    },
+    "09eaf0bf-c483-5edd-9375-188b3057c849": {
+      "transition": "other"
+    },
+    "0a908a2d-e631-54b5-b661-64bac015f33d": {
+      "transition": "other"
+    },
+    "d1b2d89f-7be4-5a86-ab73-6735619ce32e": {
+      "transition": "other"
+    },
+    "81f1fd01-c571-5d9f-8725-1e5ce3e7cd66": {
+      "transition": "other"
+    },
+    "162f9b21-5388-50e2-9d25-6bde6c4922d2": {
+      "transition": "receive_overhead"
+    },
+    "38d266c9-08e6-52a8-abbb-6de8b940bbae": {
+      "transition": "other"
+    },
+    "caada25f-d44a-5763-9615-2daef34fa1d3": {
+      "transition": "other"
+    },
+    "96ffd569-ffc0-5064-a4f6-4e7b072e9866": {
+      "transition": "other"
+    },
+    "8ecc5ba6-e4b2-56e6-9baf-ae8b3a380966": {
+      "transition": "rear_knee"
+    },
+    "c5331b90-fa58-5f36-a9ec-d1224c15f67c": {
+      "transition": "wedge_under"
+    },
+    "5df4537d-0aa6-5ef6-bc59-daa5a8730166": {
+      "transition": "receive_overhead"
+    },
+    "3c58a9e4-a2e0-58f0-b55a-f0fa38278b9e": {
+      "transition": "other"
+    },
+    "5d990c9c-98c2-5e4e-afab-3e25b0dfa433": {
+      "transition": "other"
+    },
+    "1643f628-341d-5ad6-931f-94e487ab8c0c": {
+      "transition": "other"
+    },
+    "360a7ef4-9c5b-562b-add1-ab7210ce362f": {
+      "transition": "other"
+    },
+    "867f6485-d05e-5595-9994-8b31bc1d553f": {
+      "transition": "other"
+    },
+    "b425705c-3d31-55c9-a2ca-89e47e863ebb": {
+      "transition": "other"
+    },
+    "52386785-5ba0-50eb-b152-359ccb5640c4": {
+      "transition": "other"
+    },
+    "4bcf4128-d809-5a6a-85b0-de8fd3ece3ce": {
+      "transition": "other"
+    },
+    "a45a13db-fffa-5a9b-a23e-fd92ba656c2c": {
+      "transition": "other"
+    },
+    "e3d02ab1-c906-5adf-8554-9df33affdc57": {
+      "transition": "other"
+    },
+    "6a2d3651-299a-582f-ad29-f89f5b489d76": {
+      "transition": "other"
+    },
+    "78400017-08aa-57aa-9e71-1bf7412a7505": {
+      "transition": "other"
+    },
+    "747ed59b-484d-5906-858f-05ae381692b0": {
+      "transition": "rear_knee"
+    },
+    "25f6affb-e83b-5475-9ec3-ca2a508c7820": {
+      "transition": "other"
+    },
+    "e574836e-cfb6-50e8-8c92-8755aced1a6d": {
+      "transition": "other"
+    },
+    "718da3fc-ed21-5af1-868c-f9efaccc91a0": {
+      "transition": "inverted_descent"
+    },
+    "fca28668-18ff-568e-9ba1-d4d2d7cdd754": {
+      "transition": "other"
+    },
+    "984eacb6-ad15-5805-8dd7-ce8e7cc20fe6": {
+      "transition": "inverted_descent"
+    },
+    "618b7f4f-a16b-5a02-9582-40f3527201c7": {
+      "transition": "other"
+    },
+    "32346f39-6b66-563c-8487-baa9d0136da4": {
+      "transition": "other"
+    },
+    "311e1c6c-5119-5e67-ad8d-d5338db4b28e": {
+      "transition": "other"
+    },
+    "70f5c0d4-4079-56dd-9f85-3544a998da25": {
+      "transition": "inverted_descent"
+    },
+    "3325b93b-35ad-5512-9102-32c6356fdcbe": {
+      "transition": "other"
+    },
+    "dadf1303-48f0-50c1-9a02-2e15573f6d6b": {
+      "transition": "other"
+    },
+    "7414928d-17a7-5dd5-a3fe-b75cfdec7111": {
+      "transition": "receive_overhead"
+    },
+    "9baacf87-573e-5976-9075-d20a3ab51822": {
+      "transition": "other"
+    },
+    "43842faa-7b5c-54a2-9c23-534b768166ab": {
+      "transition": "other"
+    },
+    "514fd936-b231-52ef-bcb4-62820f4ebf26": {
+      "transition": "other"
+    },
+    "18def645-d2b3-5ece-bfc5-8419eb11f558": {
+      "transition": "other"
+    },
+    "2ac68461-e2cc-5d54-9895-8bda8432ecb4": {
+      "transition": "other"
+    },
+    "c9428bfa-53ad-5341-9f0d-eb4056344b14": {
+      "transition": "other"
+    },
+    "f7303772-151d-5372-9172-4914e6aeebb3": {
+      "transition": "other"
+    },
+    "6f0029ec-459f-5003-974c-1f54014dabbe": {
+      "transition": "other"
+    },
+    "f0c97422-a136-5dce-bcf1-f85c7f957bec": {
+      "transition": "other"
+    },
+    "349d2987-ee33-5913-a90b-2f4f488251c5": {
+      "transition": "other"
+    },
+    "7c3aa7dc-4acf-528e-8a5a-889851e3bbd6": {
+      "transition": "other"
+    },
+    "b32442f7-0c47-5ce4-a0bf-fa7516a7f614": {
+      "transition": "other"
+    },
+    "d23965b8-4a85-5660-aec8-b91ccce471e5": {
+      "transition": "other"
+    },
+    "0cbe5c3e-1763-5f85-a03e-dbcdedf91874": {
+      "transition": "other"
+    },
+    "d494ae26-39cc-532d-a1dd-f611291e3b76": {
+      "transition": "other"
+    },
+    "ea2335d2-1c89-51a0-b0fb-912dfd26e854": {
+      "transition": "other"
+    },
+    "5f246da9-a7a7-52f9-886b-78b17b45129e": {
+      "transition": "other"
+    },
+    "8a38a21f-31fc-537f-be4e-b72820f6e328": {
+      "transition": "other"
+    },
+    "09d4aba5-97b3-52ef-9c20-50d199483f3d": {
+      "transition": "other"
+    },
+    "40c3af75-1b8d-5cec-90a0-b5e57d7b620f": {
+      "transition": "other"
+    },
+    "3db26d8e-adb6-5735-b32f-be4bf76bc096": {
+      "transition": "other"
+    },
+    "784e9d9e-6bb5-5976-84c5-1cbbba70cee4": {
+      "transition": "other"
+    },
+    "00a53c28-3935-5be4-8355-d9fe7d626776": {
+      "transition": "other"
+    },
+    "b1dd4186-5d8a-590c-a59f-d4adbcf57613": {
+      "transition": "other"
+    },
+    "cffe452a-4472-529e-aeac-b31f15803d15": {
+      "transition": "other"
+    },
+    "51fb6f07-ef28-5102-888d-efc330d52ddf": {
+      "transition": "other"
+    },
+    "84d4f511-b632-5de0-b2a2-385b76c2afed": {
+      "transition": "other"
+    },
+    "26be7013-bd90-5610-9554-536a4e8c7835": {
+      "transition": "other"
+    },
+    "057c32d9-41a4-52a6-88ca-023dcfd2e92f": {
+      "transition": "other"
+    },
+    "e5d97233-f547-528a-969d-d36fa6337779": {
+      "transition": "other"
+    },
+    "b0d2ef6d-1ffd-5dd2-8cdb-e621773ed022": {
+      "transition": "other"
+    },
+    "f3d56d24-879c-5a8a-a82d-4259a846c2bc": {
+      "transition": "other"
+    },
+    "f061261f-c4db-5bef-9e89-39951d2f63a9": {
+      "transition": "other"
+    },
+    "b20bbabf-d872-581b-967a-be014c340ca5": {
+      "transition": "other"
+    },
+    "74e16e4a-250b-586f-9980-2b0a4a493d0d": {
+      "transition": "other"
+    },
+    "e9ea4691-853b-5a0a-a1c1-7ed0416e4d6b": {
+      "transition": "other"
+    },
+    "6b532f83-888d-569c-a37f-51eace2eb552": {
+      "transition": "other"
+    },
+    "a7f6d407-8b4c-5ea5-a1da-6efafb1fa21e": {
+      "transition": "other"
+    },
+    "5abe988a-01aa-5cdb-b54d-56682817d2b1": {
+      "transition": "other"
+    },
+    "377944b2-0834-5c7d-adb0-ffb12e98fbe5": {
+      "transition": "other"
+    },
+    "ece70ccf-bbf7-523e-b767-b64ef10f8561": {
+      "transition": "other"
+    },
+    "7887bdad-8a6d-5fe0-8daf-a21903027b0d": {
+      "transition": "other"
+    },
+    "e94baec2-2b4e-5d2f-995f-8f555712dc85": {
+      "transition": "inverted_descent"
+    },
+    "b2a127bf-95da-5fec-8a3f-66c23b2a6c58": {
+      "transition": "other"
+    },
+    "bb48f050-763c-5310-a338-88445df53353": {
+      "transition": "other"
+    },
+    "168add5f-ca6a-5742-b00a-e04303affe05": {
+      "transition": "other"
+    },
+    "a76ffe96-49f3-58d9-a019-3816a627dc76": {
+      "transition": "other"
+    },
+    "04194a48-ddc4-58b2-9873-59cae1cb5fac": {
+      "transition": "other"
+    },
+    "81768b2b-191b-5a59-8489-9839819ae7f2": {
+      "transition": "other"
+    },
+    "8750ac87-684f-5e62-9788-e798e783c5fa": {
+      "transition": "other"
+    },
+    "4786d1e5-4ebe-5746-ab42-35fd2f62871e": {
+      "transition": "other"
+    },
+    "82f0a6b9-d370-5bda-a5d7-fb9b02ed4e57": {
+      "transition": "other"
+    },
+    "580e3d31-a869-543d-a8fd-66390acd6b72": {
+      "transition": "other"
+    },
+    "ff320158-d4c8-5a18-83d4-cb214f56dac2": {
+      "transition": "other"
+    },
+    "e24f111e-5278-5da2-88fe-518f44ea63e5": {
+      "transition": "other"
+    },
+    "96409aa2-38fa-52aa-a297-f89b8a2ba503": {
+      "transition": "rear_knee"
+    },
+    "c262a35b-8ce2-50dd-8ed0-d0c6d7526b8c": {
+      "transition": "other"
+    },
+    "537aabde-32bb-59aa-81b9-beb8692bd768": {
+      "transition": "other"
+    },
+    "84f52603-8510-5053-98d9-058506e655ba": {
+      "transition": "other"
+    },
+    "40b6b2be-cf14-5d01-9af1-b660437cc131": {
+      "transition": "other"
+    },
+    "b7985a81-a228-5a13-a5a9-580d6c16ac00": {
+      "transition": "other"
+    },
+    "1636e641-e680-5898-adb2-a8cefe9519f5": {
+      "transition": "other"
+    },
+    "666aa15c-70f4-5204-9ca7-927a932502b8": {
+      "transition": "other"
+    },
+    "0ccabc77-284e-5765-8778-6c496bd12ac7": {
+      "transition": "other"
+    }
+  },
+  "lever": {
+    "8f57b65f-a7ad-54e2-ab10-f890e9f255a9": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "639106b5-2bc2-583d-828a-8dfc3a05dd49": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "89966416-f4f6-5989-a5a3-9af9a80511b8": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "6a4d7a08-e919-57fb-b667-142e53796c7b": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "1098977b-2328-5264-a940-acde467b98e6": {
+      "task": "other",
+      "torso": "other"
+    },
+    "90530cb6-f563-5fc4-85a1-72698227d698": {
+      "task": "hip_extension",
+      "torso": "moving"
+    },
+    "c1167331-c7bb-5fc2-b316-f687d1b3e4df": {
+      "task": "hip_extension",
+      "torso": "moving"
+    },
+    "9489aa9b-7690-53f8-b99c-afb25a125567": {
+      "task": "leg_hold",
+      "torso": "upright_supported"
+    },
+    "5cc0671e-4120-5a91-a322-b5304fbd1dde": {
+      "task": "hip_extension",
+      "torso": "moving"
+    },
+    "75bb80c8-c082-5cf9-b5c6-9eb3ddb41405": {
+      "task": "leg_hold",
+      "torso": "other"
+    },
+    "a167dced-8ff0-5ee5-b761-69435b5c46c1": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "2c26efde-a99a-59af-baec-c9f039076284": {
+      "task": "other",
+      "torso": "stationary_four_point"
+    },
+    "46b322a6-cee1-55eb-90ca-2df679f72999": {
+      "task": "other",
+      "torso": "other"
+    },
+    "068549d6-f13e-5d6f-a417-61ab22a63a95": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "49491a87-2ac4-5999-bd9f-cd8c2bcaacbb": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "17050041-91ae-501b-b77d-f59528ea125d": {
+      "task": "other",
+      "torso": "stationary_four_point"
+    },
+    "11b82203-8248-54ce-9886-75b504e4d642": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "bf15d39d-b0fd-57ea-833d-15e9d1760fee": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "4482feb8-e9bb-564f-904f-eeb55b7d7620": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "d8e43666-f0a8-5d0b-9e84-4ad184329066": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "a14a75ce-7d15-5b4c-82fb-9333e20b4c25": {
+      "task": "other",
+      "torso": "other"
+    },
+    "56869f24-01af-5958-8761-43a31946ac43": {
+      "task": "other",
+      "torso": "other"
+    },
+    "6d3b7a10-2e0a-5690-b9d4-c305779ec37a": {
+      "task": "other",
+      "torso": "other"
+    },
+    "e6e1de47-2fcf-5aae-b4a8-3868f3837d12": {
+      "task": "other",
+      "torso": "other"
+    },
+    "d6d0880a-e172-57c5-9985-d559b5628227": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "93c00236-010b-520b-a665-67a975ceb7cf": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "231f2f9d-163f-5a00-a192-33f361cec811": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "35440cec-c1b4-54dd-8a86-c312845049c7": {
+      "task": "hip_extension",
+      "torso": "moving"
+    },
+    "56c2788d-9ab2-594f-8efb-7dbcee29e79b": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "fd51bb03-6713-55c5-8fb3-7db24b232295": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "812c02ce-7cdb-5e84-ad6f-9d6f6c804267": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "f1e65608-2d40-58c4-b999-06a00c423057": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "fd8d3dce-307b-5baf-948c-e57aaf541f0c": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "f5633bb3-1f27-5873-a693-6e510e48656c": {
+      "task": "other",
+      "torso": "other"
+    },
+    "5d4e31de-eee5-5712-bbb5-98e1fc138694": {
+      "task": "leg_hold",
+      "torso": "other"
+    },
+    "dd8e4d11-323b-550b-8157-27aedd01f332": {
+      "task": "other",
+      "torso": "other"
+    },
+    "6b5f1d24-65a5-5eb8-b0c4-baca0d752ebe": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "08617075-da82-505f-9ccf-3f80b6fe5a5a": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "57396951-297d-5fd7-b2ff-1c5871c192d8": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "725a2249-21b9-507d-b73b-87fbac14f26c": {
+      "task": "hip_extension",
+      "torso": "other"
+    },
+    "c7a85fd8-3872-5ae1-8ffe-db41985a238c": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "c1da1faa-e511-59eb-b855-cd8944438ca2": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "8a38a21f-31fc-537f-be4e-b72820f6e328": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "2fe52946-de2a-515b-8306-a1b841315516": {
+      "task": "other",
+      "torso": "stationary_four_point"
+    },
+    "09d4aba5-97b3-52ef-9c20-50d199483f3d": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "40c3af75-1b8d-5cec-90a0-b5e57d7b620f": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "3db26d8e-adb6-5735-b32f-be4bf76bc096": {
+      "task": "hip_extension",
+      "torso": "other"
+    },
+    "784e9d9e-6bb5-5976-84c5-1cbbba70cee4": {
+      "task": "other",
+      "torso": "other"
+    },
+    "00a53c28-3935-5be4-8355-d9fe7d626776": {
+      "task": "other",
+      "torso": "stationary_four_point"
+    },
+    "b1dd4186-5d8a-590c-a59f-d4adbcf57613": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "cffe452a-4472-529e-aeac-b31f15803d15": {
+      "task": "other",
+      "torso": "other"
+    },
+    "51fb6f07-ef28-5102-888d-efc330d52ddf": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "84d4f511-b632-5de0-b2a2-385b76c2afed": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "26be7013-bd90-5610-9554-536a4e8c7835": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "057c32d9-41a4-52a6-88ca-023dcfd2e92f": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "e5d97233-f547-528a-969d-d36fa6337779": {
+      "task": "other",
+      "torso": "other"
+    },
+    "b0d2ef6d-1ffd-5dd2-8cdb-e621773ed022": {
+      "task": "hip_extension",
+      "torso": "stationary_four_point"
+    },
+    "f3d56d24-879c-5a8a-a82d-4259a846c2bc": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "f061261f-c4db-5bef-9e89-39951d2f63a9": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "b20bbabf-d872-581b-967a-be014c340ca5": {
+      "task": "leg_hold",
+      "torso": "upright_supported"
+    },
+    "059852c0-febc-54d3-b685-e9ffc354d4fd": {
+      "task": "leg_hold",
+      "torso": "other"
+    },
+    "d3c88ee0-a953-5a00-a117-e503cbffee41": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "ff7595d3-b3e1-50af-9140-79a5c627600d": {
+      "task": "leg_hold",
+      "torso": "upright_supported"
+    },
+    "f9145e39-7abf-59c2-ae13-380a6f7e5b23": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "dc0e726f-69ba-5d78-86c5-c850de09f107": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "74e16e4a-250b-586f-9980-2b0a4a493d0d": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "e9ea4691-853b-5a0a-a1c1-7ed0416e4d6b": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "6b532f83-888d-569c-a37f-51eace2eb552": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "a7f6d407-8b4c-5ea5-a1da-6efafb1fa21e": {
+      "task": "other",
+      "torso": "other"
+    },
+    "5abe988a-01aa-5cdb-b54d-56682817d2b1": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "377944b2-0834-5c7d-adb0-ffb12e98fbe5": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "ece70ccf-bbf7-523e-b767-b64ef10f8561": {
+      "task": "other",
+      "torso": "other"
+    },
+    "7887bdad-8a6d-5fe0-8daf-a21903027b0d": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "e94baec2-2b4e-5d2f-995f-8f555712dc85": {
+      "task": "hip_extension",
+      "torso": "other"
+    },
+    "b2a127bf-95da-5fec-8a3f-66c23b2a6c58": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "bb48f050-763c-5310-a338-88445df53353": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "168add5f-ca6a-5742-b00a-e04303affe05": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "989a21b9-9b9c-5f49-9563-b9febf843bc8": {
+      "task": "other",
+      "torso": "other"
+    },
+    "a76ffe96-49f3-58d9-a019-3816a627dc76": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "04194a48-ddc4-58b2-9873-59cae1cb5fac": {
+      "task": "leg_hold",
+      "torso": "upright_supported"
+    },
+    "81768b2b-191b-5a59-8489-9839819ae7f2": {
+      "task": "other",
+      "torso": "stationary_four_point"
+    },
+    "8750ac87-684f-5e62-9788-e798e783c5fa": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "4786d1e5-4ebe-5746-ab42-35fd2f62871e": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "82f0a6b9-d370-5bda-a5d7-fb9b02ed4e57": {
+      "task": "other",
+      "torso": "upright_supported"
+    },
+    "56a4c54d-4cc1-5120-a4e9-914cbe23ad8b": {
+      "task": "other",
+      "torso": "other"
+    },
+    "580e3d31-a869-543d-a8fd-66390acd6b72": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "ff320158-d4c8-5a18-83d4-cb214f56dac2": {
+      "task": "other",
+      "torso": "other"
+    },
+    "e24f111e-5278-5da2-88fe-518f44ea63e5": {
+      "task": "leg_hold",
+      "torso": "other"
+    },
+    "96409aa2-38fa-52aa-a297-f89b8a2ba503": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "c262a35b-8ce2-50dd-8ed0-d0c6d7526b8c": {
+      "task": "other",
+      "torso": "other"
+    },
+    "537aabde-32bb-59aa-81b9-beb8692bd768": {
+      "task": "other",
+      "torso": "other"
+    },
+    "84f52603-8510-5053-98d9-058506e655ba": {
+      "task": "other",
+      "torso": "other"
+    },
+    "a7d54c6a-9226-5a38-a29b-84b842d14992": {
+      "task": "other",
+      "torso": "other"
+    },
+    "40b6b2be-cf14-5d01-9af1-b660437cc131": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "b7985a81-a228-5a13-a5a9-580d6c16ac00": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "1636e641-e680-5898-adb2-a8cefe9519f5": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "666aa15c-70f4-5204-9ca7-927a932502b8": {
+      "task": "other",
+      "torso": "moving"
+    },
+    "0ccabc77-284e-5765-8778-6c496bd12ac7": {
+      "task": "other",
+      "torso": "moving"
+    }
+  }
+}

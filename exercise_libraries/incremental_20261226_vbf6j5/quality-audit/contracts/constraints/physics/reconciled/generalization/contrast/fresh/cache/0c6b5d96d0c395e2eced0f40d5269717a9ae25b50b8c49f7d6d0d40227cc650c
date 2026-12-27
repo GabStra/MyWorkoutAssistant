@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "target",
+    "reason": "Elevating the shoulders is trapezius elevation (upper/back traps, levator). FRONT_TRAPEZIUS elevates the scapula only via clavicle—its prime action is scapular protraction, not shrug elevation."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "target",
+    "reason": "FRONT_TRAPEZIUS protracts the scapula; the shrug phase is scapular elevation, driven by upper/back trapezius and levator scapulae, so listing front traps as a prime mover contradicts the stated joint action."
+  }
+}

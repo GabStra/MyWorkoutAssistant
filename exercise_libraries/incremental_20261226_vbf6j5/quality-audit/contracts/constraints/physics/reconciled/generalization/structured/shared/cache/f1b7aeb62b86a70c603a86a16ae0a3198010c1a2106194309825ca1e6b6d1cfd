@@ -1,0 +1,110 @@
+{
+  "P0": {
+    "position": "hanging",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "above",
+      "end": "above",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "near",
+      "endReach": "near",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "unknown",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "depress",
+            "plane": "frontal"
+          },
+          {
+            "joint": "scapula",
+            "motion": "retract",
+            "plane": "transverse"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "unknown",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "elevate",
+            "plane": "frontal"
+          },
+          {
+            "joint": "scapula",
+            "motion": "protract",
+            "plane": "transverse"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "kneeling",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": ["restrain_ankles"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "level",
+      "end": "unknown",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "unknown"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {
+            "joint": "knee",
+            "motion": "extend",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "hip",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {
+            "joint": "knee",
+            "motion": "flex",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "hip",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": "With hips, knees and shoulders initially in line, lowering the torso forward while extending the knees is not a coherent Nordic curl: once the knees start straight, the body cannot maintain that straight in-line geometry while the torso lowers."
+  }
+}

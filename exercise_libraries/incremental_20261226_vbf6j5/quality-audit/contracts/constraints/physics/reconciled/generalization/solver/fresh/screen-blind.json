@@ -1,0 +1,430 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Single-Arm Dumbbell Split Squat",
+      "setupCue": "Stand in a split stance with weight on the front foot holding one dumbbell on the same side as your front foot.",
+      "executionCue": "Bend both knees, then push through your front foot to rise under control without letting your torso twist.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "offset",
+        "loadSide": "same"
+      }
+    },
+    "primary": "Dumbbell",
+    "supports": {}
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Kneeling Single-Arm Cable Row",
+      "setupCue": "Kneel gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+      "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {}
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Incline Bench Prone Single-Arm Cable Scapular Retraction",
+      "setupCue": "Lie face down on an inclined bench gripping the cable handle with one hand with arm reaching forward and the pulley low.",
+      "executionCue": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Cable Rope Shrug",
+      "setupCue": "Stand gripping the cable rope with both hands and the pulley low.",
+      "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {}
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Two-Hand Dumbbell Overhead Press",
+      "setupCue": "Stand holding one dumbbell with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {}
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Kneeling Single-Arm Cable Chest Press",
+      "setupCue": "Kneel gripping the cable handle with one hand at chest level and the pulley behind you.",
+      "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "kneeling",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward"
+    },
+    "primary": "Cable",
+    "supports": {}
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Dumbbell Shrug",
+      "setupCue": "Stand holding one dumbbell with both hands.",
+      "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {}
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Flat Bench Prone Single-Arm Cable Row",
+      "setupCue": "Lie face down on a flat bench gripping the cable handle with one hand with arm reaching forward and the pulley low.",
+      "executionCue": "Draw your elbow back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "prone",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 9,
+    "description": {
+      "name": "Cable Kneeling Single-Arm Lateral Raise",
+      "setupCue": "Kneel gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Raise your arm out to the side with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {}
+  },
+  {
+    "n": 10,
+    "description": {
+      "name": "Kneeling Cable Rope Row",
+      "setupCue": "Kneel gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load back, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {}
+  },
+  {
+    "n": 11,
+    "description": {
+      "name": "Standing Single-Arm Cable Triceps Pushdown",
+      "setupCue": "Stand gripping the cable handle with one hand with elbow bent and the pulley high.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load down, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {}
+  },
+  {
+    "n": 12,
+    "description": {
+      "name": "Cable Kneeling Single-Arm Bicep Curl",
+      "setupCue": "Kneel gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {}
+  },
+  {
+    "n": 13,
+    "description": {
+      "name": "Cable Standing Rope Overhead Triceps Extension",
+      "setupCue": "Stand gripping the cable rope with both hands with elbows bent overhead and the pulley low.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {}
+  }
+]

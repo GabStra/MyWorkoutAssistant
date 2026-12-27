@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "Elbow flexion isolation",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["biceps"],
+    "stabilizers": ["forearms", "abs"],
+    "jointAction": "Elbow flexion.",
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+    "commonMistake": "Swinging the torso or moving the upper arm to help lift the load.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

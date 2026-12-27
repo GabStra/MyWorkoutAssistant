@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "stiff-legged deadlift",
+    "patterns": ["hinge"],
+    "planes": ["sagittal"],
+    "support": ["floor"],
+    "laterality": ["bilateral"],
+    "demands": ["axial_loading", "unsupported_trunk", "eccentric_emphasis", "grip"],
+    "stabilizers": ["lowerBack", "adductors", "abs", "forearms", "traps"],
+    "focus": ["glutes", "hamstrings"],
+    "jointAction": "Hip hinging with near- straight knees, lowering bar by hip flexion and returning via hip extension.",
+    "setupCue": "Stand with feet hip-width, bar over midfoot, grip just outside legs, back neutral.",
+    "executionCue": "Push hips back while keeping shins near vertical, lower bar toward legs, then extend hips to stand.",
+    "commonMistake": "Rounding the lower back or bending knees excessively, turning the hinge into a squat.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  }
+}

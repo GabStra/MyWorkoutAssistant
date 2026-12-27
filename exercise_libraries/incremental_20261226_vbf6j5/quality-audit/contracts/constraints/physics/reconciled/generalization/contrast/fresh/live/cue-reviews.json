@@ -1,0 +1,22 @@
+{
+  "5994fcfa-7dbb-5c8b-b746-87c74a2819e8": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "57d09405-8f39-59b9-b8b5-fb0015dec7b3": {
+    "setupCue": "No hand or equipment support is specified for the seated legs-extended setup, making it unsupported or unsafe.",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "80c654d3-11b9-5afd-b552-53b71bf3aae4": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "795664d2-c7e0-5696-ba08-075d37c1244f": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "Elbow Flexion",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "support": ["standing_supported"],
+    "laterality": ["bilateral"],
+    "demands": ["unsupported_trunk"],
+    "stabilizers": ["shoulders", "abs", "forearms"],
+    "focus": ["biceps"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Elbow flexion with shoulder flexion minimal and forearm supination maintained.",
+    "setupCue": "Stand upright facing cable, grip bar with arms extended, elbows close to sides.",
+    "executionCue": "Curl bar toward shoulders by bending elbows, keep upper arms still, lower under control.",
+    "commonMistake": "Swinging torso or letting elbows drift forward to assist the lift."
+  }
+}

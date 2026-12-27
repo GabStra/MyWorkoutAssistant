@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "family": "Wrist extension",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["forearms"],
+    "jointAction": "Wrist extension at the radiocarpal joint against cable resistance.",
+    "setupCue": "Stand gripping the cable handle with one hand, forearm level and palm down, pulley low.",
+    "executionCue": "Lift the back of your hand toward your forearm against the cable, then lower with control.",
+    "commonMistake": "Allowing the forearm to lift or the elbow to move instead of isolating wrist extension.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  }
+}

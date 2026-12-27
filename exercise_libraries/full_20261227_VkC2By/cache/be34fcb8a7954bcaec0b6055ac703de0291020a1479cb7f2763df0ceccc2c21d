@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "calf raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["calves"],
+    "stabilizers": ["forearms", "abs", "lowerBack"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Ankle plantar flexion.",
+    "setupCue": "Stand holding one barbell with both hands.",
+    "executionCue": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "commonMistake": "Bending the knees or bouncing to gain momentum instead of moving only at the ankles."
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "M0": {
+    "family": "row",
+    "patterns": ["row"],
+    "planes": ["sagittal"],
+    "support": ["bench"],
+    "laterality": ["bilateral"],
+    "demands": ["unsupported_trunk", "grip"],
+    "stabilizers": ["lowerBack", "abs", "shoulders"],
+    "focus": ["back", "traps"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "bench": ["incline"],
+    "preparation": ["rack"],
+    "jointAction": "Shoulder extension with elbow flexion and scapular retraction",
+    "setupCue": "Lie chest supported on an incline bench, hold dumbbells with arms hanging, palms facing each other.",
+    "executionCue": "Pull dumbbells toward ribs by driving elbows back, squeeze shoulder blades, then lower with control.",
+    "commonMistake": "Using momentum or shrugging shoulders instead of retracting scapulae and pulling with elbows."
+  }
+}

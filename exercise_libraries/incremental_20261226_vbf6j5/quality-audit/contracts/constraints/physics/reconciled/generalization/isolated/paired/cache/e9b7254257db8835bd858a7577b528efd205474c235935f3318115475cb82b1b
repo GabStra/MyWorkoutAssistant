@@ -1,0 +1,8 @@
+{
+  "P6": {"closest": "N0", "difference": "material"},
+  "P7": {"closest": "N0", "difference": "material"},
+  "P8": {"closest": "N0", "difference": "material"},
+  "P9": {"closest": "N1", "difference": "material"},
+  "P10": {"closest": "N1", "difference": "material"},
+  "P11": {"closest": "N0", "difference": "material"}
+}

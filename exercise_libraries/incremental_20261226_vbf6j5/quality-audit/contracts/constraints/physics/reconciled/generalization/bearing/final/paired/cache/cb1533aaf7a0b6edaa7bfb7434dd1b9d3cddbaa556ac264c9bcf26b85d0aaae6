@@ -1,0 +1,98 @@
+{
+  "P2": {
+    "position": "seated",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "abduct",
+            "plane": "frontal",
+            "start": "adducted",
+            "end": "neutral"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "bent_down",
+            "end": "bent_down",
+            "pivot": "fixed_above"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "adduct",
+            "plane": "frontal",
+            "start": "neutral",
+            "end": "adducted"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "bent_down",
+            "end": "bent_down",
+            "pivot": "fixed_above"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P5": {
+    "position": "seated",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight_down",
+            "end": "bent_down",
+            "pivot": "fixed_above"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent_down",
+            "end": "straight_down",
+            "pivot": "fixed_above"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

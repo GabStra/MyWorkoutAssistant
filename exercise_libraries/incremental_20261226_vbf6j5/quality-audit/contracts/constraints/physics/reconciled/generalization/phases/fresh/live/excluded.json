@@ -1,0 +1,18 @@
+[
+  {
+    "name": "Dumbbell Squat to Shrug",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [],
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "id": "c3f0d3f3-8d4f-5802-9cd1-11abbdfe87ec"
+  }
+]

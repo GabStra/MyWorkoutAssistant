@@ -1,0 +1,40 @@
+{
+  "P1": {
+    "position": "hanging",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "shoulder", "motion": "adduct", "plane": "frontal"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "shoulder", "motion": "abduct", "plane": "frontal"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

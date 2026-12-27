@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "Elbow extension",
+    "jointAction": "Elbow extends through sagittal plane, moving weight from flexed to extended position.",
+    "setupCue": "Stand facing cable machine, grasp rope with both hands, elbows flexed and tucked at sides.",
+    "executionCue": "Extend elbows fully, pushing rope down and slightly apart; keep upper arms stationary.",
+    "commonMistake": "Using shoulders or torso to assist, or letting elbows drift away from sides.",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "support": ["standing_supported"],
+    "laterality": ["bilateral"],
+    "focus": ["triceps"],
+    "stabilizers": ["abs", "shoulders"],
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

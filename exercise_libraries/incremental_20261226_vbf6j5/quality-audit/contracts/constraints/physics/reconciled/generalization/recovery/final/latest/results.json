@@ -1,0 +1,402 @@
+[
+  {
+    "primary": "Barbell",
+    "supports": {},
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Barbell Floor Press",
+      "setupCue": "Lie face up on the floor holding one barbell with both hands at chest level.",
+      "executionCue": "Press the load up from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Barbell",
+    "supports": {},
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "elbow",
+          "motion": "flex",
+          "plane": "sagittal",
+          "target": "biceps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "description": {
+      "name": "Barbell Squat to Curl",
+      "setupCue": "Stand holding one barbell with both hands at thigh level.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+      "jointAction": "Hip and knee extension followed by elbow flexion."
+    },
+    "novel": true,
+    "verdict": "verify",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Barbell",
+    "supports": {},
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "thigh",
+        "following": {
+          "joint": "elbow",
+          "motion": "flex",
+          "plane": "sagittal",
+          "target": "biceps",
+          "pattern": "isolation",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "description": {
+      "name": "Barbell Romanian Deadlift to Curl",
+      "setupCue": "Stand holding one barbell with both hands at thigh level.",
+      "executionCue": "Hinge with soft knees to lower the load, then extend your hips to stand. Curl to shoulder height, then straighten your elbows while standing.",
+      "jointAction": "Hip extension followed by elbow flexion."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Cable Split Squat",
+      "setupCue": "Stand in a split stance with weight on the front foot gripping the cable rope with both hands and the pulley low.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise, drawing the cable up as you rise.",
+      "jointAction": "Hip and knee extension."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hinged",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Cable Bent-Over Rope Row",
+      "setupCue": "Hinge forward from standing gripping the cable rope with both hands with arms reaching forward and the pulley low.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "back"
+    },
+    "description": {
+      "name": "Cable Standing Rope Scapular Retraction",
+      "setupCue": "Stand gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load back, then reverse without swinging your arms.",
+      "jointAction": "Scapula retraction."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "back"
+    },
+    "description": {
+      "name": "Cable Kneeling Rope Scapular Retraction",
+      "setupCue": "Kneel gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load back, then reverse without swinging your arms.",
+      "jointAction": "Scapula retraction."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Cable Kneeling Single-Arm Shrug",
+      "setupCue": "Kneel gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "description": {
+      "name": "Cable Rope Romanian Deadlift",
+      "setupCue": "Stand gripping the cable rope with both hands and the pulley low.",
+      "executionCue": "Push your hips back with soft knees, then extend your hips to stand, drawing the cable up as you rise.",
+      "jointAction": "Hip extension."
+    },
+    "novel": false,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Novelty hold",
+    "reasons": []
+  },
+  {
+    "primary": "Cable",
+    "supports": {},
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back",
+      "extension": {
+        "kind": "diagonal",
+        "anchor": [
+          "forward",
+          "down"
+        ],
+        "travel": [
+          "back",
+          "up"
+        ]
+      }
+    },
+    "description": {
+      "name": "Cable Single-Arm Low Row",
+      "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward and the low pulley in front.",
+      "executionCue": "Draw your elbow toward your ribs, moving the handle back and up. Reverse the diagonal path under control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "novel": true,
+    "verdict": "valid",
+    "before": "Novelty hold",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Standing Single-Arm Row"
+    ]
+  }
+]

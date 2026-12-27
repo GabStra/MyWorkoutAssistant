@@ -1,0 +1,122 @@
+{
+  "result": {
+    "sample": "latest",
+    "comparisons": 1,
+    "enriched": 1,
+    "changed": [
+      "Cable Single-Arm Low Row"
+    ],
+    "disputes": [
+      "Cable Single-Arm Low Row"
+    ],
+    "sameOutput": true,
+    "withEstimates": 1
+  },
+  "reviews": [
+    {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "row",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "forward",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "back",
+        "extension": {
+          "kind": "diagonal",
+          "anchor": [
+            "forward",
+            "down"
+          ],
+          "travel": [
+            "back",
+            "up"
+          ]
+        }
+      },
+      "description": {
+        "name": "Cable Single-Arm Low Row",
+        "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward and the low pulley in front.",
+        "executionCue": "Draw your elbow toward your ribs, moving the handle back and up. Reverse the diagonal path under control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      },
+      "previous": "Cable Standing Single-Arm Row",
+      "previousId": "8ead94a9-8eae-5319-a3ac-050e1a6c0210",
+      "historicalEvidence": {
+        "draftRequirements": [
+          "ADJUSTABLE_PULLEY",
+          "LOW_PULLEY"
+        ]
+      },
+      "originalVerdict": true,
+      "historicalVerdict": false,
+      "disputed": true,
+      "scoped": true,
+      "confirmed": false
+    }
+  ],
+  "comparisons": [
+    {
+      "name": "Cable Single-Arm Low Row",
+      "previousId": "8ead94a9-8eae-5319-a3ac-050e1a6c0210",
+      "attributes": {
+        "position": {
+          "previous": "standing",
+          "proposed": "standing",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "laterality": {
+          "previous": "unilateral",
+          "proposed": "unilateral",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "plane": {
+          "previous": null,
+          "proposed": "sagittal",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pattern": {
+          "previous": null,
+          "proposed": "row",
+          "confidence": "unknown",
+          "relation": "unknown",
+          "modelEstimate": "row"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "back",
+            "up"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown",
+          "modelEstimate": [
+            "back"
+          ]
+        },
+        "pulley": {
+          "previous": "low",
+          "proposed": "low",
+          "confidence": "draft",
+          "relation": "consistent"
+        }
+      },
+      "differences": []
+    }
+  ]
+}

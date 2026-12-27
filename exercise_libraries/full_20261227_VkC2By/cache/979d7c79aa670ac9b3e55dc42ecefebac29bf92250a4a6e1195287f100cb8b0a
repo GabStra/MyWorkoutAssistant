@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "squat",
+    "patterns": ["squat"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["quads", "glutes"],
+    "stabilizers": ["abs", "adductors"],
+    "demands": ["balance"],
+    "progression": ["range_of_motion", "leverage", "assistance", "reps", "duration"],
+    "jointAction": "Hip and knee extension.",
+    "setupCue": "Stand with one hand lightly on rings.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise under control.",
+    "commonMistake": "Knees collapsing inward or heels lifting."
+  }
+}

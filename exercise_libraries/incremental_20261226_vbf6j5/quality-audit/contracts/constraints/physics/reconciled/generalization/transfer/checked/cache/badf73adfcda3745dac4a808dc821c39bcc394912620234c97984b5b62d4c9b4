@@ -1,0 +1,237 @@
+{
+  "P0": {
+    "position": "standing",
+    "contact": "handle",
+    "anchor": "down",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "unknown",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "unknown",
+      "endShape": "unknown",
+      "startReach": "unknown",
+      "endReach": "unknown",
+      "displacement": "unknown"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "flex",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "knee",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "extend",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "knee",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": "A low pulley pulls downward; drawing the cable up while rising requires unspecified shoulder or elbow flexion to move the handheld endpoint upward."
+  },
+  "P1": {
+    "position": "standing",
+    "contact": "handle",
+    "anchor": "down",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "unknown",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "unknown",
+      "endShape": "unknown",
+      "startReach": "unknown",
+      "endReach": "unknown",
+      "displacement": "unknown"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "flex",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "knee",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": "A low pulley pulls downward; extending the hips to stand does not specify how the held handle moves upward against that pull."
+  },
+  "P2": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "back",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "unknown",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "forward"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "forward",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "adduct",
+            "plane": "frontal"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "back",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "abduct",
+            "plane": "frontal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P4": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "down",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "unknown",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "bent",
+      "endShape": "straight",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P5": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "back",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "unknown",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "bent",
+      "endShape": "straight",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "forward"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "forward",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "back",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

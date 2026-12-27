@@ -1,0 +1,57 @@
+{
+  "P13": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "back",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "forward",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "flexed",
+            "end": "extended"
+          },
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent",
+            "end": "straight",
+            "pivot": "fixed_level"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "back",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "extended",
+            "end": "flexed"
+          },
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight",
+            "end": "bent",
+            "pivot": "fixed_level"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

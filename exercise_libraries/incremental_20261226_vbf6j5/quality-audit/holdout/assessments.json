@@ -1,0 +1,146 @@
+[
+  {
+    "n": 2,
+    "id": "c90f1dbd-42ca-572c-83dc-226c733a86ea",
+    "name": "Adjustable Bench Ring Dip",
+    "verdict": "problem",
+    "category": "Metadata",
+    "reason": "The feet may use the bench, but the hands support the body below shoulder level. Remove the overhead stability requirement."
+  },
+  {
+    "n": 3,
+    "id": "e9905b0a-c802-5f1e-a3a2-5c92c5a4f807",
+    "name": "Barbell Bear Complex",
+    "verdict": "problem",
+    "category": "Metadata",
+    "reason": "The clean, squats and overhead presses do not support chest as a primary target. Correct both the primary tags and the planning focus."
+  },
+  {
+    "n": 5,
+    "id": "84b3c83e-ba53-51c3-a899-1d345df3d980",
+    "name": "Barbell Overhead Leg Raise",
+    "verdict": "valid",
+    "category": "Movement",
+    "reason": "The arms stabilize the bar while the legs move. No cue claims bar mass directly loads the legs."
+  },
+  {
+    "n": 10,
+    "id": "33956196-c9b0-554b-90ce-c0ab23ccbb0b",
+    "name": "Cable Ankle Dorsiflexion",
+    "verdict": "verify",
+    "category": "Equipment",
+    "reason": "Check whether the available attachment can secure the forefoot without slipping during dorsiflexion."
+  },
+  {
+    "n": 12,
+    "id": "cbd4428b-018e-5821-8283-151832cae120",
+    "name": "Cable Dip",
+    "verdict": "problem",
+    "category": "Equipment",
+    "reason": "The instructions suspend the body from parallel handles. Only one cable line is linked, with no dip supports or stated cable connection to the body."
+  },
+  {
+    "n": 13,
+    "id": "8773f152-87e5-58b7-bf11-95a55147a68d",
+    "name": "Cable Hip Abduction",
+    "verdict": "problem",
+    "category": "Equipment",
+    "reason": "The setup requires an ankle strap. The inventory lists a rope and a single handle only."
+  },
+  {
+    "n": 14,
+    "id": "ccc8a937-58f1-54ff-9959-f9db8d23bf1d",
+    "name": "Cable Hip Adduction",
+    "verdict": "problem",
+    "category": "Equipment",
+    "reason": "The setup requires an ankle strap. The inventory lists a rope and a single handle only."
+  },
+  {
+    "n": 16,
+    "id": "c19d8e9b-1627-5aba-ae10-4686c8302756",
+    "name": "Cable Overhead Squat",
+    "verdict": "valid",
+    "category": "Movement",
+    "reason": "An adjustable low pulley and a shared rope can resist the ascent. A low anchor cue would clarify the intended direction."
+  },
+  {
+    "n": 17,
+    "id": "50b235e1-8645-593a-b30a-e6b0810c509d",
+    "name": "Cable Pullover Press",
+    "verdict": "verify",
+    "category": "Movement",
+    "reason": "No cues define the transition or anchor position. Confirm the line of pull resists both phases."
+  },
+  {
+    "n": 18,
+    "id": "d5f21bd0-d601-5675-8461-2507d483a094",
+    "name": "Cable Scapular Retraction",
+    "verdict": "valid",
+    "category": "Movement",
+    "reason": "A chest-height cable can oppose straight-arm scapular retraction."
+  },
+  {
+    "n": 20,
+    "id": "1a6a3831-302d-54f8-b0d0-eec24cfda7e9",
+    "name": "Dumbbell Bear Crawl",
+    "verdict": "verify",
+    "category": "Equipment",
+    "reason": "The crawl transfers weight through the handles. Confirm both dumbbells resist rolling and tipping."
+  },
+  {
+    "n": 21,
+    "id": "91f0de04-15d4-5028-a4e9-57b20902bdc2",
+    "name": "Dumbbell Bench Pull",
+    "verdict": "verify",
+    "category": "Equipment",
+    "reason": "Confirm flat pad height permits straight arms and loaded dumbbells to clear the floor."
+  },
+  {
+    "n": 24,
+    "id": "317b64e0-98c9-5f28-a6ae-2554ed552487",
+    "name": "Dumbbell Incline Triceps Extension",
+    "verdict": "valid",
+    "category": "Movement",
+    "reason": "The incline seat supports the torso while the two dumbbells move independently behind the head."
+  },
+  {
+    "n": 25,
+    "id": "f9a30e31-fbde-5c87-844d-e84a71c133b5",
+    "name": "Dumbbell Lateral Raise with Vest",
+    "verdict": "problem",
+    "category": "Loading",
+    "reason": "This standing raise tracks bodyweight at 10% even though the hand weights supply the shoulder resistance. The vest adds no meaningful abduction moment."
+  },
+  {
+    "n": 31,
+    "id": "e312c77c-e608-5732-af14-fc6e9d002872",
+    "name": "Single-Arm Dumbbell Overhead Triceps Extension",
+    "verdict": "valid",
+    "category": "Movement",
+    "reason": "The seated option allows a single weight to move behind the head with elbow flexion."
+  },
+  {
+    "n": 32,
+    "id": "4e1934c2-1518-5a68-a23e-2e305d52652f",
+    "name": "Single-Arm Dumbbell Prone Incline Curl",
+    "verdict": "problem",
+    "category": "Movement",
+    "reason": "The hanging arm in the prone incline setup is forward of the torso. Shoulder extension, elbow contact with the pad and rack preparation conflict with this setup."
+  },
+  {
+    "n": 34,
+    "id": "5ce0af83-8370-5bdd-950a-2a112fab9524",
+    "name": "Single-Arm Dumbbell Seated Hammer Curl",
+    "verdict": "verify",
+    "category": "Equipment",
+    "reason": "Sitting upright on a flat bench works. Confirm whether the upright bench field requires an unverified backrest setting."
+  },
+  {
+    "n": 38,
+    "id": "df0ff28e-be43-539a-a5f4-66b070b199cb",
+    "name": "Weighted Vest Wall Plank",
+    "verdict": "valid",
+    "category": "Movement",
+    "reason": "An inclined body against an ordinary wall has a real bracing demand. As with the prior wall sits, assume access to a wall."
+  }
+]

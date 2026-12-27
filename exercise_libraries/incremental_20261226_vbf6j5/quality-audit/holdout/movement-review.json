@@ -1,0 +1,192 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "Bench-supported feet can change leverage while the ring row loads scapular retractors."
+  },
+  {
+    "n": 2,
+    "verdict": "problem",
+    "reason": "Foot assistance can work, but dip support puts the hands below the shoulders and does not require overhead stability."
+  },
+  {
+    "n": 3,
+    "verdict": "problem",
+    "reason": "The clean, squats and overhead presses lack a primary chest-loading phase."
+  },
+  {
+    "n": 4,
+    "verdict": "valid",
+    "reason": "The overhead cue resolves the carry name. Deltoids and triceps stabilize the bar while walking."
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "The legs supply the abdominal anti-extension challenge. The bar is a static hold, consistent with bodyweight leg raises."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "Pausing at depth preserves loaded knee and hip extension on ascent."
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "Starting below the knee loads hip extension and isometric spinal extension."
+  },
+  {
+    "n": 8,
+    "verdict": "problem",
+    "reason": "The lower back holds the hinge while the upper back and lats move the bar. Listing lumbar muscles as primary row targets misstates their role."
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "The staggered stance biases the front hip while the loaded hinge challenges hamstrings and glutes."
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "A forefoot attachment pulling away from the shin can resist tibialis-driven dorsiflexion."
+  },
+  {
+    "n": 11,
+    "verdict": "valid",
+    "reason": "Cable tension pulling the forefoot toward the shin can oppose calf-driven plantarflexion."
+  },
+  {
+    "n": 12,
+    "verdict": "problem",
+    "reason": "The cues describe an ordinary suspended dip with no cable connection to the body. They leave the stack unable to provide the stated resistance or assistance."
+  },
+  {
+    "n": 13,
+    "verdict": "valid",
+    "reason": "Moving the far leg outward against inward cable tension loads the hip abductors."
+  },
+  {
+    "n": 14,
+    "verdict": "valid",
+    "reason": "Drawing the near leg across the body against outward cable tension loads the adductors."
+  },
+  {
+    "n": 15,
+    "verdict": "valid",
+    "reason": "The high cable opposes spinal flexion as the ribs curl toward the pelvis."
+  },
+  {
+    "n": 16,
+    "verdict": "verify",
+    "reason": "A low anchor can resist standing up. A high anchor may assist it, and the overhead handle cue leaves pulley height open."
+  },
+  {
+    "n": 17,
+    "verdict": "verify",
+    "reason": "A pullover into a press could train both regions, but the cable path and body orientation needed to resist both phases are unspecified."
+  },
+  {
+    "n": 18,
+    "verdict": "valid",
+    "reason": "Forward tension at chest height opposes scapular retraction with nearly straight elbows."
+  },
+  {
+    "n": 19,
+    "verdict": "valid",
+    "reason": "A low cable opposes wrist extension with the forearms supported and palms down."
+  },
+  {
+    "n": 20,
+    "verdict": "valid",
+    "reason": "Advancing the dumbbells adds work for the shoulders while the crouched crawl loads the quads."
+  },
+  {
+    "n": 21,
+    "verdict": "valid",
+    "reason": "Prone support isolates the pull, and raising the dumbbells with scapular retraction loads the upper back."
+  },
+  {
+    "n": 22,
+    "verdict": "valid",
+    "reason": "Chest support and elbow drive allow loaded shoulder extension and scapular retraction."
+  },
+  {
+    "n": 23,
+    "verdict": "valid",
+    "reason": "The duplicated name needs cleanup, but the rear-foot-elevated squat loads the front quads and glutes."
+  },
+  {
+    "n": 24,
+    "verdict": "valid",
+    "reason": "Bending and straightening the elbows behind the head loads the triceps on the incline bench."
+  },
+  {
+    "n": 25,
+    "verdict": "problem",
+    "reason": "The vest stays on the torso and adds no meaningful shoulder abduction torque. The dumbbells provide resistance despite bodyweight tracking."
+  },
+  {
+    "n": 26,
+    "verdict": "valid",
+    "reason": "The seated overhead press loads the deltoids through arm elevation with elbow extension."
+  },
+  {
+    "n": 27,
+    "verdict": "verify",
+    "reason": "The shoulder-height palms-up hold could be a tray carry. A stacked load near the shoulders gives little indication of the intended deltoid and trap demand."
+  },
+  {
+    "n": 28,
+    "verdict": "valid",
+    "reason": "The unilateral prone pull loads shoulder extension and scapular retraction while the bench supports the torso."
+  },
+  {
+    "n": 29,
+    "verdict": "valid",
+    "reason": "Neutral-grip pressing against gravity still loads the chest while the trunk resists rotation."
+  },
+  {
+    "n": 30,
+    "verdict": "valid",
+    "reason": "The fixed elbow arc loads the chest as the arm opens and returns on the incline."
+  },
+  {
+    "n": 31,
+    "verdict": "valid",
+    "reason": "The dumbbell resists elbow extension with the upper arm overhead, targeting triceps."
+  },
+  {
+    "n": 32,
+    "verdict": "problem",
+    "reason": "A hanging arm on a prone incline is flexed relative to the torso, contradicting the stated shoulder extension and bench-contact cue."
+  },
+  {
+    "n": 33,
+    "verdict": "valid",
+    "reason": "Stepping back with a unilateral load still requires front-leg knee and hip extension to rise."
+  },
+  {
+    "n": 34,
+    "verdict": "valid",
+    "reason": "The neutral-grip curl loads the biceps and brachioradialis through elbow flexion."
+  },
+  {
+    "n": 35,
+    "verdict": "verify",
+    "reason": "The extended legs fit a Z press if the torso is unsupported. An upright bench setting leaves back support unclear."
+  },
+  {
+    "n": 36,
+    "verdict": "valid",
+    "reason": "Raising body and dumbbell through the lead leg loads the quads and glutes."
+  },
+  {
+    "n": 37,
+    "verdict": "valid",
+    "reason": "Pressing upward and inward on an incline loads the chest with a neutral grip."
+  },
+  {
+    "n": 38,
+    "verdict": "valid",
+    "reason": "With the feet away from the wall, torso weight creates an anti-extension demand that a vest can increase."
+  }
+]

@@ -1,0 +1,1015 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "exerciseDefinitions": [
+    {
+      "id": "99d6b6b3-2931-577a-8faa-26bc298412fb",
+      "name": "Cable Rope Triceps Pressdown",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Face a high pulley. Attach the rope and hold one end in each hand with the elbows at the sides.",
+          "executionCue": "Press the rope down until the elbows straighten, separating the rope ends at the bottom, then bend the elbows to return.",
+          "jointAction": "Elbow extension then flexion.",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "43d02527-cbae-51e1-81e0-c79182e8dd24",
+      "name": "Cable Rope Face Pull",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_DELTOIDS",
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand facing the pulley at eye height. Clip on the rope and grasp one end in each hand.",
+          "executionCue": "Draw the rope toward the forehead, separating the ends to either side of the face with the elbows high, then reach forward.",
+          "jointAction": "Shoulder horizontal abduction and elbow flexion followed by horizontal adduction and elbow extension.",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "38d1f2a3-0fb8-54a4-a2a1-5c3290c8aed1",
+      "name": "Single-Arm Cable Chest Fly",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Set the pulley at shoulder height to the side and slightly behind the working shoulder. Clip on the single handle and grasp its rigid grip with one hand.",
+          "executionCue": "Sweep the arm forward across the chest with a soft fixed elbow, then return slowly.",
+          "jointAction": "Shoulder horizontal adduction then horizontal abduction.",
+          "laterality": "unilateral"
+        }
+      }
+    },
+    {
+      "id": "a9854e67-f0f0-5a6a-a100-18ff3c5b3912",
+      "name": "Single-Arm Cable Biceps Curl",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_BICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Face the low pulley with the single handle attached. Grasp the rigid handle palm up and keep the upper arm near the ribs.",
+          "executionCue": "Bend the elbow to bring the handle toward the shoulder, then straighten the elbow under control.",
+          "jointAction": "Elbow flexion then extension.",
+          "laterality": "unilateral"
+        }
+      }
+    },
+    {
+      "id": "17d4fc47-790c-5191-b93c-0ece5aeecacf",
+      "name": "Incline Dumbbell Press",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_CHEST",
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Set the adjustable bench to an incline. Lie back on the pad with feet on the floor and one dumbbell beside each shoulder.",
+          "executionCue": "Press the dumbbells upward until the elbows extend, then lower to the shoulders.",
+          "jointAction": "Shoulder flexion and horizontal adduction with elbow extension, reversed on descent.",
+          "bench": "incline",
+          "support": "bench",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "48226dd1-e244-5f90-bd56-49d7f92bd345",
+      "name": "Nordic Hamstring Curl",
+      "equipmentId": null,
+      "requiredAccessoryEquipmentIds": [
+        "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+      ],
+      "exerciseType": "BODY_WEIGHT",
+      "bodyWeightPercentage": 65.0,
+      "muscleGroups": [
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Kneel with the ankles restrained under the padded anchor of the Nordic setup and the torso aligned with the thighs.",
+          "executionCue": "Lean forward from the knees within a controlled range, then use the hamstrings to return upright.",
+          "jointAction": "Knee extension then knee flexion with hips held extended.",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "5491161a-fbd8-56fb-8098-40f9ca60e27c",
+      "name": "Pull-Up",
+      "equipmentId": null,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "exerciseType": "BODY_WEIGHT",
+      "bodyWeightPercentage": 100.0,
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Hang from the fixed overhead pull-up bar on the station with a shoulder-width overhand grip and feet clear of the floor.",
+          "executionCue": "Draw the elbows down to raise the chin above the bar, then lower under control to a hang.",
+          "jointAction": "Shoulder adduction with elbow flexion, reversed on descent.",
+          "support": "suspended",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "8f0eaeeb-86c9-51df-a9a4-1110aea656ed",
+      "name": "Ring Row",
+      "equipmentId": null,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "exerciseType": "BODY_WEIGHT",
+      "bodyWeightPercentage": 60.0,
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Grasp the two suspended rings with feet planted and lean back until the arms are straight and the body is inclined.",
+          "executionCue": "Pull the chest toward the rings while keeping the body straight, then extend the arms to return.",
+          "jointAction": "Shoulder extension and elbow flexion followed by shoulder flexion and elbow extension.",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "e026a00f-2f3d-5a15-bb49-b0e0290833a8",
+      "name": "Bench-Supported Dumbbell Row",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Brace the left knee and left hand on the flat bench and place the right foot on the floor. Hold a dumbbell in the right hand.",
+          "executionCue": "Keep the left hand on the pad throughout. Pull the dumbbell to the right hip and lower it.",
+          "jointAction": "Right shoulder extension and elbow flexion, reversed on the return.",
+          "laterality": "unilateral",
+          "bench": "flat",
+          "support": "bench"
+        }
+      }
+    },
+    {
+      "id": "2c4f8fd1-af58-5273-8961-f24277a44dc3",
+      "name": "Ring-Assisted Dumbbell Squat",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand with one suspended ring in the left hand for balance and a dumbbell held at the right side in the right hand.",
+          "executionCue": "Maintain the left ring grip and the right dumbbell grip as the hips lower between the feet and rise back to standing.",
+          "jointAction": "Hip and knee flexion then extension.",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "3fada17a-e601-5569-a674-7811acaf77f6",
+      "name": "Rack-Supported Dumbbell Calf Raise",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_CALVES"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand on level ground with the left hand touching a rack upright for balance. Grip one dumbbell in the right hand at the side.",
+          "executionCue": "Maintain light left-hand contact on the rack. Rise onto both forefeet and lower the heels slowly with the weight at the right side.",
+          "jointAction": "Bilateral ankle plantar flexion then dorsiflexion.",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "db3e5004-d178-56fc-b1d0-290daca6ac0b",
+      "name": "Supported Single-Leg Dumbbell Romanian Deadlift",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_HAMSTRING",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Balance on the left foot beside the raised backrest of an adjustable bench. Hold a dumbbell in the right hand and use the left hand on the backrest for balance.",
+          "executionCue": "Keep the left hand in light contact with the backrest. Hinge at the hip, reaching the right leg back as the weight descends, then stand tall.",
+          "jointAction": "Left hip flexion then extension with a small fixed knee bend.",
+          "laterality": "unilateral",
+          "bench": "incline"
+        }
+      }
+    },
+    {
+      "id": "776c144d-cbc3-5175-b69a-262bb828eab6",
+      "name": "Cable Elbow Curl",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_BICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand with the pulley directly below the working hand. Grip the single handle and hold the upper arm vertical at the side with the forearm forward.",
+          "executionCue": "With the elbow fixed in space, curl the handle upward from a horizontal forearm to just above horizontal, then lower it. Cable tension should resist the upward curl.",
+          "jointAction": "Elbow flexion then extension.",
+          "laterality": "unilateral"
+        }
+      }
+    },
+    {
+      "id": "727bcd02-9803-5bd5-b66a-3e6d08c7a9bd",
+      "name": "Single-Arm Cable Elbow Extension",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand with the pulley directly above the working hand. Grip the single handle and hold the upper arm at the side with the forearm horizontal in front.",
+          "executionCue": "Keeping the upper arm still, press the handle downward by straightening the elbow against cable tension, then bend to return.",
+          "jointAction": "Elbow extension then flexion.",
+          "laterality": "unilateral"
+        }
+      }
+    },
+    {
+      "id": "48b5250e-e67c-5159-999a-bc1665ef7997",
+      "name": "Standing Single-Arm Cable Row",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand with the pulley at elbow height well in front of the working hand, aligned just outside the shoulder. Grasp the single handle with the arm reaching forward.",
+          "executionCue": "Draw the elbow backward and pull the handle straight back beside the ribs against cable tension, then reach forward.",
+          "jointAction": "Shoulder extension with elbow flexion, reversed on return.",
+          "laterality": "unilateral"
+        }
+      }
+    },
+    {
+      "id": "eba798fa-6244-5f81-800c-8bdacdd50515",
+      "name": "Standing Single-Arm Cable Chest Press",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_CHEST",
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand with the pulley at chest height well behind the working hand, aligned just outside the shoulder. Grip the single handle beside the chest with the elbow bent.",
+          "executionCue": "Drive the handle straight forward against cable tension until the elbow is straight, then bring the hand back beside the chest.",
+          "jointAction": "Shoulder horizontal adduction with elbow extension, reversed on return.",
+          "laterality": "unilateral"
+        }
+      }
+    },
+    {
+      "id": "cefa3142-e740-5e20-be76-5803634059dd",
+      "name": "Dumbbell Squat",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand upright with one dumbbell hanging in each hand and feet flat on the floor.",
+          "executionCue": "Bend the knees and hips to lower the pelvis, then straighten both legs to return to standing.",
+          "jointAction": "Knee flexion then extension.",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "6c87c544-f8fc-5aa7-9173-3f33007e7fac",
+      "name": "Barbell Romanian Deadlift",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_HAMSTRING",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand tall holding the barbell against the thighs with a two-handed grip and a small knee bend.",
+          "executionCue": "Push the hips back and tip the torso forward to lower the bar close to the legs, then drive the hips forward to stand.",
+          "jointAction": "Hip flexion then extension.",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "b7782649-a017-5e9c-b9ec-dc64f52d13ae",
+      "name": "Dumbbell Hammer Curl",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_BICEPS",
+        "FRONT_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand with one dumbbell in each hand, arms straight beside the body and palms facing inward.",
+          "executionCue": "Bend both elbows to raise the weights toward the shoulders, then straighten them to lower the weights.",
+          "jointAction": "Elbow flexion then extension.",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "19c48d53-e148-52be-ac85-fb8f30ca8c3b",
+      "name": "Dumbbell Lateral Raise",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand holding one dumbbell in each hand at the sides with elbows slightly bent.",
+          "executionCue": "Lift both arms out to the sides until the hands reach shoulder height, then lower the arms to the sides.",
+          "jointAction": "Shoulder abduction then adduction.",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    {
+      "id": "9cb6f6d6-1dc4-5a4f-8d16-01bae4a01efe",
+      "name": "Lateral Shuffle",
+      "equipmentId": null,
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "BODY_WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_GLUTEAL",
+        "FRONT_QUADRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Start standing with feet apart and knees slightly bent.",
+          "executionCue": "Push sideways off the trailing leg, step the leading foot out and bring the other foot across the floor to follow.",
+          "jointAction": "Alternate lateral hip abduction and adduction with knee flexion."
+        }
+      }
+    },
+    {
+      "id": "cdecbba2-1f29-54e9-b795-2c581f439a53",
+      "name": "Carioca Crossover Steps",
+      "equipmentId": null,
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "BODY_WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_ADDUCTORS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand upright with clear floor space to the side.",
+          "executionCue": "Travel sideways by crossing the trailing foot in front and then behind on alternate steps.",
+          "jointAction": "Alternate hip adduction and abduction with pelvic rotation."
+        }
+      }
+    },
+    {
+      "id": "b0f62cb1-0980-5f97-bd93-1ef2acf73e2f",
+      "name": "Prone Reverse Snow Angels",
+      "equipmentId": null,
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "BODY_WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_DELTOIDS",
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Lie face down, arms by the sides and hands just above the floor.",
+          "executionCue": "Sweep both arms in a wide arc toward overhead and back, keeping the hands off the floor.",
+          "jointAction": "Shoulder abduction then adduction with scapular rotation."
+        }
+      }
+    },
+    {
+      "id": "e3fd5b8a-de4e-536b-8d99-8035ca544d7b",
+      "name": "Forearm Wall Slides",
+      "equipmentId": null,
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "BODY_WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand facing a wall with both forearms against it and elbows bent.",
+          "executionCue": "Slide both forearms upward along the wall and back down while maintaining contact.",
+          "jointAction": "Shoulder elevation with scapular upward rotation then controlled lowering."
+        }
+      }
+    },
+    {
+      "id": "f7ede025-f50f-50af-bce0-26bdb8cfdc7e",
+      "name": "Finger Tendon Glides",
+      "equipmentId": null,
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "BODY_WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_FOREARM",
+        "BACK_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Sit with forearm supported, wrist neutral and fingers straight.",
+          "executionCue": "Bend the fingers into a hook, close the fist, then open the hand fully.",
+          "jointAction": "Finger flexion then extension with the wrist held still."
+        }
+      }
+    },
+    {
+      "id": "d14a1273-7f53-57eb-852e-9bf31ad31415",
+      "name": "Single-Arm Cable Curl with Rack Support",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_BICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand beside the low pulley. Lightly grip a rack upright with the left hand for balance. Hold the single cable handle in the right hand.",
+          "executionCue": "Curl the right hand toward the shoulder with elbow at the side, then lower.",
+          "jointAction": "Elbow flexion then extension."
+        }
+      }
+    },
+    {
+      "id": "8e974c54-cda4-591a-908a-f01dfd7407b2",
+      "name": "Single-Arm Cable Lateral Raise with Rack Support",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand beside the low pulley. Lightly grip a rack upright with the left hand for balance. Hold the single cable handle in the right hand.",
+          "executionCue": "Raise the right arm out to the side to shoulder level, then lower.",
+          "jointAction": "Shoulder abduction then adduction."
+        }
+      }
+    },
+    {
+      "id": "ead651e9-7b60-5d61-88ed-de0503270568",
+      "name": "Single-Arm Cable Curl with Ring Support",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_BICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand beside the low pulley. Lightly grip one suspended ring with the left hand for balance. Hold the single cable handle in the right hand.",
+          "executionCue": "Curl the right hand toward the shoulder with elbow at the side, then lower.",
+          "jointAction": "Elbow flexion then extension."
+        }
+      }
+    },
+    {
+      "id": "c3a358aa-1e78-52ea-ba53-d3501d982e5c",
+      "name": "Single-Arm Cable Lateral Raise with Ring Support",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand beside the low pulley. Lightly grip one suspended ring with the left hand for balance. Hold the single cable handle in the right hand.",
+          "executionCue": "Raise the right arm out to the side to shoulder level, then lower.",
+          "jointAction": "Shoulder abduction then adduction."
+        }
+      }
+    }
+  ],
+  "items": {
+    "a247d19d-e625-4c84-af6a-f643bb1d076c": {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        }
+      ],
+      "barWeight": 10.0,
+      "sleeveLength": 270,
+      "capabilities": [
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ]
+    },
+    "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c": {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": {
+      "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "type": "WEIGHTVEST",
+      "name": "Weight Vest",
+      "availableWeights": [
+        {
+          "weight": 1.0
+        },
+        {
+          "weight": 2.0
+        },
+        {
+          "weight": 3.0
+        },
+        {
+          "weight": 4.0
+        },
+        {
+          "weight": 5.0
+        },
+        {
+          "weight": 6.0
+        },
+        {
+          "weight": 7.0
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.0
+        },
+        {
+          "weight": 12.0
+        },
+        {
+          "weight": 13.0
+        },
+        {
+          "weight": 14.0
+        },
+        {
+          "weight": 15.0
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 17.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 19.0
+        },
+        {
+          "weight": 20.0
+        }
+      ]
+    },
+    "653678c3-70bf-4425-b6b7-14bf6b752c87": {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        }
+      ],
+      "sleeveLength": 170,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    "f145a180-eaae-4fe1-b7b4-5527ec8adb04": {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    "567028fe-e672-41af-bc6d-bb1fc3089d10": {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    },
+    "ef01a523-f4f3-4aa9-8e85-68fc08b73a49": {
+      "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+      "type": "ACCESSORY",
+      "name": "Nordic Curl Setup",
+      "capabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    "0150cff2-cce4-4c45-8d8a-631f915b80fe": {
+      "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+      "type": "ACCESSORY",
+      "name": "Ab Wheel",
+      "capabilities": [
+        "CORE_ROLLER"
+      ]
+    },
+    "49405aae-8e6d-4364-8bd5-cb551fb97631": {
+      "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+      "type": "ACCESSORY",
+      "name": "Pull-Up Station",
+      "capabilities": [
+        "PULL_UP_BAR"
+      ]
+    },
+    "860fedac-30a1-40fa-bfff-269484fa246b": {
+      "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+      "type": "ACCESSORY",
+      "name": "Rings",
+      "capabilities": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    "e3f0e0ee-3433-4435-bed9-c926e23a8468": {
+      "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "type": "ACCESSORY",
+      "name": "Adjustable Bench",
+      "capabilities": [
+        "ADJUSTABLE_BENCH",
+        "BENCH",
+        "INCLINE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    "31159650-e64d-47ba-95b3-a63ce301dbac": {
+      "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+      "type": "ACCESSORY",
+      "name": "Squat Rack",
+      "capabilities": [
+        "RACKED_BAR_SUPPORT"
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "vertical_press",
+    "patterns": ["vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["triceps", "abs", "lowerBack"],
+    "demands": ["overhead_stability"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Shoulder flexion and elbow extension.",
+    "setupCue": "Sit on a flat bench holding two dumbbells with both hands at shoulder level.",
+    "executionCue": "Press overhead, moving the load up, then return with control.",
+    "commonMistake": "Arching the lower back or flaring the elbows excessively during the press."
+  }
+}

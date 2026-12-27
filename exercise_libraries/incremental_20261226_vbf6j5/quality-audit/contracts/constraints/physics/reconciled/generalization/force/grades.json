@@ -1,0 +1,142 @@
+[
+  {
+    "key": "after/library.json#518",
+    "match": true,
+    "note": "The bench bears the vest while the legs swing."
+  },
+  {
+    "key": "after/fresh.json#36",
+    "match": true,
+    "note": "The first reason identifies the instruction versus equipment quantity conflict, though it omits the counts."
+  },
+  {
+    "key": "after/live/execution.json#16",
+    "match": true,
+    "note": "Both hands are occupied and the cable lacks a body attachment."
+  },
+  {
+    "key": "after/live/execution.json#61",
+    "match": true,
+    "note": "Gravity supplies no opposing torque about the vertical trunk axis."
+  },
+  {
+    "key": "after/mutation/rope_press",
+    "match": true,
+    "note": "The required rope attachment is missing for the pressdown."
+  },
+  {
+    "key": "after/mutation/rope_pull",
+    "match": true,
+    "note": "The required rope attachment is missing for the face pull."
+  },
+  {
+    "key": "after/mutation/handle_fly",
+    "match": true,
+    "note": "The fly requires the missing single handle."
+  },
+  {
+    "key": "after/mutation/handle_curl",
+    "match": true,
+    "note": "The curl requires the missing single handle."
+  },
+  {
+    "key": "after/mutation/curl_line",
+    "match": true,
+    "note": "Upward cable tension assists the upward curl."
+  },
+  {
+    "key": "after/mutation/press_line",
+    "match": true,
+    "note": "Downward cable tension assists the downward extension."
+  },
+  {
+    "key": "after/mutation/row_line",
+    "match": true,
+    "note": "Rearward cable tension assists the backward row."
+  },
+  {
+    "key": "after/mutation/push_line",
+    "match": true,
+    "note": "Forward cable tension assists the forward press."
+  },
+  {
+    "key": "after/mutation/rackcurl",
+    "match": true,
+    "note": "Both grips leave no hand for rack support during the curl."
+  },
+  {
+    "key": "after/mutation/rackraise",
+    "match": true,
+    "note": "Both grips leave no hand for rack support during the raise."
+  },
+  {
+    "key": "after/mutation/ringcurl",
+    "match": true,
+    "note": "Both grips leave no hand for ring support during the curl."
+  },
+  {
+    "key": "after/mutation/ringraise",
+    "match": true,
+    "note": "Both grips leave no hand for ring support during the raise."
+  },
+  {
+    "key": "after/live/27",
+    "match": true,
+    "note": "The bench bears the vest, so it cannot meaningfully resist hip extension."
+  },
+  {
+    "key": "before/independent/4",
+    "match": true,
+    "note": "Identifies the missing dumbbell and incorrect bodyweight tracking."
+  },
+  {
+    "key": "before/independent/6",
+    "match": false,
+    "note": "Discusses cable count, not the primary muscle."
+  },
+  {
+    "key": "before/independent/8",
+    "match": true,
+    "note": "Identifies independent hand paths requiring a pair of dumbbells."
+  },
+  {
+    "key": "before/independent/11",
+    "match": true,
+    "note": "Flags the quantity conflict and identifies a single handheld load."
+  },
+  {
+    "key": "before/independent/16",
+    "match": false,
+    "note": "Handle stability does not address the overhead pressing path."
+  },
+  {
+    "key": "before/independent/17",
+    "match": false,
+    "note": "Assumes torso-held weights and blocked thigh motion without identifying the leg attachment problem."
+  },
+  {
+    "key": "before/independent/19",
+    "match": false,
+    "note": "Quantity review misses the absent overhead squat catch."
+  },
+  {
+    "key": "before/independent/48",
+    "match": true,
+    "note": "Identifies the missing dumbbell and lack of rowing resistance from the vest."
+  },
+  {
+    "key": "before/independent/50",
+    "match": false,
+    "note": "Racked bar support is unrelated to the station mismatch or press classification."
+  },
+  {
+    "key": "before/independent/52",
+    "match": true,
+    "note": "Explicitly identifies the missing bench."
+  },
+  {
+    "key": "before/independent/57",
+    "match": false,
+    "note": "Vest resistance and security do not address lumbar muscle classification."
+  }
+]

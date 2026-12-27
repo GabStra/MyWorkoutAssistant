@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "lateral raise",
+    "patterns": ["isolation"],
+    "planes": ["frontal"],
+    "laterality": "unilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["traps", "abs"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Shoulder abduction in the frontal plane with a soft elbow.",
+    "setupCue": "Sit on an inclined bench gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Raise your arm out to the sides with a soft elbow, moving the load up, then return with control.",
+    "commonMistake": "Shrugging the shoulder or swinging the torso to lift the load."
+  }
+}

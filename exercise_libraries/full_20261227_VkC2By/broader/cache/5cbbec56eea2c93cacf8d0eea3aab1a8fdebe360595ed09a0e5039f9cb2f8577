@@ -1,0 +1,11 @@
+{
+  "M0": {
+    "identity": "matches",
+    "impact": "floor",
+    "roller": "absent",
+    "control": "shared",
+    "torso": "stationary",
+    "resistance": "direct",
+    "clearance": "normal"
+  }
+}

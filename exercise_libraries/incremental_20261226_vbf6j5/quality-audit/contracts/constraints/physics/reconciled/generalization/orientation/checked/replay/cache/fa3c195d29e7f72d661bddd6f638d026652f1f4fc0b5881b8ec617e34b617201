@@ -1,0 +1,40 @@
+{
+  "M0": {
+    "family": "scapular retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["back", "traps"],
+    "jointAction": "Scapula retraction.",
+    "setupCue": "Lie face down on an inclined bench gripping the cable rope with both hands with arms reaching forward and the pulley low.",
+    "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "commonMistake": "Bending the elbows or shrugging the shoulders instead of gliding the shoulder blades.",
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M1": {
+    "family": "horizontal press",
+    "patterns": ["horizontal_press"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["chest"],
+    "stabilizers": ["shoulders", "triceps", "abs", "obliques"],
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "setupCue": "Stand gripping the cable handle with one hand at chest level and the low pulley behind you.",
+    "executionCue": "Press the load forward and up from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "commonMistake": "Rotating the torso or letting the shoulder roll forward instead of keeping the trunk braced.",
+    "progression": ["load", "reps", "leverage", "range_of_motion"]
+  },
+  "M2": {
+    "family": "horizontal press",
+    "patterns": ["horizontal_press"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["chest"],
+    "stabilizers": ["shoulders", "triceps"],
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "setupCue": "Lie face up on an inclined bench holding one dumbbell with both hands at chest level.",
+    "executionCue": "Press the load up from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+    "commonMistake": "Flaring the elbows or bouncing the load off the chest instead of controlling the path.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

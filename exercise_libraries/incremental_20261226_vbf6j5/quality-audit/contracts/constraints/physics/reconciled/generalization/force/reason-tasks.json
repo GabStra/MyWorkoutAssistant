@@ -1,0 +1,247 @@
+[
+  {
+    "key": "after/library.json#518",
+    "name": "Weighted Vest Bench Reverse Hyperextension",
+    "expected": "Leg swing below a prone torso requires clearance past the bench end, a secure grip and a base that will not tip. The torso rests on the bench while the legs swing. Most vest mass is supported by the bench and does not travel with the legs.",
+    "actual": [
+      "A torso-mounted load does not directly oppose the recorded limb motion",
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments",
+      "The support bears the vest while a separate limb moves. No direct resistance reaches that limb."
+    ]
+  },
+  {
+    "key": "after/fresh.json#36",
+    "name": "Dumbbell Seated Russian Twist",
+    "expected": "The instructions explicitly use one dumbbell held in both hands despite the linked pair.",
+    "actual": [
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Gravity acts parallel to the vertical trunk axis and cannot supply the specified rotational torque."
+    ]
+  },
+  {
+    "key": "after/live/execution.json#16",
+    "name": "Cable Assisted Pull-Up",
+    "expected": "Both hands grip the pull-up bar and there is no suitable body attachment for upward cable assistance.",
+    "actual": [
+      "Both hands support the body. The cable lacks a separate body connection for assistance."
+    ]
+  },
+  {
+    "key": "after/live/execution.json#61",
+    "name": "Weighted Vest Standing Low-to-High Ring Woodchop",
+    "expected": "Standing rotation with a torso vest supplies no specified opposing torque or suspended body lean to load the ring sweep.",
+    "actual": [
+      "Gravity acts parallel to the vertical trunk axis and cannot supply the specified rotational torque."
+    ]
+  },
+  {
+    "key": "after/mutation/rope_press",
+    "name": "Cable Rope Triceps Pressdown",
+    "expected": "The prescribed two free rope ends cannot be supplied by the remaining single handle.",
+    "actual": [
+      "Linked equipment does not establish ROPE_ATTACHMENT.",
+      "The specified rope is not available on the linked cable."
+    ]
+  },
+  {
+    "key": "after/mutation/rope_pull",
+    "name": "Cable Rope Face Pull",
+    "expected": "A single handle cannot provide two separable rope ends for the hands to pass on either side of the head.",
+    "actual": [
+      "Linked equipment does not establish ROPE_ATTACHMENT.",
+      "The specified rope is not available on the linked cable."
+    ]
+  },
+  {
+    "key": "after/mutation/handle_fly",
+    "name": "Single-Arm Cable Chest Fly",
+    "expected": "The specified rigid single handle is missing. A rope grip would change the prescribed setup.",
+    "actual": [
+      "The specified single handle is not available on the linked cable."
+    ]
+  },
+  {
+    "key": "after/mutation/handle_curl",
+    "name": "Single-Arm Cable Biceps Curl",
+    "expected": "A rope remains available but the explicitly required rigid single-hand grip is not linked.",
+    "actual": [
+      "The specified single handle is not available on the linked cable."
+    ]
+  },
+  {
+    "key": "after/mutation/curl_line",
+    "name": "Cable Elbow Curl",
+    "expected": "From a horizontal forearm an overhead pull assists the upward curl rather than opposing elbow flexion.",
+    "actual": [
+      "Cable tension and handle travel both point up. The cable assists the stated effort."
+    ]
+  },
+  {
+    "key": "after/mutation/press_line",
+    "name": "Single-Arm Cable Elbow Extension",
+    "expected": "A downward cable force assists the downward forearm motion instead of resisting elbow extension.",
+    "actual": [
+      "Cable tension and handle travel both point down. The cable assists the stated effort."
+    ]
+  },
+  {
+    "key": "after/mutation/row_line",
+    "name": "Standing Single-Arm Cable Row",
+    "expected": "A rearward cable pull assists the hand moving backward instead of resisting the row.",
+    "actual": [
+      "Cable tension and handle travel both point back. The cable assists the stated effort."
+    ]
+  },
+  {
+    "key": "after/mutation/push_line",
+    "name": "Standing Single-Arm Cable Chest Press",
+    "expected": "An anchor beyond the forward endpoint assists the press instead of opposing it.",
+    "actual": [
+      "Cable tension and handle travel both point forward. The cable assists the stated effort."
+    ]
+  },
+  {
+    "key": "after/mutation/rackcurl",
+    "name": "Single-Arm Cable Curl with Rack Support",
+    "expected": "A separate left hand support plus two required rope grips exceed two hands.",
+    "actual": [
+      "Two hands operating the cable leave no hand for the separate simultaneous support."
+    ]
+  },
+  {
+    "key": "after/mutation/rackraise",
+    "name": "Single-Arm Cable Lateral Raise with Rack Support",
+    "expected": "A separate left hand support plus two required rope grips exceed two hands.",
+    "actual": [
+      "Two hands operating the cable leave no hand for the separate simultaneous support."
+    ]
+  },
+  {
+    "key": "after/mutation/ringcurl",
+    "name": "Single-Arm Cable Curl with Ring Support",
+    "expected": "A separate left hand support plus two required rope grips exceed two hands.",
+    "actual": [
+      "Two hands operating the cable leave no hand for the separate simultaneous support."
+    ]
+  },
+  {
+    "key": "after/mutation/ringraise",
+    "name": "Single-Arm Cable Lateral Raise with Ring Support",
+    "expected": "A separate left hand support plus two required rope grips exceed two hands.",
+    "actual": [
+      "Two hands operating the cable leave no hand for the separate simultaneous support."
+    ]
+  },
+  {
+    "key": "after/live/27",
+    "name": "Weighted Vest Bench Single-Leg Hip Extension",
+    "expected": "The bench supports the vest while only one leg moves. The vest adds no meaningful hip-extension resistance and 45% overstates the moving load.",
+    "actual": [
+      "The vest is worn on the supported torso, so its downward load cannot resist the hanging leg's hip extension; the leg move is otherwise feasible.",
+      "A torso-mounted load does not directly oppose the recorded limb motion",
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments",
+      "With the trunk stationary, the vest adds bracing demand without directly resisting hip extension.",
+      "The support bears the vest while a separate limb moves. No direct resistance reaches that limb."
+    ]
+  },
+  {
+    "key": "before/independent/4",
+    "name": "Bench Single-Arm Dumbbell Row",
+    "expected": "The cue rows a dumbbell, but only a bench is listed and load is tracked as 35% body weight.",
+    "actual": [
+      "Bodyweight tracking conflicts with the external hand load driving the recorded action.",
+      "Required handheld dumbbell is missing from linked equipment."
+    ]
+  },
+  {
+    "key": "before/independent/6",
+    "name": "Cable Kneeling Serratus Punch",
+    "expected": "Scapular protraction targets serratus anterior. Obliques stabilize the trunk and are mislabeled as the primary focus.",
+    "actual": [
+      "Independent paths require a second cable and separate handles"
+    ]
+  },
+  {
+    "key": "before/independent/8",
+    "name": "Dumbbell Bench-Supported Rear Delt Row",
+    "expected": "The bilateral setup explicitly hangs and rows two dumbbells but lists only one.",
+    "actual": [
+      "Shared grip conflicts with two required independent hand paths",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Check hand-held load count against the linked implement (pair)."
+    ]
+  },
+  {
+    "key": "before/independent/11",
+    "name": "Dumbbell Incline Pullover",
+    "expected": "The setup specifies one dumbbell held in both hands but the gear requires two.",
+    "actual": [
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Check hand-held load count against the linked implement (single)."
+    ]
+  },
+  {
+    "key": "before/independent/16",
+    "name": "Dumbbell Renegade Press",
+    "expected": "A square plank leaves no conventional upward overhead pressing path. A forward reach would also conflict with the horizontal chest press metadata.",
+    "actual": [
+      "Verify that handles bearing bodyweight resist rolling and tipping.",
+      "Contact assessment incomplete."
+    ]
+  },
+  {
+    "key": "before/independent/17",
+    "name": "Dumbbell Reverse Hypers on Bench",
+    "expected": "Straight-leg reverse hypers provide no way to secure two separate dumbbells to the legs with this gear.",
+    "actual": [
+      "A prone torso on an incline bench is statically supported and the dumbbells held at the head or torso do not resist hip extension, and the thighs cannot be raised off the bench against gravity in this setup."
+    ]
+  },
+  {
+    "key": "before/independent/19",
+    "name": "Dumbbell Squat Snatch",
+    "expected": "The cue describes pressing while standing up and omits the defining overhead squat catch of a squat snatch.",
+    "actual": [
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ]
+  },
+  {
+    "key": "before/independent/48",
+    "name": "Weighted Vest Bench-Supported Dumbbell Row with Rack-Supported Chest",
+    "expected": "The row requires an unlisted dumbbell and unsupported rack chest contact. The vest and 42% bodyweight do not represent the hand load.",
+    "actual": [
+      "With the torso static and chest resting on the bench, the hanging arm can still pull the dumbbell against gravity, but a body-worn vest on the immobile torso supplies no dynamic resistance to that row.",
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments",
+      "Required handheld dumbbell is missing from linked equipment."
+    ]
+  },
+  {
+    "key": "before/independent/50",
+    "name": "Weighted Vest Push-Up Station Dip",
+    "expected": "The name specifies a push-up station, the cue assumes dip handles on a pull-up station, and the suspended dip is classified as a horizontal press.",
+    "actual": [
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ]
+  },
+  {
+    "key": "before/independent/52",
+    "name": "Weighted Vest Rack-Assisted Pistol Squat on Bench",
+    "expected": "Standing on a bench is essential to the setup and the bench is missing from the gear list. Light rack contact is feasible.",
+    "actual": [
+      "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH.",
+      "Required BENCH is missing from linked equipment."
+    ]
+  },
+  {
+    "key": "before/independent/57",
+    "name": "Weighted Vest Ring Feet-Elevated Inverted Row",
+    "expected": "The row is feasible, but the rigid trunk cue makes the lumbar extensors stabilizers. Listing the lower back as a primary rowing target misstates its role.",
+    "actual": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Verify that the garment and all removable loads stay secured during inversion."
+    ]
+  }
+]

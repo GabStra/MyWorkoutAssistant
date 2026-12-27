@@ -1,0 +1,372 @@
+{
+  "exercises": [
+    {
+      "name": "Barbell Zercher Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-zercher-squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Overhead Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-overhead-squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac",
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Box Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac",
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-box-squat",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "RACKED_BAR_SUPPORT",
+        "BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Incline Front Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-incline-front-raise",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Barbell Bench Pull",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-bench-pull",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac",
+        "BENCH",
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Bulgarian Split Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac",
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-bulgarian-split-squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "RACKED_BAR_SUPPORT",
+        "BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Kang Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-kang-squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac",
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Jefferson Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-jefferson-curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Seal Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-seal-row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac",
+        "BENCH",
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Rollout",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": 70,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "barbell-rollout",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Push-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": 64,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "barbell-push-up",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Barbell Rollout from Incline",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": 60,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "barbell-rollout-from-incline",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    }
+  ]
+}

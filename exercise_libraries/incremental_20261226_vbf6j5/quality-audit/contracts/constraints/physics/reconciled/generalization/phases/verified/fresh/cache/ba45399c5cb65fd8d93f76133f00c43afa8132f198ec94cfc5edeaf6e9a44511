@@ -1,0 +1,197 @@
+{
+  "P0": {
+    "position": "kneeling",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "abduct",
+            "plane": "frontal",
+            "start": "adducted",
+            "end": "abducted"
+          },
+          {
+            "joint": "shoulder",
+            "motion": "abduct",
+            "plane": "frontal",
+            "start": "adducted",
+            "end": "abducted"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "frontal",
+            "start": "bent_down",
+            "end": "bent_down",
+            "pivot": "moving"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "frontal",
+            "start": "bent_down",
+            "end": "bent_down",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "adduct",
+            "plane": "frontal",
+            "start": "abducted",
+            "end": "adducted"
+          },
+          {
+            "joint": "shoulder",
+            "motion": "adduct",
+            "plane": "frontal",
+            "start": "abducted",
+            "end": "adducted"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "frontal",
+            "start": "bent_down",
+            "end": "bent_down",
+            "pivot": "moving"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "frontal",
+            "start": "bent_down",
+            "end": "bent_down",
+            "pivot": "moving"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "kneeling",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight_level",
+            "end": "bent_level",
+            "pivot": "fixed_level"
+          },
+          {
+            "joint": "elbow",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "straight_level",
+            "end": "bent_level",
+            "pivot": "fixed_level"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent_level",
+            "end": "straight_level",
+            "pivot": "fixed_level"
+          },
+          {
+            "joint": "elbow",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "bent_level",
+            "end": "straight_level",
+            "pivot": "fixed_level"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P2": {
+    "position": "kneeling",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "wrist",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "extended"
+          },
+          {
+            "joint": "wrist",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "extended"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "wrist",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "extended",
+            "end": "neutral"
+          },
+          {
+            "joint": "wrist",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "extended",
+            "end": "neutral"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

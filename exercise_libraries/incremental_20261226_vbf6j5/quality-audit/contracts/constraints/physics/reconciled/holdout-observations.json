@@ -1,0 +1,56 @@
+{
+  "1a6a3831-302d-54f8-b0d0-eec24cfda7e9": {
+    "contacts": {
+      "workingHands": "either",
+      "supportHands": "both",
+      "supportSite": "hands",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "f9a30e31-fbde-5c87-844d-e84a71c133b5": {
+    "contacts": {
+      "workingHands": "both",
+      "supportHands": "zero",
+      "supportSite": "feet",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "c7f0f517-88e6-5ecd-b4c9-4dff3fd71d35": {
+    "contacts": {
+      "workingHands": "one",
+      "supportHands": "zero",
+      "supportSite": "trunk",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  },
+  "ba77e7ef-89c8-5b9d-bd73-5d4e0e37fa23": {
+    "contacts": {
+      "workingHands": "one",
+      "supportHands": "zero",
+      "supportSite": "trunk",
+      "trunkTask": "resting",
+      "connection": "grip"
+    }
+  },
+  "4e1934c2-1518-5a68-a23e-2e305d52652f": {
+    "contacts": {
+      "workingHands": "one",
+      "supportHands": "unknown",
+      "supportSite": "trunk",
+      "trunkTask": "resting",
+      "connection": "grip"
+    }
+  },
+  "0537904a-a853-5904-934c-a92589e37e64": {
+    "contacts": {
+      "workingHands": "one",
+      "supportHands": "zero",
+      "supportSite": "feet",
+      "trunkTask": "bracing",
+      "connection": "grip"
+    }
+  }
+}

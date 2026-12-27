@@ -1,0 +1,360 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Cable Seated Incline Single-Arm Overhead Triceps Extension",
+      "setupCue": "Sit on an inclined bench gripping the cable handle with one hand with elbow bent overhead and the pulley low.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With the low cable behind the working shoulder, the handle can pass beside the backrest as the elbow extends overhead.",
+    "noveltyReason": "Cable Seated Single-Arm Overhead Triceps Extension — The same seated overhead extension is described without a specified change in upper-arm position or resistance path.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "a06b01d6-aefc-553c-b2c0-214f6ddd4b2a",
+    "reasons": []
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Seated Cable Rope Curl",
+      "setupCue": "Sit on a flat bench gripping the cable rope with both hands and the pulley low.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "A low pulley in front of the bench can load the rope through elbow flexion with the upper arms fixed.",
+    "noveltyReason": "Standing Low-Pulley Rope Curl — Bench seating supports the pelvis and removes the standing leg contribution to stabilization.",
+    "reconstruction": "PASS",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Bicep Curl"
+    ]
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Supine Cable Rope Scapular Protraction",
+      "setupCue": "Lie face up on a flat bench gripping the cable rope with both hands with arms extended in front of your chest and the pulley low.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula protraction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": true,
+    "reason": "Protraction can lift straight arms when supine. The shared cable needs a clear path past the head and bench to a low pulley, whose horizontal location is unspecified.",
+    "noveltyReason": "Cable Incline Bench Supine Rope Scapular Protraction — A flat back support changes the direction of the reach relative to the low pulley compared with an incline.",
+    "reconstruction": "PASS",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Scapular Protraction"
+    ]
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Prone Bench Cable Rope Scapular Retraction",
+      "setupCue": "Lie face down on a flat bench gripping the cable rope with both hands with arms reaching forward and the pulley low.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": true,
+    "reason": "Straight-arm retraction can lift the hands slightly when prone. The forward reach and unspecified pulley position leave the vertical resistance and rope clearance at the bench edge uncertain.",
+    "noveltyReason": "Prone Incline Cable Rope Scapular Retraction — Flat chest support changes the angle of scapular travel relative to the low cable compared with inclined support.",
+    "reconstruction": "PASS",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Scapular Retraction"
+    ]
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Flat Bench Seated Low-Pulley Single-Arm Row",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+      "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The forward cable resists drawing the handle back to the ribs while seated on the bench.",
+    "noveltyReason": "Cable Seated Single-Arm Row — The flat seat and forward low pulley describe the usual seated unilateral row.",
+    "reconstruction": "PASS",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Seated Single-Arm Row"
+    ]
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Flat Bench Supine Low-Pulley Single-Arm Chest Press",
+      "setupCue": "Lie face up on a flat bench gripping the cable handle with one hand at chest level and the pulley low.",
+      "executionCue": "Press the load up from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "A low pulley beside the bench resists the upward and inward press while the bench supports the trunk.",
+    "noveltyReason": "Cable Bench Press — A single off-center cable introduces a rotational demand during the flat bench press.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "93625e40-3458-5ef2-8ef6-bbdd8a26c303",
+    "reasons": []
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Seated Two-Hand Dumbbell Curl",
+      "setupCue": "Sit on a flat bench holding one dumbbell with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The dumbbell can rise between the knees toward the chest as both elbows flex with the upper arms still.",
+    "noveltyReason": "Dumbbell Seated Bench Curl — A shared dumbbell grip preserves the seated bench curl and its gravity load.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "7213e43f-fc63-5bd3-b09a-87d8685b5ce9",
+    "reasons": []
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Split-Stance Two-Hand Dumbbell Squat",
+      "setupCue": "Stand in a split stance with weight on the front foot holding one dumbbell with both hands.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise under control.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A stationary split stance permits front-leg loading as the hips and knees bend and extend under one dumbbell.",
+    "noveltyReason": "Dumbbell Split Squat (Single Dumbbell) — Front-foot emphasis and a two-hand hold describe the existing single-dumbbell split squat.",
+    "reconstruction": "PASS",
+    "stage": "Audit REVIEW",
+    "id": "256e407d-5467-55aa-ad8f-15380b103480",
+    "reasons": [
+      "Incomplete source profile"
+    ]
+  }
+]

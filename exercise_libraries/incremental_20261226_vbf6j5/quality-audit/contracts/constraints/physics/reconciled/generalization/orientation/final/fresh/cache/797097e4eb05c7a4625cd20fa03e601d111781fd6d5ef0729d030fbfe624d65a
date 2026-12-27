@@ -1,0 +1,18 @@
+{
+  "P12": {
+    "closest": "N0",
+    "difference": "repeat"
+  },
+  "P13": {
+    "closest": "N0",
+    "difference": "support"
+  },
+  "P14": {
+    "closest": "N0",
+    "difference": "support"
+  },
+  "P15": {
+    "closest": "N1",
+    "difference": "repeat"
+  }
+}

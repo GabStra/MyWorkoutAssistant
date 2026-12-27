@@ -1,0 +1,637 @@
+{
+  "rows": [
+    {
+      "id": "6034de7f-5da0-589e-bb68-024f9f152096",
+      "name": "Standing Cable Punch",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_CHEST",
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Face the chest-high pulley with its handle beside your ribs. Keep the line clear of your arm.",
+          "executionCue": "Drive the handle straight forward at chest height against tension, then let it draw your fist back slowly.",
+          "jointAction": "Horizontal shoulder adduction and elbow extension."
+        }
+      }
+    },
+    {
+      "id": "3a4f4de5-a470-58e5-adec-12aa7e65a012",
+      "name": "Tall Kneeling Cable Pulldown",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Kneel facing the tower with the cable running down from both hands to a floor outlet just in front of you.",
+          "executionCue": "Draw the grip vertically down from overhead to your collarbones. Resist the upward pull for four seconds on the return.",
+          "jointAction": "Shoulder adduction with elbow flexion."
+        }
+      }
+    },
+    {
+      "id": "e4327cca-37cc-57b2-93a4-73f1f983e056",
+      "name": "Cable Shrug",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand with a handle at your right thigh and the pulley directly above that hand, higher than your head. Keep the elbow long.",
+          "executionCue": "Lift your right shoulder toward your ear against the stack. Lower the shoulder without bending your arm.",
+          "jointAction": "Scapular elevation."
+        }
+      }
+    },
+    {
+      "id": "e82a7f8e-661f-53ed-b709-0057c6a36e02",
+      "name": "Standing Cable Hip Abduction",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "With the cuff secured to your right ankle, stand right side toward the ankle-height pulley two metres away. Start with feet a handspan apart.",
+          "executionCue": "Balance on your left leg and sweep your straight right leg out to the right against the cable. Pause before letting it pull the foot inward.",
+          "jointAction": "Right hip abduction."
+        }
+      }
+    },
+    {
+      "id": "5e6298f7-ec84-5337-93e7-1edbc690f459",
+      "name": "Dumbbell External Rotation",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand upright with a dumbbell in the right hand, right elbow bent ninety degrees and upper arm vertical against your ribs. Begin with the forearm across the belly.",
+          "executionCue": "Rotate the forearm away from the belly against gravity, keeping the upper arm fixed. Reverse slowly.",
+          "jointAction": "External rotation about the long axis of the upper arm."
+        }
+      }
+    },
+    {
+      "id": "6a759dc4-eb13-54cf-8d13-0739694da2fa",
+      "name": "Dumbbell Reverse Fly",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_DELTOIDS",
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand with your torso vertical. Hold a dumbbell in each hand with arms reaching straight out in front of your chest at shoulder height.",
+          "executionCue": "Open the arms in a wide arc to form a T against gravity. Stay in the plane perpendicular to your spine and keep the elbow angles fixed.",
+          "jointAction": "Bilateral shoulder horizontal abduction."
+        }
+      }
+    },
+    {
+      "id": "977a636e-20bf-5a15-9678-2c2081f5a89b",
+      "name": "Cable Wrist Curl",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Rest your forearm palm up on your thigh, wrist just past the knee. Grip the loose short bar while the low cable stays unclipped on the floor.",
+          "executionCue": "Curl the palm toward the forearm to lift the stack, then slowly unwind the wrist.",
+          "jointAction": "Wrist flexion."
+        }
+      }
+    },
+    {
+      "id": "2520bbee-dd03-534f-a9dc-37107f8e1d89",
+      "name": "Weighted Pull-Up",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "exerciseType": "BODY_WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "FRONT_BICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Leave the loaded vest hanging from a fixed hook on the station, clear of your body, and hang from the pull-up bar with a shoulder-width grip.",
+          "executionCue": "Pull your chin above the bar, lifting your body and the vest together. Descend under control to straight arms.",
+          "jointAction": "Shoulder adduction and elbow flexion."
+        }
+      }
+    },
+    {
+      "id": "471fc922-6320-5ea7-9c07-220e7ed2edc2",
+      "name": "Suitcase Hold",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_OBLIQUES"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand tall beside a flat bench. Keep your right hand loosely around the dumbbell handle at thigh level with the entire weight resting on the pad.",
+          "executionCue": "Brace and breathe for twenty seconds, resisting the sideways bend caused by the hanging weight. Maintain level shoulders.",
+          "jointAction": "Isometric trunk anti-lateral flexion."
+        }
+      }
+    },
+    {
+      "id": "892237e0-3734-5a84-afec-bb108981c76c",
+      "name": "Barbell Front Rack Hold",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "BACK_LOWER_BACK"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand inside the rack with the bar touching your front deltoids. Leave its full weight on the hooks directly over the midfoot.",
+          "executionCue": "Keep the chest tall and brace against the forward folding force of the bar for three breaths. Hold still.",
+          "jointAction": "Isometric spinal extension to resist trunk flexion."
+        }
+      }
+    },
+    {
+      "id": "245d635f-4c63-5641-8504-da93f52156f4",
+      "name": "Cable Elbow Curl",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_BICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Hold the handle palm up with your upper arm vertical at your side. Align the cable outlet exactly on the elbow hinge axis just outside the elbow.",
+          "executionCue": "Keeping the elbow fixed in space, curl the handle from a horizontal forearm to halfway toward the shoulder against the stack.",
+          "jointAction": "Elbow flexion."
+        }
+      }
+    },
+    {
+      "id": "7f373c02-f78b-5bfa-89f9-5cf737f45c45",
+      "name": "Standing Cable Rotation",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "requiredAccessoryEquipmentIds": [],
+      "exerciseType": "WEIGHT",
+      "bodyWeightPercentage": null,
+      "muscleGroups": [
+        "FRONT_OBLIQUES"
+      ],
+      "secondaryMuscleGroups": [],
+      "planningProfile": {
+        "inferred": {
+          "setupCue": "Stand upright with both hands gripping one handle straight ahead at sternum height. Place the pulley directly overhead on the vertical line through your spine.",
+          "executionCue": "Turn the rib cage forty degrees right against the cable. Keep the hips fixed, arms long and hands at a constant radius and height around your vertical spinal axis.",
+          "jointAction": "Right axial trunk rotation."
+        }
+      }
+    }
+  ],
+  "items": {
+    "a247d19d-e625-4c84-af6a-f643bb1d076c": {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        }
+      ],
+      "barWeight": 10.0,
+      "sleeveLength": 270,
+      "capabilities": [
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ]
+    },
+    "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c": {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": {
+      "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "type": "WEIGHTVEST",
+      "name": "Weight Vest",
+      "availableWeights": [
+        {
+          "weight": 1.0
+        },
+        {
+          "weight": 2.0
+        },
+        {
+          "weight": 3.0
+        },
+        {
+          "weight": 4.0
+        },
+        {
+          "weight": 5.0
+        },
+        {
+          "weight": 6.0
+        },
+        {
+          "weight": 7.0
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.0
+        },
+        {
+          "weight": 12.0
+        },
+        {
+          "weight": 13.0
+        },
+        {
+          "weight": 14.0
+        },
+        {
+          "weight": 15.0
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 17.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 19.0
+        },
+        {
+          "weight": 20.0
+        }
+      ]
+    },
+    "653678c3-70bf-4425-b6b7-14bf6b752c87": {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        }
+      ],
+      "sleeveLength": 170,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    "f145a180-eaae-4fe1-b7b4-5527ec8adb04": {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    "567028fe-e672-41af-bc6d-bb1fc3089d10": {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    },
+    "ef01a523-f4f3-4aa9-8e85-68fc08b73a49": {
+      "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+      "type": "ACCESSORY",
+      "name": "Nordic Curl Setup",
+      "capabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    "0150cff2-cce4-4c45-8d8a-631f915b80fe": {
+      "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+      "type": "ACCESSORY",
+      "name": "Ab Wheel",
+      "capabilities": [
+        "CORE_ROLLER"
+      ]
+    },
+    "49405aae-8e6d-4364-8bd5-cb551fb97631": {
+      "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+      "type": "ACCESSORY",
+      "name": "Pull-Up Station",
+      "capabilities": [
+        "PULL_UP_BAR"
+      ]
+    },
+    "860fedac-30a1-40fa-bfff-269484fa246b": {
+      "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+      "type": "ACCESSORY",
+      "name": "Rings",
+      "capabilities": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    "e3f0e0ee-3433-4435-bed9-c926e23a8468": {
+      "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "type": "ACCESSORY",
+      "name": "Adjustable Bench",
+      "capabilities": [
+        "ADJUSTABLE_BENCH",
+        "BENCH",
+        "INCLINE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    "31159650-e64d-47ba-95b3-a63ce301dbac": {
+      "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+      "type": "ACCESSORY",
+      "name": "Squat Rack",
+      "capabilities": [
+        "RACKED_BAR_SUPPORT"
+      ]
+    }
+  }
+}

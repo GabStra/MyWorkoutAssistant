@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "family": "front raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "focus": ["shoulders"],
+    "stabilizers": ["abs", "traps"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Shoulder flexion.",
+    "setupCue": "Sit on an inclined bench holding a dumbbell in each hand.",
+    "executionCue": "Raise the dumbbells forward and upward with controlled shoulder flexion, then lower with control.",
+    "commonMistake": "Using momentum or shrugging the shoulders instead of controlling the raise."
+  }
+}

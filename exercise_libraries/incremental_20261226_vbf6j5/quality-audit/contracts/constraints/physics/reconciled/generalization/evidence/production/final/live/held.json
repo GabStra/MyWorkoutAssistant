@@ -1,0 +1,16 @@
+[
+  {
+    "id": "0ea4403d-e89a-5c3a-8d8f-919e70427c8e",
+    "name": "Half-Kneeling Single-Arm Cable Chest Press",
+    "reasons": [
+      "setupCue"
+    ]
+  },
+  {
+    "id": "a1d60b0f-9371-5ca2-a2c8-a1017a23f97c",
+    "name": "Seated Single-Arm Cable Scapular Protraction",
+    "reasons": [
+      "primary target"
+    ]
+  }
+]

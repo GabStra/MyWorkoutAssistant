@@ -1,0 +1,16 @@
+[
+  {
+    "id": "9458d5fe-5df0-5944-b48f-4ac9a87e80a2",
+    "name": "Seated Single-Arm Cable Scapular Protraction",
+    "reasons": [
+      "primary target"
+    ]
+  },
+  {
+    "id": "2ed6cb44-c39a-5165-852f-fd8fbbb1bc75",
+    "name": "Two-Hand Incline Dumbbell Bench Press",
+    "reasons": [
+      "setupCue"
+    ]
+  }
+]

@@ -1,0 +1,446 @@
+{
+  "a10b4ab0-b575-5da6-967f-ebbc922689d1": {
+    "name": "Bench Dip",
+    "reason": "Execution (lower and press back up with bent arms) matches a dip, so equipment setup is unsupported for a bench dip as listed."
+  },
+  "01de508d-7faf-5403-99cc-8fc086177f78": {
+    "name": "Bodyweight Squat",
+    "reason": "Setup and execution describe a ring-assisted bodyweight squat, but no second leg or squat mechanics differ from 112/142 style assistance; alias of Ring Squat (232)."
+  },
+  "ff17892b-ae74-5a0f-b041-20917e289c2e": {
+    "name": "Elevated Plank Hold",
+    "reason": "Same hand-supported plank on a bench, but setup differs from incline bench plank (220) only by hand vs forearm placement; alias of 220."
+  },
+  "13403b29-79ba-52c1-9799-e45bf4e108ca": {
+    "name": "Elevated Ring Row",
+    "reason": "Elevated ring row with feet on bench is the same movement as ring row (111) with a bench-supported foot position; alias of 111."
+  },
+  "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043": {
+    "name": "Hanging Leg Raise",
+    "reason": "Hanging knee raise (88) and hanging leg raise differ only in knee vs straight-leg path; distinct movement, not an alias."
+  },
+  "f02ef510-d746-59a9-9d22-027ee8d3f916": {
+    "name": "Kneeling Ab Wheel Hold",
+    "reason": "Kneeling ab wheel hold is a static variant of ab wheel rollout (0/155), not a duplicate; distinct isometric hold."
+  },
+  "ee7af122-cd43-56f1-a262-b5a3b931bf5d": {
+    "name": "Pull-Up",
+    "reason": "Pull-up and chin-up (46) differ in grip; distinct."
+  },
+  "79e759a9-7bed-5b0c-97b2-35b143e127cd": {
+    "name": "Ring Chin-Up",
+    "reason": "Ring chin-up uses supinated grip; ring pull-up (109) uses pronated grip; distinct."
+  },
+  "05accf28-56b0-5f2c-a30f-de23f81c5803": {
+    "name": "Ring Plank",
+    "reason": "Ring plank with feet in rings is a distinct suspension plank setup, not a duplicate of floor or bench plank."
+  },
+  "f0775c67-c295-5732-b6a1-c755881460ad": {
+    "name": "Ring Push-Up",
+    "reason": "No setup or execution provided; cannot be assessed as a supported movement."
+  },
+  "b9a3c7df-9d21-587a-ac9d-c89e870c0076": {
+    "name": "Standing Calf Raise",
+    "reason": "Standing calf raise with one hand on rings matches ring-assisted single-leg calf raise (112) minus the single-leg stance; distinct."
+  },
+  "81a23bdd-9ce0-5e01-b2cd-ff790a34e60b": {
+    "name": "Ab Wheel Kneeling Rollout",
+    "reason": "Ab wheel kneeling rollout duplicates Ab Wheel Rollout (0) with equivalent setup and execution; alias of 0."
+  },
+  "2160a5aa-28d1-5d2a-9e1d-95f07c3a21fb": {
+    "name": "Ab Wheel Rollout with Bench Support",
+    "reason": "Bench-supported ab wheel rollout adds a bench support not present in 0/155; distinct setup."
+  },
+  "5e932479-5f0c-55dd-aeb2-cd97538e3a37": {
+    "name": "Ab Wheel Standing Rollout",
+    "reason": "Standing ab wheel rollout differs from kneeling rollout by starting position; distinct."
+  },
+  "cc90e933-6659-5045-9196-b5a06f781b47": {
+    "name": "Bench Step-Up",
+    "reason": "Bench step-up is a distinct unilateral movement, not a duplicate of any squat or bridge."
+  },
+  "1c39cf9a-cc1c-562d-9fe5-eb101d3569f4": {
+    "name": "Bodyweight Inverted Row",
+    "reason": "Bodyweight inverted row with rings and squat rack duplicates Ring Row (111) execution; alias of 111."
+  },
+  "791a5b76-eb47-555d-8c61-81a0ce542bf8": {
+    "name": "Decline Push-Up",
+    "reason": "No setup or execution provided; cannot be assessed as a supported movement."
+  },
+  "cc2f11e6-49a1-5775-aefa-759609b04dec": {
+    "name": "Incline Bench Plank Hold",
+    "reason": "Incline bench plank hold is the same movement as Elevated Plank Hold (85) with forearm vs hand support; alias of 85."
+  },
+  "5edd3f36-7443-5b82-8832-a743ff209fcb": {
+    "name": "Nordic Hamstring Curl Hold",
+    "reason": "Nordic hamstring curl hold is an isometric variant of the Nordic curl (101/222); distinct hold."
+  },
+  "576f131f-a595-5be9-9dcd-dd51c0c66033": {
+    "name": "Nordic Hamstring Eccentric",
+    "reason": "Nordic hamstring eccentric is the eccentric portion of Nordic Hamstring Curl (101); alias of 101."
+  },
+  "dc24911d-2256-5ed1-8102-6f34ff2b1b1f": {
+    "name": "Pull-Up Bar Hanging Hold",
+    "reason": "Hanging hold on pull-up bar is a static hang, distinct from pull-up (105) and scapular pull-up (219)."
+  },
+  "88d9f340-fd04-51f2-8fcd-295e17b448f6": {
+    "name": "Rack Australian Pull-Up",
+    "reason": "Rack Australian pull-up duplicates Ring Row (111) and Bodyweight Inverted Row (176) mechanics; alias of 176."
+  },
+  "bc80c8e9-e2ee-5fa6-9994-5f3d663c4b88": {
+    "name": "Rack Incline Row",
+    "reason": "Rack incline row is an inverted row on a bar, same mechanics as 224/176; alias of 176."
+  },
+  "651ff59d-5684-5c83-bed3-8defd664c515": {
+    "name": "Rack L-Sit",
+    "reason": "Rack L-sit uses parallel bars or rack handles; distinct from Ring L-Sit (231) due to support surface."
+  },
+  "e7b003ea-d248-5d8e-84cb-892f049732cd": {
+    "name": "Ring Archer Push-Up",
+    "reason": "No setup or execution provided; cannot be assessed as a supported movement."
+  },
+  "b94a40c2-a0fc-5d17-bbab-daf769ffe271": {
+    "name": "Ring Face Pull",
+    "reason": "No setup or execution provided; cannot be assessed as a supported movement."
+  },
+  "59040a2d-3620-5e34-9316-702e8e5b6b04": {
+    "name": "Ring Inverted Row",
+    "reason": "Ring inverted row duplicates Ring Row (111); alias of 111."
+  },
+  "27b4bad9-be21-5460-845f-238c31a89eb5": {
+    "name": "Ring Knee Tuck",
+    "reason": "No setup or execution provided; cannot be assessed as a supported movement."
+  },
+  "d17109cb-e28f-5504-ad80-0c6600984bcc": {
+    "name": "Ring L-Sit",
+    "reason": "Ring L-sit is distinct from Rack L-Sit (226) by support surface."
+  },
+  "5e195461-7324-5f45-afbf-07c3c9c0b938": {
+    "name": "Ring Squat",
+    "reason": "Ring squat duplicates Bodyweight Squat (30) with ring assistance; alias of 30."
+  },
+  "dcc27e40-b947-511a-bfaa-9070bbe2cb1e": {
+    "name": "Ring Support Hold",
+    "reason": "Ring support hold is a distinct isometric support position, not a duplicate of ring dip (107)."
+  },
+  "e7a498f2-1df3-53c1-9425-00d65801ff2d": {
+    "name": "Ring Support Push-Up",
+    "reason": "Ring support push-up with feet on bench is a ring push-up variant; distinct from ring push-up (110) due to foot elevation."
+  },
+  "ffcada27-6435-50f0-bb88-17df30e5b780": {
+    "name": "Single-Leg Bench Glute Bridge",
+    "reason": "Single-leg bench glute bridge is a distinct unilateral hip extension movement, not a duplicate of any squat or plank."
+  },
+  "e6ddbb09-8c3c-52d0-8c4e-0a869b55194b": {
+    "name": "Barbell Romanian Deadlift to Shrug",
+    "reason": "Redundant combination of row 19 (Romanian deadlift) plus row 23 (shrug); no distinct setup or execution"
+  },
+  "f0267840-3060-5264-a498-fd3d4112b760": {
+    "name": "Kneeling Barbell Reverse Wrist Curl",
+    "reason": "Duplicate of row 167 (reverse wrist curl); row 167 is the more precise version"
+  },
+  "7f72c48a-428c-58a2-8b78-2e8a2abcdd6f": {
+    "name": "Barbell Reverse Wrist Curl",
+    "reason": "Duplicate of row 99 (barbell reverse wrist curl) and malformed: execution is null"
+  },
+  "c73e3c3f-6ce2-5707-95e0-c06a422139b5": {
+    "name": "Barbell Box Squat",
+    "reason": "Distinct box squat setup, not redundant"
+  },
+  "afa18687-7a66-5e58-9a27-3fe35c5c0ecf": {
+    "name": "Barbell Bulgarian Split Squat",
+    "reason": "Distinct Bulgarian split squat setup, not redundant"
+  },
+  "9acf4766-0f6a-5bf9-be8a-b4b96bf44598": {
+    "name": "Barbell Bench Pull",
+    "reason": "Bench pull setup is distinct"
+  },
+  "d8608e16-c591-5918-a0ba-62c05c8b25dd": {
+    "name": "Barbell Seal Row",
+    "reason": "Distinct seal row with bench support, not redundant"
+  },
+  "f5bec4e0-66e3-5b87-a190-63a5f1fd7f26": {
+    "name": "Barbell Power Clean",
+    "reason": "Power clean execution is null but setup differs from row 4; no clear alias"
+  },
+  "fbb1f857-0075-579f-b3ca-40d2e0b61074": {
+    "name": "Barbell Floor Press",
+    "reason": "Execution null but floor press setup is distinct"
+  },
+  "77f9bdc0-fc0e-5bdf-aa8e-243aa3380372": {
+    "name": "Kneeling Barbell Front Raise",
+    "reason": "Distinct kneeling front raise, supported by declared barbell"
+  },
+  "eea1907d-b10a-5e75-8689-26812fbf4582": {
+    "name": "Barbell Incline Front Raise",
+    "reason": "Distinct incline front raise setup"
+  },
+  "8b17a9fc-4ae9-53ae-8697-d30e5c568822": {
+    "name": "Barbell Rollout",
+    "reason": "Distinct barbell rollout setup"
+  },
+  "b85dea01-3508-51c6-bec7-749d89a4f385": {
+    "name": "Barbell Rollout From Incline",
+    "reason": "Distinct incline rollout setup, though execution null"
+  },
+  "678e22b1-c00e-5d92-aa26-df11c42850b7": {
+    "name": "Barbell Jefferson Curl",
+    "reason": "Distinct Jefferson curl setup"
+  },
+  "b22b1a6d-f671-5295-9d44-15c8bafffbf4": {
+    "name": "Barbell Kang Squat",
+    "reason": "Distinct Kang squat combination movement"
+  },
+  "ed9f6a80-a029-58a5-9231-b4cac6399233": {
+    "name": "Barbell Overhead Squat",
+    "reason": "Distinct overhead squat setup"
+  },
+  "e6bf3fe9-7728-5b33-b6f7-d5a53cf8665f": {
+    "name": "Barbell Push-Up",
+    "reason": "Distinct barbell push-up setup"
+  },
+  "ea83e45c-03fc-581b-9ad7-6cd50f49ab49": {
+    "name": "Barbell Upright Row",
+    "reason": "Execution null but upright row setup is distinct"
+  },
+  "2a365b3a-7398-5ff4-b966-8015e04de7d4": {
+    "name": "Barbell Thruster",
+    "reason": "Thruster distinct from prior squat and press rows"
+  },
+  "3203bca1-2f54-5ee5-b051-489de06bc1a0": {
+    "name": "Barbell Hack Squat",
+    "reason": "Hack squat distinct setup"
+  },
+  "58ba812c-e4d1-53a8-83f9-9e52e4fcec41": {
+    "name": "Barbell Scapular Protraction",
+    "reason": "Scapular protraction setup is distinct"
+  },
+  "74dc1894-4fef-5e50-af9f-67793ccf8570": {
+    "name": "Barbell Scapular Retraction",
+    "reason": "Scapular retraction setup is distinct"
+  },
+  "9d6bcd5d-220f-561d-b6a5-acb6392b88a5": {
+    "name": "Dumbbell Calf Raise",
+    "reason": "Duplicate of 216 (standing calf raise with dumbbells)."
+  },
+  "f7fca7a0-329b-5404-bc05-96fd4a0cb94a": {
+    "name": "Dumbbell Standing Calf Raise",
+    "reason": "Alias of 51; same standing dumbbell calf raise, differing only in name."
+  },
+  "cc9e3353-6009-5398-9ce6-dd4cb4633a62": {
+    "name": "Dumbbell Incline Row",
+    "reason": "Duplicate of 210 (chest-supported incline dumbbell row)."
+  },
+  "3547b316-bc49-515b-ac99-09a6e6b2e0e9": {
+    "name": "Dumbbell Chest Supported Row",
+    "reason": "Alias of 63; same chest-supported dumbbell row setup and elbow drive."
+  },
+  "046240bb-227d-56d3-900c-af3d2979c7dd": {
+    "name": "Dumbbell Rear Delt Fly",
+    "reason": "Duplicate of 212 (bent-over/incline-supported reverse fly with dumbbells)."
+  },
+  "aa209f69-0023-594d-9cb7-8dbf9d2966ec": {
+    "name": "Dumbbell Reverse Fly",
+    "reason": "Alias of 69; same rear delt fly movement with dumbbells."
+  },
+  "bcfc90e3-a3c0-522d-a8d0-0577f32683ca": {
+    "name": "Dumbbell Floor Press",
+    "reason": "Malformed/truncated: execution is null, so the floor press cannot be fully verified as described."
+  },
+  "34074cb4-7603-5c46-a1a2-32b248ea0e6c": {
+    "name": "Dumbbell Front Raise",
+    "reason": "Malformed/truncated: execution is null for the front raise."
+  },
+  "2fc73dcd-2b09-5fad-b474-9814087b0870": {
+    "name": "Dumbbell Incline Curl",
+    "reason": "Malformed/truncated: execution is null for the incline curl."
+  },
+  "4606636e-cef5-5ec5-b3e1-8509c3943b97": {
+    "name": "Dumbbell Lateral Lunge",
+    "reason": "Malformed/truncated: execution is null for the lateral lunge."
+  },
+  "45140d28-9083-56f1-b299-09980cafe677": {
+    "name": "Dumbbell Lateral Raise",
+    "reason": "Malformed/truncated: execution is null for the lateral raise."
+  },
+  "484866c4-f05a-5bf8-b549-41c902c58cda": {
+    "name": "Dumbbell Walking Lunge",
+    "reason": "Malformed/truncated: setup and execution are both null for the walking lunge."
+  },
+  "4e740eee-e8e6-5344-9fa6-38b3a2b29155": {
+    "name": "Dumbbell Reverse Wrist Curl",
+    "reason": "Malformed/truncated: setup and execution are null for the reverse wrist curl."
+  },
+  "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64": {
+    "name": "Weighted Vest Reverse Lunge",
+    "reason": "Missing execution; setup and name match Weighted Vest Reverse Lunge counterpart, but no execution provided."
+  },
+  "52ca8d5d-6572-5004-ba23-43703ff97f06": {
+    "name": "Weighted Vest Bear Crawl",
+    "reason": "Missing setup and execution; cannot validate movement details."
+  },
+  "006046ea-d32e-50db-af68-6f31a2ab700d": {
+    "name": "Weighted Vest Bench Dip",
+    "reason": "Missing setup and execution; cannot validate movement details."
+  },
+  "07fe1483-9b34-5c72-a4f4-55554d26bcef": {
+    "name": "Weighted Vest Bench Dip Hold",
+    "reason": "Missing setup and execution; cannot validate movement details."
+  },
+  "4d9e465f-8000-5035-a09e-8c0cf5c8213e": {
+    "name": "Weighted Vest Bench Lunge",
+    "reason": "Missing setup and execution; cannot validate movement details."
+  },
+  "b915141e-3abb-5794-a6ac-bee8d82600b1": {
+    "name": "Weighted Vest Bench Sit-Up",
+    "reason": "Missing setup and execution; cannot validate movement details."
+  },
+  "0518f2b7-eef7-504b-9a9f-42de3b59092a": {
+    "name": "Weighted Vest Inverted Row",
+    "reason": "Missing execution; setup incomplete for a valid row."
+  },
+  "f1298232-9524-5304-ba6a-8c30074772e4": {
+    "name": "Weighted Vest Nordic Hamstring Curl",
+    "reason": "Missing execution; cannot validate movement."
+  },
+  "4f652ffd-7271-55e5-a2ae-e245dcc59a01": {
+    "name": "Weighted Vest Ring Dip Hold",
+    "reason": "Missing setup and execution; duplicate of Weighted Vest Ring Support Hold (288)."
+  },
+  "9c77cfae-7940-55f3-8273-dcf3a6652a9a": {
+    "name": "Weighted Vest Ring Plank",
+    "reason": "Missing setup; duplicates Weighted Vest Plank (279) with same ring accessory but no setup distinction."
+  },
+  "f0ac0857-1e00-5271-b453-96911b9b7e3b": {
+    "name": "Weighted Vest Squat Rack Dip",
+    "reason": "Missing execution; name suggests a dip but setup incomplete and no execution provided."
+  },
+  "f8b21ad3-69bb-5a0c-b826-9b0b01230456": {
+    "name": "Weighted Vest Squat Rack Pull-Up",
+    "reason": "Duplicate of Weighted Vest Pull-Up (146); same movement using squat rack bar versus pull-up station."
+  },
+  "abfc33cf-7b77-568e-9c1c-8f4dcbde191c": {
+    "name": "Weighted Vest Squat Rack Row",
+    "reason": "Duplicate of Weighted Vest Inverted Row (277); both are bar rows using squat rack with similar setup."
+  },
+  "fe87940d-089b-522a-a1a7-f79adea03b9c": {
+    "name": "Cable Crunch",
+    "reason": "Setup is null despite being required for execution."
+  },
+  "abae83ea-e881-58b0-a28c-4f523a0288e4": {
+    "name": "Cable Pullover",
+    "reason": "Alias/duplicate of 44 (Cable Straight Arm Pulldown): same shoulder-extension pullover path, differing only in attachment/stance."
+  },
+  "f37c3f7e-5943-5bd0-b904-1201008c2fdd": {
+    "name": "Cable Rear Delt Row",
+    "reason": "Likely duplicate of 34 (Cable Face Pull): same high-to-upper-chest rope pull with flared elbows, differing only in grip wording."
+  },
+  "baee5515-0906-50b4-9967-50e8301e501c": {
+    "name": "Cable Calf Press",
+    "reason": "Unsupported execution: cable attached to forefoot while seated on bench cannot be performed with declared equipment alone and is not a standard cable calf press setup."
+  },
+  "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c": {
+    "name": "Cable Reverse Wrist Curl",
+    "reason": "Setup and execution both null; insufficient information to identify movement."
+  },
+  "e9277880-a4a2-59dc-8a30-2a031c2d6229": {
+    "name": "Cable Romainian Deadlift",
+    "reason": "Setup and execution both null; name malformed ('Romainian') and insufficient information."
+  },
+  "8791a3e5-a6b1-581b-89ee-6f98687a646e": {
+    "name": "Cable Rope Hip Abduction",
+    "reason": "Setup and execution both null; insufficient information."
+  },
+  "03d414eb-d47b-554b-b417-57813d1cfde4": {
+    "name": "Cable Rope Hip Adduction",
+    "reason": "Setup and execution both null; insufficient information."
+  },
+  "b41a3a67-0c8e-5c97-9eb7-4abcaf3874c2": {
+    "name": "Cable Seated Row",
+    "reason": "Setup and execution both null; insufficient information."
+  },
+  "374f7173-6d02-5876-abf0-8901af768c7f": {
+    "name": "Cable Standing Hip Abduction",
+    "reason": "Setup and execution both null; insufficient information."
+  },
+  "21bc7d2c-511c-5f81-8a51-477e5ecb7a0e": {
+    "name": "Cable Upright Row",
+    "reason": "Setup and execution both null; insufficient information."
+  },
+  "a8050a6e-9593-5db6-a605-59422698c115": {
+    "name": "Cable Wrist Curl",
+    "reason": "Setup and execution both null; insufficient information."
+  },
+  "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a": {
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "reason": "Same movement as row 235 (single-dumbbell Bulgarian split squat); overlapping setup and execution."
+  },
+  "9ad585e1-27c2-5d18-8df7-7975ebee8585": {
+    "name": "Single-Arm Dumbbell Bulgarian Split Squat",
+    "reason": "Same movement as row 132 (single-dumbbell Bulgarian split squat); redundant alias."
+  },
+  "4fd3bdd7-9e3e-534a-9bf4-d9fc03a93000": {
+    "name": "Two-Handed Dumbbell Prone Incline Row",
+    "reason": "Same movement as row 242 (single-arm dumbbell prone row), with both hands on one dumbbell versus one arm."
+  },
+  "cf6a821e-75c2-514f-bd8a-2439c8b654f4": {
+    "name": "Single-Arm Dumbbell Incline Row",
+    "reason": "Same movement as row 242 (single-arm dumbbell prone row); redundant alias."
+  },
+  "7811d35d-ba9a-5936-a806-a0cda80de878": {
+    "name": "Single-Arm Dumbbell Prone Row",
+    "reason": "Same movement as rows 143 and 239 (prone/incline-supported single-dumbbell row); redundant alias."
+  },
+  "5dd9f30f-02e7-5ca1-aa59-f253ee8d5ca2": {
+    "name": "Single-Arm Dumbbell Renegade Row",
+    "reason": "Same movement as row 240 (single-arm dumbbell plank/renegade row); redundant alias."
+  },
+  "86501d78-5d60-5bc3-b3c4-9cb6f8d74cfc": {
+    "name": "Single-Arm Dumbbell Chest Supported Row",
+    "reason": "Same movement as row 242/239 setup but chest-supported single-arm row; if treated as chest-supported row it is distinct from prone incline row only by bench orientation, not clearly flagged."
+  },
+  "340fed9d-7f64-582c-a845-3c7d1d55146c": {
+    "name": "Single-Arm Dumbbell Hip Thrust",
+    "reason": "Same movement as row 135 (single-dumbbell hip thrust); redundant alias."
+  },
+  "0942accb-125c-5919-862c-f8370c20d36d": {
+    "name": "Single-Arm Dumbbell Floor Fly",
+    "reason": "Same movement as row 211 (dumbbell floor fly), differing only single-arm versus unspecified; likely alias of same floor fly pattern."
+  },
+  "754eb6d3-be26-5883-aa32-4b0ac07ad80a": {
+    "name": "Single-Arm Dumbbell Rotation Curl",
+    "reason": "Same movement as row 214 (dumbbell rotation curl); redundant alias."
+  },
+  "366b42d2-6fa3-5c47-9494-21e8efadb9f8": {
+    "name": "Single-Arm Dumbbell Side-Lying Floor Press",
+    "reason": "Same movement as row 120 (single-arm dumbbell floor press); redundant alias."
+  },
+  "18cfa356-7b1d-5484-b0dd-f1ef4ae16987": {
+    "name": "Single-Arm Dumbbell Step-Up",
+    "reason": "Same movement as row 253 (single-arm dumbbell step-up); redundant alias."
+  },
+  "06dd0048-37e4-5bef-9515-711b4f9e6e88": {
+    "name": "Single-Dumbbell Step-Up",
+    "reason": "Same movement as row 249 (single-arm dumbbell step-up); redundant alias."
+  },
+  "445297b1-09af-5f49-863a-27ecacd4dbcf": {
+    "name": "Single-Arm Dumbbell Reverse Fly",
+    "reason": "Same movement as row 125 (single-arm rear-delt fly/reverse fly), with supported hinge; likely alias."
+  },
+  "b1e2b600-c635-55a6-aae3-bf3aec1302b1": {
+    "name": "Single-Leg Dumbbell Romanian Deadlift",
+    "reason": "Same movement as row 139 (single-dumbbell Romanian deadlift) but single-leg variation, so genuine difference; not flagged."
+  },
+  "bd3550ce-0851-539e-bed2-42c38ddf667c": {
+    "name": "Stationary Bike Recovery Spin",
+    "reason": "Recovery spin is a low-intensity variant of the stationary bike ride represented by 258, not a distinct movement."
+  },
+  "49d79c6c-3824-52dc-a3ef-1eda472054af": {
+    "name": "Stationary Bike Standing Climb",
+    "reason": "Standing climb is a posture variant of the stationary bike climbing movement represented by 259."
+  },
+  "75dda806-5d4e-58b3-8ec5-bf2a2481bce9": {
+    "name": "Stationary Bike Timed Sprint",
+    "reason": "Timed sprint is a high-intensity variant of the stationary bike ride represented by 258."
+  }
+}

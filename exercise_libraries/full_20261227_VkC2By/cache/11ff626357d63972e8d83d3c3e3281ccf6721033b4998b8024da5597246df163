@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "squat",
+    "patterns": ["squat"],
+    "planes": ["sagittal"],
+    "support": ["standing_supported"],
+    "laterality": ["bilateral"],
+    "demands": ["axial_loading", "unsupported_trunk", "balance"],
+    "stabilizers": ["abs", "back", "lowerBack", "calves", "forearms", "shoulders"],
+    "focus": ["glutes", "quads"],
+    "progression": ["load", "reps", "range_of_motion", "leverage", "assistance"],
+    "jointAction": "Hip and knee flexion followed by extension, with ankle dorsiflexion and trunk bracing.",
+    "setupCue": "Hold a dumbbell in each hand at shoulder height with elbows pointing forward.",
+    "executionCue": "Brace the trunk, sit the hips down and back, then drive through the feet to stand.",
+    "commonMistake": "Letting the elbows drop or the torso round forward, shifting load off the legs."
+  }
+}

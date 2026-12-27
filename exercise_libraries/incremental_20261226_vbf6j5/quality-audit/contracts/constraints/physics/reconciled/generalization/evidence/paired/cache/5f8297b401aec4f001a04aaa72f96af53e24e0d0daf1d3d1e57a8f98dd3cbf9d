@@ -1,0 +1,28 @@
+{
+  "M0": {
+    "family": "horizontal_press",
+    "patterns": ["horizontal_press"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["chest"],
+    "stabilizers": ["abs", "obliques", "shoulders"],
+    "setupCue": "Stand gripping the cable handle with one hand at chest level and the low pulley behind you.",
+    "executionCue": "Press the load forward and up from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "commonMistake": "Rotating the torso or shrugging the shoulder instead of keeping the ribcage braced and the shoulder set.",
+    "progression": ["load", "reps", "leverage", "range_of_motion"]
+  },
+  "M1": {
+    "family": "horizontal_press",
+    "patterns": ["horizontal_press"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["chest"],
+    "stabilizers": ["shoulders", "abs"],
+    "setupCue": "Lie face up on an inclined bench holding one dumbbell with both hands at chest level.",
+    "executionCue": "Press the load up from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "commonMistake": "Letting the elbows flare wide or the shoulders roll forward at the top instead of keeping the upper arms controlled.",
+    "progression": ["load", "reps", "leverage", "range_of_motion"]
+  }
+}

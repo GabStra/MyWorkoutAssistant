@@ -1,0 +1,197 @@
+{
+  "exercises": [
+    {
+      "name": "Seated Dumbbell Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": ["e3f0e0ee-3433-4435-bed9-c926e23a8468"],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "seated-dumbbell-overhead-press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "BENCH",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "implementUsage": [
+        { "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c", "quantity": 2 },
+        { "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468", "quantity": 1 }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Curl to Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell-curl-to-overhead-press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": ["USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"],
+      "implementUsage": [{ "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c", "quantity": 2 }],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Overhead Triceps Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell-overhead-triceps-extension",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": ["USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"],
+      "implementUsage": [{ "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c", "quantity": 1 }],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Dumbbell Incline Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": ["e3f0e0ee-3433-4435-bed9-c926e23a8468"],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell-incline-row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "INCLINE_BENCH",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "implementUsage": [
+        { "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c", "quantity": 2 },
+        { "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468", "quantity": 1 }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Pullover",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": ["e3f0e0ee-3433-4435-bed9-c926e23a8468"],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell-pullover",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "BENCH",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "implementUsage": [
+        { "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c", "quantity": 1 },
+        { "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468", "quantity": 1 }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Pullover",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": ["e3f0e0ee-3433-4435-bed9-c926e23a8468"],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell-incline-pullover",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "INCLINE_BENCH",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "implementUsage": [
+        { "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c", "quantity": 1 },
+        { "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468", "quantity": 1 }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Concentration Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": ["e3f0e0ee-3433-4435-bed9-c926e23a8468"],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell-concentration-curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "BENCH",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "implementUsage": [
+        { "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c", "quantity": 1 },
+        { "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468", "quantity": 1 }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Dumbbell Reverse Fly",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": ["e3f0e0ee-3433-4435-bed9-c926e23a8468"],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell-incline-reverse-fly",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "INCLINE_BENCH",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "implementUsage": [
+        { "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c", "quantity": 2 },
+        { "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468", "quantity": 1 }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Dumbbell Incline Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": ["e3f0e0ee-3433-4435-bed9-c926e23a8468"],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell-incline-curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "INCLINE_BENCH",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "implementUsage": [
+        { "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c", "quantity": 2 },
+        { "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468", "quantity": 1 }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    }
+  ]
+}

@@ -1,0 +1,1288 @@
+{
+  "format": "myworkoutassistant.exercise-library",
+  "schemaVersion": 2,
+  "exerciseDefinitions": [
+    {
+      "name": "Alternating Dumbbell Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_ADDUCTORS",
+        "BACK_HAMSTRING",
+        "BACK_CALVES"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "ea6316f3-8f91-5172-a27a-d83862380a30"
+    },
+    {
+      "name": "Alternating Seated Spin Bike",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING",
+        "BACK_CALVES"
+      ],
+      "exerciseCategory": null,
+      "id": "db589708-0749-588c-be56-744f054c03c6"
+    },
+    {
+      "name": "Barbell Standing Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_TRICEPS",
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "6c4a87d8-216a-5fdc-a22d-96522cf2869e"
+    },
+    {
+      "name": "Dumbbell Farmer Carry Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_FOREARM"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_FOREARM"
+      ],
+      "exerciseCategory": null,
+      "id": "37dade1a-d666-58c5-98c0-e4ed07e49c08"
+    },
+    {
+      "name": "Dumbbell Wrist Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "c899563b-5ff8-51a0-b11d-d40084644d60"
+    },
+    {
+      "name": "Dumbbell Wrist Radial Deviation",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "3cee9baf-afe4-59ca-ba0a-bc298293a361"
+    },
+    {
+      "name": "Prone Dumbbell Y Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_DELTOIDS",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "25851a0d-8962-5abc-bda8-82c2fbc79d7e"
+    },
+    {
+      "name": "Seated Spin Bike",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING",
+        "BACK_CALVES"
+      ],
+      "exerciseCategory": null,
+      "id": "740d9152-9caa-5fca-94bf-1d219401ea93"
+    },
+    {
+      "name": "Single-Arm Barbell Suitcase Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_OBLIQUES"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": null,
+      "id": "6b27cb02-f034-5615-be7e-ad871a18e5a8"
+    },
+    {
+      "name": "Weight Vest Box Squat Eccentric",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 85,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_ADDUCTORS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "fdf26a7f-9de8-5ac6-880e-bc0674101318"
+    }
+  ],
+  "exerciseMovements": [],
+  "equipments": [
+    {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        }
+      ],
+      "barWeight": 10.0,
+      "sleeveLength": 270,
+      "capabilities": [
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ]
+    },
+    {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "type": "WEIGHTVEST",
+      "name": "Weight Vest",
+      "availableWeights": [
+        {
+          "weight": 1.0
+        },
+        {
+          "weight": 2.0
+        },
+        {
+          "weight": 3.0
+        },
+        {
+          "weight": 4.0
+        },
+        {
+          "weight": 5.0
+        },
+        {
+          "weight": 6.0
+        },
+        {
+          "weight": 7.0
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.0
+        },
+        {
+          "weight": 12.0
+        },
+        {
+          "weight": 13.0
+        },
+        {
+          "weight": 14.0
+        },
+        {
+          "weight": 15.0
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 17.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 19.0
+        },
+        {
+          "weight": 20.0
+        }
+      ]
+    },
+    {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        }
+      ],
+      "sleeveLength": 170,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [
+    {
+      "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+      "type": "ACCESSORY",
+      "name": "Nordic Curl Setup",
+      "capabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    {
+      "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+      "type": "ACCESSORY",
+      "name": "Ab Wheel",
+      "capabilities": [
+        "CORE_ROLLER"
+      ]
+    },
+    {
+      "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+      "type": "ACCESSORY",
+      "name": "Pull-Up Station",
+      "capabilities": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+      "type": "ACCESSORY",
+      "name": "Rings",
+      "capabilities": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "type": "ACCESSORY",
+      "name": "Adjustable Bench",
+      "capabilities": [
+        "ADJUSTABLE_BENCH",
+        "BENCH",
+        "INCLINE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+      "type": "ACCESSORY",
+      "name": "Squat Rack",
+      "capabilities": [
+        "RACKED_BAR_SUPPORT"
+      ]
+    }
+  ],
+  "generationFailures": [],
+  "semanticDiscards": [],
+  "reviewStatus": "PENDING",
+  "sourceExerciseDefinitions": [
+    {
+      "name": "Alternating Dumbbell Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_ADDUCTORS",
+        "BACK_CALVES"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "e00761ac-d1d3-5412-9e59-617bf0f75c49"
+    },
+    {
+      "name": "Alternating Seated Spin Bike",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_CALVES",
+        "BACK_HAMSTRING"
+      ],
+      "exerciseCategory": null,
+      "id": "7d846691-8422-5df8-a9f0-4e334e529ae8"
+    },
+    {
+      "name": "Barbell Standing Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_TRICEPS",
+        "FRONT_TRICEPS",
+        "BACK_TRAPEZIUS",
+        "FRONT_CHEST"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "2ba8500c-9163-5778-8a5b-ec5dd73a5081"
+    },
+    {
+      "name": "Dumbbell Farmer Carry Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_FOREARM"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_FOREARM",
+        "FRONT_TRAPEZIUS",
+        "BACK_TRAPEZIUS"
+      ],
+      "exerciseCategory": null,
+      "id": "2e9d30fd-1acc-5296-bf82-a0d8add61517"
+    },
+    {
+      "name": "Dumbbell Wrist Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "c899563b-5ff8-51a0-b11d-d40084644d60"
+    },
+    {
+      "name": "Dumbbell Wrist Radial Deviation",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "3cee9baf-afe4-59ca-ba0a-bc298293a361"
+    },
+    {
+      "name": "Prone Dumbbell Y Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_DELTOIDS",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "25851a0d-8962-5abc-bda8-82c2fbc79d7e"
+    },
+    {
+      "name": "Seated Spin Bike",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING",
+        "FRONT_CALVES"
+      ],
+      "exerciseCategory": null,
+      "id": "fffe4067-f443-5427-9821-f85fa3d7f19f"
+    },
+    {
+      "name": "Single-Arm Barbell Suitcase Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_OBLIQUES"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK",
+        "BACK_FOREARM"
+      ],
+      "exerciseCategory": null,
+      "id": "5eb3677b-5a62-507e-80a2-53c5e6e881a6"
+    },
+    {
+      "name": "Weight Vest Box Squat Eccentric",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 85,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK",
+        "FRONT_ADDUCTORS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "2345d764-1d12-5c16-b799-d339a27f5ad2"
+    }
+  ],
+  "physicalPlans": {
+    "e00761ac-d1d3-5412-9e59-617bf0f75c49": {
+      "candidate": {
+        "name": "Alternating Dumbbell Lunge",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "alternating dumbbell lunge",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "position": "standing",
+        "pattern": "lunge",
+        "laterality": "alternating",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "vertical",
+        "mode": "effort",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "gripHands": 2,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "lunge"
+        ],
+        "laterality": "alternating",
+        "setupCue": "Stand tall with a dumbbell in each hand at your sides, palms facing in, torso braced.",
+        "executionCue": "Step forward into a lunge, drive up, and alternate legs while holding the dumbbells.",
+        "jointAction": "Alternating compound lower-body lunge with vertical travel and braced torso."
+      }
+    },
+    "7d846691-8422-5df8-a9f0-4e334e529ae8": {
+      "candidate": {
+        "name": "Alternating Seated Spin Bike",
+        "exerciseType": "COUNTUP",
+        "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "OPEN_DURATION",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "alternating seated spin bike",
+        "exerciseCategory": null,
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "STATIC_OR_CYCLIC",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "position": "seated",
+        "pattern": "locomotion",
+        "laterality": "alternating",
+        "joint": "multiple",
+        "motion": "cycle",
+        "axis": "changing",
+        "mode": "cyclic",
+        "contact": "pedals",
+        "anchor": "none",
+        "travel": "cyclic",
+        "lever": "through_pivot",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "gripHands": 0,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "locomotion"
+        ],
+        "laterality": "alternating",
+        "setupCue": "Set saddle height; sit with hands on bars, feet on pedals, and torso braced.",
+        "executionCue": "Pedal with alternating leg drives while seated, keeping continuous circular pedal travel and braced torso.",
+        "jointAction": "Alternating single-leg hip and knee flexion-extension through pedals with ankle cycling and braced torso."
+      }
+    },
+    "2ba8500c-9163-5778-8a5b-ec5dd73a5081": {
+      "candidate": {
+        "name": "Barbell Standing Overhead Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell standing overhead press",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "position": "standing",
+        "pattern": "horizontal_press",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "eccentric",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "gripHands": 2,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "horizontal_press"
+        ],
+        "laterality": "bilateral",
+        "setupCue": "Hold barbell at shoulders with both hands, feet hip-width, brace torso.",
+        "executionCue": "Press bar overhead until arms lock, then lower to shoulders with control.",
+        "jointAction": "Eccentric shoulder flexion and elbow extension, torso braced."
+      }
+    },
+    "2e9d30fd-1acc-5296-bf82-a0d8add61517": {
+      "candidate": {
+        "name": "Dumbbell Farmer Carry Hold",
+        "exerciseType": "COUNTDOWN",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "TARGET_DURATION",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell farmer carry hold",
+        "exerciseCategory": null,
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "STATIC_OR_CYCLIC",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "position": "standing",
+        "pattern": "carry",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "hold",
+        "axis": "vertical",
+        "mode": "brace",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "stationary",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "gripHands": 2,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "carry"
+        ],
+        "laterality": "bilateral",
+        "setupCue": "Stand tall with a dumbbell in each hand at your sides, palms facing in, brace your torso.",
+        "executionCue": "Hold the dumbbells stationary at your sides with a braced torso, then lower and release.",
+        "jointAction": "Maintain isometric grip, shoulder, and trunk bracing with vertical load."
+      }
+    },
+    "c899563b-5ff8-51a0-b11d-d40084644d60": {
+      "candidate": {
+        "name": "Dumbbell Wrist Extension",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell wrist extension",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "LOW",
+        "warmupDemand": "LOW"
+      },
+      "plan": {
+        "position": "standing",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "wrist",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "LOW",
+        "supports": {},
+        "gripHands": 2,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "bilateral",
+        "setupCue": "Stand holding a dumbbell in each hand with palms facing backward and arms hanging by sides.",
+        "executionCue": "Extend both wrists upward, then lower slowly to the start under control.",
+        "jointAction": "Bilateral resisted wrist extension, then controlled return to neutral."
+      }
+    },
+    "3cee9baf-afe4-59ca-ba0a-bc298293a361": {
+      "candidate": {
+        "name": "Dumbbell Wrist Radial Deviation",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell wrist radial deviation",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "LOW",
+        "warmupDemand": "LOW"
+      },
+      "plan": {
+        "position": "standing",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "ankle",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "LOW",
+        "supports": {},
+        "gripHands": 2,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "unilateral",
+        "setupCue": "Stand holding one dumbbell vertically by its top neck with one hand, elbow straight at side.",
+        "executionCue": "Raise the thumb side of the hand upward, then lower slowly; repeat, then switch hands.",
+        "jointAction": "Unilateral wrist radial deviation against resistance, then controlled return."
+      }
+    },
+    "25851a0d-8962-5abc-bda8-82c2fbc79d7e": {
+      "candidate": {
+        "name": "Prone Dumbbell Y Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "prone dumbbell y raise",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "LOW",
+        "warmupDemand": "LOW"
+      },
+      "plan": {
+        "position": "prone",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "shoulder",
+        "motion": "elevate",
+        "axis": "horizontal",
+        "mode": "effort",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "LOW",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "gripHands": 2,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "bilateral",
+        "setupCue": "Lie face down on a flat bench with chest supported and hold a dumbbell in each hand under shoulders.",
+        "executionCue": "Raise both arms overhead with thumbs up, then lower slowly to the start.",
+        "jointAction": "Bilateral prone shoulder elevation in a Y path against resistance, then controlled return."
+      }
+    },
+    "fffe4067-f443-5427-9821-f85fa3d7f19f": {
+      "candidate": {
+        "name": "Seated Spin Bike",
+        "exerciseType": "COUNTUP",
+        "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "OPEN_DURATION",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated spin bike",
+        "exerciseCategory": null,
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "STATIC_OR_CYCLIC",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "position": "seated",
+        "pattern": "locomotion",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "cycle",
+        "axis": "changing",
+        "mode": "cyclic",
+        "contact": "pedals",
+        "anchor": "none",
+        "travel": "cyclic",
+        "lever": "through_pivot",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "gripHands": 0,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "locomotion"
+        ],
+        "laterality": "bilateral",
+        "setupCue": "Set saddle height so knee stays softly bent at bottom pedal; rest hands on bars and feet on pedals.",
+        "executionCue": "Pedal smoothly through full circles while seated, bracing torso; keep steady pressure and continue the cyclic effort.",
+        "jointAction": "Bilateral alternating hip and knee flexion-extension through pedals with ankle cycling and braced torso."
+      }
+    },
+    "5eb3677b-5a62-507e-80a2-53c5e6e881a6": {
+      "candidate": {
+        "name": "Single-Arm Barbell Suitcase Hold",
+        "exerciseType": "COUNTDOWN",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "TARGET_DURATION",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "single-arm barbell suitcase hold",
+        "exerciseCategory": null,
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "STATIC_OR_CYCLIC",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "position": "standing",
+        "pattern": "carry",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "hold",
+        "axis": "vertical",
+        "mode": "brace",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "stationary",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "gripHands": 1,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "carry"
+        ],
+        "laterality": "unilateral",
+        "setupCue": "Stand tall beside a loaded barbell, grip it at the center with one hand, and brace your torso.",
+        "executionCue": "Lift the bar to your side and hold it level against your hip, resisting any tilt, then lower it under control.",
+        "jointAction": "Isometric wrist and finger grip with shoulder, trunk, and hip bracing to resist lateral flexion."
+      }
+    },
+    "2345d764-1d12-5c16-b799-d339a27f5ad2": {
+      "candidate": {
+        "name": "Weight Vest Box Squat Eccentric",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 85,
+        "requiredAccessoryEquipmentIds": [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+        "movementKey": "weight vest box squat eccentric",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "RACKED_BAR_SUPPORT",
+          "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "position": "standing",
+        "pattern": "squat",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "flex",
+        "axis": "vertical",
+        "mode": "eccentric",
+        "contact": "torso",
+        "anchor": "none",
+        "travel": "down",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "HIGH",
+        "supports": {
+          "S5": "balance"
+        },
+        "gripHands": 0,
+        "supportHands": 1,
+        "percentage": 85
+      },
+      "cues": {
+        "patterns": [
+          "squat"
+        ],
+        "laterality": "bilateral",
+        "setupCue": "Stand in the squat rack with the weight vest snugly on the torso, feet shoulder-width, hands light on the rack for balance.",
+        "executionCue": "Lower under control by flexing hips and knees, keeping the torso upright, then return to standing with minimal effort.",
+        "jointAction": "Hip and knee flexion with ankle dorsiflexion during the controlled descent; torso remains braced as it moves down."
+      }
+    }
+  }
+}

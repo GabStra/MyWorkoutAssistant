@@ -1,0 +1,47 @@
+{
+  "ff1f7478-febc-53db-bdcb-f591f24a8807": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "4b4e8629-7e19-5fda-9dcc-c0c305aaaa71": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "f9756ef2-5d50-5ab7-9e5c-bb22ef597383": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "48c8ba61-b351-56ac-8967-b450ecfa2f44": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "7934705b-a96b-5242-8175-bb132504beb0": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "d00749a7-4505-54db-a501-c946e946979c": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "0ea4403d-e89a-5c3a-8d8f-919e70427c8e": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "78b79582-3888-509e-9b94-679a7bca760a": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "cacdacdc-48dd-5473-ae45-656911d5ea4a": {
+    "setupCue": "ok",
+    "executionCue": "unsupported: 'out to the sides' introduces a bilateral cue for a unilateral raise",
+    "jointAction": "ok"
+  }
+}

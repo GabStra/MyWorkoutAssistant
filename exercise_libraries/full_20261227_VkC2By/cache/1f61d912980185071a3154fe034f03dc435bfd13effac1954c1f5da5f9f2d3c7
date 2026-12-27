@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "family": "push press",
+    "patterns": ["vertical_press", "squat"],
+    "planes": ["sagittal"],
+    "support": ["unsupported", "floor"],
+    "laterality": ["bilateral"],
+    "demands": ["overhead_stability", "unsupported_trunk"],
+    "stabilizers": ["abs", "obliques", "lowerBack", "quads", "glutes"],
+    "focus": ["shoulders", "triceps"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "preparation": ["floor"],
+    "jointAction": "Triple extension of hips, knees and ankles drives the dumbbells overhead while elbows extend.",
+    "setupCue": "Stand with feet hip-width, dumbbells at shoulders, elbows slightly forward and trunk braced.",
+    "executionCue": "Dip knees and hips slightly, then extend legs explosively to drive dumbbells overhead and lock elbows.",
+    "commonMistake": "Excessive lumbar extension or pressing before leg drive finishes, losing stacked overhead position."
+  }
+}

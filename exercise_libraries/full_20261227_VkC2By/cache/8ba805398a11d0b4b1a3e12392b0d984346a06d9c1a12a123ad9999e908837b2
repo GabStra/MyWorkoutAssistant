@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "family": "Hinge",
+    "patterns": ["hinge"],
+    "planes": ["sagittal"],
+    "support": ["floor"],
+    "laterality": ["unilateral"],
+    "demands": ["unsupported_trunk", "grip", "balance"],
+    "stabilizers": ["abs", "obliques", "lowerBack", "forearms", "shoulders"],
+    "focus": ["glutes", "hamstrings"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "preparation": ["floor"],
+    "jointAction": "Hip extension with knee extension, trunk braced, load held at side",
+    "setupCue": "Stand over dumbbell, feet hip-width, hinge hips back, grip handle, brace trunk",
+    "executionCue": "Drive hips forward to stand tall, keep dumbbell close, avoid lumbar rounding",
+    "commonMistake": "Rounding lower back or letting dumbbell drift away from legs during lift"
+  }
+}

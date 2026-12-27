@@ -1,0 +1,41 @@
+{
+  "P0": {
+    "position": "standing",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 1,
+    "supports": ["balance", "hang"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "ankle",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "plantarflexed"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "ankle",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "plantarflexed",
+            "end": "neutral"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

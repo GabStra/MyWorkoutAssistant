@@ -1,0 +1,1592 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Hanging Straight-Arm Pulldown",
+      "setupCue": "Hang from the pull-up station with arms overhead and hands shoulder-width on the bar.",
+      "executionCue": "Keep arms straight and pull shoulders down toward the ribs, then return.",
+      "jointAction": "shoulder extension in the sagittal plane with a horizontal axis"
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "straight_arm_pull",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S2": "hang"
+      },
+      "supportHands": 2,
+      "percentage": 100,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "verdict": "problem",
+    "reason": "Pulling the shoulders down in a straight hang cues scapular depression. The planned sagittal shoulder extension lacks an arm-to-torso sweep.",
+    "novel": false,
+    "noveltyReason": "Scapular Pull-Up already covers straight-elbow shoulder depression.",
+    "before": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: Torso displacement is down during the shoulder-depression phase and up during the return, but the distal hand endpoints remain above the shoulder pivots and displacement of the shoulders is not specified.",
+        "No matching shoulder extend in sagittal plane",
+        "gripHands: expected 0, observed 2",
+        "supportHands: expected 2, observed 0"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: Torso displacement is down during the shoulder-depression phase and up during the return, but the distal hand endpoints remain above the shoulder pivots and displacement of the shoulders is not specified.",
+        "No matching shoulder extend in sagittal plane",
+        "gripHands: expected 0, observed 2",
+        "supportHands: expected 2, observed 0"
+      ]
+    }
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Kneeling Nordic Hamstring Curl",
+      "setupCue": "Kneel with ankles restrained under the Nordic curl setup and torso upright.",
+      "executionCue": "Lower the torso slowly toward the floor by flexing the knees, then return.",
+      "jointAction": "knee flexion in the sagittal plane with a horizontal axis"
+    },
+    "plan": {
+      "target": "hamstrings",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "knee",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S0": "restrain_ankles"
+      },
+      "supportHands": 0,
+      "percentage": 85,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "verdict": "problem",
+    "reason": "The knees extend during the Nordic descent. Flexion raises the torso on return.",
+    "novel": false,
+    "noveltyReason": "Nordic Hamstring Curl already uses restrained ankles and kneeling.",
+    "before": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: The knees are stated to flex as the torso lowers toward the floor, but with the knees planted, knee flexion raises the torso toward the knees rather than lowering it toward the floor; the restrained ankles also prevent the feet from rotating with the shins.",
+        "No matching knee flex in sagittal plane"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: The knees are stated to flex as the torso lowers toward the floor, but with the knees planted, knee flexion raises the torso toward the knees rather than lowering it toward the floor; the restrained ankles also prevent the feet from rotating with the shins.",
+        "No matching knee flex in sagittal plane"
+      ]
+    }
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Kneeling Ab Wheel Hold",
+      "setupCue": "Kneel on the floor, place both hands on the ab wheel handles, and brace the trunk.",
+      "executionCue": "Hold the braced kneeling plank with the wheel stationary in front of the shoulders.",
+      "jointAction": "trunk brace in the sagittal plane with a horizontal axis"
+    },
+    "plan": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "trunk",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S1": "roll_hands"
+      },
+      "supportHands": 2,
+      "percentage": null,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "verdict": "valid",
+    "reason": "The forward wheel supports both hands during a stationary kneeling anti-extension hold.",
+    "novel": false,
+    "noveltyReason": "Ab Wheel Plank covers a stationary wheel-supported brace.",
+    "before": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "contact: expected body, observed handle",
+        "gripHands: expected 0, observed 2",
+        "contact: expected body, observed grip",
+        "supportHands: expected 2, observed 0"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "contact: expected body, observed handle",
+        "gripHands: expected 0, observed 2",
+        "contact: expected body, observed grip",
+        "supportHands: expected 2, observed 0"
+      ]
+    }
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Ring-Suspended Plank",
+      "setupCue": "Place both feet in the rings and balance in a plank on the hands with the trunk braced.",
+      "executionCue": "Hold the plank with the feet suspended and the body stationary.",
+      "jointAction": "trunk brace in the sagittal plane with a horizontal axis"
+    },
+    "plan": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "plank",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "trunk",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "suspend_feet"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "verdict": "valid",
+    "reason": "Linked rings suspend the feet while the hands stay on the floor for a static plank.",
+    "novel": false,
+    "noveltyReason": "Ring Plank Hold already covers a suspended plank.",
+    "before": {
+      "stage": "Audit PASS",
+      "id": "451a5d1a-7acc-5a3d-92a4-bcb2da2b532e",
+      "reasons": []
+    },
+    "after": {
+      "stage": "Audit PASS",
+      "id": "451a5d1a-7acc-5a3d-92a4-bcb2da2b532e",
+      "reasons": []
+    }
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Standing Ab Wheel Hold",
+      "setupCue": "Stand upright, take both ab wheel handles, and brace the trunk with the wheel in front.",
+      "executionCue": "Hold the braced standing position with the wheel stationary and the hips extended.",
+      "jointAction": "trunk brace in the sagittal plane with a horizontal axis"
+    },
+    "plan": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "trunk",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S1": "roll_hands"
+      },
+      "supportHands": 2,
+      "percentage": null,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "verdict": "problem",
+    "reason": "Standing upright with the wheel held in front leaves it unsupported in the air. It cannot provide the planned rolling hand support.",
+    "novel": true,
+    "noveltyReason": "Upright front hold differs from both Standing Ab Wheel Plank Hold and the overhead hold.",
+    "before": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: A standing brace with the extended wheel stationary in front places the body mass ahead of the feet, but no support opposing that forward loading is specified.",
+        "contact: expected body, observed handle",
+        "gripHands: expected 0, observed 2",
+        "contact: expected body, observed grip",
+        "supportHands: expected 2, observed 0"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: A standing brace with the extended wheel stationary in front places the body mass ahead of the feet, but no support opposing that forward loading is specified.",
+        "contact: expected body, observed handle",
+        "gripHands: expected 0, observed 2",
+        "contact: expected body, observed grip",
+        "supportHands: expected 2, observed 0"
+      ]
+    }
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Barbell Back Squat",
+      "setupCue": "Set one rigid barbell across the upper back with both hands on the shaft; stand clear inside the rack with feet flat.",
+      "executionCue": "Bend the knees and hips to squat down, then drive the feet to stand upright with the bar balanced across the shoulders.",
+      "jointAction": "multiple joints: hip and knee flex then extend; ankle dorsiflexes then plantarflexes"
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {
+        "S5": "rack_start"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "shoulders",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "The shoulders carry the bar as the hips and knees extend to raise it clear of the rack.",
+    "novel": false,
+    "noveltyReason": "Barbell Back Squat is an exact match.",
+    "before": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Support roles: expected ['rack_start'], observed []"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Support roles: expected ['rack_start'], observed []"
+      ]
+    }
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Barbell Back Lunge",
+      "setupCue": "Place one rigid barbell across the upper back with both hands steadying it; stand tall inside the rack before stepping clear.",
+      "executionCue": "Step one foot forward and lower until both knees bend, then push through the front foot to return to a staggered stand.",
+      "jointAction": "multiple joints: front hip and knee flex then extend; back hip extends; ankle dorsiflexes then plantarflexes"
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {
+        "S5": "rack_start"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "shoulders",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "verdict": "verify",
+    "reason": "Back lunge usually means a backward step. The cue steps forward and finishes staggered, possibly intending a back-loaded split squat.",
+    "novel": false,
+    "noveltyReason": "Forward step with bar on back matches Barbell Lunge.",
+    "before": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Support roles: expected ['rack_start'], observed []"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Support roles: expected ['rack_start'], observed []"
+      ]
+    }
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Barbell Standing Calf Raise",
+      "setupCue": "Set one rigid barbell across the shoulders with both hands steadying it; stand upright clear of the rack with both feet flat.",
+      "executionCue": "Rise onto the balls of both feet by extending the ankles, then lower the heels back to the floor while the bar stays on the shoulders.",
+      "jointAction": "ankle plantarflexes then dorsiflexes"
+    },
+    "plan": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S5": "rack_start"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "shoulders",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "Bilateral plantarflexion lifts the shoulder-supported bar while the hands steady it.",
+    "novel": false,
+    "noveltyReason": "Barbell Standing Calf Raise is an exact match.",
+    "before": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Support roles: expected ['rack_start'], observed []"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Support roles: expected ['rack_start'], observed []"
+      ]
+    }
+  },
+  {
+    "n": 9,
+    "description": {
+      "name": "Barbell Kneeling Shoulder Press",
+      "setupCue": "Hold one rigid barbell at shoulder height with both hands, shaft across the front; kneel upright with torso braced and elbows forward.",
+      "executionCue": "Press the bar straight overhead to full arm extension, then lower it under control to shoulder height while keeping the torso braced.",
+      "jointAction": "multiple joints: shoulder flexes and elbow extends then reverses; scapula rotates upward then downward"
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "Both hands press one bar overhead with forward elbows and a braced kneeling torso.",
+    "novel": false,
+    "noveltyReason": "Barbell Kneeling Overhead Press is the same lift.",
+    "before": {
+      "stage": "Filtered or discarded",
+      "id": null,
+      "reasons": []
+    },
+    "after": {
+      "stage": "Audit PASS",
+      "id": "96ed9891-765a-5d71-8c10-4e73f59727d8",
+      "reasons": []
+    }
+  },
+  {
+    "n": 10,
+    "description": {
+      "name": "Dumbbell Supine Scapular Protraction",
+      "setupCue": "Lie supine on the floor and hold two dumbbells over the chest with palms facing each other and elbows straight.",
+      "executionCue": "Reach the dumbbells upward by moving the shoulder blades apart, then return to the starting position under control.",
+      "jointAction": "scapula protraction in the transverse plane"
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "verdict": "verify",
+    "reason": "The floor reach primarily trains serratus anterior. Confirm whether chest includes serratus in this target scheme.",
+    "novel": true,
+    "noveltyReason": "Straight-elbow dumbbell floor reach isolates protraction, unlike a floor press.",
+    "before": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: Supine lying makes an upward reach by moving the shoulder blades apart inconsistent with the dumbbells' over-chest position; the scapula has no ordinary protraction axis yielding upward travel.",
+        "Incomplete phase",
+        "No matching scapula protract in transverse plane"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: Supine lying makes an upward reach by moving the shoulder blades apart inconsistent with the dumbbells' over-chest position; the scapula has no ordinary protraction axis yielding upward travel.",
+        "Incomplete phase",
+        "No matching scapula protract in transverse plane"
+      ]
+    }
+  },
+  {
+    "n": 11,
+    "description": {
+      "name": "Dumbbell Incline Supine Scapular Protraction",
+      "setupCue": "Lie supine on an incline bench and hold two dumbbells over the chest with palms facing each other and elbows straight.",
+      "executionCue": "Reach the dumbbells upward by moving the shoulder blades apart, then return to the starting position under control.",
+      "jointAction": "scapula protraction in the transverse plane"
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "verdict": "verify",
+    "reason": "The incline reach primarily trains serratus anterior. Confirm chest grouping and whether horizontal axis allows the inclined trunk axis.",
+    "novel": true,
+    "noveltyReason": "Incline changes the torso angle and direction of loading versus case 10.",
+    "before": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: The setup places the dumbbells over the chest with elbows straight on an incline bench; an upward reach by moving the shoulder blades apart does not follow from that position and leaves the loaded endpoint's height change unresolved.",
+        "Incomplete phase",
+        "No matching scapula protract in transverse plane"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: The setup places the dumbbells over the chest with elbows straight on an incline bench; an upward reach by moving the shoulder blades apart does not follow from that position and leaves the loaded endpoint's height change unresolved.",
+        "Incomplete phase",
+        "No matching scapula protract in transverse plane"
+      ]
+    }
+  },
+  {
+    "n": 12,
+    "description": {
+      "name": "Dumbbell Flat Supine Scapular Protraction",
+      "setupCue": "Lie supine on a flat bench and hold two dumbbells over the chest with palms facing each other and elbows straight.",
+      "executionCue": "Reach the dumbbells upward by moving the shoulder blades apart, then return to the starting position under control.",
+      "jointAction": "scapula protraction in the transverse plane"
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "verdict": "verify",
+    "reason": "The flat bench reach primarily trains serratus anterior. Confirm whether chest includes serratus in this target scheme.",
+    "novel": false,
+    "noveltyReason": "Same horizontal straight-elbow reach as case 10 with no change in prescribed range or load.",
+    "before": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: The setup places the dumbbells over the chest with elbows straight; moving the shoulder blades apart does not produce a defined upward displacement of the load, so the claimed upward reach is not supported.",
+        "Incomplete phase",
+        "No matching scapula protract in transverse plane"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: The setup places the dumbbells over the chest with elbows straight; moving the shoulder blades apart does not produce a defined upward displacement of the load, so the claimed upward reach is not supported.",
+        "Incomplete phase",
+        "No matching scapula protract in transverse plane"
+      ]
+    }
+  },
+  {
+    "n": 13,
+    "description": {
+      "name": "Dumbbell Prone Incline Shoulder Abduction",
+      "setupCue": "Lie prone on an incline bench and hold two dumbbells with arms hanging down and elbows straight.",
+      "executionCue": "Raise the dumbbells out to the sides in the transverse plane, then lower them under control.",
+      "jointAction": "shoulder abduction in the transverse plane"
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "The incline bench supports a conventional prone reverse fly with one dumbbell per hand and horizontal shoulder abduction.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Prone Incline T Raise already covers this transverse raise.",
+    "before": {
+      "stage": "Audit REVIEW",
+      "id": "936e37ad-b666-5046-841c-b48b72fcf38f",
+      "reasons": [
+        "Verify that handles bearing bodyweight resist rolling and tipping."
+      ]
+    },
+    "after": {
+      "stage": "Audit PASS",
+      "id": "936e37ad-b666-5046-841c-b48b72fcf38f",
+      "reasons": []
+    }
+  },
+  {
+    "n": 14,
+    "description": {
+      "name": "Dumbbell Seated Shoulder Abduction",
+      "setupCue": "Sit braced on an incline bench and hold two dumbbells at the sides with elbows straight.",
+      "executionCue": "Raise the dumbbells out to the sides in the frontal plane, then lower them under control.",
+      "jointAction": "shoulder abduction in the frontal plane"
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "Seated lateral raises with two dumbbells match frontal shoulder abduction and a braced torso.",
+    "novel": false,
+    "noveltyReason": "Seated Dumbbell Lateral Raise already covers seated frontal abduction.",
+    "before": {
+      "stage": "Audit PASS",
+      "id": "3fd1133b-642e-5138-8475-fce07182a010",
+      "reasons": []
+    },
+    "after": {
+      "stage": "Audit PASS",
+      "id": "6b4e5ea5-d489-5db8-9fcb-698c69640617",
+      "reasons": []
+    }
+  },
+  {
+    "n": 15,
+    "description": {
+      "name": "Dumbbell Prone Flat Shoulder Abduction",
+      "setupCue": "Lie prone on a flat bench and hold two dumbbells with arms hanging down and elbows straight.",
+      "executionCue": "Raise the dumbbells out to the sides in the transverse plane, then lower them under control.",
+      "jointAction": "shoulder abduction in the transverse plane"
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "Prone reverse fly raises both dumbbells through horizontal shoulder abduction on the flat bench.",
+    "novel": false,
+    "noveltyReason": "Prone Dumbbell Bench Reverse Fly already covers the flat prone raise.",
+    "before": {
+      "stage": "Before emission",
+      "id": null,
+      "reasons": []
+    },
+    "after": {
+      "stage": "Before emission",
+      "id": null,
+      "reasons": [
+        "Reject: prone on a flat bench with the arms hanging down requires the chest and shoulders to rest on the bench edge and the arms to hang below it, which is not a conventional stable flat-bench setup; the cue does not specify this edge setup."
+      ]
+    }
+  },
+  {
+    "n": 16,
+    "description": {
+      "name": "Weight Vest Hanging Straight-Arm Raise",
+      "setupCue": "Hang from pull-up station with both hands overhead, torso vertical, arms straight, weight vest worn on torso.",
+      "executionCue": "Raise straight arms forward until hands reach shoulder height, then lower to the hanging start.",
+      "jointAction": "shoulder extend"
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "straight_arm_pull",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S2": "hang"
+      },
+      "supportHands": 2,
+      "percentage": 100,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "verdict": "problem",
+    "reason": "Both hands are fixed overhead. Shoulder extension must lift the torso toward the bar, but the cue moves the hands forward to shoulder height.",
+    "novel": false,
+    "noveltyReason": "Weighted Vest Hanging Straight-Arm Raise matches directly.",
+    "before": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: Hanging from fixed overhead hands while keeping arms straight prevents raising the hands to shoulder height; overhead support and straight arms are retained, so the instructed forward arm raise is impossible.",
+        "No matching shoulder extend in sagittal plane",
+        "contact: expected torso, observed body"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: Hanging from fixed overhead hands while keeping arms straight prevents raising the hands to shoulder height; overhead support and straight arms are retained, so the instructed forward arm raise is impossible.",
+        "No matching shoulder extend in sagittal plane",
+        "contact: expected torso, observed body"
+      ]
+    }
+  },
+  {
+    "n": 17,
+    "description": {
+      "name": "Weight Vest Hanging Knee Hold",
+      "setupCue": "Hang from pull-up station with both hands overhead, knees bent and lifted toward chest, weight vest worn on torso.",
+      "executionCue": "Brace the lifted knees and hold the hanging position without lowering the legs.",
+      "jointAction": "hip hold"
+    },
+    "plan": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S2": "hang"
+      },
+      "supportHands": 2,
+      "percentage": null,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "verdict": "valid",
+    "reason": "Holding the knees high during a two-hand hang requires abdominal bracing.",
+    "novel": true,
+    "noveltyReason": "Static weighted tuck differs from repeated knee raises and a straight-leg L-sit.",
+    "before": {
+      "stage": "Planning hold",
+      "id": "85046b58-1f9d-5967-aa3f-69ba42bce496",
+      "reasons": [
+        "setupCue",
+        "executionCue",
+        "jointAction"
+      ]
+    },
+    "after": {
+      "stage": "Planning hold",
+      "id": "1a9f339a-1038-5566-b54c-634472dd3b01",
+      "reasons": [
+        "short label 'hip hold' does not specify joint position or action"
+      ]
+    }
+  },
+  {
+    "n": 18,
+    "description": {
+      "name": "Weight Vest Hanging Heel Hold",
+      "setupCue": "Hang from pull-up station with both hands overhead, knees fully bent so heels rise behind thighs, weight vest worn on torso.",
+      "executionCue": "Brace the bent knees and hold the hanging position without straightening the legs.",
+      "jointAction": "knee hold"
+    },
+    "plan": {
+      "target": "hamstrings",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "knee",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S2": "hang"
+      },
+      "supportHands": 2,
+      "percentage": null,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "verdict": "valid",
+    "reason": "The hamstrings can hold the bent knees against lower-leg weight. The vest loads the hang.",
+    "novel": true,
+    "noveltyReason": "Active knee flexion with heels behind the thighs differs from a relaxed dead hang and a hip tuck.",
+    "before": {
+      "stage": "Planning hold",
+      "id": "c0928e64-0462-544d-ae56-d678df0c1d1f",
+      "reasons": [
+        "setupCue",
+        "executionCue",
+        "jointAction"
+      ]
+    },
+    "after": {
+      "stage": "Planning hold",
+      "id": "c0928e64-0462-544d-ae56-d678df0c1d1f",
+      "reasons": [
+        "short label 'knee hold' does not specify joint position or action"
+      ]
+    }
+  },
+  {
+    "n": 19,
+    "description": {
+      "name": "Weight Vest Nordic Hamstring Curl",
+      "setupCue": "Kneel with ankles restrained in Nordic curl setup, body upright and weight vest worn on torso.",
+      "executionCue": "Lower the torso forward under control by extending the knees, using the hamstrings to resist, then return upright.",
+      "jointAction": "knee flex"
+    },
+    "plan": {
+      "target": "hamstrings",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "knee",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S0": "restrain_ankles"
+      },
+      "supportHands": 0,
+      "percentage": 85,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "Restrained ankles allow eccentric knee extension and an upward knee-flexion return.",
+    "novel": false,
+    "noveltyReason": "Weighted Vest Nordic Curl is the same resisted curl.",
+    "before": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Straight segments cannot put the distal end near the proximal joint at start",
+        "Straight segments must lie on opposite sides of the pivot at start",
+        "Straight segments cannot put the distal end near the proximal joint at end",
+        "Straight segments must lie on opposite sides of the pivot at end",
+        "Conflicting instructions: With the ankles restrained and knees extending, lowering the torso forward requires hip flexion; a straight kneeling body cannot pivot forward as a rigid unit."
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Straight segments cannot put the distal end near the proximal joint at start",
+        "Straight segments must lie on opposite sides of the pivot at start",
+        "Straight segments cannot put the distal end near the proximal joint at end",
+        "Straight segments must lie on opposite sides of the pivot at end",
+        "Conflicting instructions: With the ankles restrained and knees extending, lowering the torso forward requires hip flexion; a straight kneeling body cannot pivot forward as a rigid unit."
+      ]
+    }
+  },
+  {
+    "n": 20,
+    "description": {
+      "name": "Weight Vest Kneeling Ab Wheel Hold",
+      "setupCue": "Kneel behind ab wheel with both hands on the wheel, body braced and weight vest worn on torso.",
+      "executionCue": "Roll the wheel forward until the torso leans forward, then brace and hold the extended kneeling position.",
+      "jointAction": "trunk hold"
+    },
+    "plan": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "trunk",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S1": "roll_hands"
+      },
+      "supportHands": 2,
+      "percentage": null,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "verdict": "valid",
+    "reason": "The rollout establishes the extended position for the braced trunk hold.",
+    "novel": true,
+    "noveltyReason": "Extended weighted wheel brace differs from dynamic vest rollouts and unweighted planks.",
+    "before": {
+      "stage": "Planning hold",
+      "id": "cf20248a-17ab-5570-8659-758b9dbe78f1",
+      "reasons": [
+        "setupCue",
+        "executionCue",
+        "jointAction"
+      ]
+    },
+    "after": {
+      "stage": "Audit PASS",
+      "id": "a8c9853e-bea6-5027-be72-bd4b49219de9",
+      "reasons": []
+    }
+  },
+  {
+    "n": 21,
+    "description": {
+      "name": "Weight Vest Squat",
+      "setupCue": "Stand upright with feet under hips, weight vest worn on torso and arms free.",
+      "executionCue": "Lower into a full squat by flexing hips and knees, then drive upward to standing.",
+      "jointAction": "multiple compound"
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": 85,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "Bilateral hip and knee extension raise the vested torso from a squat.",
+    "novel": false,
+    "noveltyReason": "Weighted Vest Squat is an exact match after spelling normalization.",
+    "before": {
+      "stage": "Planning hold",
+      "id": "5be6bc56-f579-5ce9-9b2e-94942b6c468e",
+      "reasons": [
+        "setupCue",
+        "executionCue",
+        "jointAction"
+      ]
+    },
+    "after": {
+      "stage": "Planning hold",
+      "id": "5be6bc56-f579-5ce9-9b2e-94942b6c468e",
+      "reasons": [
+        "full squat is a prescriptive fixed-range cue not supported by the plan"
+      ]
+    }
+  },
+  {
+    "n": 22,
+    "description": {
+      "name": "Weight Vest Romanian Deadlift",
+      "setupCue": "Stand upright wearing the weight vest on the torso, feet hip-width apart, hands relaxed.",
+      "executionCue": "Hinge at the hips with the knees softly bent, lowering the torso until the hamstrings stretch, then extend the hips to rise.",
+      "jointAction": "The hip joint extends to return the torso to upright."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": 65,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "The torso-mounted load resists hip extension out of the hinge.",
+    "novel": false,
+    "noveltyReason": "Weighted Vest Romanian Deadlift matches directly.",
+    "before": {
+      "stage": "Planning hold",
+      "id": "6d836715-3b43-5490-94a8-42b3f5027b87",
+      "reasons": [
+        "executionCue"
+      ]
+    },
+    "after": {
+      "stage": "Audit PASS",
+      "id": "6d836715-3b43-5490-94a8-42b3f5027b87",
+      "reasons": []
+    }
+  },
+  {
+    "n": 23,
+    "description": {
+      "name": "Weight Vest Standing Calf Raise",
+      "setupCue": "Stand upright wearing the weight vest on the torso, feet planted flat, hands relaxed.",
+      "executionCue": "Rise onto the balls of the feet through the ankles, pause at the top, then lower the heels slowly under control.",
+      "jointAction": "The ankle joint plantarflexes to raise the heels."
+    },
+    "plan": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": 95,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "Bilateral plantarflexion lifts the body and vest onto the forefeet.",
+    "novel": false,
+    "noveltyReason": "Weighted Vest Calf Raise covers the standing raise.",
+    "before": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "No matching ankle extend in sagittal plane"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "No matching ankle extend in sagittal plane"
+      ]
+    }
+  },
+  {
+    "n": 24,
+    "description": {
+      "name": "Weight Vest Hanging Knee Hold",
+      "setupCue": "Wear the weight vest on the torso and hang from the rings with both hands, arms extended.",
+      "executionCue": "Raise the knees toward the chest and hold the flexed position, keeping the body braced, then lower with control.",
+      "jointAction": "The hip joint holds a flexed position with the knees drawn toward the chest."
+    },
+    "plan": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "hang"
+      },
+      "supportHands": 2,
+      "percentage": null,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "verdict": "valid",
+    "reason": "Raising and lowering the knees frame the braced hip-flexion hold on rings.",
+    "novel": true,
+    "noveltyReason": "Adds vest load to Ring Hanging Knee Hold and independent ring supports versus case 17.",
+    "before": {
+      "stage": "Planning hold",
+      "id": "2b5f18d7-4f31-5897-958b-f818ad1e5984",
+      "reasons": [
+        "setupCue",
+        "executionCue",
+        "jointAction"
+      ]
+    },
+    "after": {
+      "stage": "Audit REVIEW",
+      "id": "45c9731f-ba78-5234-92f9-87aec472718c",
+      "reasons": [
+        "Confirm resistance from the wearable through torso motion or bracing"
+      ]
+    }
+  },
+  {
+    "n": 25,
+    "description": {
+      "name": "Weight Vest Hanging Hamstring Hold",
+      "setupCue": "Wear the weight vest on the torso and hang from the rings with both hands, arms extended.",
+      "executionCue": "Bend the knees to draw the heels toward the buttocks and hold, keeping the body braced, then lower with control.",
+      "jointAction": "The knee joint holds a flexed position with the heels drawn toward the buttocks."
+    },
+    "plan": {
+      "target": "hamstrings",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "knee",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "hang"
+      },
+      "supportHands": 2,
+      "percentage": null,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "verdict": "valid",
+    "reason": "The hamstrings hold the heels up against gravity while the rings support the hang.",
+    "novel": true,
+    "noveltyReason": "Adds vest load to Ring Hanging Hamstring Hold and independent ring supports versus case 18.",
+    "before": {
+      "stage": "Planning hold",
+      "id": "20f2a784-9b23-5c98-a53d-f64d3609d17a",
+      "reasons": [
+        "setupCue",
+        "executionCue",
+        "jointAction"
+      ]
+    },
+    "after": {
+      "stage": "Audit REVIEW",
+      "id": "20f2a784-9b23-5c98-a53d-f64d3609d17a",
+      "reasons": [
+        "Confirm resistance from the wearable through torso motion or bracing"
+      ]
+    }
+  },
+  {
+    "n": 26,
+    "description": {
+      "name": "Weighted Vest Ring Plank",
+      "setupCue": "Wear the vest on the torso, face downward, and place both feet in the rings behind you.",
+      "executionCue": "Brace the trunk and hold a straight-body plank with the feet suspended in the rings.",
+      "jointAction": "trunk: hold stationary"
+    },
+    "plan": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "plank",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "trunk",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "suspend_feet"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "verdict": "valid",
+    "reason": "The rings support the feet while the floor supports the upper body in a braced plank.",
+    "novel": false,
+    "noveltyReason": "Weighted Vest Ring Plank matches directly.",
+    "before": {
+      "stage": "Filtered or discarded",
+      "id": null,
+      "reasons": []
+    },
+    "after": {
+      "stage": "Filtered or discarded",
+      "id": null,
+      "reasons": []
+    }
+  },
+  {
+    "n": 27,
+    "description": {
+      "name": "Cable Single-Arm Split Squat",
+      "setupCue": "Stand in a split stance facing away from a low pulley, holding one single handle at shoulder height.",
+      "executionCue": "Squat until the front thigh is about parallel, then drive through the front foot to return.",
+      "jointAction": "knee, hip; ankle, trunk"
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "A single low cable behind the split stance resists the front-leg drive upward.",
+    "novel": true,
+    "noveltyReason": "Single-sided shoulder loading adds asymmetric trunk demand to Cable Split Squat.",
+    "before": {
+      "stage": "Before emission",
+      "id": null,
+      "reasons": []
+    },
+    "after": {
+      "stage": "Planning hold",
+      "id": "34473da5-98d8-5419-875b-cbcd5cf41235",
+      "reasons": [
+        "Setup requires facing away from a low pulley while holding the handle at shoulder height, but the cable anchor is down and the handle travel is described as up; this does not establish the stated downward resistance opposing the squat, and no pulley height or line of pull is specified to support holding at shoulder height.",
+        "Squat depth to about parallel is prescriptive rather than required by the plan, and the cue does not establish the cable resistance path for the single-arm split squat.",
+        "Joint names alone do not describe an action or hold."
+      ]
+    }
+  },
+  {
+    "n": 28,
+    "description": {
+      "name": "Cable Single-Leg Romanian Deadlift",
+      "setupCue": "Stand on one leg facing a low pulley and hold one single handle in the opposite hand.",
+      "executionCue": "Hinge forward at the hip, extend it back to standing, and return with control.",
+      "jointAction": "hip (extend), knee (stabilize); ankle, trunk"
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "unilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "The contralateral low cable pulls forward and down, resisting single-leg hip extension.",
+    "novel": false,
+    "noveltyReason": "Cable Single-Leg Romanian Deadlift is an exact match.",
+    "before": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: The body position is not free to move: the standing leg is fixed as the support, so the hip hinge must occur as trunk flexion and extension, not hip extension causing upward body travel.",
+        "No effort phase with up travel",
+        "Incomplete phase"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: The body position is not free to move: the standing leg is fixed as the support, so the hip hinge must occur as trunk flexion and extension, not hip extension causing upward body travel.",
+        "No effort phase with up travel",
+        "Incomplete phase"
+      ]
+    }
+  },
+  {
+    "n": 29,
+    "description": {
+      "name": "Cable Seated Overhead Rope Triceps Extension",
+      "setupCue": "Sit upright on a flat bench facing away from a low pulley and hold one rope overhead.",
+      "executionCue": "Extend the elbows to raise the rope, then lower it with control.",
+      "jointAction": "elbow (extend); glenohumeral; scapula"
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "verdict": "valid",
+    "reason": "A low pulley behind the seated lifter resists overhead elbow extension with both rope ends.",
+    "novel": true,
+    "noveltyReason": "Seated bench support distinguishes it from unsupported and kneeling overhead cable extensions.",
+    "before": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "anchor: expected down, observed back",
+        "Straight segments must lie on opposite sides of the pivot at end",
+        "Endpoint heights imply down travel, contrary to the described displacement",
+        "Conflicting instructions: The setup says one rope held overhead, but both hands are holding that same rope; the cue does not specify a one-arm grip, and a one-hand rope grip differs from the stated one-rope, two-hand interface.",
+        "gripHands: expected 2, observed 1"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "anchor: expected down, observed back",
+        "Straight segments must lie on opposite sides of the pivot at end",
+        "Endpoint heights imply down travel, contrary to the described displacement",
+        "Conflicting instructions: The setup says one rope held overhead, but both hands are holding that same rope; the cue does not specify a one-arm grip, and a one-hand rope grip differs from the stated one-rope, two-hand interface.",
+        "gripHands: expected 2, observed 1"
+      ]
+    }
+  },
+  {
+    "n": 30,
+    "description": {
+      "name": "Cable Incline Rope Chest Press",
+      "setupCue": "Sit against an incline bench facing away from a chest-high pulley and hold one rope with both hands.",
+      "executionCue": "Press the rope forward, then return with control.",
+      "jointAction": "glenohumeral; scapula; elbow; trunk"
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "seated",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "forward"
+    },
+    "verdict": "verify",
+    "reason": "Check whether one rope can clear the incline backrest and torso and still reach both hands through the full forward press.",
+    "novel": false,
+    "noveltyReason": "Cable Incline Chest Press already covers the bilateral incline press with the same bench and cable.",
+    "before": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Incomplete endpoint geometry",
+        "No matching multiple compound in transverse plane"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REVIEW",
+      "id": null,
+      "reasons": [
+        "Incomplete endpoint geometry",
+        "No matching multiple compound in transverse plane"
+      ]
+    }
+  },
+  {
+    "n": 31,
+    "description": {
+      "name": "Spin Bike Standing Pedaling",
+      "setupCue": "Stand with feet over the pedals, hips above the saddle, torso braced, and hands on the handlebars only for balance.",
+      "executionCue": "Pedal continuously through the full stroke, alternating legs without changing pedal contact, and keep the torso braced.",
+      "jointAction": "Alternating hip extension and knee extension drive each pedal stroke, then knee flexion and hip flexion return each leg while the ankles cycle."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "joint": "multiple",
+      "motion": "cycle",
+      "axis": "horizontal",
+      "mode": "cyclic",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "pedals",
+      "gripHands": 0,
+      "travel": "cyclic"
+    },
+    "verdict": "valid",
+    "reason": "Alternating pedal strokes match the standing cycle with the hands used only for balance.",
+    "novel": false,
+    "noveltyReason": "Spin Bike Standing Flat already covers continuous out-of-saddle pedaling.",
+    "before": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: The cue says to stand over the pedals with hips above the saddle, but the selected position is seated. The geometry cannot represent continuous alternating pedaling as a single instructed displacement.",
+        "position: expected standing, observed seated",
+        "supportHands: expected 0, observed 1",
+        "Support roles: expected [], observed ['balance']",
+        "supportHands: expected 0, observed 2"
+      ]
+    },
+    "after": {
+      "stage": "Reconstruction REJECT",
+      "id": null,
+      "reasons": [
+        "Conflicting instructions: The cue says to stand over the pedals with hips above the saddle, but the selected position is seated. The geometry cannot represent continuous alternating pedaling as a single instructed displacement.",
+        "position: expected standing, observed seated",
+        "supportHands: expected 0, observed 1",
+        "Support roles: expected [], observed ['balance']",
+        "supportHands: expected 0, observed 2"
+      ]
+    }
+  }
+]

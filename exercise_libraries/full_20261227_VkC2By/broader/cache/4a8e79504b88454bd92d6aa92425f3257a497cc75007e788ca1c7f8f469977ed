@@ -1,0 +1,88 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Bench Reverse Hyperextension",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": null,
+        "bodyWeightPercentage": 40.0,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_GLUTEAL",
+          "BACK_HAMSTRING"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_LOWER_BACK"
+        ],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Bench Step-Up",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": null,
+        "bodyWeightPercentage": 100.0,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_QUADRICEPS",
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_HAMSTRING",
+          "BACK_CALVES"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Bodyweight Inverted Row",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": null,
+        "bodyWeightPercentage": 65.0,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b",
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ],
+        "muscleGroups": [
+          "BACK_UPPER_BACK",
+          "BACK_LOWER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_TRAPEZIUS",
+          "FRONT_BICEPS"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Cable Bent-Over Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_UPPER_BACK",
+          "BACK_LOWER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_TRAPEZIUS",
+          "FRONT_BICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    }
+  ]
+}

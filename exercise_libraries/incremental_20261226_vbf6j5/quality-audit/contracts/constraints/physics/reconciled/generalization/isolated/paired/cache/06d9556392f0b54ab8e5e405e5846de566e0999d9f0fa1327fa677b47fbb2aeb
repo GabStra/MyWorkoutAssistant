@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Stand on both feet gripping one dumbbell in each hand at thigh level. Hinge at the hips with soft knees, lowering both dumbbells along the thighs, then extend the hips to stand. Shrug both shoulders upward, then lower the shoulders only while standing.",
+    "quantity": "two",
+    "hands": "both",
+    "retention": "grip",
+    "height": "vertical",
+    "support": "surface",
+    "grip": "independent",
+    "pivot": "hips",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

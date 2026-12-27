@@ -1,0 +1,6 @@
+{
+  "M0": ["family", "patterns", "planes", "focus", "progression", "commonMistake", "laterality"],
+  "M1": ["family", "patterns", "planes", "focus", "progression", "commonMistake", "laterality"],
+  "M2": ["family", "patterns", "planes", "focus", "stabilizers", "progression", "commonMistake", "laterality"],
+  "M3": ["family", "patterns", "planes", "stabilizers", "progression", "commonMistake", "laterality"]
+}

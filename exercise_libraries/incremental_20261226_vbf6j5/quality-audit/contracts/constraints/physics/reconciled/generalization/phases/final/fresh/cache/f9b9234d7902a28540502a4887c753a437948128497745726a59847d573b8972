@@ -1,0 +1,86 @@
+{
+  "P0": {
+    "position": "hanging",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "flexed",
+            "end": "flexed",
+            "pivot": "none"
+          },
+          {
+            "joint": "knee",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "unknown",
+            "end": "unknown",
+            "pivot": "moving"
+          },
+          {
+            "joint": "trunk",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "neutral",
+            "pivot": "none"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "hanging",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "knee",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "bent_down",
+            "end": "bent_down",
+            "pivot": "moving"
+          },
+          {
+            "joint": "hip",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "unknown",
+            "end": "unknown",
+            "pivot": "none"
+          },
+          {
+            "joint": "trunk",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "neutral",
+            "pivot": "none"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

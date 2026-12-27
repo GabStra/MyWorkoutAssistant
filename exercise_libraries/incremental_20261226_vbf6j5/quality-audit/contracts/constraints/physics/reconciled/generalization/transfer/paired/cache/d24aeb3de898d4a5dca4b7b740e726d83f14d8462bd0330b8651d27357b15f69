@@ -1,0 +1,76 @@
+{
+  "P0": {
+    "position": "hanging",
+    "contact": "body",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["hang"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "below",
+      "end": "level",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P3": {
+    "position": "kneeling",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": ["restrain_ankles"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "level",
+      "end": "unknown",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "unknown",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"},
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"},
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": "With the ankles restrained and knees extending, lowering the torso forward requires hip flexion; a straight kneeling body cannot pivot forward as a rigid unit."
+  }
+}

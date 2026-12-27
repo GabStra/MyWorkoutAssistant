@@ -1,0 +1,19 @@
+{
+  "M0": {
+    "family": "Biceps Curl",
+    "patterns": ["flexion", "isolation"],
+    "planes": ["sagittal"],
+    "support": ["bench"],
+    "laterality": "bilateral",
+    "demands": ["unsupported_trunk"],
+    "stabilizers": ["shoulders", "abs", "forearms"],
+    "focus": ["biceps"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "bench": ["incline"],
+    "preparation": ["seated"],
+    "jointAction": "Elbow flexion with forearm supination, shoulder held in slight flexion.",
+    "setupCue": "Sit back on incline bench, arms hang with elbows slightly in front of torso, palms forward.",
+    "executionCue": "Curl dumbbells by bending elbows, keeping upper arms still and wrists neutral.",
+    "commonMistake": "Swinging torso or letting elbows drift forward to lift the weight."
+  }
+}

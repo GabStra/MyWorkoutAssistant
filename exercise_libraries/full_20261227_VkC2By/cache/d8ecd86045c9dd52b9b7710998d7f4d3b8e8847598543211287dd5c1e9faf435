@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "Vertical Pull",
+    "patterns": ["vertical_pull"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["back"],
+    "stabilizers": ["lowerBack", "shoulders"],
+    "jointAction": "Shoulder extension and elbow flexion with scapular depression.",
+    "setupCue": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+    "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+    "commonMistake": "Using momentum or shrugging the shoulder instead of initiating with the lat.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  }
+}

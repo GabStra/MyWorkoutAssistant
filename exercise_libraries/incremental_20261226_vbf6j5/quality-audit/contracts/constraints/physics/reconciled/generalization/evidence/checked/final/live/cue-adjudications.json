@@ -1,0 +1,28 @@
+{
+  "cacdacdc-48dd-5473-ae45-656911d5ea4a": {
+    "objections": {
+      "executionCue": "unsupported: 'out to the sides' introduces a bilateral cue for a unilateral raise"
+    },
+    "facts": {
+      "missing_equipment_role": {
+        "S4": "bench_incline"
+      },
+      "cable_shortens": {
+        "force": [
+          "down"
+        ],
+        "travel": "up",
+        "distanceToFixedPulley": "increases along modeled path"
+      }
+    },
+    "votes": [
+      {
+        "claim": "The execution cue is internally inconsistent with the unilateral laterality setup.",
+        "objectionQuote": "unsupported: 'out to the sides' introduces a bilateral cue for a unilateral raise",
+        "cueQuote": "Raise your arm out to the sides with a soft elbow, moving the load up, then return with control.",
+        "reason": "The rejection depends on a naming/cue-consistency premise: it says the execution cue's 'out to the sides' is bilateral despite the explicit unilateral setup and single-arm action. This is not a supported role mismatch or cable/fixed-joint translation issue; it is an independent concern about cue wording and laterality, so it falls under other."
+      }
+    ],
+    "cleared": false
+  }
+}

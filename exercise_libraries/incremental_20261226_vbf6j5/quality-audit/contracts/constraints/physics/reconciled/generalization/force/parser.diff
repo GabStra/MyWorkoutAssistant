@@ -1,0 +1,11 @@
+--- frozen/resistance.py
++++ final/resistance.py
+@@ -79,7 +79,7 @@
+     if line and (direction := _direction(line[1])):
+         return direction
+     for match in re.finditer(r'\b(?:pulley|anchor|cable outlet|cable origin|cable (?:attached|anchored|fixed))\b([^.,;]*)', setup):
+-        clause = match[1].split(' and ')[0]
++        clause = re.split(r' and (?=(?:grip|hold|keep|stand|sit|place|face|pull|push|bend)\b)', match[1])[0]
+         # Do not mistake the side of a working hand for the line of pull.
+         clause = re.sub(r'\b(?:left|right) (?=hand|shoulder|ankle|arm|elbow)', '', clause)
+         if re.search(r'\b(?:behind|in front|ahead|above|below|beneath|overhead|to (?:your |the )?(?:left|right))\b', clause):

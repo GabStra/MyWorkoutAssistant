@@ -1,0 +1,18 @@
+{
+  "M0": [
+    "family",
+    "commonMistake",
+    "patterns",
+    "laterality",
+    "focus"
+  ],
+  "M1": [
+    "family",
+    "progression",
+    "commonMistake",
+    "patterns",
+    "laterality",
+    "planes",
+    "focus"
+  ]
+}

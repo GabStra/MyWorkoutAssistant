@@ -1,0 +1,11 @@
+[
+  {
+    "key": "structured/2",
+    "name": "Dumbbell Kneeling Triceps Extension",
+    "expected": "With elbows planted on the flat bench and shoulders at or above bench height, straightening the arms sends the weights forward and down past vertical. Gravity assists that part of extension instead of loading the triceps.",
+    "actual": [
+      "No linked impact-rated platform",
+      "2 supporting hands plus 2 separate grips exceed two hands."
+    ]
+  }
+]

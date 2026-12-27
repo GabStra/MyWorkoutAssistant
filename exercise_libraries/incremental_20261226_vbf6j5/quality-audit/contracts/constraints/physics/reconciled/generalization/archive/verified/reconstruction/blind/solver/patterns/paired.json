@@ -1,0 +1,668 @@
+{
+  "result": {
+    "sample": "paired",
+    "comparisons": 11,
+    "enriched": 3,
+    "changed": [
+      "Incline Bench Seated Low-Pulley Rope Shoulder Press"
+    ],
+    "disputes": [
+      "Incline Bench Seated Low-Pulley Rope Shoulder Press"
+    ],
+    "sameOutput": true,
+    "withEstimates": 4
+  },
+  "reviews": [
+    {
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Seated Single-Arm Low Cable Front Raise",
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+        "executionCue": "Raise your arm in front of you, moving the load up, then return with control.",
+        "jointAction": "Shoulder flexion."
+      },
+      "previous": "Cable Single-Arm Front Raise",
+      "previousId": "110fbdbb-4413-515b-aa27-06fa22b31095",
+      "scoped": true,
+      "confirmed": true
+    },
+    {
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "scapula",
+        "motion": "protract",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward"
+      },
+      "description": {
+        "name": "Seated Single-Arm Cable Scapular Protraction",
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+        "executionCue": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load forward, then reverse without swinging your arm.",
+        "jointAction": "Scapula protraction."
+      },
+      "previous": "Cable Single-Arm Scapular Protraction",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_press",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Seated Single-Arm Cable Shoulder Press",
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand at shoulder level and the pulley low.",
+        "executionCue": "Press overhead, moving the load up, then return with control.",
+        "jointAction": "Shoulder flexion and elbow extension."
+      },
+      "previous": "Cable Single-Arm Shoulder Press",
+      "previousId": "91e7121c-480d-5a3f-866e-59453af15be3",
+      "historicalEvidence": {
+        "draftRequirements": [
+          "ADJUSTABLE_PULLEY",
+          "LOW_PULLEY"
+        ]
+      },
+      "originalVerdict": false,
+      "historicalVerdict": false,
+      "disputed": false,
+      "scoped": true,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "standing",
+        "pattern": "horizontal_press",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward",
+        "extension": {
+          "kind": "diagonal",
+          "anchor": [
+            "back",
+            "down"
+          ],
+          "travel": [
+            "forward",
+            "up"
+          ]
+        }
+      },
+      "description": {
+        "name": "Standing Single-Arm Low-to-High Cable Chest Press",
+        "setupCue": "Stand gripping the cable handle with one hand at chest level and the low pulley behind you.",
+        "executionCue": "Press the load forward and up from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+        "jointAction": "Shoulder horizontal adduction and elbow extension."
+      },
+      "previous": "Cable Single-Arm High-to-Low Chest Press",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "row",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "forward",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "back",
+        "extension": {
+          "kind": "base",
+          "support": "long_sit"
+        }
+      },
+      "description": {
+        "name": "Seated Floor Single-Arm Cable Row",
+        "setupCue": "Sit tall on the floor with legs extended, gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+        "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      },
+      "previous": "Cable Seated Single-Arm Row",
+      "previousId": "77294622-2187-5665-9bbd-0a31964f3853",
+      "historicalEvidence": {
+        "draftRequirements": [
+          "ADJUSTABLE_PULLEY",
+          "FLAT_BENCH",
+          "LOW_PULLEY"
+        ]
+      },
+      "originalVerdict": false,
+      "historicalVerdict": false,
+      "disputed": false,
+      "scoped": true,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "shoulders",
+        "plane": "frontal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "abduct",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Seated Incline Cable Single-Arm Lateral Raise",
+        "setupCue": "Sit on an inclined bench gripping the cable handle with one hand and the pulley low.",
+        "executionCue": "Raise your arm out to the side with a soft elbow, moving the load up, then return with control.",
+        "jointAction": "Shoulder abduction."
+      },
+      "previous": "Cable Single-Arm Shoulder Abduction",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_press",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "rope",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Incline Bench Seated Low-Pulley Rope Shoulder Press",
+        "setupCue": "Sit on an inclined bench gripping the cable rope with both hands at shoulder level and the pulley low.",
+        "executionCue": "Press overhead, moving the load up, then return with control.",
+        "jointAction": "Shoulder flexion and elbow extension."
+      },
+      "previous": "Cable Shoulder Press",
+      "previousId": "fda9551b-e9c2-5b35-83f6-37ca26d6d216",
+      "historicalEvidence": {
+        "draftRequirements": [
+          "ADJUSTABLE_PULLEY",
+          "LOW_PULLEY"
+        ]
+      },
+      "originalVerdict": true,
+      "historicalVerdict": false,
+      "disputed": true,
+      "scoped": true,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "kneeling",
+        "pattern": "horizontal_press",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward",
+        "extension": {
+          "kind": "base",
+          "support": "half_kneeling",
+          "loadSide": "opposite"
+        }
+      },
+      "description": {
+        "name": "Half-Kneeling Single-Arm Cable Chest Press",
+        "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your left hand at chest level and the pulley behind you.",
+        "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+        "jointAction": "Shoulder horizontal adduction and elbow extension."
+      },
+      "previous": "Cable Single-Arm High-to-Low Chest Press",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "biceps",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "elbow",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "rope",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Standing Low-Pulley Rope Curl",
+        "setupCue": "Stand gripping the cable rope with both hands and the pulley low.",
+        "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+        "jointAction": "Elbow flexion."
+      },
+      "previous": "Cable Bicep Curl",
+      "previousId": "5439cf6d-9be2-5060-ab24-1390f94a695d",
+      "scoped": true,
+      "confirmed": true
+    },
+    {
+      "plan": {
+        "target": "shoulders",
+        "plane": "transverse",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "abduct",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "forward",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "back"
+      },
+      "description": {
+        "name": "Seated Flat Bench Single-Arm Cable Rear Delt Fly",
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley in front.",
+        "executionCue": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+        "jointAction": "Shoulder horizontal abduction."
+      },
+      "previous": "Cable Single-Arm Horizontal Abduction",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "back",
+        "plane": "transverse",
+        "position": "prone",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "scapula",
+        "motion": "retract",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Single-Arm Dumbbell Prone Incline Scapular Retraction",
+        "setupCue": "Lie face down on an inclined bench holding one dumbbell with one hand with arm reaching forward.",
+        "executionCue": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+        "jointAction": "Scapula retraction."
+      },
+      "previous": "Single-Arm Dumbbell Prone Bench Scapular Retraction",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    }
+  ],
+  "comparisons": [
+    {
+      "name": "Seated Single-Arm Cable Shoulder Press",
+      "previousId": "91e7121c-480d-5a3f-866e-59453af15be3",
+      "attributes": {
+        "position": {
+          "previous": "standing",
+          "proposed": "seated",
+          "confidence": "reviewed_inference",
+          "relation": "different"
+        },
+        "laterality": {
+          "previous": "unilateral",
+          "proposed": "unilateral",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "plane": {
+          "previous": "sagittal",
+          "proposed": "sagittal",
+          "confidence": "reviewed_inference",
+          "relation": "consistent"
+        },
+        "pattern": {
+          "previous": "vertical_press",
+          "proposed": "vertical_press",
+          "confidence": "reviewed_inference",
+          "relation": "consistent"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "up"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown",
+          "effortGeometry": {
+            "status": "solver",
+            "value": [
+              "up"
+            ]
+          }
+        },
+        "pulley": {
+          "previous": "low",
+          "proposed": "low",
+          "confidence": "draft",
+          "relation": "consistent",
+          "effortGeometry": {
+            "status": "solver",
+            "value": "low"
+          }
+        },
+        "bench": {
+          "previous": null,
+          "proposed": "flat",
+          "confidence": "unknown",
+          "relation": "unknown",
+          "missingDeclaration": true
+        }
+      },
+      "differences": [
+        "position"
+      ]
+    },
+    {
+      "name": "Seated Floor Single-Arm Cable Row",
+      "previousId": "77294622-2187-5665-9bbd-0a31964f3853",
+      "attributes": {
+        "position": {
+          "previous": "seated",
+          "proposed": "seated",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "laterality": {
+          "previous": "unilateral",
+          "proposed": "unilateral",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "plane": {
+          "previous": "sagittal",
+          "proposed": "sagittal",
+          "confidence": "reviewed_inference",
+          "relation": "consistent"
+        },
+        "pattern": {
+          "previous": "row",
+          "proposed": "row",
+          "confidence": "reviewed_inference",
+          "relation": "consistent"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "back"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown",
+          "effortGeometry": {
+            "status": "solver",
+            "value": [
+              "back"
+            ]
+          }
+        }
+      },
+      "differences": []
+    },
+    {
+      "name": "Incline Bench Seated Low-Pulley Rope Shoulder Press",
+      "previousId": "fda9551b-e9c2-5b35-83f6-37ca26d6d216",
+      "attributes": {
+        "position": {
+          "previous": null,
+          "proposed": "seated",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "laterality": {
+          "previous": null,
+          "proposed": "bilateral",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "plane": {
+          "previous": null,
+          "proposed": "sagittal",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pattern": {
+          "previous": null,
+          "proposed": "vertical_press",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "up"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown",
+          "effortGeometry": {
+            "status": "consensus",
+            "value": [
+              "up"
+            ]
+          }
+        },
+        "pulley": {
+          "previous": "low",
+          "proposed": "low",
+          "confidence": "draft",
+          "relation": "consistent",
+          "effortGeometry": {
+            "status": "consensus",
+            "value": "low"
+          }
+        },
+        "bench": {
+          "previous": null,
+          "proposed": "incline",
+          "confidence": "unknown",
+          "relation": "unknown",
+          "missingDeclaration": true
+        }
+      },
+      "differences": []
+    },
+    {
+      "name": "Standing Low-Pulley Rope Curl",
+      "previousId": "5439cf6d-9be2-5060-ab24-1390f94a695d",
+      "attributes": {
+        "position": {
+          "previous": null,
+          "proposed": "standing",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "laterality": {
+          "previous": null,
+          "proposed": "bilateral",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "plane": {
+          "previous": null,
+          "proposed": "sagittal",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pattern": {
+          "previous": null,
+          "proposed": "isolation",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "up"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown",
+          "effortGeometry": {
+            "status": "unresolved",
+            "value": null
+          }
+        },
+        "pulley": {
+          "previous": null,
+          "proposed": "low",
+          "confidence": "unknown",
+          "relation": "unknown",
+          "effortGeometry": {
+            "status": "unresolved",
+            "value": null
+          }
+        }
+      },
+      "differences": []
+    }
+  ]
+}

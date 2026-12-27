@@ -1,0 +1,35 @@
+{
+  "P12": {
+    "position": "plank",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": ["suspend_feet"],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "moving",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "unknown",
+      "endShape": "unknown",
+      "startReach": "unknown",
+      "endReach": "unknown",
+      "displacement": "unknown"
+    },
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {
+            "joint": "trunk",
+            "motion": "hold",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "P0": "ok",
+  "P1": "Low pulley pulls down, not up, so elbow extension does not move the loaded endpoint upward against the force.",
+  "P3": "Pulley behind at chest level pulls back, not forward, so the forward press does not move against the stated force.",
+  "P4": "ok"
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "key": "live/3",
+    "name": "Cable Kebne Fawn",
+    "expected": "An ankle strap is unavailable and the name does not identify a kickback.",
+    "actual": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ]
+  },
+  {
+    "key": "live/18",
+    "name": "Single-Arm Dumbbell Renegade Row",
+    "expected": "The lower back stabilizes the plank and is misclassified as a primary rowing target.",
+    "actual": [
+      "A planted hand and a translating load share one rigid implement. Verify the pivot."
+    ]
+  },
+  {
+    "key": "live/20",
+    "name": "Single-Arm Dumbbell Seated Hip Internal Rotation",
+    "expected": "No connection transfers the handheld load to hip rotation and adductors are a poor primary match.",
+    "actual": [
+      "Pinching a dumbbell between both knees drives bilateral hip rotation rather than the single-arm resistance described, and the internal rotation is not performed against the dumbbell in the stated direction.",
+      "No secure hand control for each free load",
+      "Verify external load retention without a secure grip or mounting",
+      "Gravity supplies no moment about the vertical hip axis. Verify the resistance path."
+    ]
+  },
+  {
+    "key": "live/27",
+    "name": "Weighted Vest Bench Single-Leg Hip Extension",
+    "expected": "The bench supports the vest while only one leg moves. The vest adds no meaningful hip-extension resistance and 45% overstates the moving load.",
+    "actual": [
+      "The vest is worn on the supported torso, so its downward load cannot resist the hanging leg's hip extension; the leg move is otherwise feasible.",
+      "A torso-mounted load does not directly oppose the recorded limb motion",
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments",
+      "With the trunk stationary, the vest adds bracing demand without directly resisting hip extension."
+    ]
+  }
+]

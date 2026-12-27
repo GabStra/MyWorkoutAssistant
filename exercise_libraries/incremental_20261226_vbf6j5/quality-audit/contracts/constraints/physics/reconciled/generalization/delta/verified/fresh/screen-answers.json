@@ -1,0 +1,156 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "The opposite hand and knee brace the hinge while the free elbow rows the weight upward. The title suggests chest support, unlike the cue.",
+    "novel": false,
+    "noveltyReason": "Single-Arm Dumbbell Prone Bench Row — Exact name, and Bench Single-Arm Dumbbell Row also covers the cued supported row."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "Rising with the rope held close pulls against the low pulley as the front hip and knee extend.",
+    "novel": false,
+    "noveltyReason": "Cable Split Squat — The rope changes the grip while retaining the same split stance and cable resistance."
+  },
+  {
+    "n": 3,
+    "verdict": "valid",
+    "reason": "The floor limits shoulder extension while the softly bent arm arcs up over the chest.",
+    "novel": false,
+    "noveltyReason": "Single-Arm Dumbbell Floor Fly — Chest identifies the target of the same unilateral floor fly."
+  },
+  {
+    "n": 4,
+    "verdict": "valid",
+    "reason": "Both hands can support a single dumbbell at shoulder height and press it overhead from the bench.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Seated Shoulder Press — Sharing the weight narrows the grip but retains the seated vertical press."
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "With the opposite hand and knee braced, retracting the working scapula can lift the hanging weight a short distance with a straight elbow. The setup is hinged despite the title.",
+    "novel": true,
+    "noveltyReason": "Bent-Over Single-Arm Dumbbell Scapular Retraction — The hand and knee transfer trunk load to the bench and stabilize the torso against rotation during the unilateral pull."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The incline supports the torso while shoulder flexion raises the dumbbell against gravity.",
+    "novel": false,
+    "noveltyReason": "Seated Incline Dumbbell Front Raise — One working arm retains the incline support and front raise arc."
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "The weight rises through elbow flexion with the upper arm stationary beside the seated torso.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Seated Bench Curl — Working one arm retains the seated bench curl mechanics."
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "The paired curl finishes at shoulder height where both dumbbells can transition into the overhead press.",
+    "novel": true,
+    "noveltyReason": "Single-Arm Dumbbell Curl and Press — Two simultaneous independent loads replace the asymmetric overhead load and its lateral bracing demand."
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "A shared dumbbell can travel toward the lower ribs as both elbows flex and move behind the hinged torso.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Bent-Over Row — A common two-hand grip preserves the unsupported hinge and rowing path."
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "A softly bent arm can abduct against gravity beside the flat bench.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Seated Lateral Raise — The same seated shoulder abduction is performed one side at a time."
+  },
+  {
+    "n": 11,
+    "verdict": "valid",
+    "reason": "Light ring contact steadies the body as the stance ankle lifts the heel over the forefoot.",
+    "novel": true,
+    "noveltyReason": "Ring Assisted Calf Raise — One calf now carries nearly the entire body load through a single forefoot while the ring assists balance."
+  },
+  {
+    "n": 12,
+    "verdict": "valid",
+    "reason": "The feet bear the squat load while light ring contact helps balance through hip and knee extension.",
+    "novel": false,
+    "noveltyReason": "Ring Assisted Squat — Hyphenation and one-hand balance contact preserve the same assisted squat."
+  },
+  {
+    "n": 13,
+    "verdict": "valid",
+    "reason": "The front leg drives the rise while the low pulley resists the single handle and loads one side of the trunk.",
+    "novel": false,
+    "noveltyReason": "Cable Single-Arm Split Squat — Exact name and same unilateral cable loading."
+  },
+  {
+    "n": 14,
+    "verdict": "verify",
+    "reason": "Reaching forward could mean toward the head or down in front of the chest. The former adds a long shoulder lever and the latter requires enough bench clearance for the hanging weight.",
+    "novel": false,
+    "noveltyReason": "Prone Dumbbell Scapular Retraction — The same prone straight-arm retraction is cued on one side."
+  },
+  {
+    "n": 15,
+    "verdict": "valid",
+    "reason": "Reaching toward the ceiling lifts the shoulder blade off the floor and moves the weight up without bending the elbow.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Supine Scapular Protraction — The same supine punch uses one working arm and a flat resting surface."
+  },
+  {
+    "n": 16,
+    "verdict": "valid",
+    "reason": "The hips can move back with soft knees and return to standing with light ring support.",
+    "novel": false,
+    "noveltyReason": "Ring Assisted Hip Hinge — The ring serves the same balance role in the same hinge."
+  },
+  {
+    "n": 17,
+    "verdict": "valid",
+    "reason": "A secure two-hand hold allows the dumbbell to rise above the chest as the elbows straighten and upper arms move inward.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Bench Press — The shared grip retains the flat bench and horizontal pressing action."
+  },
+  {
+    "n": 18,
+    "verdict": "valid",
+    "reason": "With the palm up and forearm horizontal, wrist flexion raises the dumbbell.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Seated Wrist Curl — The forearm position and wrist action match the seated curl on one side."
+  },
+  {
+    "n": 19,
+    "verdict": "valid",
+    "reason": "The same-side dumbbell loads the front leg asymmetrically while the trunk resists rotation through the rise.",
+    "novel": false,
+    "noveltyReason": "Single-Dumbbell Split Squat (Offset) — The cue specifies which side carries the existing offset load."
+  },
+  {
+    "n": 20,
+    "verdict": "valid",
+    "reason": "Elevating the loaded shoulder lifts the hanging dumbbell beside the bench.",
+    "novel": false,
+    "noveltyReason": "Seated Dumbbell Shrug — The same seated elevation is performed on one side."
+  },
+  {
+    "n": 21,
+    "verdict": "valid",
+    "reason": "A dumbbell beside the thigh clears the squat and can be curled once the lifter stands.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Squat to Curl — Exact sequence and name, with one hand carrying the load."
+  },
+  {
+    "n": 22,
+    "verdict": "valid",
+    "reason": "With the palm facing down and forearm level, wrist extension raises the back of the hand and the load.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Seated Reverse Wrist Curl — Reverse wrist curl names the same palm-down extension while seated."
+  }
+]

@@ -1,0 +1,72 @@
+[
+  {
+    "n": 1,
+    "verdict": "problem",
+    "reason": "The lunge requires one dumbbell in each hand, but the gear supplies only one.",
+    "id": "ea6316f3-8f91-5172-a27a-d83862380a30",
+    "name": "Alternating Dumbbell Lunge"
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "Alternating seated pedal strokes fit timed cycling and quadriceps emphasis.",
+    "id": "db589708-0749-588c-be56-744f054c03c6",
+    "name": "Alternating Seated Spin Bike"
+  },
+  {
+    "n": 3,
+    "verdict": "valid",
+    "reason": "A bilateral standing barbell press fits shoulder loading and the vertical bar path cue.",
+    "id": "6c4a87d8-216a-5fdc-a22d-96522cf2869e",
+    "name": "Barbell Standing Overhead Press"
+  },
+  {
+    "n": 4,
+    "verdict": "problem",
+    "reason": "The bilateral timed hold requires two dumbbells, but the gear supplies only one.",
+    "id": "37dade1a-d666-58c5-98c0-e4ed07e49c08",
+    "name": "Dumbbell Farmer Carry Hold"
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "Two hanging dumbbells can resist bilateral wrist extension as the hands arc away from vertical, with little torque at neutral.",
+    "id": "c899563b-5ff8-51a0-b11d-d40084644d60",
+    "name": "Dumbbell Wrist Extension"
+  },
+  {
+    "n": 6,
+    "verdict": "problem",
+    "reason": "The setup uses a single dumbbell switched between hands, but the gear specifies a pair.",
+    "id": "3cee9baf-afe4-59ca-ba0a-bc298293a361",
+    "name": "Dumbbell Wrist Radial Deviation"
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "A flat bench supports the prone torso while both dumbbells follow the Y path for shoulder and trapezius work.",
+    "id": "25851a0d-8962-5abc-bda8-82c2fbc79d7e",
+    "name": "Prone Dumbbell Y Raise"
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "Both legs contribute in alternating phases of continuous seated cycling, consistent with timed quadriceps work.",
+    "id": "740d9152-9caa-5fca-94bf-1d219401ea93",
+    "name": "Seated Spin Bike"
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "A center grip balances the bar while the unilateral load challenges the obliques throughout the timed hold.",
+    "id": "6b27cb02-f034-5615-be7e-ad871a18e5a8",
+    "name": "Single-Arm Barbell Suitcase Hold"
+  },
+  {
+    "n": 10,
+    "verdict": "problem",
+    "reason": "No box or bench is listed for the box squat, and the rack only provides hand balance.",
+    "id": "fdf26a7f-9de8-5ac6-880e-bc0674101318",
+    "name": "Weight Vest Box Squat Eccentric"
+  }
+]

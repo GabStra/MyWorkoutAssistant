@@ -1,0 +1,44 @@
+Counts 306 361 241 120 65
+Match Counter({'Exact': 179, 'Normalized': 35, 'Reviewed': 27}) Changes Counter({'secondaryMuscles': 137, 'name': 62, 'primaryMuscles': 57, 'percentage': 25, 'category': 21, 'supports': 11, 'mode': 8})
+Same ID 33
+Accessory only 36 50 23 9
++ Ab Wheel Plank | Archer Pull-Up | Back Lever | Bench Box Jump | Bench Calf Raise | Bench Hip Thrust | Bench Reverse Crunch | Bench Squat | Copenhagen Plank | Decline Push-Up | Front Lever | Hanging Oblique Knee Raise | One-Arm Pull-Up | Ring Back Lever | Ring Front Lever | Ring Handstand Hold | Ring Handstand Push-Up | Ring Pelican Curl | Ring Plank Hold | Ring Rollout | Ring Triceps Extension | Single-Arm Ab Wheel Rollout | Single-Leg Bench Hip Thrust
+- Ab Wheel Pike Rollout | Bench L-Sit | Elevated Glute Bridge | Incline Plank | Ring Archer Push-Up | Seated Leg Raise | Squat Rack Assisted Pistol Squat | Squat Rack Assisted Squat | Toes to Bar
+Barbell 91 75 10 26
++ Barbell Back Rack Carry | Barbell Box Squat | Barbell Chest-Supported Row | Barbell Front Rack Carry | Barbell Incline Curl | Barbell Jm Press | Barbell Jump Squat | Barbell Muscle Clean | Barbell Zercher Carry | Barbell Zercher Deadlift
+- Barbell Clean Grip High Pull | Barbell Clean and Press | Barbell Clean and Push Press | Barbell Cuban Press | Barbell Curtsy Lunge | Barbell Feet-Elevated Hip Thrust | Barbell Hang Power Clean | Barbell Hang Power Snatch | Barbell Jefferson Squat | Barbell Klokov Press | Barbell Lunge | Barbell Overhead Lunge | Barbell Pin Squat | Barbell Power Jerk | Barbell Rear Delt Fly | Barbell Reverse-Grip Bench Press | Barbell Russian Twist | Barbell Seal Row | Barbell Side Bend | Barbell Single-Leg Hip Thrust | Barbell Snatch Grip High Pull | Barbell Snatch-Grip Deadlift | Barbell Sots Press | Barbell Spider Curl | Barbell Yates Row | Barbell Zercher Good Morning
+Cable 35 52 21 4
++ Cable Arnold Press | Cable Bulgarian Split Squat | Cable Chest-Supported Row | Cable Concentration Curl | Cable Good Morning | Cable Hip Thrust | Cable Lunge | Cable Reverse Woodchop | Cable Rope Lat Pulldown | Cable Rope Overhead Triceps Extension | Cable Rope Pushdown | Cable Seated Calf Raise | Cable Seated Torso Rotation | Cable Serratus Punch | Cable Single-Arm Lat Pulldown | Cable Single-Arm Overhead Triceps Extension | Cable Single-Arm Triceps Pushdown | Cable Single-Leg Romanian Deadlift | Cable Standing Single-Arm Row | Cable Step-Up | Cable Y-Raise
+- Cable Bent-Over Row | Cable Overhead Tricep Extension | Cable Pulldown | Cable Tricep Pushdown
+Dumbbell 50 75 30 5
++ Dumbbell Cossack Squat | Dumbbell Curtsy Lunge | Dumbbell Glute Bridge | Dumbbell Lying Leg Raise | Dumbbell Pistol Squat | Dumbbell Plank Drag | Dumbbell Single-Leg Glute Bridge | Dumbbell Sit-Up | Dumbbell Standing Calf Raise | Side-Lying Dumbbell Hip Abduction | Single-Arm Dumbbell Arnold Press | Single-Arm Dumbbell Bent-Over Row | Single-Arm Dumbbell Bottoms-Up Carry | Single-Arm Dumbbell Clean and Press | Single-Arm Dumbbell Floor Fly | Single-Arm Dumbbell Front Rack Carry | Single-Arm Dumbbell High Pull | Single-Arm Dumbbell Incline Curl | Single-Arm Dumbbell Incline Fly | Single-Arm Dumbbell Incline Row | Single-Arm Dumbbell Internal Rotation | Single-Arm Dumbbell Overhead Squat | Single-Arm Dumbbell Prone Incline Rear Delt Fly | Single-Arm Dumbbell Seal Row | Single-Arm Dumbbell Seated Overhead Press | Single-Arm Dumbbell Swing | Single-Arm Dumbbell Woodchop | Single-Arm Dumbbell Z Press | Single-Dumbbell Good Morning | Single-Dumbbell Walking Lunge
+- Dumbbell Seated Calf Raise (Single Dumbbell, Adjustable Bench) | Dumbbell Swing | Dumbbell Woodchopper | Single-Arm Dumbbell Front Squat | Single-Leg Dumbbell Calf Raise
+Dumbbell Pair 56 63 20 13
++ Dumbbell Clean | Dumbbell Concentration Curl | Dumbbell Goblet Squat | Dumbbell Jump Squat | Dumbbell Overhead Squat | Dumbbell Pullover | Dumbbell Russian Twist | Dumbbell Side Bend | Dumbbell Spider Curl | Dumbbell Squeeze Press | Dumbbell Suitcase Carry | Dumbbell Swing | Dumbbell Tate Press | Dumbbell Triceps Kickback | Dumbbell Turkish Get-Up | Dumbbell Woodchop | Dumbbell Zottman Curl | Single-Arm Dumbbell Row | Standing Dumbbell Overhead Press | Standing Dumbbell Overhead Triceps Extension
+- Dumbbell Burpees | Dumbbell Clean and Press | Dumbbell Devil's Press | Dumbbell Front Rack Carry | Dumbbell Glute Bridge | Dumbbell Gorilla Row | Dumbbell High Pull | Dumbbell Lunges | Dumbbell Man Maker | Dumbbell Mountain Climbers | Dumbbell Plank | Dumbbell Squat | Dumbbell Sumo Squat
+Spin Bike 9 7 3 5
++ Reverse Spin Bike Pedaling | Spin Bike Seated-to-Standing Jumps | Timed Spin Bike Interval Ride
+- Spin Bike Recovery Spin | Spin Bike Sprint Interval | Spin Bike Standing Flat | Spin Bike Threshold Time Trial | Spin Bike Timed Endurance Ride
+Weight Vest 29 39 13 3
++ Weighted Vest Bear Crawl | Weighted Vest Bench Dip | Weighted Vest Box Squat | Weighted Vest Broad Jump | Weighted Vest Decline Push-Up | Weighted Vest Hanging Knee Raise | Weighted Vest Incline Push-Up | Weighted Vest Lateral Lunge | Weighted Vest Loaded Walk | Weighted Vest Reverse Nordic Curl | Weighted Vest Single-Leg Hip Thrust | Weighted Vest Single-Leg Romanian Deadlift | Weighted Vest Split Squat
+- Weighted Vest Dead Hang | Weighted Vest Hollow Body Hold | Weighted Vest Wall Sit
+Changed supports or mode
+Dead Hang ('Pull-Up Station',) COUNTDOWN -> Dead Hang ('Pull-Up Station',) COUNTUP
+L-Sit Hang ('Pull-Up Station',) COUNTDOWN -> Hanging L-Sit ('Pull-Up Station',) COUNTUP
+Ring L-Sit ('Rings',) COUNTDOWN -> Ring L-Sit ('Rings',) COUNTUP
+Ring Support Hold ('Rings',) COUNTDOWN -> Ring Support Hold ('Rings',) COUNTUP
+Barbell Overhead Carry () COUNTUP -> Barbell Overhead Carry ('Squat Rack',) COUNTUP
+Barbell Pin Press ('Squat Rack',) WEIGHT -> Barbell Pin Press ('Adjustable Bench', 'Squat Rack') WEIGHT
+Barbell Rollout () BODY_WEIGHT -> Barbell Rollout () WEIGHT
+Barbell Zercher Squat () WEIGHT -> Barbell Zercher Squat ('Squat Rack',) WEIGHT
+Cable Reverse Wrist Curl () WEIGHT -> Cable Reverse Wrist Curl ('Adjustable Bench',) WEIGHT
+Cable Seated Row () WEIGHT -> Cable Seated Row ('Adjustable Bench',) WEIGHT
+Cable Wrist Curl () WEIGHT -> Cable Wrist Curl ('Adjustable Bench',) WEIGHT
+Single-Arm Dumbbell Concentration Curl () WEIGHT -> Single-Arm Dumbbell Concentration Curl ('Adjustable Bench',) WEIGHT
+Single-Arm Dumbbell Plank Row () WEIGHT -> Single-Arm Dumbbell Renegade Row () BODY_WEIGHT
+Single-Arm Dumbbell Wrist Curl () WEIGHT -> Single-Arm Dumbbell Wrist Curl ('Adjustable Bench',) WEIGHT
+Single-Arm Dumbbell Wrist Extension () WEIGHT -> Single-Arm Dumbbell Wrist Extension ('Adjustable Bench',) WEIGHT
+Dumbbell Reverse Wrist Curl () WEIGHT -> Seated Dumbbell Reverse Wrist Curl ('Adjustable Bench',) WEIGHT
+Dumbbell Wrist Curl () WEIGHT -> Seated Dumbbell Wrist Curl ('Adjustable Bench',) WEIGHT
+Spin Bike Seated Climb () COUNTUP -> Seated High-Resistance Spin Bike Climb () COUNTDOWN
+Spin Bike Standing Climb () COUNTUP -> Timed Standing Out-of-Saddle Climb () COUNTDOWN

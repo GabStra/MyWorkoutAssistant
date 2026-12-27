@@ -1,0 +1,30 @@
+{
+  "M0": {
+    "purpose": "strength",
+    "posture": "articulating",
+    "translation": "stationary",
+    "pivot": "hands",
+    "support": "limbs",
+    "location": "torso",
+    "availableHands": "neither",
+    "retention": "mounted",
+    "quantities": "one",
+    "independentLoads": "one",
+    "sharedGrip": "no",
+    "clearance": "uncertain"
+  },
+  "M1": {
+    "purpose": "strength",
+    "posture": "articulating",
+    "translation": "vertical",
+    "pivot": "feet",
+    "support": "limbs",
+    "location": "torso",
+    "availableHands": "both",
+    "retention": "mounted",
+    "quantities": "one",
+    "independentLoads": "one",
+    "sharedGrip": "no",
+    "clearance": "open"
+  }
+}

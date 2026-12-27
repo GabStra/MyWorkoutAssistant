@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "horizontal_press",
+    "patterns": ["horizontal_press"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["chest"],
+    "stabilizers": ["shoulders", "triceps"],
+    "setupCue": "Lie face up on an inclined bench holding one dumbbell with both hands at chest level.",
+    "executionCue": "Press the load up from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "commonMistake": "Flaring elbows too wide or letting shoulders shrug toward ears during the press.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "fb0a6a9c-be63-59d5-aab7-4fffb19142ef",
+    "name": "Cable Biceps Curl",
+    "reason": "Curl specifies a bar attachment not listed on this cable."
+  },
+  {
+    "id": "81a23bdd-9ce0-5e01-b2cd-ff790a34e60b",
+    "name": "Ab Wheel Kneeling Rollout",
+    "reason": "Same kneeling setup and movement as Ab Wheel Rollout."
+  },
+  {
+    "id": "2160a5aa-28d1-5d2a-9e1d-95f07c3a21fb",
+    "name": "Ab Wheel Rollout with Bench Support",
+    "reason": "Bench support and endpoint are ambiguous."
+  },
+  {
+    "id": "e6bf3fe9-7728-5b33-b6f7-d5a53cf8665f",
+    "name": "Barbell Push-Up",
+    "reason": "Bar support against rolling is unspecified."
+  },
+  {
+    "id": "1c39cf9a-cc1c-562d-9fe5-eb101d3569f4",
+    "name": "Bodyweight Inverted Row",
+    "reason": "Same ring pull as Ring Row. Additional rack use is unexplained."
+  },
+  {
+    "id": "e1a4bf16-d9be-5739-98e2-884bede33670",
+    "name": "Cable Incline Bench Press",
+    "reason": "Converging handles require independent cable paths."
+  },
+  {
+    "id": "83d4902b-ad8f-529f-833d-e0da202eedc5",
+    "name": "Cable Preacher Curl",
+    "reason": "A preacher pad is not listed on the adjustable bench."
+  },
+  {
+    "id": "e9277880-a4a2-59dc-8a30-2a031c2d6229",
+    "name": "Cable Romainian Deadlift",
+    "reason": "Misspelled label needs correction before publishing."
+  },
+  {
+    "id": "8791a3e5-a6b1-581b-89ee-6f98687a646e",
+    "name": "Cable Rope Hip Abduction",
+    "reason": "Lower-limb connection to the rope is unverified."
+  },
+  {
+    "id": "03d414eb-d47b-554b-b417-57813d1cfde4",
+    "name": "Cable Rope Hip Adduction",
+    "reason": "Lower-limb connection to the rope is unverified."
+  },
+  {
+    "id": "c66f5ba0-7d13-53b3-9c1d-20b82fbae567",
+    "name": "Cable Shoulder Press",
+    "reason": "Two handles are not supplied."
+  },
+  {
+    "id": "f9e807e0-3c64-5535-9669-99d37083395a",
+    "name": "Cable Shrug",
+    "reason": "Two handles are not supplied."
+  },
+  {
+    "id": "374f7173-6d02-5876-abf0-8901af768c7f",
+    "name": "Cable Standing Hip Abduction",
+    "reason": "Leg attachment is unspecified. No ankle strap is listed."
+  },
+  {
+    "id": "f7fca7a0-329b-5404-bc05-96fd4a0cb94a",
+    "name": "Dumbbell Standing Calf Raise",
+    "reason": "Likely equivalent to Dumbbell Calf Raise."
+  },
+  {
+    "id": "59040a2d-3620-5e34-9316-702e8e5b6b04",
+    "name": "Ring Inverted Row",
+    "reason": "Likely equivalent to Ring Row with an extra anchor listed."
+  },
+  {
+    "id": "5e195461-7324-5f45-afbf-07c3c9c0b938",
+    "name": "Ring Squat",
+    "reason": "Likely equivalent to the ring-assisted Bodyweight Squat."
+  },
+  {
+    "id": "86501d78-5d60-5bc3-b3c4-9cb6f8d74cfc",
+    "name": "Single-Arm Dumbbell Chest Supported Row",
+    "reason": "Bench angle unspecified. May duplicate Single-Arm Dumbbell Incline Row."
+  },
+  {
+    "id": "0a4a6402-5cd2-5dd9-a54e-8299e382f245",
+    "name": "Weighted Vest Bench Good Morning",
+    "reason": "The named bench is not used in the instructions."
+  },
+  {
+    "id": "f997ebd5-cd45-5460-a5e5-a18d065bbe06",
+    "name": "Weighted Vest Farmer Carry",
+    "reason": "Instructions describe vest walking without a hand load."
+  },
+  {
+    "id": "f8b21ad3-69bb-5a0c-b826-9b0b01230456",
+    "name": "Weighted Vest Squat Rack Pull-Up",
+    "reason": "Squat rack has no declared pull-up bar."
+  }
+]

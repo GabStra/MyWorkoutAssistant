@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Lie chest-down on flat bench, face toward floor, two dumbbells gripped one per hand, arms forward. Retract shoulder blades to lift both dumbbells, then lower with control.",
+    "quantity": "two",
+    "hands": "both",
+    "retention": "grip",
+    "height": "horizontal",
+    "support": "surface",
+    "grip": "fixed",
+    "pivot": "none",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "other"
+  }
+}

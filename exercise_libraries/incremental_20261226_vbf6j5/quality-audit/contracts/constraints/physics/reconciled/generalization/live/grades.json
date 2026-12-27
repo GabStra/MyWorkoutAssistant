@@ -1,0 +1,6 @@
+[
+  {"key":"live/3","match":true,"note":"Identifies the missing ankle attachment."},
+  {"key":"live/18","match":false,"note":"The grip warning does not address the primary muscle error."},
+  {"key":"live/20","match":true,"note":"Identifies the ineffective hip rotation resistance."},
+  {"key":"live/27","match":true,"note":"Identifies the supported vest and absence of leg resistance."}
+]

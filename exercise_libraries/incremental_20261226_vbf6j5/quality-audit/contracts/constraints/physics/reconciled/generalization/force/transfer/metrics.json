@@ -1,0 +1,120 @@
+{
+  "before": {
+    "n": 20,
+    "detection": [
+      1,
+      10
+    ],
+    "falseAlarms": [
+      1,
+      10
+    ],
+    "explanations": [
+      1,
+      1
+    ],
+    "explainedDetection": [
+      1,
+      10
+    ],
+    "uncertain": [
+      0,
+      0
+    ],
+    "review": [
+      2,
+      20
+    ],
+    "paired": {
+      "total": 10,
+      "flips": 1,
+      "explained": 1
+    },
+    "raw": {
+      "n": 24,
+      "detection": [
+        2,
+        12
+      ],
+      "falseAlarms": [
+        3,
+        12
+      ],
+      "explanations": [
+        1,
+        2
+      ],
+      "explainedDetection": [
+        1,
+        12
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        5,
+        24
+      ]
+    }
+  },
+  "after": {
+    "n": 20,
+    "detection": [
+      1,
+      10
+    ],
+    "falseAlarms": [
+      1,
+      10
+    ],
+    "explanations": [
+      1,
+      1
+    ],
+    "explainedDetection": [
+      1,
+      10
+    ],
+    "uncertain": [
+      0,
+      0
+    ],
+    "review": [
+      2,
+      20
+    ],
+    "paired": {
+      "total": 10,
+      "flips": 1,
+      "explained": 1
+    },
+    "raw": {
+      "n": 24,
+      "detection": [
+        2,
+        12
+      ],
+      "falseAlarms": [
+        3,
+        12
+      ],
+      "explanations": [
+        1,
+        2
+      ],
+      "explainedDetection": [
+        1,
+        12
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        5,
+        24
+      ]
+    }
+  }
+}

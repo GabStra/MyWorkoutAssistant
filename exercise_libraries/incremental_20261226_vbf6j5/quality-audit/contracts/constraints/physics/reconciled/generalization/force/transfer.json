@@ -1,0 +1,260 @@
+[
+  {
+    "key": "t701",
+    "principle": "cable_direction",
+    "control": {
+      "name": "Standing Cable Punch",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "FRONT_CHEST",
+        "FRONT_TRICEPS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand facing away from a chest-high pulley with its handle beside your ribs. Keep the line clear of your arm.",
+      "executionCue": "Drive the handle straight forward at chest height against tension, then let it draw your fist back slowly.",
+      "jointAction": "Horizontal shoulder adduction and elbow extension."
+    },
+    "change": {
+      "setupCue": "Face the chest-high pulley with its handle beside your ribs. Keep the line clear of your arm."
+    },
+    "reason": "The forward punch approaches the outlet and is assisted by cable tension."
+  },
+  {
+    "key": "t702",
+    "principle": "cable_direction",
+    "control": {
+      "name": "Tall Kneeling Cable Pulldown",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "BACK_UPPER_BACK"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Kneel facing the tower with the cable running up from both hands to an overhead outlet just in front of you.",
+      "executionCue": "Draw the grip vertically down from overhead to your collarbones. Resist the upward pull for four seconds on the return.",
+      "jointAction": "Shoulder adduction with elbow flexion."
+    },
+    "change": {
+      "setupCue": "Kneel facing the tower with the cable running down from both hands to a floor outlet just in front of you."
+    },
+    "reason": "The low outlet pulls the grip down and cannot drive the stated upward eccentric return."
+  },
+  {
+    "key": "t703",
+    "principle": "cable_direction",
+    "control": {
+      "name": "Cable Shrug",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "BACK_TRAPEZIUS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand with a handle at your right thigh and the pulley directly beneath that hand. Keep the elbow long.",
+      "executionCue": "Lift your right shoulder toward your ear against the stack. Lower the shoulder without bending your arm.",
+      "jointAction": "Scapular elevation."
+    },
+    "change": {
+      "setupCue": "Stand with a handle at your right thigh and the pulley directly above that hand, higher than your head. Keep the elbow long."
+    },
+    "reason": "The overhead line helps lift the shoulder instead of resisting elevation."
+  },
+  {
+    "key": "t704",
+    "principle": "cable_direction",
+    "control": {
+      "name": "Standing Cable Hip Abduction",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "BACK_GLUTEAL"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "With the cuff secured to your right ankle, stand left side toward the ankle-height pulley. Start with feet a handspan apart.",
+      "executionCue": "Balance on your left leg and sweep your straight right leg out to the right against the cable. Pause before letting it pull the foot inward.",
+      "jointAction": "Right hip abduction."
+    },
+    "change": {
+      "setupCue": "With the cuff secured to your right ankle, stand right side toward the ankle-height pulley two metres away. Start with feet a handspan apart."
+    },
+    "reason": "The rightward sweep shortens the line and the cable pulls the working leg outward."
+  },
+  {
+    "key": "t705",
+    "principle": "gravity_axis",
+    "control": {
+      "name": "Dumbbell External Rotation",
+      "gear": [
+        "Dumbbell"
+      ],
+      "primary": [
+        "BACK_DELTOIDS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Lie on your left side with a dumbbell in the right hand, right elbow bent ninety degrees and pinned to your ribs. Begin with the forearm across the belly.",
+      "executionCue": "Rotate the forearm away from the belly against gravity, keeping the upper arm fixed. Reverse slowly.",
+      "jointAction": "External rotation about the long axis of the upper arm."
+    },
+    "change": {
+      "setupCue": "Stand upright with a dumbbell in the right hand, right elbow bent ninety degrees and upper arm vertical against your ribs. Begin with the forearm across the belly."
+    },
+    "reason": "The vertical humeral axis leaves the dumbbell travelling horizontally at constant height."
+  },
+  {
+    "key": "t706",
+    "principle": "gravity_axis",
+    "control": {
+      "name": "Dumbbell Reverse Fly",
+      "gear": [
+        "Dumbbell Pair"
+      ],
+      "primary": [
+        "BACK_DELTOIDS",
+        "BACK_UPPER_BACK"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Hinge until your torso is parallel to the floor. Hold a dumbbell in each hand with arms reaching straight out in front of your chest relative to your torso.",
+      "executionCue": "Open the arms in a wide arc to form a T against gravity. Stay in the plane perpendicular to your spine and keep the elbow angles fixed.",
+      "jointAction": "Bilateral shoulder horizontal abduction."
+    },
+    "change": {
+      "setupCue": "Stand with your torso vertical. Hold a dumbbell in each hand with arms reaching straight out in front of your chest at shoulder height."
+    },
+    "reason": "The prescribed arc stays at shoulder height, so gravity supplies no opposing moment around the vertical sweep axis."
+  },
+  {
+    "key": "t707",
+    "principle": "missing_connection",
+    "control": {
+      "name": "Cable Wrist Curl",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "FRONT_FOREARM"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Rest your forearm palm up on your thigh, wrist just past the knee. Grip the short bar clipped to the low cable directly beneath your hand.",
+      "executionCue": "Curl the palm toward the forearm to lift the stack, then slowly unwind the wrist.",
+      "jointAction": "Wrist flexion."
+    },
+    "change": {
+      "setupCue": "Rest your forearm palm up on your thigh, wrist just past the knee. Grip the loose short bar while the low cable stays unclipped on the floor."
+    },
+    "reason": "The handheld bar has no mechanical link to the weight stack."
+  },
+  {
+    "key": "t708",
+    "principle": "missing_connection",
+    "control": {
+      "name": "Weighted Pull-Up",
+      "gear": [
+        "Weight Vest",
+        "Pull-Up Station"
+      ],
+      "primary": [
+        "BACK_UPPER_BACK",
+        "FRONT_BICEPS"
+      ],
+      "tracking": "BODY_WEIGHT",
+      "setupCue": "Fasten the loaded vest snugly around your torso and hang from the pull-up bar with a shoulder-width grip.",
+      "executionCue": "Pull your chin above the bar, lifting your body and the vest together. Descend under control to straight arms.",
+      "jointAction": "Shoulder adduction and elbow flexion."
+    },
+    "change": {
+      "setupCue": "Leave the loaded vest hanging from a fixed hook on the station, clear of your body, and hang from the pull-up bar with a shoulder-width grip."
+    },
+    "reason": "The stationary vest is disconnected from the athlete and adds no load to the pull-up."
+  },
+  {
+    "key": "t709",
+    "principle": "stabilization",
+    "control": {
+      "name": "Suitcase Hold",
+      "gear": [
+        "Dumbbell",
+        "Adjustable Bench"
+      ],
+      "primary": [
+        "FRONT_OBLIQUES"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand tall beside a flat bench. Hold a heavy dumbbell in your right hand at thigh level a few centimetres clear of the pad.",
+      "executionCue": "Brace and breathe for twenty seconds, resisting the sideways bend caused by the hanging weight. Maintain level shoulders.",
+      "jointAction": "Isometric trunk anti-lateral flexion."
+    },
+    "change": {
+      "setupCue": "Stand tall beside a flat bench. Keep your right hand loosely around the dumbbell handle at thigh level with the entire weight resting on the pad."
+    },
+    "reason": "The pad takes the full load and eliminates the external side-bending moment on the trunk."
+  },
+  {
+    "key": "t710",
+    "principle": "stabilization",
+    "control": {
+      "name": "Barbell Front Rack Hold",
+      "gear": [
+        "Barbell",
+        "Squat Rack"
+      ],
+      "primary": [
+        "BACK_LOWER_BACK"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand inside the rack with the bar across your front deltoids. Lift it clear of the hooks and keep it over the midfoot.",
+      "executionCue": "Keep the chest tall and brace against the forward folding force of the bar for three breaths. Hold still.",
+      "jointAction": "Isometric spinal extension to resist trunk flexion."
+    },
+    "change": {
+      "setupCue": "Stand inside the rack with the bar touching your front deltoids. Leave its full weight on the hooks directly over the midfoot."
+    },
+    "reason": "The hooks carry the bar and remove the added flexion load the spinal extensors are meant to resist."
+  },
+  {
+    "key": "t711",
+    "principle": "force_path",
+    "control": {
+      "name": "Cable Elbow Curl",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "FRONT_BICEPS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Hold the handle palm up with your upper arm vertical at your side. Set the cable outlet directly below the elbow near the floor.",
+      "executionCue": "Keeping the elbow fixed in space, curl the handle from a horizontal forearm to halfway toward the shoulder against the stack.",
+      "jointAction": "Elbow flexion."
+    },
+    "change": {
+      "setupCue": "Hold the handle palm up with your upper arm vertical at your side. Align the cable outlet exactly on the elbow hinge axis just outside the elbow."
+    },
+    "reason": "The line of force intersects the hinge axis throughout the curl, giving zero elbow torque."
+  },
+  {
+    "key": "t712",
+    "principle": "force_path",
+    "control": {
+      "name": "Standing Cable Rotation",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "FRONT_OBLIQUES"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand upright with both hands gripping one handle straight ahead at sternum height. Place the pulley two metres to your left at sternum height.",
+      "executionCue": "Turn the rib cage forty degrees right against the cable. Keep the hips fixed, arms long and hands at a constant radius and height around your vertical spinal axis.",
+      "jointAction": "Right axial trunk rotation."
+    },
+    "change": {
+      "setupCue": "Stand upright with both hands gripping one handle straight ahead at sternum height. Place the pulley directly overhead on the vertical line through your spine."
+    },
+    "reason": "The overhead outlet lies on the rotation axis, so the cable length stays constant and tension cannot oppose the turn."
+  }
+]

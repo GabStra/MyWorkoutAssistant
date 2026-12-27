@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "patterns": ["hinge"],
+    "planes": ["sagittal"],
+    "support": ["floor"],
+    "laterality": "bilateral",
+    "demands": ["axial_loading", "grip"],
+    "stabilizers": ["back", "abs", "forearms", "traps", "obliques"],
+    "focus": ["glutes", "hamstrings", "lowerBack", "quads"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "preparation": ["floor"],
+    "family": "deadlift",
+    "jointAction": "Hip and knee extension with trunk stabilization against spinal flexion",
+    "setupCue": "Stand with feet hip-width, bar over midfoot, shins close to bar, grip just outside legs",
+    "executionCue": "Brace trunk, push floor away, extend hips and knees together, keep bar close to body",
+    "commonMistake": "Letting bar drift forward or rounding lower back during the pull"
+  }
+}

@@ -1,0 +1,1228 @@
+{
+  "format": "myworkoutassistant.exercise-library",
+  "schemaVersion": 2,
+  "exerciseDefinitions": [
+    {
+      "name": "Bodyweight Squat with Weight Vest",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 95,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_ADDUCTORS",
+        "FRONT_ADDUCTORS",
+        "BACK_CALVES"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "b56360a6-36d6-562f-9ee4-a4744abd998b"
+    },
+    {
+      "name": "Dumbbell Offset Standing Crunch",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_OBLIQUES",
+        "FRONT_ABS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "f083bfb7-3e09-59a6-b19c-909ce6e8d368"
+    },
+    {
+      "name": "Glute Bridge",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 60,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_HAMSTRING"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "73d01dc9-f755-561f-8f9c-675beb25afa8"
+    },
+    {
+      "name": "Hinged Dumbbell Hip Hinge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "32381f27-2f94-548e-a7b0-044f7fe693a3"
+    },
+    {
+      "name": "One-Arm Dumbbell Incline Chest-Supported Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS",
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_BICEPS",
+        "BACK_FOREARM"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "886fea3d-e395-514e-8d42-8d645bff1fc1"
+    },
+    {
+      "name": "Supine Dumbbell Triceps Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "5a3ca470-5964-5679-b3d9-6586c1451315"
+    },
+    {
+      "name": "Supine Dumbbell Wrist Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "64d9621c-d382-58be-a490-2d7c2a00406b"
+    },
+    {
+      "name": "Weight Vest Inverted Row on Rings",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 85,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_BICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "3995d6e8-94de-5022-b00e-d9f697f27379"
+    }
+  ],
+  "exerciseMovements": [],
+  "equipments": [
+    {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        }
+      ],
+      "barWeight": 10.0,
+      "sleeveLength": 270,
+      "capabilities": [
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ]
+    },
+    {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "type": "WEIGHTVEST",
+      "name": "Weight Vest",
+      "availableWeights": [
+        {
+          "weight": 1.0
+        },
+        {
+          "weight": 2.0
+        },
+        {
+          "weight": 3.0
+        },
+        {
+          "weight": 4.0
+        },
+        {
+          "weight": 5.0
+        },
+        {
+          "weight": 6.0
+        },
+        {
+          "weight": 7.0
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.0
+        },
+        {
+          "weight": 12.0
+        },
+        {
+          "weight": 13.0
+        },
+        {
+          "weight": 14.0
+        },
+        {
+          "weight": 15.0
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 17.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 19.0
+        },
+        {
+          "weight": 20.0
+        }
+      ]
+    },
+    {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        }
+      ],
+      "sleeveLength": 170,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [
+    {
+      "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+      "type": "ACCESSORY",
+      "name": "Nordic Curl Setup",
+      "capabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    {
+      "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+      "type": "ACCESSORY",
+      "name": "Ab Wheel",
+      "capabilities": [
+        "CORE_ROLLER"
+      ]
+    },
+    {
+      "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+      "type": "ACCESSORY",
+      "name": "Pull-Up Station",
+      "capabilities": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+      "type": "ACCESSORY",
+      "name": "Rings",
+      "capabilities": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "type": "ACCESSORY",
+      "name": "Adjustable Bench",
+      "capabilities": [
+        "ADJUSTABLE_BENCH",
+        "BENCH",
+        "INCLINE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+      "type": "ACCESSORY",
+      "name": "Squat Rack",
+      "capabilities": [
+        "RACKED_BAR_SUPPORT"
+      ]
+    }
+  ],
+  "generationFailures": [],
+  "semanticDiscards": [],
+  "reviewStatus": "PENDING",
+  "sourceExerciseDefinitions": [
+    {
+      "name": "Bodyweight Squat with Weight Vest",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 95,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_ADDUCTORS",
+        "FRONT_ADDUCTORS",
+        "BACK_CALVES",
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "5b2c902a-0e14-5e63-bf6c-7e094249b0d1"
+    },
+    {
+      "name": "Dumbbell Offset Standing Crunch",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_OBLIQUES",
+        "FRONT_ABS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "414ed8c2-c20a-56ee-9f7e-7d3ef7107d36"
+    },
+    {
+      "name": "Glute Bridge",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 60,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_HAMSTRING"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "73d01dc9-f755-561f-8f9c-675beb25afa8"
+    },
+    {
+      "name": "Hinged Dumbbell Hip Hinge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "32381f27-2f94-548e-a7b0-044f7fe693a3"
+    },
+    {
+      "name": "One-Arm Dumbbell Incline Chest-Supported Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS",
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_BICEPS",
+        "BACK_FOREARM"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "886fea3d-e395-514e-8d42-8d645bff1fc1"
+    },
+    {
+      "name": "Supine Dumbbell Triceps Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "5a3ca470-5964-5679-b3d9-6586c1451315"
+    },
+    {
+      "name": "Supine Dumbbell Wrist Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "64d9621c-d382-58be-a490-2d7c2a00406b"
+    },
+    {
+      "name": "Weight Vest Inverted Row on Rings",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 85,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_BICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "3995d6e8-94de-5022-b00e-d9f697f27379"
+    }
+  ],
+  "physicalPlans": {
+    "5b2c902a-0e14-5e63-bf6c-7e094249b0d1": {
+      "candidate": {
+        "name": "Bodyweight Squat with Weight Vest",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 95,
+        "requiredAccessoryEquipmentIds": [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+        "movementKey": "bodyweight squat with weight vest",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "RACKED_BAR_SUPPORT",
+          "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "quads",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "squat",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "eccentric",
+        "contact": "torso",
+        "anchor": "none",
+        "travel": "down",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "HIGH",
+        "percentage": 95,
+        "supports": {
+          "S5": "balance"
+        },
+        "gripHands": 0,
+        "supportHands": 2
+      },
+      "cues": {
+        "patterns": [
+          "squat"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "quads"
+        ],
+        "setupCue": "Wear one vest on torso. Stand in squat rack with feet shoulder-width, toes slightly out, hands on rack supports for balance.",
+        "executionCue": "Sit hips down and back, knees track over toes, lower with control. Stop at depth, then press up to standing. Keep torso braced.",
+        "jointAction": "Squat: hip, knee and ankle flexion then extension with an eccentric lowering phase."
+      }
+    },
+    "414ed8c2-c20a-56ee-9f7e-7d3ef7107d36": {
+      "candidate": {
+        "name": "Dumbbell Offset Standing Crunch",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell offset standing crunch",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "abs",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "flexion",
+        "laterality": "bilateral",
+        "joint": "trunk",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "MODERATE",
+        "supports": {},
+        "gripHands": 1,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "flexion"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "abs"
+        ],
+        "setupCue": "Stand upright holding one dumbbell by the handle in one hand with the arm extended down at your side.",
+        "executionCue": "Flex the trunk sideways to raise the offset load, then return slowly to upright under control.",
+        "jointAction": "Spinal lateral flexion in the sagittal plane with the trunk flexing."
+      }
+    },
+    "73d01dc9-f755-561f-8f9c-675beb25afa8": {
+      "candidate": {
+        "name": "Glute Bridge",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": null,
+        "bodyWeightPercentage": 60,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT",
+        "movementKey": "glute bridge",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "glutes",
+        "plane": "sagittal",
+        "position": "supine",
+        "pattern": "hinge",
+        "laterality": "bilateral",
+        "joint": "hip",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "contact": "body",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "gripHands": 0,
+        "supportHands": 0,
+        "percentage": 60
+      },
+      "cues": {
+        "patterns": [
+          "hinge"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "glutes"
+        ],
+        "setupCue": "Lie supine on the flat bench with feet planted; brace the torso.",
+        "executionCue": "Drive the hips upward to full extension, then lower under control.",
+        "jointAction": "hip extension raises the pelvis against gravity."
+      }
+    },
+    "32381f27-2f94-548e-a7b0-044f7fe693a3": {
+      "candidate": {
+        "name": "Hinged Dumbbell Hip Hinge",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "hinged dumbbell hip hinge",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "hamstrings",
+        "plane": "sagittal",
+        "position": "hinged",
+        "pattern": "hinge",
+        "laterality": "bilateral",
+        "joint": "hip",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "MODERATE",
+        "supports": {},
+        "gripHands": 2,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "hinge"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "hamstrings"
+        ],
+        "setupCue": "Stand hinged at the hips holding two dumbbells, one in each hand, with the torso inclined and the hips flexed.",
+        "executionCue": "Extend the hips to raise the torso upward, then lower under control to the hinged start.",
+        "jointAction": "Extend the hip through the sagittal plane, raising the hinged torso upward with the dumbbells held at the sides."
+      }
+    },
+    "886fea3d-e395-514e-8d42-8d645bff1fc1": {
+      "candidate": {
+        "name": "One-Arm Dumbbell Incline Chest-Supported Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "one-arm dumbbell incline chest-supported row",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "row",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "retract",
+        "axis": "horizontal",
+        "mode": "effort",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "gripHands": 1,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "row"
+        ],
+        "laterality": "unilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "back"
+        ],
+        "setupCue": "Set an adjustable bench to incline and lie chest-supported, gripping one dumbbell in one hand.",
+        "executionCue": "Retract the shoulder to row the dumbbell up against the incline bench, then lower slowly to the start.",
+        "jointAction": "Shoulder retraction during the row."
+      }
+    },
+    "5a3ca470-5964-5679-b3d9-6586c1451315": {
+      "candidate": {
+        "name": "Supine Dumbbell Triceps Extension",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "supine dumbbell triceps extension",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "LOW",
+        "warmupDemand": "LOW"
+      },
+      "plan": {
+        "target": "triceps",
+        "plane": "sagittal",
+        "position": "supine",
+        "pattern": "horizontal_press",
+        "laterality": "bilateral",
+        "joint": "elbow",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "LOW",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "gripHands": 2,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "horizontal_press"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "triceps"
+        ],
+        "setupCue": "Lie flat on the bench with two dumbbells, one in each hand, held above the chest with elbows bent.",
+        "executionCue": "Extend both elbows to press the dumbbells upward, then lower under control to the bent-elbow position.",
+        "jointAction": "Extend the elbow through the sagittal plane with the upper arms fixed and the dumbbells moving upward by elbow extension."
+      }
+    },
+    "64d9621c-d382-58be-a490-2d7c2a00406b": {
+      "candidate": {
+        "name": "Supine Dumbbell Wrist Curl",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "supine dumbbell wrist curl",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "LOW",
+        "warmupDemand": "LOW"
+      },
+      "plan": {
+        "target": "forearms",
+        "plane": "sagittal",
+        "position": "supine",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "wrist",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "contact": "grip",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "LOW",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "gripHands": 2,
+        "supportHands": 0,
+        "percentage": null
+      },
+      "cues": {
+        "patterns": [
+          "isolation"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "forearms"
+        ],
+        "setupCue": "Lie flat on the bench with the upper arms supported alongside the torso; hold one dumbbell in each hand with an underhand grip, wrists just past the bench edge.",
+        "executionCue": "Curl both wrists upward against the dumbbells through their full range, then lower under control to the starting position; keep the upper arms still.",
+        "jointAction": "Wrist flexion"
+      }
+    },
+    "3995d6e8-94de-5022-b00e-d9f697f27379": {
+      "candidate": {
+        "name": "Weight Vest Inverted Row on Rings",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 85,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+        "movementKey": "weight vest inverted row on rings",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "GYMNASTIC_RINGS",
+          "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "USE_EQUIPMENT:860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "inverted",
+        "pattern": "row",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "contact": "torso",
+        "anchor": "none",
+        "travel": "up",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "MODERATE",
+        "percentage": 85,
+        "supports": {
+          "S3": "hang"
+        },
+        "gripHands": 0,
+        "supportHands": 2
+      },
+      "cues": {
+        "patterns": [
+          "row"
+        ],
+        "laterality": "bilateral",
+        "planes": [
+          "sagittal"
+        ],
+        "focus": [
+          "back"
+        ],
+        "setupCue": "Wear one vest on torso; hold one ring in each hand and hang inverted beneath rings.",
+        "executionCue": "Pull torso up toward hands, then lower under control to the hang.",
+        "jointAction": "Shoulder extension and elbow flexion row the torso upward; shoulder flexion and elbow extension return it."
+      }
+    }
+  }
+}

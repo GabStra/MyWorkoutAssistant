@@ -1,0 +1,41 @@
+{
+  "M0": {
+    "family": "shoulder flexion",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["abs", "traps"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "jointAction": "Shoulder flexion.",
+    "setupCue": "Stand holding one dumbbell with both hands.",
+    "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+    "commonMistake": "Swinging the torso or shrugging to lift the dumbbell."
+  },
+  "M1": {
+    "family": "scapular elevation",
+    "patterns": ["isolation"],
+    "planes": ["frontal"],
+    "laterality": "bilateral",
+    "focus": ["traps"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Scapula elevation.",
+    "setupCue": "Kneel holding one dumbbell with both hands.",
+    "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+    "commonMistake": "Bending the elbows or shrugging with the arms instead of the shoulders."
+  },
+  "M2": {
+    "family": "trunk isometric",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["abs"],
+    "stabilizers": ["obliques", "shoulders", "lowerBack"],
+    "demands": ["grip", "balance", "unsupported_trunk"],
+    "progression": ["duration", "load", "leverage"],
+    "jointAction": "Neutral trunk held isometrically.",
+    "setupCue": "Stand with both hands on the ab wheel on the floor ahead and your trunk extended wearing a weight vest.",
+    "executionCue": "Brace your trunk and keep your spine neutral without moving. Keep your torso steady.",
+    "commonMistake": "Letting the hips sag or the lower back arch during the hold."
+  }
+}

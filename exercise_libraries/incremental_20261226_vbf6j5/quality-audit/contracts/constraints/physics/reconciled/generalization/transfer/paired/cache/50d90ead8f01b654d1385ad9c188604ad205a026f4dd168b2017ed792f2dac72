@@ -1,0 +1,141 @@
+{
+  "P12": {
+    "position": "plank",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["suspend_feet"],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "fixed",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "unknown",
+      "endReach": "unknown",
+      "displacement": "stationary"
+    },
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "actions": [
+          {"joint": "trunk", "motion": "hold", "plane": "unknown"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P13": {
+    "position": "standing",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 1,
+    "supports": ["balance"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "near",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P14": {
+    "position": "standing",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 1,
+    "supports": ["balance"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "near",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "down",
+        "actions": [
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P15": {
+    "position": "standing",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 1,
+    "supports": ["balance"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "near",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "down",
+        "actions": [
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

@@ -1,0 +1,1361 @@
+{
+  "equipments": [
+    {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        }
+      ],
+      "barWeight": 10.0,
+      "sleeveLength": 270,
+      "capabilities": [
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ]
+    },
+    {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "type": "WEIGHTVEST",
+      "name": "Weight Vest",
+      "availableWeights": [
+        {
+          "weight": 1.0
+        },
+        {
+          "weight": 2.0
+        },
+        {
+          "weight": 3.0
+        },
+        {
+          "weight": 4.0
+        },
+        {
+          "weight": 5.0
+        },
+        {
+          "weight": 6.0
+        },
+        {
+          "weight": 7.0
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.0
+        },
+        {
+          "weight": 12.0
+        },
+        {
+          "weight": 13.0
+        },
+        {
+          "weight": 14.0
+        },
+        {
+          "weight": 15.0
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 17.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 19.0
+        },
+        {
+          "weight": 20.0
+        }
+      ]
+    },
+    {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        }
+      ],
+      "sleeveLength": 170,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [
+    {
+      "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+      "type": "ACCESSORY",
+      "name": "Nordic Curl Setup",
+      "capabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    {
+      "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+      "type": "ACCESSORY",
+      "name": "Ab Wheel",
+      "capabilities": [
+        "CORE_ROLLER"
+      ]
+    },
+    {
+      "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+      "type": "ACCESSORY",
+      "name": "Pull-Up Station",
+      "capabilities": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+      "type": "ACCESSORY",
+      "name": "Rings",
+      "capabilities": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "type": "ACCESSORY",
+      "name": "Adjustable Bench",
+      "capabilities": [
+        "ADJUSTABLE_BENCH",
+        "BENCH",
+        "INCLINE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+      "type": "ACCESSORY",
+      "name": "Squat Rack",
+      "capabilities": [
+        "RACKED_BAR_SUPPORT"
+      ]
+    }
+  ],
+  "exerciseDefinitions": [
+    {
+      "name": "Cable Incline Scapular Retraction",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_TRAPEZIUS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "2fbfbde8-0968-555a-a38e-3483d4e45482",
+      "planningProfile": {
+        "version": 1,
+        "binding": "038d53ab67e5562cd48ca4630fc76623dd00b45deed826cf5c8c7be3df811b5e",
+        "derived": {
+          "name": "Cable Incline Scapular Retraction",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back"
+            ],
+            "secondary": [
+              "traps"
+            ]
+          },
+          "implement": "Cable",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "scapular_retraction",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "transverse"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "back"
+          ],
+          "commonMistake": "Shrugging the shoulders or bending the elbows instead of retracting the scapulae.",
+          "setupCue": "Sit on an inclined bench gripping the cable rope with both hands and the pulley in front.",
+          "executionCue": "Draw your shoulder blades together with straight arms, moving the load back, then return with control.",
+          "jointAction": "Scapula retraction."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Seated Lateral Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRAPEZIUS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "9cb75913-96f0-52d4-9d10-d5e3cae2bb80",
+      "planningProfile": {
+        "version": 1,
+        "binding": "23692715cfbe0a36093d26a0bb7f7b11e5a69a744270ce5b319ee6936c893cc4",
+        "derived": {
+          "name": "Dumbbell Seated Lateral Raise",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "shoulders"
+            ],
+            "secondary": [
+              "traps"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "shoulder_abduction",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "frontal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "shoulders"
+          ],
+          "commonMistake": "Shrugging the traps or using momentum instead of controlled shoulder abduction.",
+          "setupCue": "Sit on an inclined bench holding two dumbbells with both hands.",
+          "executionCue": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+          "jointAction": "Shoulder abduction."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Seated Two-Hand Dumbbell Shrug",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_TRAPEZIUS",
+        "FRONT_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "663e93e8-5716-5fa4-9c59-c5384a6caebb",
+      "planningProfile": {
+        "version": 1,
+        "binding": "c7df5b005a2da1b697086e3948cf5e1c3bec3ea8c6e2663f181b632707510861",
+        "derived": {
+          "name": "Seated Two-Hand Dumbbell Shrug",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "traps"
+            ],
+            "secondary": []
+          },
+          "implement": "Dumbbell",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "scapular_elevation",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "frontal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "traps"
+          ],
+          "commonMistake": "Bending the elbows or rolling the shoulders instead of lifting straight up.",
+          "setupCue": "Sit on a flat bench holding one dumbbell with both hands.",
+          "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+          "jointAction": "Scapula elevation."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Single-Arm Dumbbell Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "f8f7b5c6-f5f8-579d-a20c-6627c54d90ed",
+      "planningProfile": {
+        "version": 1,
+        "binding": "133b527b4899fc6bdbd6bc1e3a4b39f4f71376cf5c278ac2c0d1bf5e11a8c1bc",
+        "derived": {
+          "name": "Single-Arm Dumbbell Romanian Deadlift",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "hamstrings"
+            ],
+            "secondary": [
+              "lowerBack"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "hip_hinge",
+          "patterns": [
+            "hinge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "focus": [
+            "glutes"
+          ],
+          "commonMistake": "Rounding the back or bending the knees too much instead of hinging at the hips.",
+          "setupCue": "Stand holding one dumbbell with one hand.",
+          "executionCue": "Push your hips back with soft knees, then extend your hips to stand under control.",
+          "jointAction": "Hip extension."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "laterality",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Standing Spin Bike Pedaling",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL",
+        "FRONT_CALVES"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_HAMSTRING"
+      ],
+      "exerciseCategory": null,
+      "id": "8574b373-c770-549a-a5f3-fc50ddf5bb23",
+      "planningProfile": {
+        "version": 1,
+        "binding": "930ba3654cd700548a5c15da9eabe628702218eac45e411dba5760949baa1661",
+        "derived": {
+          "name": "Standing Spin Bike Pedaling",
+          "type": "COUNTUP",
+          "muscles": {
+            "primary": [
+              "calves",
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "hamstrings"
+            ]
+          },
+          "implement": "Spin Bike",
+          "accessories": [],
+          "selectableLoad": null
+        },
+        "sourced": {},
+        "inferred": {
+          "patterns": [
+            "locomotion"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "alternating",
+          "focus": [
+            "quads"
+          ],
+          "setupCue": "Stand with both feet on the machine pedals.",
+          "executionCue": "Alternate legs through smooth pedal strokes.",
+          "jointAction": "Alternating hip and knee flexion and extension."
+        },
+        "unresolved": [
+          "bench",
+          "commonMistake",
+          "demands",
+          "family",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Two-Hand Dumbbell Reverse Wrist Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_FOREARM"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "2cf8b2d2-92eb-58f2-962f-9e1e2a4d5855",
+      "planningProfile": {
+        "version": 1,
+        "binding": "e8eb60161d77b2a016af896fda78de781b87cbfeff5ab49742d7b0763c1b465b",
+        "derived": {
+          "name": "Two-Hand Dumbbell Reverse Wrist Curl",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "forearms"
+            ],
+            "secondary": []
+          },
+          "implement": "Dumbbell",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "forearms"
+          ],
+          "setupCue": "Sit on an inclined bench holding one dumbbell with both hands with forearms level and palms down.",
+          "executionCue": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+          "jointAction": "Wrist extension."
+        },
+        "unresolved": [
+          "bench",
+          "commonMistake",
+          "demands",
+          "family",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Two-Hand Dumbbell Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "6fbae0aa-0c87-52b7-b572-5cf130befe25",
+      "planningProfile": {
+        "version": 1,
+        "binding": "cd1186ea0370ae6218482cbe2fdd2ca4ac927c5459a8c2ab0b8c5742b2ee29d9",
+        "derived": {
+          "name": "Two-Hand Dumbbell Romanian Deadlift",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "hamstrings"
+            ],
+            "secondary": [
+              "lowerBack"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "patterns": [
+            "hinge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "glutes"
+          ],
+          "setupCue": "Stand holding one dumbbell with both hands.",
+          "executionCue": "Push your hips back with soft knees, then extend your hips to stand under control.",
+          "jointAction": "Hip extension."
+        },
+        "unresolved": [
+          "bench",
+          "commonMistake",
+          "demands",
+          "family",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Vest Back Squat",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 85,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK",
+        "FRONT_ADDUCTORS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "3d9d9191-e542-5531-826d-6bbbf097236f",
+      "planningProfile": {
+        "version": 1,
+        "binding": "16c21ca5827db968e63dfe0c243f223dd1531abb8c44e00d2126f8a8a2aff25c",
+        "derived": {
+          "name": "Weighted Vest Back Squat",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "adductors",
+              "lowerBack"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "patterns": [
+            "squat"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "quads"
+          ],
+          "setupCue": "Stand wearing a weight vest.",
+          "executionCue": "Bend at the hips and knees, then push through the floor to rise under control.",
+          "jointAction": "Hip and knee extension."
+        },
+        "unresolved": [
+          "bench",
+          "commonMistake",
+          "demands",
+          "family",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Vest Hanging Hip Flexion Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "muscleGroups": [
+        "FRONT_ABS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": null,
+      "id": "6c51f22e-f99e-5ba7-a9dd-c7545ef7f86c",
+      "planningProfile": {
+        "version": 1,
+        "binding": "fa7c71795884d5c1fa52351c929b7858c3565631746d47ed07579c50c1f63082",
+        "derived": {
+          "name": "Weighted Vest Hanging Hip Flexion Hold",
+          "type": "COUNTDOWN",
+          "muscles": {
+            "primary": [
+              "abs"
+            ],
+            "secondary": []
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Pull-Up Station"
+          ],
+          "selectableLoad": {
+            "minKg": 1.0,
+            "maxKg": 20.0,
+            "selectableCount": 20,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "hip flexion hold",
+          "patterns": [
+            "isometric"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "abs"
+          ],
+          "progression": [
+            "load",
+            "duration",
+            "leverage"
+          ],
+          "commonMistake": "Letting the torso swing or the hips drift into extension instead of holding a steady brace.",
+          "setupCue": "Hang from the pull-up bar with both hands with your thighs raised in front wearing a weight vest.",
+          "executionCue": "Keep your hips flexed and your legs still. Keep your torso steady.",
+          "jointAction": "Hip flexion held isometrically."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Vest Hanging Knee Flexion Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "muscleGroups": [
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": null,
+      "id": "40c0d509-68f8-59bd-8644-6e352a8025be",
+      "planningProfile": {
+        "version": 1,
+        "binding": "d237f45f63140bc571a31d25125db9da65fa336fd59f7ab2987d75d8c497582f",
+        "derived": {
+          "name": "Weighted Vest Hanging Knee Flexion Hold",
+          "type": "COUNTDOWN",
+          "muscles": {
+            "primary": [
+              "hamstrings"
+            ],
+            "secondary": []
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Pull-Up Station"
+          ],
+          "selectableLoad": {
+            "minKg": 1.0,
+            "maxKg": 20.0,
+            "selectableCount": 20,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "knee flexion hold",
+          "patterns": [
+            "isometric"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "hamstrings"
+          ],
+          "progression": [
+            "load",
+            "duration",
+            "leverage"
+          ],
+          "commonMistake": "Allowing the knees to straighten or the thighs to swing while holding the position.",
+          "setupCue": "Hang from the pull-up bar with both hands with your heels drawn back wearing a weight vest.",
+          "executionCue": "Keep your knees bent and your thighs still. Keep your torso steady.",
+          "jointAction": "Knee flexion held isometrically."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Vest Lunge",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 85,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_ADDUCTORS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "f5d5b8d5-af7b-58ef-9f99-aea534efa972",
+      "planningProfile": {
+        "version": 1,
+        "binding": "9fa02328173dc0a518de72db0b7fab17ad17339a0ac850c9deec5fba77330d8b",
+        "derived": {
+          "name": "Weighted Vest Lunge",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "adductors"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "lunge",
+          "patterns": [
+            "lunge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "unilateral",
+          "focus": [
+            "glutes"
+          ],
+          "commonMistake": "Letting the front knee cave inward or the torso lean forward excessively during the descent.",
+          "setupCue": "Stand in a split stance with weight on the front foot wearing a weight vest.",
+          "executionCue": "Bend both knees, then push through your front foot to rise under control.",
+          "jointAction": "Hip and knee extension."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Vest Ring Hanging Hamstring Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "muscleGroups": [
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": null,
+      "id": "36c9bd08-b526-5aee-94bf-43482c4d981f",
+      "planningProfile": {
+        "version": 1,
+        "binding": "aa6338fbeee529bfc498c305a5161e20c15d63735e982200880d051cd4f5fdb3",
+        "derived": {
+          "name": "Weighted Vest Ring Hanging Hamstring Hold",
+          "type": "COUNTDOWN",
+          "muscles": {
+            "primary": [
+              "hamstrings"
+            ],
+            "secondary": []
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Rings"
+          ],
+          "selectableLoad": {
+            "minKg": 1.0,
+            "maxKg": 20.0,
+            "selectableCount": 20,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "knee flexion hold",
+          "patterns": [
+            "isometric"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "hamstrings"
+          ],
+          "commonMistake": "Letting the rings drift apart or the torso swing instead of maintaining a steady hang.",
+          "setupCue": "Hang from rings with both hands with your heels drawn back wearing a weight vest.",
+          "executionCue": "Keep your knees bent and your thighs still. Keep your torso steady.",
+          "jointAction": "Knee flexion held isometrically."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Vest Ring Hanging Leg Raise Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "muscleGroups": [
+        "FRONT_ABS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": null,
+      "id": "55d6451a-ff19-54fa-a436-cff8d975a021",
+      "planningProfile": {
+        "version": 1,
+        "binding": "d60b07ccf40104d104b64eca4d68e8ba77cfd9920c320e00956ced914069d4f5",
+        "derived": {
+          "name": "Weighted Vest Ring Hanging Leg Raise Hold",
+          "type": "COUNTDOWN",
+          "muscles": {
+            "primary": [
+              "abs"
+            ],
+            "secondary": []
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Rings"
+          ],
+          "selectableLoad": {
+            "minKg": 1.0,
+            "maxKg": 20.0,
+            "selectableCount": 20,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "isometric",
+          "patterns": [
+            "isometric"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "abs"
+          ],
+          "commonMistake": "Letting the hips drop or torso swing instead of holding a steady flexed position.",
+          "progression": [
+            "duration",
+            "leverage",
+            "load"
+          ],
+          "setupCue": "Hang from rings with both hands with your thighs raised in front wearing a weight vest.",
+          "executionCue": "Keep your hips flexed and your legs still. Keep your torso steady.",
+          "jointAction": "Hip flexion held isometrically."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Vest Standing Calf Raise",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 95,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_CALVES"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "6640e18a-cda2-542b-9e8f-895b965116b1",
+      "planningProfile": {
+        "version": 1,
+        "binding": "df480529ef372cf6d155f50fa8eacb9d05ffe79e17dfc56fc581fe2779f52bc3",
+        "derived": {
+          "name": "Weighted Vest Standing Calf Raise",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "calves"
+            ],
+            "secondary": []
+          },
+          "implement": "Weight Vest",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "isolation",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "calves"
+          ],
+          "commonMistake": "Bouncing or using momentum instead of a controlled heel raise.",
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "setupCue": "Stand wearing a weight vest.",
+          "executionCue": "Raise your heels by pressing through the balls of your feet under control.",
+          "jointAction": "Ankle plantar flexion."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    }
+  ],
+  "planningReview": {
+    "version": 1,
+    "conflicts": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "M0": {
+    "issue": "target",
+    "reason": "Scapular retraction moves the load horizontally, but the listed primaries include trapezius (elevation/lower fibers) without rhomboids/middle traps as the retractors; upper back tag is coarse, but trapezius is not the prime mover for pure retraction."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "target",
+    "reason": "Overhead press is driven by anterior and lateral deltoid with triceps; posterior deltoid is a horizontal abductor, not a prime mover in sagittal shoulder flexion."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  }
+}

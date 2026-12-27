@@ -1,0 +1,11 @@
+{
+  "M0": {
+    "supportHands": "none",
+    "otherHands": "one",
+    "timing": "same_contact",
+    "torso": "supported",
+    "workingArm": "one",
+    "assistance": "external",
+    "driver": "shoulder"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Single-Arm Dumbbell Rear Delt Fly",
+  "exerciseType": "WEIGHT",
+  "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [],
+  "muscleGroups": [
+    "BACK_DELTOIDS"
+  ],
+  "secondaryMuscleGroups": [
+    "BACK_TRAPEZIUS",
+    "BACK_UPPER_BACK"
+  ],
+  "exerciseCategory": "ISOLATION"
+}

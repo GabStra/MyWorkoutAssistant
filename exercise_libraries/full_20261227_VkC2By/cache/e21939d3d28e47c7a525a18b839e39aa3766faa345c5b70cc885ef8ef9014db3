@@ -1,0 +1,6 @@
+{
+  "M0": {
+    "issue": "tracking",
+    "reason": "tracking BODY_WEIGHT conflicts with the weighted vest: external added load makes BODY_WEIGHT insufficient."
+  }
+}

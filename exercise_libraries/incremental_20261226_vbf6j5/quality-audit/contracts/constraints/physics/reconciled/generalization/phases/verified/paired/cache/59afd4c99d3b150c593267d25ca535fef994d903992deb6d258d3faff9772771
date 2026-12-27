@@ -1,0 +1,41 @@
+{
+  "M0": {
+    "family": "scapular_retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["back", "traps"],
+    "stabilizers": ["shoulders"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Scapular retraction with the arms held straight.",
+    "setupCue": "Lie face down on a flat bench, holding a dumbbell in each hand with arms reaching forward.",
+    "executionCue": "Draw the shoulder blades together with straight arms, lifting the dumbbells, then lower with control.",
+    "commonMistake": "Bending the elbows or shrugging the shoulders instead of moving the shoulder blades."
+  },
+  "M1": {
+    "family": "curl_and_press",
+    "patterns": ["isolation", "vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["biceps", "shoulders"],
+    "stabilizers": ["triceps", "abs"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Elbow flexion, then shoulder flexion with elbow extension.",
+    "setupCue": "Stand tall holding one dumbbell in one hand at thigh level, torso braced.",
+    "executionCue": "Curl the dumbbell to shoulder height, press it overhead, then lower under control to the start.",
+    "commonMistake": "Swinging the torso or rushing the transition between the curl and the press."
+  },
+  "M2": {
+    "family": "seated_floor_press",
+    "patterns": ["vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["chest", "triceps", "abs"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Shoulder flexion with elbow extension.",
+    "setupCue": "Sit tall on the floor with legs extended, holding one dumbbell in one hand at shoulder level.",
+    "executionCue": "Press the dumbbell overhead until the arm is extended, then lower with control.",
+    "commonMistake": "Leaning back or arching the lower back to force the press upward."
+  }
+}

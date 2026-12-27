@@ -1,0 +1,17 @@
+{
+  "name": "Incline Dumbbell Bench Press",
+  "exerciseType": "WEIGHT",
+  "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [
+    "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+  ],
+  "exerciseCategory": "HEAVY_COMPOUND",
+  "muscleGroups": [
+    "FRONT_CHEST",
+    "FRONT_DELTOIDS"
+  ],
+  "secondaryMuscleGroups": [
+    "FRONT_TRICEPS"
+  ]
+}

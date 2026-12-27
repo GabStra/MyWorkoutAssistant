@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "tracking",
+    "reason": "BODY_WEIGHT is used, but the body mass only rises slightly by plantar flexion; the ring-assisted single-leg calf raise is effectively tracking the resistible heel-rise load, not whole-body displacement."
+  },
+  "M2": {
+    "issue": "resistance",
+    "reason": "A dumbbell held in the hand resists arm elevation, not scapular retraction; moving the load while keeping the arm straight requires shoulder extension/adduction, not primarily scapular retraction."
+  }
+}

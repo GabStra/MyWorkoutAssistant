@@ -1,0 +1,40 @@
+{
+  "M0": {
+    "family": "Cable elbow flexion",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["biceps"],
+    "stabilizers": ["forearms"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Elbow flexion.",
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+    "commonMistake": "Swinging the torso or letting the elbow drift forward to help the lift."
+  },
+  "M1": {
+    "family": "Cable scapular elevation",
+    "patterns": ["isolation"],
+    "planes": ["frontal"],
+    "laterality": "unilateral",
+    "focus": ["traps"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Scapula elevation.",
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+    "commonMistake": "Pulling with the elbow or leaning the torso instead of elevating the shoulder blade."
+  },
+  "M2": {
+    "family": "Prone scapular retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["back"],
+    "stabilizers": ["traps"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Scapula retraction.",
+    "setupCue": "Lie face down on a flat bench holding one dumbbell with both hands with arms reaching forward.",
+    "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "commonMistake": "Bending the elbows or lifting the chest to row the weight instead of retracting the scapulae."
+  }
+}

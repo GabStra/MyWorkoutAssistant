@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "Arm Isolation",
+    "patterns": ["isolation", "flexion"],
+    "planes": ["sagittal"],
+    "support": ["standing_supported"],
+    "laterality": ["bilateral"],
+    "demands": ["grip", "unsupported_trunk"],
+    "stabilizers": ["shoulders", "abs", "lowerBack"],
+    "focus": ["biceps", "forearms"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "jointAction": "Elbow flexion with forearm supination against resistance, shoulder held steady.",
+    "setupCue": "Stand tall with a shoulder-width grip on the barbell, elbows near the torso and forearms supinated.",
+    "executionCue": "Curl the bar smoothly by flexing the elbows, then lower with control to near-full elbow extension.",
+    "commonMistake": "Swinging the torso or letting elbows drift forward to move the load."
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "P0": {
+    "position": "supine",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "flexed"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "straight_up",
+            "end": "straight_up",
+            "pivot": "moving"
+          },
+          {
+            "joint": "scapula",
+            "motion": "protract",
+            "plane": "frontal",
+            "start": "retracted",
+            "end": "neutral"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "shoulder",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "flexed",
+            "end": "neutral"
+          },
+          {
+            "joint": "elbow",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "straight_up",
+            "end": "straight_up",
+            "pivot": "moving"
+          },
+          {
+            "joint": "scapula",
+            "motion": "retract",
+            "plane": "frontal",
+            "start": "neutral",
+            "end": "retracted"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

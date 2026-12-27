@@ -1,0 +1,14 @@
+{
+  "P1": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+    111,
+    "error"
+  ]
+} 
+  }

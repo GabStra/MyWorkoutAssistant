@@ -1,0 +1,28 @@
+{
+  "M0": {
+    "family": "elbow_flexion",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["biceps"],
+    "stabilizers": ["forearms"],
+    "jointAction": "Elbow flexion.",
+    "setupCue": "Kneel holding one dumbbell with one hand.",
+    "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+    "commonMistake": "Swinging the torso or moving the upper arm to lift the weight.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  },
+  "M1": {
+    "family": "shoulder_flexion",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["chest"],
+    "jointAction": "Shoulder flexion.",
+    "setupCue": "Sit on a flat bench holding two dumbbells with both hands.",
+    "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+    "commonMistake": "Leaning back or using momentum to swing the dumbbells up.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  }
+}

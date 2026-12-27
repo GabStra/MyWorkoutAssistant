@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "elbow flexion",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "support": ["unsupported"],
+    "laterality": ["bilateral"],
+    "demands": ["grip"],
+    "stabilizers": ["shoulders", "abs", "lowerBack"],
+    "focus": ["forearms"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "elbow flexion with pronated forearm",
+    "setupCue": "Stand tall holding barbell with palms down, elbows close to sides",
+    "executionCue": "Curl bar upward keeping elbows fixed and wrists neutral",
+    "commonMistake": "Swinging torso or letting elbows drift forward to lift the weight"
+  }
+}

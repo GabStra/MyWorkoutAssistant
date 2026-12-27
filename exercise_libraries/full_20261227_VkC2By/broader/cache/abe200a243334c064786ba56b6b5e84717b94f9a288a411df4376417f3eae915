@@ -1,0 +1,10 @@
+{
+  "M0": {"issue": "none", "reason": ""},
+  "M1": {"issue": "none", "reason": ""},
+  "M2": {"issue": "target", "reason": "Upper-back row lists BACK_UPPER_BACK, but the body hangs beneath a bar and pulls up; lats and biceps are the primary movers while upper back is secondary."},
+  "M3": {"issue": "none", "reason": ""},
+  "M4": {"issue": "none", "reason": ""},
+  "M5": {"issue": "target", "reason": "Ring dip hold is supported by shoulder depression/extension and elbow extension; FRONT_DELTOIDS are secondary stabilizers rather than primary movers alongside triceps."},
+  "M6": {"issue": "none", "reason": ""},
+  "M7": {"issue": "target", "reason": "Passive ring hang is driven by grip and shoulder support; BACK_UPPER_BACK is not the primary muscle doing the work. Grip/forearm and shoulders are the limiting structures."}
+}

@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Sit upright on a flat bench, holding one dumbbell in each hand at thigh level with both hands. Raise both arms forward through shoulder flexion until the two weights are about shoulder height, then lower them with control to the start.",
+    "quantity": "two",
+    "hands": "both",
+    "retention": "grip",
+    "height": "vertical",
+    "support": "surface",
+    "grip": "one",
+    "pivot": "none",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

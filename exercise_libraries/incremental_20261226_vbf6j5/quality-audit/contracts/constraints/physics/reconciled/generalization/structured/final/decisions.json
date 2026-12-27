@@ -1,0 +1,35 @@
+[
+  {
+    "key": "structured/1",
+    "group": "Structured",
+    "name": "Glute Bridge",
+    "verdict": "verify",
+    "expected": "With the pelvis on the bench and feet on the floor, the hips may already be near extension. Confirm foot placement and usable bridge range before applying the 60% estimate.",
+    "actual": [],
+    "status": "PASS",
+    "id": "73d01dc9-f755-561f-8f9c-675beb25afa8",
+    "retained": false
+  },
+  {
+    "key": "structured/2",
+    "group": "Structured",
+    "name": "Hinged Dumbbell Hip Hinge",
+    "verdict": "valid",
+    "expected": "Bilateral hip extension from a hinged start loads the glutes and hamstrings with one dumbbell per hand. Weight tracking fits.",
+    "actual": [],
+    "status": "PASS",
+    "id": "32381f27-2f94-548e-a7b0-044f7fe693a3",
+    "retained": false
+  },
+  {
+    "key": "structured/3",
+    "group": "Structured",
+    "name": "Supine Dumbbell Wrist Curl",
+    "verdict": "verify",
+    "expected": "Palms-up wrist flexion fits the forearm target and paired weights. Confirm the bench can support both upper arms beside the torso while allowing the dumbbells to clear the edges throughout the curl.",
+    "actual": [],
+    "status": "PASS",
+    "id": "64d9621c-d382-58be-a490-2d7c2a00406b",
+    "retained": true
+  }
+]

@@ -1,0 +1,93 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "The same-side dumbbell adds offset resistance while the front hip and knee extend.",
+    "novel": false,
+    "noveltyReason": "Single-Dumbbell Split Squat (Offset) — Specifying the loaded side retains the offset split squat."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "A forward pulley opposes drawing the elbow back from a kneeling base.",
+    "novel": false,
+    "noveltyReason": "Kneeling Cable Single-Arm Row — Identical setup and pull with reordered words."
+  },
+  {
+    "n": 3,
+    "verdict": "verify",
+    "reason": "Check that the cable clears the bench and pulls the shoulder forward. A straight elbow allows only a short scapular glide, not a large upward reach.",
+    "novel": false,
+    "noveltyReason": "Cable Prone Incline Single-Arm Scapular Retraction — Same bench angle, support, arm count and scapular action."
+  },
+  {
+    "n": 4,
+    "verdict": "valid",
+    "reason": "The low pulley resists shoulder elevation through both rope ends.",
+    "novel": false,
+    "noveltyReason": "Cable Shrug — The rope changes the grip only."
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "One dumbbell held centrally in both hands can travel overhead by shoulder flexion and elbow extension.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Standing Overhead Press — A shared grip retains the standing vertical press."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The rear cable resists pressing forward and across the chest from the kneeling base.",
+    "novel": false,
+    "noveltyReason": "Half-Kneeling Single-Arm Cable Chest Press — The knee stance changes while the horizontal press stays the same."
+  },
+  {
+    "n": 7,
+    "verdict": "verify",
+    "reason": "A shared dumbbell can work in front of the thighs. Confirm a secure two-hand hold and clearance as the shoulders rise.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Shrug — Exact historical name and shrug action. Sharing one weight changes the grip."
+  },
+  {
+    "n": 8,
+    "verdict": "verify",
+    "reason": "Check the low pulley placement beside the bench. Reaching forward can produce a mostly backward pull with limited upward travel or cable clearance.",
+    "novel": true,
+    "noveltyReason": "Prone Bench Cable Rope Row — A unilateral handle permits a pull beside the bench and loads one side of the supported torso instead of sharing the rope across both arms."
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "A low cable can resist lateral arm elevation from kneeling with the elbow slightly bent.",
+    "novel": false,
+    "noveltyReason": "Cable Lateral Raise — Kneeling retains the same low-cable abduction."
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "The forward cable resists both elbows moving back toward the ribs.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Rope Row — The base changes from seated to kneeling with the same bilateral rope pull."
+  },
+  {
+    "n": 11,
+    "verdict": "valid",
+    "reason": "A high pulley opposes downward elbow extension with the upper arm stationary.",
+    "novel": false,
+    "noveltyReason": "Cable Single-Arm Triceps Pushdown — Standing makes the customary setup explicit."
+  },
+  {
+    "n": 12,
+    "verdict": "valid",
+    "reason": "A low pulley resists elbow flexion while the upper arm stays still.",
+    "novel": false,
+    "noveltyReason": "Cable Single-Arm Curl — Kneeling changes the stance only."
+  },
+  {
+    "n": 13,
+    "verdict": "valid",
+    "reason": "With the low pulley behind the body, the rope resists straightening the elbows overhead.",
+    "novel": false,
+    "noveltyReason": "Cable Rope Overhead Triceps Extension — The standing cue retains the same rope and overhead elbow extension."
+  }
+]

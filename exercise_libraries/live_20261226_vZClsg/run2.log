@@ -1,0 +1,284 @@
+Loaded 6 equipment item(s) and 6 accessory item(s).
+Loaded 17 explicit equipment capability declaration(s).
+LLM model: deepseek-v4.1-flash (thinking inventory/audits; non-thinking chat emitters).
+The reasoner will enumerate practical distinct exercises and audit for omissions.
+Testing connection to https://opencode.ai/zen/go/v1...
+Testing API connection | (0s)                                                  Testing API connection / (0s)                                                  Testing API connection - (0s)                                                  Testing API connection \ (0s)                                                  Testing API connection | (0s)                                                  Testing API connection / (0s)                                                  Testing API connection - (0s)                                                  Testing API connection \ (0s)                                                  Testing API connection | (0s)                                                                                                                                 ✓ Connection test successful
+Stage 1/3: Enumerating exercises in 7 bounded batch(es) with up to 4 concurrent request(s).
+Inventory batch 2/7 (Barbell) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 1/7 (accessory movements) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 3/7 (Dumbbell Pair) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 4/7 (Weight Vest) / Enumerating exercises: request started (attempt 1/3).
+Inventory: waiting; 0/7 complete, 7 remaining, elapsed 30s.
+Inventory batch 3/7 (Dumbbell Pair) / Enumerating exercises: received 23 valid distinct candidate(s).
+Inventory batch 3/7 (Dumbbell Pair) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory: waiting; 0/7 complete, 7 remaining, elapsed 60s.
+Inventory batch 1/7 (accessory movements) / Enumerating exercises: received 20 valid distinct candidate(s).
+Inventory batch 1/7 (accessory movements) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory: waiting; 0/7 complete, 7 remaining, elapsed 90s.
+Inventory batch 4/7 (Weight Vest) / Enumerating exercises: validation repaired 23 candidate(s).
+  - Weighted Vest Bulgarian Split Squat
+  - Weighted Vest Step-Up
+  - Weighted Vest Box Squat
+  - Weighted Vest Incline Push-Up
+  - Weighted Vest Decline Push-Up
+  ... 18 more repaired.
+Inventory batch 4/7 (Weight Vest) / Enumerating exercises: received 23 valid distinct candidate(s).
+Inventory batch 4/7 (Weight Vest) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory batch 2/7 (Barbell) / Enumerating exercises: received 34 valid distinct candidate(s).
+Inventory batch 2/7 (Barbell) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory: waiting; 0/7 complete, 7 remaining, elapsed 120s.
+Inventory: waiting; 0/7 complete, 7 remaining, elapsed 150s.
+Inventory batch 3/7 (Dumbbell Pair) / Auditing exercise coverage: validation repaired 9 candidate(s).
+  - Dumbbell Goblet Squat
+  - Dumbbell Swing
+  - Dumbbell Snatch
+  - Dumbbell Turkish Get-Up
+  - Dumbbell Suitcase Carry
+  ... 4 more repaired.
+Inventory batch 3/7 (Dumbbell Pair) / Auditing exercise coverage: received 14 valid distinct candidate(s).
+Inventory batch 3/7 complete: 64 distinct candidate(s).
+Inventory batch 5/7 (Cable) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 1/7 (accessory movements) / Auditing exercise coverage: received 18 valid distinct candidate(s).
+Inventory batch 6/7 (Single Dumbbell) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 1/7 complete: 53 distinct candidate(s).
+Inventory: waiting; 2/7 complete, 5 remaining, elapsed 184s.
+Inventory batch 4/7 (Weight Vest) / Auditing exercise coverage: received 9 valid distinct candidate(s).
+Inventory batch 7/7 (Spin Bike) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 4/7 complete: 39 distinct candidate(s).
+Inventory batch 7/7 (Spin Bike) / Enumerating exercises: received 5 valid distinct candidate(s).
+Inventory batch 7/7 (Spin Bike) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory: waiting; 3/7 complete, 4 remaining, elapsed 220s.
+Inventory batch 7/7 (Spin Bike) / Auditing exercise coverage: received 2 valid distinct candidate(s).
+Inventory batch 7/7 complete: 7 distinct candidate(s).
+Inventory batch 2/7 (Barbell) / Auditing exercise coverage: received 17 valid distinct candidate(s).
+Inventory batch 2/7 complete: 76 distinct candidate(s).
+Inventory batch 5/7 (Cable) / Enumerating exercises: received 41 valid distinct candidate(s).
+Inventory batch 5/7 (Cable) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory batch 6/7 (Single Dumbbell) / Enumerating exercises: validation repaired 3 candidate(s).
+  - Dumbbell Crunch
+  - Dumbbell Sit-Up
+  - Single-Arm Dumbbell Renegade Row
+Inventory batch 6/7 (Single Dumbbell) / Enumerating exercises: received 35 valid distinct candidate(s).
+Inventory batch 6/7 (Single Dumbbell) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory: waiting; 5/7 complete, 2 remaining, elapsed 268s.
+Inventory: waiting; 5/7 complete, 2 remaining, elapsed 298s.
+Inventory batch 5/7 (Cable) / Auditing exercise coverage: received 7 valid distinct candidate(s).
+Inventory batch 5/7 complete: 58 distinct candidate(s).
+Inventory: waiting; 6/7 complete, 1 remaining, elapsed 340s.
+Inventory batch 6/7 (Single Dumbbell) / Auditing exercise coverage: received 17 valid distinct candidate(s).
+Inventory batch 6/7 complete: 75 distinct candidate(s).
+Stage 2/3: Reusing 0 validated drafts and emitting 372 definition(s) in 93 batch(es) with 4 worker(s).
+Definition batch 1/93 finished; 1/93 complete.
+Definition batch 4/93 finished; 2/93 complete.
+Definition batch 3/93 finished; 3/93 complete.
+Definition batch 2/93 finished; 4/93 complete.
+Definition batch 6/93 finished; 5/93 complete.
+Definition batch 5/93 finished; 6/93 complete.
+Definition batch 8/93 finished; 7/93 complete.
+Definition batch 9/93 finished; 8/93 complete.
+Definition batch 7/93: individual emission fallback for 1/4 candidate(s).
+  - Barbell Front Rack Carry: Definition requires at least one primary muscle group
+Definition batch 7/93 finished; 9/93 complete.
+Definition batch 10/93 finished; 10/93 complete.
+Definition batch 11/93 finished; 11/93 complete.
+Definition batch 13/93 finished; 12/93 complete.
+Definition batch 12/93 finished; 13/93 complete.
+Definition batch 14/93 finished; 14/93 complete.
+Definition batch 15/93 finished; 15/93 complete.
+Definition batch 16/93 finished; 16/93 complete.
+Definition batch 17/93 finished; 17/93 complete.
+Definition batch 19/93 finished; 18/93 complete.
+Definition batch 18/93 finished; 19/93 complete.
+Definition batch 20/93 finished; 20/93 complete.
+Definition batch 21/93 finished; 21/93 complete.
+Definition batch 22/93 finished; 22/93 complete.
+Definition batch 23/93 finished; 23/93 complete.
+Definition batch 24/93 finished; 24/93 complete.
+Definition batch 25/93 finished; 25/93 complete.
+Definition batch 26/93 finished; 26/93 complete.
+Definition batch 27/93 finished; 27/93 complete.
+Definition batch 29/93 finished; 28/93 complete.
+Definition batch 30/93 finished; 29/93 complete.
+Definition batch 31/93 finished; 30/93 complete.
+Definition batch 28/93: individual emission fallback for 1/4 candidate(s).
+  - Cable Lying Pullover: Definition contains muscle groups outside the allowed enum list at /muscleGroups: ['BACK_LATS']
+Definition batch 28/93 finished; 31/93 complete.
+Definition batch 32/93 finished; 32/93 complete.
+Definition batch 33/93 finished; 33/93 complete.
+Definition batch 34/93 finished; 34/93 complete.
+Definition batch 35/93 finished; 35/93 complete.
+Definition batch 36/93 finished; 36/93 complete.
+Definition batch 37/93 finished; 37/93 complete.
+Definition batch 39/93 finished; 38/93 complete.
+Definition batch 40/93 finished; 39/93 complete.
+Definition batch 38/93: individual emission fallback for 1/4 candidate(s).
+  - Chin-Up: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['BACK_BICEPS']
+Definition batch 38/93 finished; 40/93 complete.
+Definition batch 43/93 finished; 41/93 complete.
+Definition batch 44/93 finished; 42/93 complete.
+Definition batch 42/93 finished; 43/93 complete.
+Definition batch 41/93: individual emission fallback for 1/4 candidate(s).
+  - Dumbbell Clean: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['FRONT_HAMSTRING']
+Definition batch 41/93 finished; 44/93 complete.
+Definition batch 45/93 finished; 45/93 complete.
+Definition batch 46/93 finished; 46/93 complete.
+Definition batch 48/93 finished; 47/93 complete.
+Definition batch 50/93 finished; 48/93 complete.
+Definition batch 49/93 finished; 49/93 complete.
+Definition batch 47/93: individual emission fallback for 2/4 candidate(s).
+  - Dumbbell Overhead Carry: Definition requires at least one primary muscle group
+  - Dumbbell Overhead Squat: Definition contains muscle groups outside the allowed enum list at /muscleGroups: ['FRONT_GLUTEAL']
+Definition batch 47/93 finished; 50/93 complete.
+Definition batch 51/93 finished; 51/93 complete.
+Definition batch 52/93 finished; 52/93 complete.
+Definition batch 53/93 finished; 53/93 complete.
+Definition batch 54/93 finished; 54/93 complete.
+Definition batch 55/93 finished; 55/93 complete.
+Definition batch 56/93 finished; 56/93 complete.
+Definition batch 57/93 finished; 57/93 complete.
+Definition batch 58/93 finished; 58/93 complete.
+Definition batch 59/93 finished; 59/93 complete.
+Definition batch 60/93 finished; 60/93 complete.
+Definition batch 62/93 finished; 61/93 complete.
+Definition batch 63/93 finished; 62/93 complete.
+Definition batch 61/93: individual emission fallback for 1/4 candidate(s).
+  - Ring Muscle-Up: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['BACK_BICEPS']
+Definition batch 61/93 finished; 63/93 complete.
+Definition batch 64/93 finished; 64/93 complete.
+Definition batch 65/93 finished; 65/93 complete.
+Definition batch 66/93 finished; 66/93 complete.
+Definition batch 68/93 finished; 67/93 complete.
+Definition batch 67/93: individual emission fallback for 1/4 candidate(s).
+  - Single-Arm Dumbbell Bottoms-Up Carry: Definition requires at least one primary muscle group
+Definition batch 67/93 finished; 68/93 complete.
+Definition batch 70/93 finished; 69/93 complete.
+Definition batch 69/93: individual emission fallback for 1/4 candidate(s).
+  - Single-Arm Dumbbell Front Rack Carry: Definition requires at least one primary muscle group
+Definition batch 69/93 finished; 70/93 complete.
+Definition batch 71/93 finished; 71/93 complete.
+Definition batch 73/93 finished; 72/93 complete.
+Definition batch 72/93: individual emission fallback for 1/4 candidate(s).
+  - Single-Arm Dumbbell Renegade Row: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['BACK_BICEPS']
+Definition batch 72/93 finished; 73/93 complete.
+Definition batch 74/93 finished; 74/93 complete.
+Definition batch 75/93 finished; 75/93 complete.
+Definition batch 76/93 finished; 76/93 complete.
+Definition batch 78/93 finished; 77/93 complete.
+Definition batch 77/93 finished; 78/93 complete.
+Definition batch 79/93 finished; 79/93 complete.
+Definition batch 80/93 finished; 80/93 complete.
+Definition batch 81/93 finished; 81/93 complete.
+Definition batch 82/93 finished; 82/93 complete.
+Definition batch 83/93 finished; 83/93 complete.
+Definition batch 85/93 finished; 84/93 complete.
+Definition batch 86/93 finished; 85/93 complete.
+Definition batch 84/93: individual emission fallback for 1/4 candidate(s).
+  - Weighted Vest Ab Rollout: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['BACK_LATS']
+Definition batch 84/93 finished; 86/93 complete.
+Definition batch 87/93 finished; 87/93 complete.
+Definition batch 89/93 finished; 88/93 complete.
+Definition batch 88/93 finished; 89/93 complete.
+Definition batch 90/93 finished; 90/93 complete.
+Definition batch 91/93 finished; 91/93 complete.
+Definition batch 92/93 finished; 92/93 complete.
+Definition batch 93/93 finished; 93/93 complete.
+Saved pre-review checkpoint to: /home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/live_20261226_vZClsg/checkpoint.json
+Stage 3/3: Reviewing muscle semantics and physical feasibility.
+Reviewing muscle semantics in 19 batch(es) with up to 2 concurrent request(s).
+Reviewing physical feasibility by two-review consensus in 19 batch(es) with up to 2 concurrent batch(es).
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 30s.
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 60s.
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 90s.
+Feasibility batches complete: 1/19
+Feasibility batches complete: 2/19
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 120s.
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 150s.
+Muscle semantic batches complete: 1/19
+Muscle semantic batches complete: 2/19
+Feasibility batches complete: 3/19
+Feasibility batches complete: 4/19
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 180s.
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 210s.
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 240s.
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 270s.
+Feasibility batches complete: 5/19
+Feasibility batches complete: 6/19
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 300s.
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 330s.
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 360s.
+Muscle semantic batches complete: 3/19
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 390s.
+Feasibility batches complete: 7/19
+Muscle semantic batches complete: 4/19
+Feasibility batches complete: 8/19
+Feasibility batches complete: 9/19
+Feasibility batches complete: 10/19
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 420s.
+Feasibility batches complete: 11/19
+Feasibility batches complete: 12/19
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 450s.
+Feasibility batches complete: 13/19
+Feasibility batches complete: 14/19
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 480s.
+Feasibility batches complete: 15/19
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 510s.
+Feasibility batches complete: 16/19
+Feasibility batches complete: 17/19
+Feasibility batches complete: 18/19
+Muscle semantic batches complete: 5/19
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 540s.
+Feasibility batches complete: 19/19
+Physical feasibility kept 361 definition(s) and discarded 11 definition(s).
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 593s.
+Muscle semantic batches complete: 6/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 623s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 653s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 683s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 713s.
+Muscle semantic batches complete: 7/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 743s.
+Muscle semantic batches complete: 8/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 773s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 803s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 833s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 863s.
+Muscle semantic batches complete: 9/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 893s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 923s.
+Muscle semantic batches complete: 10/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 953s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 983s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1013s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1043s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1073s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1103s.
+Muscle semantic batches complete: 11/19
+Muscle semantic batches complete: 12/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1133s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1163s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1193s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1223s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1253s.
+Muscle semantic batches complete: 13/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1283s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1313s.
+Muscle semantic batches complete: 14/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1343s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1373s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1403s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1433s.
+Muscle semantic batches complete: 15/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1463s.
+Muscle semantic batches complete: 16/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1493s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1523s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1553s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1583s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1613s.
+Muscle semantic batches complete: 17/19
+Muscle semantic batches complete: 18/19
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1643s.
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 1673s.
+Muscle semantic batches complete: 19/19
+Deterministic validation kept 361 definition(s) and excluded 0 unresolved definition(s).

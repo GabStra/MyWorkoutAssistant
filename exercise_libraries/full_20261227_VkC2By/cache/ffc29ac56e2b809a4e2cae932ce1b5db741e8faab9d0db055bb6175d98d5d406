@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "triceps_extension",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["triceps"],
+    "stabilizers": ["shoulders"],
+    "demands": ["overhead_stability"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "jointAction": "Elbow extension with shoulder flexed overhead.",
+    "setupCue": "Sit on an inclined bench holding two dumbbells with both hands with elbows bent overhead.",
+    "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+    "commonMistake": "Letting the elbows flare or drift forward and backward instead of keeping the upper arms still."
+  }
+}

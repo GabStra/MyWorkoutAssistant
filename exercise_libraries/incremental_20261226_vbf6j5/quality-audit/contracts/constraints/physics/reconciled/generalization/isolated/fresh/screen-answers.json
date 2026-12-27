@@ -1,0 +1,149 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "The forward cable resists drawing the handle back to the ribs while seated on the bench.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Single-Arm Row — The flat seat and forward low pulley describe the usual seated unilateral row."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "A low cable pulls down on the pronated hand as the wrist extends with the forearm level.",
+    "novel": false,
+    "noveltyReason": "Seated Single-Arm Cable Wrist Extension — Reverse curling is wrist extension. The backrest angle does not change the level forearm or cable pull."
+  },
+  {
+    "n": 3,
+    "verdict": "verify",
+    "reason": "Protraction can lift straight arms when supine. The shared cable needs a clear path past the head and bench to a low pulley, whose horizontal location is unspecified.",
+    "novel": true,
+    "noveltyReason": "Cable Incline Bench Supine Rope Scapular Protraction — A flat back support changes the direction of the reach relative to the low pulley compared with an incline."
+  },
+  {
+    "n": 4,
+    "verdict": "valid",
+    "reason": "Both hands can support one dumbbell in front of the thighs and raise it against gravity by flexing the shoulders.",
+    "novel": false,
+    "noveltyReason": "Seated Dumbbell Front Raise — Sharing one dumbbell changes the grip while retaining the seated forward raise."
+  },
+  {
+    "n": 5,
+    "verdict": "verify",
+    "reason": "A low pulley can resist an overhead press, but the rope must span both shoulders while its central cable clears the torso and flat bench. Routing is unclear.",
+    "novel": true,
+    "noveltyReason": "Incline Bench Seated Low-Pulley Rope Shoulder Press — A flat seat removes the inclined back support during the overhead press and changes trunk stabilization."
+  },
+  {
+    "n": 6,
+    "verdict": "problem",
+    "reason": "The name requires a prone incline fly, but the setup and support specify a flat bench. The two torso angles cannot both be used.",
+    "novel": false,
+    "noveltyReason": "Cable Prone Incline Single-Arm Rear Delt Fly — The named movement already exists. The conflicting flat setup does not establish a coherent new variation."
+  },
+  {
+    "n": 7,
+    "verdict": "valid",
+    "reason": "With the low cable behind the working shoulder, the handle can pass beside the backrest as the elbow extends overhead.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Single-Arm Overhead Triceps Extension — The same seated overhead extension is described without a specified change in upper-arm position or resistance path."
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "The dumbbell can rise between the knees toward the chest as both elbows flex with the upper arms still.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Seated Bench Curl — A shared dumbbell grip preserves the seated bench curl and its gravity load."
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "A low pulley beside the bench resists the upward and inward press while the bench supports the trunk.",
+    "novel": true,
+    "noveltyReason": "Cable Bench Press — A single off-center cable introduces a rotational demand during the flat bench press."
+  },
+  {
+    "n": 10,
+    "verdict": "valid",
+    "reason": "A low pulley in front of the bench can load the rope through elbow flexion with the upper arms fixed.",
+    "novel": true,
+    "noveltyReason": "Standing Low-Pulley Rope Curl — Bench seating supports the pelvis and removes the standing leg contribution to stabilization."
+  },
+  {
+    "n": 11,
+    "verdict": "verify",
+    "reason": "The low forward cable can oppose a row, but the shared rope junction must clear the front edge of the flat pad as the elbows approach the ribs.",
+    "novel": false,
+    "noveltyReason": "Cable Chest-Supported Row — Prone bench support is chest support. The rope alone does not establish a different rowing action."
+  },
+  {
+    "n": 12,
+    "verdict": "valid",
+    "reason": "Both elbows can flex against gravity with the shared dumbbell in front of the lap and upper arms stable.",
+    "novel": false,
+    "noveltyReason": "Seated Incline Dumbbell Curl — The same inclined seated curl uses a shared grip."
+  },
+  {
+    "n": 13,
+    "verdict": "valid",
+    "reason": "A stationary split stance permits front-leg loading as the hips and knees bend and extend under one dumbbell.",
+    "novel": false,
+    "noveltyReason": "Dumbbell Split Squat (Single Dumbbell) — Front-foot emphasis and a two-hand hold describe the existing single-dumbbell split squat."
+  },
+  {
+    "n": 14,
+    "verdict": "valid",
+    "reason": "A low pulley to the working side resists the inward arm arc over the inclined chest with a soft elbow.",
+    "novel": false,
+    "noveltyReason": "Cable Single-Arm Incline Bench Fly — The name reorders the same unilateral incline bench cable fly."
+  },
+  {
+    "n": 15,
+    "verdict": "verify",
+    "reason": "Straight-arm retraction can lift the hands slightly when prone. The forward reach and unspecified pulley position leave the vertical resistance and rope clearance at the bench edge uncertain.",
+    "novel": true,
+    "noveltyReason": "Prone Incline Cable Rope Scapular Retraction — Flat chest support changes the angle of scapular travel relative to the low cable compared with inclined support."
+  },
+  {
+    "n": 16,
+    "verdict": "valid",
+    "reason": "Kneeling leaves space in front of the thighs for both hands to raise the dumbbell against gravity.",
+    "novel": false,
+    "noveltyReason": "Kneeling Dumbbell Front Raise — Using two hands on one weight is a grip variation of the kneeling raise."
+  },
+  {
+    "n": 17,
+    "verdict": "valid",
+    "reason": "With the pulley behind the bench, the rope can pass behind the head as the forearms straighten against downward tension.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Overhead Rope Triceps Extension — The seated overhead rope extension already exists and the cues do not establish a different arm path."
+  },
+  {
+    "n": 18,
+    "verdict": "valid",
+    "reason": "A low cable beside the seat pulls down on the handle as the working shoulder elevates.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Single-Arm Shrug — The seat angle alone does not change unilateral scapular elevation against a low cable."
+  },
+  {
+    "n": 19,
+    "verdict": "problem",
+    "reason": "The title calls for incline support while both the prone setup and bench setting require flat support. These give different lines of pull relative to the chest.",
+    "novel": true,
+    "noveltyReason": "Cable Incline Bench Scapular Retraction — Unilateral cable loading adds asymmetric stabilization to supported retraction, regardless of the unresolved bench angle."
+  },
+  {
+    "n": 20,
+    "verdict": "valid",
+    "reason": "Gripping opposite rope branches palm down allows both wrists to extend against low tension while the forearms stay level.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Wrist Extension — The rope and inclined seat leave the seated wrist extension and level forearm position unchanged."
+  },
+  {
+    "n": 21,
+    "verdict": "valid",
+    "reason": "The low pulley resists lifting the palm by wrist flexion with the forearm level and supinated.",
+    "novel": false,
+    "noveltyReason": "Cable Seated Single-Arm Wrist Curl — The backrest adjustment leaves the same one-handed seated wrist curl and downward resistance."
+  }
+]

@@ -1,0 +1,88 @@
+{
+  "P0": {
+    "position": "seated",
+    "contact": "pedals",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "level"
+    },
+    "phases": [
+      {
+        "mode": "cyclic",
+        "travel": "cyclic",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "cycle",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "knee",
+            "motion": "cycle",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "ankle",
+            "motion": "cycle",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "standing",
+    "contact": "pedals",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "level"
+    },
+    "phases": [
+      {
+        "mode": "cyclic",
+        "travel": "cyclic",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "cycle",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "knee",
+            "motion": "cycle",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "ankle",
+            "motion": "cycle",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

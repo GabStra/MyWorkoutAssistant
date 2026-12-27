@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "spacing": "narrower",
+    "clearance": "clear"
+  },
+  "M1": {
+    "spacing": "parallel",
+    "clearance": "clear",
+    "impact": "continuous"
+  },
+  "M2": {
+    "spacing": "parallel",
+    "clearance": "clear",
+    "impact": "continuous"
+  },
+  "M3": {
+    "spacing": "single",
+    "clearance": "clear",
+    "impact": "continuous"
+  },
+  "M4": {
+    "spacing": "narrower",
+    "clearance": "clear"
+  },
+  "M5": {
+    "spacing": "parallel",
+    "clearance": "clear"
+  },
+  "M6": {
+    "spacing": "parallel",
+    "clearance": "clear",
+    "impact": "continuous"
+  }
+}

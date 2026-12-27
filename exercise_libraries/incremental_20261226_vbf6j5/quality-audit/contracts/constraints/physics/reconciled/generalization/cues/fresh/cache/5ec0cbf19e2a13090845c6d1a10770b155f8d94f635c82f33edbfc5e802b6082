@@ -1,0 +1,80 @@
+{
+  "M0": {
+    "segment": "forearm",
+    "joint": "elbow",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "none",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "back_pad"
+  },
+  "M1": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "none",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "free"
+  },
+  "M2": {
+    "segment": "upper_arm",
+    "joint": "shoulder",
+    "axis": "ahead",
+    "mode": "dynamic",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "none",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "back_pad"
+  },
+  "M3": {
+    "segment": "upper_arm",
+    "joint": "shoulder",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "none",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "free"
+  },
+  "M4": {
+    "segment": "trunk",
+    "joint": "unknown",
+    "axis": "ahead",
+    "mode": "dynamic",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "none",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "free"
+  },
+  "M5": {
+    "segment": "upper_arm",
+    "joint": "shoulder",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "none",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "back_pad"
+  }
+}

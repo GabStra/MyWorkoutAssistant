@@ -1,0 +1,49 @@
+{
+  "M0": {
+    "family": "shoulder abduction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "focus": ["shoulders"],
+    "stabilizers": ["traps"],
+    "setupCue": "Lie prone on an incline bench and hold two dumbbells with arms hanging down and elbows straight.",
+    "executionCue": "Raise the dumbbells out to the sides in the transverse plane, then lower them under control.",
+    "jointAction": "shoulder abduction in the transverse plane",
+    "commonMistake": "Shrugging the shoulders or using momentum instead of controlled shoulder movement.",
+    "progression": ["load", "range_of_motion", "leverage"]
+  },
+  "M1": {
+    "family": "shoulder abduction",
+    "patterns": ["isolation"],
+    "planes": ["frontal"],
+    "focus": ["shoulders"],
+    "stabilizers": ["traps"],
+    "setupCue": "Sit braced on an incline bench and hold two dumbbells at the sides with elbows straight.",
+    "executionCue": "Raise the dumbbells out to the sides in the frontal plane, then lower them under control.",
+    "jointAction": "shoulder abduction in the frontal plane",
+    "commonMistake": "Leaning back or shrugging to lift the dumbbells instead of isolating the shoulders.",
+    "progression": ["load", "range_of_motion", "leverage"]
+  },
+  "M2": {
+    "family": "plank",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "focus": ["abs"],
+    "stabilizers": ["obliques"],
+    "setupCue": "Place both feet in the rings and balance in a plank on the hands with the trunk braced.",
+    "executionCue": "Hold the plank with the feet suspended and the body stationary.",
+    "jointAction": "trunk brace in the sagittal plane with a horizontal axis",
+    "commonMistake": "Letting the hips sag or pike while losing trunk tension.",
+    "progression": ["duration", "leverage"]
+  },
+  "M3": {
+    "family": "hamstring hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "focus": ["hamstrings"],
+    "setupCue": "Wear the weight vest on the torso and hang from the rings with both hands, arms extended.",
+    "executionCue": "Bend the knees to draw the heels toward the buttocks and hold, keeping the body braced, then lower with control.",
+    "jointAction": "The knee joint holds a flexed position with the heels drawn toward the buttocks.",
+    "commonMistake": "Swinging the body or relaxing the trunk instead of maintaining a steady hold.",
+    "progression": ["load", "duration"]
+  }
+}

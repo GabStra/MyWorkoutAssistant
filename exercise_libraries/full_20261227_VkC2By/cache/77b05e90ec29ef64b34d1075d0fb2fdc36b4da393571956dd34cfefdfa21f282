@@ -1,0 +1,19 @@
+{
+  "M0": {
+    "family": "hip thrust",
+    "patterns": ["hinge"],
+    "planes": ["sagittal"],
+    "support": ["bench"],
+    "laterality": ["bilateral"],
+    "demands": ["unsupported_trunk"],
+    "stabilizers": ["hamstrings", "abs", "lowerBack"],
+    "focus": ["glutes"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "bench": ["flat"],
+    "preparation": ["seated"],
+    "jointAction": "Hip extension with knee flexion held, driving pelvis upward through glute contraction.",
+    "setupCue": "Sit on floor with upper back against bench edge, dumbbell across hips, feet planted.",
+    "executionCue": "Drive hips up until torso and thighs align, squeeze glutes, lower with control.",
+    "commonMistake": "Arching lower back or pushing through toes instead of driving hips with glutes."
+  }
+}

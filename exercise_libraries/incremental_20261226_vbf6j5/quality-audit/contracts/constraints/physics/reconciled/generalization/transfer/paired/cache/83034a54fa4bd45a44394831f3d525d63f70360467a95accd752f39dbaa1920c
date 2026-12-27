@@ -1,0 +1,45 @@
+{
+  "P0": {
+    "position": "standing",
+    "contact": "pedals",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "moving",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "unknown"
+    },
+    "phases": [
+      {
+        "mode": "cyclic",
+        "travel": "cyclic",
+        "actions": [
+          {
+            "joint": "hip",
+            "motion": "cycle",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "knee",
+            "motion": "cycle",
+            "plane": "sagittal"
+          },
+          {
+            "joint": "ankle",
+            "motion": "cycle",
+            "plane": "sagittal"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

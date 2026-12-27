@@ -1,0 +1,303 @@
+[
+  {
+    "n": 1,
+    "id": "76ac1829-26a9-5537-ad68-2f27aa3bddf7",
+    "name": "Barbell Ab Wheel Rollout",
+    "verdict": "problem",
+    "reason": "A barbell rollout and an ab-wheel rollout use different rollers. No role for the second implement or way to load the wheel is given."
+  },
+  {
+    "n": 4,
+    "id": "3319afff-0c48-5b67-8cd2-4c2bb45ee228",
+    "name": "Barbell Kneeling Landmine Press",
+    "verdict": "problem",
+    "reason": "The kneeling press needs a landmine pivot. The rack only supports racking the bar."
+  },
+  {
+    "n": 5,
+    "id": "f0968d81-ef05-585a-9e45-1abffdcbbb83",
+    "name": "Barbell Landmine Romanian Deadlift",
+    "verdict": "problem",
+    "reason": "The cue explicitly anchors the bar at the rack base, outside the available rack function."
+  },
+  {
+    "n": 6,
+    "id": "af9f2ee7-2fbd-5aef-ad91-879808454433",
+    "name": "Barbell Landmine Squat",
+    "verdict": "problem",
+    "reason": "The rack corner cannot serve as the specified landmine pivot."
+  },
+  {
+    "n": 7,
+    "id": "9109b6cf-3de9-50dc-8f03-b274cb60c895",
+    "name": "Barbell Nordic Hamstring Curl",
+    "verdict": "valid",
+    "reason": "The Nordic setup anchors the ankles and the bar adds external resistance to controlled knee extension and flexion."
+  },
+  {
+    "n": 8,
+    "id": "40396360-ff39-55eb-98df-874250a33be2",
+    "name": "Barbell Rack-Assisted Pull-Up",
+    "verdict": "problem",
+    "reason": "The racked bar is used as a hanging support and the pull-up station as a footrest. Bar weight would not measure the assistance."
+  },
+  {
+    "n": 9,
+    "id": "6e202820-6fb8-51dd-94d8-f110e3efe6d3",
+    "name": "Barbell Rack-Supported Bent-Over Row",
+    "verdict": "problem",
+    "reason": "The cue describes a chest-supported prone row with rack pickup. The bent-over rack support and axial loading labels misdescribe it."
+  },
+  {
+    "n": 10,
+    "id": "19072116-f2c2-590e-91b5-10d49a1ad83b",
+    "name": "Barbell Rack-Supported Hip Thrust",
+    "verdict": "problem",
+    "reason": "The bench supports the back and the bar loads the pelvis. Neither rack support nor spinal axial loading describes the cued thrust."
+  },
+  {
+    "n": 11,
+    "id": "73dddf4e-f13b-5ebb-908f-e07735db0143",
+    "name": "Barbell Ring Dip",
+    "verdict": "problem",
+    "reason": "Both hands hold rings and no barbell load is supported. Overhead stability also mislabels the arms-down support."
+  },
+  {
+    "n": 12,
+    "id": "178c4156-5a53-5f21-85dc-422e57836d1c",
+    "name": "Barbell Single-Arm Landmine Press",
+    "verdict": "problem",
+    "reason": "The setup requires anchoring the bar in a rack corner for a landmine press."
+  },
+  {
+    "n": 13,
+    "id": "fc886814-4c2c-5090-acd3-13a7c6bf0126",
+    "name": "Barbell Squat Rack Support Hold",
+    "verdict": "verify",
+    "reason": "Bar position and how the athlete supports it are unclear. Slight elbow flexion alone does not establish a shoulder and trap hold."
+  },
+  {
+    "n": 16,
+    "id": "17b0d57a-8e5c-594e-8234-7bdc56edc83f",
+    "name": "Cable Assisted Pull-Up",
+    "verdict": "problem",
+    "reason": "Both hands grip the pull-up bar and there is no suitable body attachment for upward cable assistance."
+  },
+  {
+    "n": 17,
+    "id": "b8b4d814-2f58-57d3-8e24-bf4373f7571a",
+    "name": "Cable Kneeling Hip Extension",
+    "verdict": "verify",
+    "reason": "A bilateral kneeling rope hinge is plausible, but the backward thigh cue suggests a kickback. The cable connection and working legs need clarification."
+  },
+  {
+    "n": 18,
+    "id": "f310556d-90cb-5cf4-98e4-9a21b236946b",
+    "name": "Cable Neck Extension",
+    "verdict": "verify",
+    "reason": "No head contact or attachment is described. Verify how the listed rope or handle would transfer cable force to the head, as for the prior neck-flexion assessment."
+  },
+  {
+    "n": 20,
+    "id": "3c1f5052-50bb-5c37-b643-1fdcd0c792b6",
+    "name": "Cable Prone Face Pull",
+    "verdict": "valid",
+    "reason": "Prone incline support and a rope allow bilateral retraction and external rotation toward the face."
+  },
+  {
+    "n": 21,
+    "id": "ef9307c3-797d-5831-a3c3-366641fe3908",
+    "name": "Cable Pullover Crunch",
+    "verdict": "valid",
+    "reason": "One rope permits a bilateral pullover combined with resisted trunk flexion."
+  },
+  {
+    "n": 22,
+    "id": "26a97301-b726-5626-bca0-160389665d33",
+    "name": "Cable Rear-Delt Row",
+    "verdict": "valid",
+    "reason": "A two-handed rope row with elbows out can load the rear delts and scapular retractors."
+  },
+  {
+    "n": 24,
+    "id": "eb19a106-a8bd-5fbb-a87a-014a3b1fbc4a",
+    "name": "Cable Seated Ulnar Deviation",
+    "verdict": "valid",
+    "reason": "A single handle and supported forearm allow resisted movement toward the little finger."
+  },
+  {
+    "n": 25,
+    "id": "58f60609-cafc-5d0e-9a78-b10a85ed44f0",
+    "name": "Cable Seated Wrist Extension",
+    "verdict": "valid",
+    "reason": "Both rope ends can load supported wrists into flexion for simultaneous resisted extension."
+  },
+  {
+    "n": 26,
+    "id": "2cca481b-0f0c-525a-ab95-a1d025ee6374",
+    "name": "Cable Single-Arm Reverse Fly",
+    "verdict": "valid",
+    "reason": "The far hand can pull a single handle across and away from the torso for rear-delt work."
+  },
+  {
+    "n": 29,
+    "id": "19a080e3-a675-5054-8ad3-ad738709089d",
+    "name": "Dumbbell Bottoms-Up Overhead Hold",
+    "verdict": "verify",
+    "reason": "A vertical dumbbell can be balanced on one end, but the grip and end shape needed for a bottoms-up hold are unspecified."
+  },
+  {
+    "n": 30,
+    "id": "f418c5a6-526b-5db4-b6db-3e91510e4ec4",
+    "name": "Dumbbell Copenhagen Plank",
+    "verdict": "problem",
+    "reason": "The top leg requires a bench missing from the gear list, and the cue gives no role for the dumbbell."
+  },
+  {
+    "n": 31,
+    "id": "7b780d84-77f6-52c7-b815-9c13ef857c62",
+    "name": "Dumbbell Dragon Flag",
+    "verdict": "problem",
+    "reason": "A loose dumbbell behind the head is not a fixed anchor. The spinal and hip flexion cue also contradicts the rigid-body instruction."
+  },
+  {
+    "n": 32,
+    "id": "82d105ca-fd21-5b85-bb21-5c81686d7043",
+    "name": "Dumbbell Feet-Elevated Ring Push-Up",
+    "verdict": "problem",
+    "reason": "The feet and hands are occupied by the bench and rings. The cued bodyweight push-up has no supported dumbbell load."
+  },
+  {
+    "n": 34,
+    "id": "239a4030-e705-5ee5-b890-3eaabc7fd0fb",
+    "name": "Dumbbell Iron Cross Hold",
+    "verdict": "verify",
+    "reason": "Both hands support the ring cross. How the single dumbbell is held securely remains unspecified."
+  },
+  {
+    "n": 35,
+    "id": "3445ae3b-32c3-58ad-a4bd-e750a18e3cbf",
+    "name": "Dumbbell Kneeling Ring Rollout",
+    "verdict": "problem",
+    "reason": "Both hands hold rings and the knees stay grounded. The described rollout provides no moving dumbbell load for weight tracking."
+  },
+  {
+    "n": 37,
+    "id": "a5499c50-9fe1-5cbc-a6de-b89e0f0aa047",
+    "name": "Dumbbell Rear Delt Swing",
+    "verdict": "valid",
+    "reason": "A bent-over single-arm rear delt swing works with one dumbbell."
+  },
+  {
+    "n": 39,
+    "id": "c0821a37-306b-5f9f-bbf9-2fe94199482e",
+    "name": "Dumbbell Scapular Depressor Hold",
+    "verdict": "verify",
+    "reason": "A weighted active hang is plausible. With both hands supporting the body, verify how the single dumbbell is secured. No placement is specified."
+  },
+  {
+    "n": 40,
+    "id": "47e97c71-39b8-508b-9bc9-1f71c840becb",
+    "name": "Dumbbell Sissy Squat",
+    "verdict": "valid",
+    "reason": "One hand can hold the weight at the chest while the other touches the rack for balance."
+  },
+  {
+    "n": 42,
+    "id": "ca0b127a-f2a2-5eb7-8f0f-e227bc53b601",
+    "name": "Ring Supported Pistol Squat",
+    "verdict": "valid",
+    "reason": "Light ring assistance permits a unilateral quad and glute squat with variable unloading."
+  },
+  {
+    "n": 43,
+    "id": "204f939b-7e88-5cfc-aeeb-86f49025f39e",
+    "name": "Ring-Assisted Dumbbell Squat",
+    "verdict": "problem",
+    "reason": "The setup calls for dumbbells in both hands plus simultaneous ring grips, with only one dumbbell listed."
+  },
+  {
+    "n": 48,
+    "id": "4f3d2e11-53d7-5bbd-bfae-86f51355711a",
+    "name": "Spin Bike Isometric Sprint Hold",
+    "verdict": "verify",
+    "reason": "Sustained static pedal force depends on whether the bike can hold the crank position under the intended load."
+  },
+  {
+    "n": 49,
+    "id": "53c1d44e-3514-5f85-96f5-24a8b428c87e",
+    "name": "Squat Rack Assisted Corner Row",
+    "verdict": "problem",
+    "reason": "The row requires an unlisted bar and a rack that can take a leaning bodyweight pull."
+  },
+  {
+    "n": 50,
+    "id": "f3e9c865-ea57-538f-83f8-bacba3955cb7",
+    "name": "Squat Rack Assisted Hanging Leg Raise",
+    "verdict": "problem",
+    "reason": "The rack has no authorized hanging support for a suspended leg raise."
+  },
+  {
+    "n": 51,
+    "id": "1b55f8d0-f4ff-5adb-9650-36ea6f70ed9c",
+    "name": "Squat Rack Assisted Inverted Dip",
+    "verdict": "problem",
+    "reason": "The rack lacks a listed dip bar and leaning back to pull the chest toward a bar describes a row."
+  },
+  {
+    "n": 52,
+    "id": "3bc202df-9488-5ab9-a4d1-811b25cfa3ed",
+    "name": "Squat Rack Assisted Inverted Row",
+    "verdict": "problem",
+    "reason": "A hip-height bar is missing and the rack cannot serve as a bodyweight row anchor."
+  },
+  {
+    "n": 53,
+    "id": "a0ae94e0-304c-5938-8391-75dc95fccf1a",
+    "name": "Squat Rack Assisted Side-Lying Hip Abduction",
+    "verdict": "problem",
+    "reason": "The setup attaches a ring to a rack restricted to racking and direct light hand balance."
+  },
+  {
+    "n": 54,
+    "id": "d6cb9e56-bba8-514a-8210-295400439db7",
+    "name": "Weighted Vest Bench L-Sit",
+    "verdict": "verify",
+    "reason": "The cue leaves the athlete seated. Confirm hips lift clear so the arms support the vest in an L-sit."
+  },
+  {
+    "n": 57,
+    "id": "e66f6231-3a21-5aa2-a73c-dded84feb8d0",
+    "name": "Weighted Vest Pull-Up Station Bench Press",
+    "verdict": "problem",
+    "reason": "Fixed pull-up handles cannot be pressed upward and the bench prevents the instructed body descent."
+  },
+  {
+    "n": 60,
+    "id": "3f4cb2c4-a5db-54b0-ac14-1e39092a9b98",
+    "name": "Weighted Vest Single-Leg Glute Bridge",
+    "verdict": "valid",
+    "reason": "The single-leg bridge lifts part of the vested torso through hip extension with floor support."
+  },
+  {
+    "n": 61,
+    "id": "64efea69-ff15-56ea-ac6c-c6d947697a59",
+    "name": "Weighted Vest Standing Low-to-High Ring Woodchop",
+    "verdict": "problem",
+    "reason": "Standing rotation with a torso vest supplies no specified opposing torque or suspended body lean to load the ring sweep."
+  },
+  {
+    "n": 62,
+    "id": "3b3e47d2-3873-5252-bec5-4e8a7a2dba44",
+    "name": "Weighted Vest Suitcase Carry",
+    "verdict": "verify",
+    "reason": "A one-sided carry requires a vest handle suitable for supporting the full load throughout the walk."
+  },
+  {
+    "n": 63,
+    "id": "9959a73d-aab7-5b0f-ad25-d4b9f40e3648",
+    "name": "Weighted Vest Wall Sit with Ring Row",
+    "verdict": "problem",
+    "reason": "A fixed wall sit leaves no body travel for a loaded ring row. Pulling slack rings to the ribs would provide no row resistance."
+  }
+]

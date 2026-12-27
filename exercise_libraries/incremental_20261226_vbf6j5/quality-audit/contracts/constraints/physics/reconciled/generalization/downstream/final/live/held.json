@@ -1,0 +1,32 @@
+[
+  {
+    "id": "34473da5-98d8-5419-875b-cbcd5cf41235",
+    "name": "Cable Single-Arm Split Squat",
+    "reasons": [
+      "setupCue",
+      "executionCue",
+      "jointAction"
+    ]
+  },
+  {
+    "id": "c0928e64-0462-544d-ae56-d678df0c1d1f",
+    "name": "Weight Vest Hanging Heel Hold",
+    "reasons": [
+      "jointAction"
+    ]
+  },
+  {
+    "id": "1a9f339a-1038-5566-b54c-634472dd3b01",
+    "name": "Weight Vest Hanging Knee Hold (Pull-Up Station)",
+    "reasons": [
+      "jointAction"
+    ]
+  },
+  {
+    "id": "5be6bc56-f579-5ce9-9b2e-94942b6c468e",
+    "name": "Weight Vest Squat",
+    "reasons": [
+      "executionCue"
+    ]
+  }
+]

@@ -1,0 +1,108 @@
+{
+  "P1": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal", "start": "extended", "end": "neutral"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal", "start": "straight_down", "end": "bent_down", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal", "start": "bent_down", "end": "straight_up", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "neutral"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal", "start": "straight_up", "end": "bent_down", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal", "start": "neutral", "end": "extended"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal", "start": "bent_down", "end": "straight_down", "pivot": "moving"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P2": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal", "start": "extended", "end": "flexed"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal", "start": "straight_down", "end": "bent_down", "pivot": "moving"},
+          {"joint": "ankle", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "dorsiflexed"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "extended"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal", "start": "bent_down", "end": "straight_down", "pivot": "moving"},
+          {"joint": "ankle", "motion": "extend", "plane": "sagittal", "start": "dorsiflexed", "end": "neutral"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal", "start": "flexed", "end": "flexed"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal", "start": "bent_down", "end": "straight_up", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "flexed"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal", "start": "straight_up", "end": "bent_down", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal", "start": "extended", "end": "flexed"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal", "start": "straight_down", "end": "bent_down", "pivot": "moving"},
+          {"joint": "ankle", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "dorsiflexed"}
+        ]
+      }
+    ],
+    "conflict": "The instruction says to lower to the start after the overhead press, but the literal start is standing with the dumbbells at shoulder height and the knees straight; after the press the load is overhead and the knees are straight, so returning to shoulder height reverses only the press and does not reconstruct the earlier squat or the starting shoulder-height position."
+  }
+}

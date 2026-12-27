@@ -1,0 +1,2613 @@
+{
+  "67246631-23b2-509b-a91c-7f27619f9187": {
+    "binding": "757b28909f9050ee67b512019e76c97eafb64fa69f2e5f2c794ed7f937be3de7",
+    "facts": {
+      "reviewedInference": {
+        "executionCue": "Brace abs and obliques to hold body in straight line without letting hips sag or pike.",
+        "preparation": "floor",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 0
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "fedad881-86d9-59a8-b93c-08f30f24fd5e": {
+    "binding": "174fdea1a59c080408dc8e439bcd320086f028bb867ee1cf42b116b9e2912920",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Kneel with ab wheel under shoulders, grip handles, and brace trunk before rolling.",
+        "executionCue": "Keep hips and shoulders moving together; roll only as far as you can maintain flat back.",
+        "support": "kneeling_supported",
+        "preparation": "floor",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 1
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "28a178b7-85d1-5e4b-80d6-c61d825cd7e0": {
+    "binding": "f54c1050493a429195e1447713adb731763d9d5b1dcc95eefb21f3b7d025a588",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Hang from pull-up station with wide grip; shift weight toward one hand while other arm stays extended.",
+        "executionCue": "Pull leading elbow down and back toward ribs, keeping chest facing bar and opposite arm straight.",
+        "support": "suspended",
+        "preparation": "hanging",
+        "laterality": "unilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 3
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "6626752a-b1fb-5f7b-b25c-9c9946478422": {
+    "binding": "521ad2f8d03517e23db9de00ccfaad4b1520f53da37b9a515d42c5ae10b11d5d",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Hang from pull-up station, grip bar, and engage shoulders and trunk before lowering to horizontal.",
+        "executionCue": "Keep body straight and squeeze glutes and abs while pressing shoulders down and back.",
+        "support": "suspended",
+        "preparation": "hanging",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 4
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "ce6c7ca3-60a5-5eef-ba98-d65236636755": {
+    "binding": "046db8294aaccd9c80f92d3fa0a0bf8bce7c92e93625c166e9029ae56a49a692",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Unrack bar across upper back and brace before stepping away.",
+        "executionCue": "Walk with controlled steps, keeping ribs stacked over pelvis.",
+        "support": "unsupported",
+        "preparation": "rack",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 6
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "9c1f5236-b385-5d76-bc2d-2acf2b6bef5c": {
+    "binding": "ec5286bb0ebd85b95f91787046ad7f2fa2281e468e7dd8bdf492c3db805b7374",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Position a bench behind you inside a rack, set the bar across the upper back, and stand with feet shoulder-width.",
+        "executionCue": "Sit back and down to lightly touch the bench, keep the chest up, then drive through the feet to stand.",
+        "support": "bench",
+        "bench": "flat",
+        "preparation": "rack",
+        "laterality": "bilateral"
+      },
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 11
+        }
+      ],
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/689a4acbafd9fb6ce62ae1d910b04f52e5fa932416c8a76ea2db455e550f5627.json",
+          "index": 60
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "6403d724-af03-5dbc-b4bb-b9eb7327a551": {
+    "binding": "5b5a7890ba0d3fa7ee07fac81621b6af26ba6f94ee08d827f496ff7f34208458",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Lie chest-down on an incline bench with the bar hanging beneath the chest",
+        "executionCue": "Pull elbows back and down, squeeze shoulder blades, then lower with control",
+        "support": "bench",
+        "bench": "incline",
+        "laterality": "bilateral"
+      },
+      "draftRequirements": [
+        "INCLINE_BENCH"
+      ]
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 15
+        }
+      ],
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/689a4acbafd9fb6ce62ae1d910b04f52e5fa932416c8a76ea2db455e550f5627.json",
+          "index": 55
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "bee658cf-bfbd-5e54-982f-df4b21d4ca1d": {
+    "binding": "4c121328d5882b1a9d7c918f598e3c9fe073050c6e894223eafcdb51567ffcd4",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Stand upright holding barbell with palms up, elbows close to torso",
+        "executionCue": "Curl weight by bending elbows only, keeping upper arms stationary",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 20
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "3d8bfe48-c61c-541d-9eff-f6593ae6fed3": {
+    "binding": "480a8e0e1b607426692bfd45ae49cf595f2a6b48c6b02d086d7138028344a089",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Unrack barbell across front delts with elbows high and hands outside shoulders.",
+        "executionCue": "Brace trunk, keep ribs stacked over pelvis, and walk with controlled steps.",
+        "support": "standing_supported",
+        "preparation": "rack",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 25
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "57dacaf8-a2b4-59cf-98be-74044bf49ad4": {
+    "binding": "692b29aaf0586e2babd1243097b626a4b0cfe5ab4d6defc2a90a57f046543802",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Stand tall holding barbell in front of thighs with arms extended and grip shoulder-width.",
+        "executionCue": "Raise the bar in front to shoulder height with elbows softly locked and controlled tempo.",
+        "support": "standing_supported",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 26
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "70ae5c6f-6f53-5ee6-9574-400d761215d5": {
+    "binding": "fa9a0f8c3435d87a4f0d440ed1a0ddb690eecfbc46ed7ac1f15e82264bdb6f6f",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Lie supine with barbell over hips, knees bent, and feet planted flat.",
+        "executionCue": "Drive through heels and squeeze glutes to lift hips until torso and thighs align.",
+        "support": "floor",
+        "preparation": "floor",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 28
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "a4a8dc45-7ddb-5044-9834-e25fc60507c4": {
+    "binding": "0eb1a43c21841f3f5443626245a9fd289b2a753212e261de50fb843d5171978d",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Upper back on bench, barbell over hips, feet flat",
+        "executionCue": "Drive hips up until torso and thighs align, squeeze glutes",
+        "support": "bench",
+        "bench": "flat",
+        "laterality": "bilateral"
+      },
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 34
+        }
+      ],
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/689a4acbafd9fb6ce62ae1d910b04f52e5fa932416c8a76ea2db455e550f5627.json",
+          "index": 23
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/eda61906fde1efce8732f58c4b32670130b38a2d70560323880aba613bfb7e0b.json",
+          "index": 23
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "1b714dbe-a5ee-5dba-9db0-e31dcec032d0": {
+    "binding": "c92eca75e1576844bde150ec18506719873e84ca1ca28f0dd703dd976f39ec6e",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Lie on flat bench under rack, grip bar with hands inside shoulder width, elbows tucked.",
+        "executionCue": "Lower bar toward upper chest by flexing elbows, then extend elbows to press bar up.",
+        "support": "bench",
+        "bench": "flat",
+        "laterality": "bilateral"
+      },
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 37
+        }
+      ],
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/689a4acbafd9fb6ce62ae1d910b04f52e5fa932416c8a76ea2db455e550f5627.json",
+          "index": 45
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "0f218584-d636-5f61-ab53-11b431168a07": {
+    "binding": "615a4839581a7ec1dd784ced3621f54c4c61935d570118f7604a48ef5a2532fe",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Position bar across upper back in rack, stand with feet shoulder width and brace trunk.",
+        "executionCue": "Descend into squat then extend hips and knees explosively to jump while keeping chest up.",
+        "preparation": "rack",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 38
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "bbfa2f54-30ad-5d40-812f-4e820235dd10": {
+    "binding": "23b10f0965f9d0421b90c0a4eb88fe4b094c9d48c750bade569fe8f76ce5b9ae",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Stand with bar over midfoot, grip slightly outside knees, chest up.",
+        "executionCue": "Extend hips, knees, ankles explosively and pull bar to front rack.",
+        "support": "standing_supported",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 40
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "b2f12a8f-8799-534b-9482-fd4c676a9c95": {
+    "binding": "65ad82cad005868be794c5f3770d86cc0905ef4643a130972654531494aefff8",
+    "facts": {
+      "reviewedInference": {
+        "setupCue": "Grip barbell narrowly, elbows pointed forward, upper arms vertical.",
+        "executionCue": "Extend elbows fully without flaring, keep upper arms stationary.",
+        "support": "standing_supported",
+        "laterality": "bilateral"
+      }
+    },
+    "sources": {
+      "reviewedInference": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/checkpoint.json",
+          "index": 45
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "254272fb-9ba6-5cca-9f7d-7c891c2d5752": {
+    "binding": "2398d9f5273a0be6e82877b2ebc56d18ec48b0650cc71132ac1a93a19984c4b6",
+    "facts": {
+      "draftRequirements": [
+        "HIGH_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 0
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 0
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "fe87940d-089b-522a-a1a7-f79adea03b9c": {
+    "binding": "199063c57749293d22f0b6a2d1e43a3a072d9607101963bd2077721dbabb0d94",
+    "facts": {
+      "draftRequirements": [
+        "HIGH_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 1
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 1
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "b234d100-b85d-5f27-b563-1d06649baaf2": {
+    "binding": "802e931d9a47023d801aeb4679a9828022ebdc27824329ed8fa1b5c02f0d0339",
+    "facts": {
+      "draftRequirements": [
+        "HIGH_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 2
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 2
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "df1b766b-fe5a-5634-bd4b-1d0d53add35f": {
+    "binding": "00a97f691ab57bcf32ea90421883d0509d96e5e2221afa688398e873cf4e0730",
+    "facts": {
+      "draftRequirements": [
+        "HIGH_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 3
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 3
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "dc19b076-d1af-5460-bd97-398169b53a27": {
+    "binding": "1d34b92ef174183e834d395fac131cf6d38000cc41bfb2868edf4f3d7a6f1820",
+    "facts": {
+      "draftRequirements": [
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 4
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 4
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "77bc82df-b9ca-52d4-bbda-b8a89546d47e": {
+    "binding": "364f00cfa08b99df6ed0c76c0997a33b0260702c2691e007d575fa83a6278341",
+    "facts": {
+      "draftRequirements": [
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 5
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 5
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "d3157f53-4f3e-5de8-b6bf-dbccd94a7351": {
+    "binding": "ba840e8f276f17e286e742332e11a3bc1781edefac78a03ba4c4b7c8c054b68e",
+    "facts": {
+      "draftRequirements": [
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 6
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 6
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "637c4dbd-fab9-557c-a415-fc2b7e0d9c9e": {
+    "binding": "52102295904e9b27c7497b1e9c9eca848d10bac0b5b344539732a9719de90a6d",
+    "facts": {
+      "draftRequirements": [
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 7
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 7
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "2cac2731-f061-59d5-97d2-c224f42cc82a": {
+    "binding": "81add180a5749498bfb9eb514444fd848a1f3a09f2e98530363642a5dd1a8b0a",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 9
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 9
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "d296522f-9705-549c-bc02-05a934cee3ac": {
+    "binding": "b2e3a7a83ad34eba3a241f974aa8bdcfa4e57af370bc543b63840dbf49c2bc84",
+    "facts": {},
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 18
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 46
+        }
+      ]
+    },
+    "disputed": [
+      "draftRequirements"
+    ]
+  },
+  "2a080812-b70d-59a4-bcb3-54e913c6dcd8": {
+    "binding": "85ee0007a9ae197220c53d9515cf6cf92f87f6d7d2776c8dc8a8390d3927d211",
+    "facts": {},
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 19
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 31
+        }
+      ]
+    },
+    "disputed": [
+      "draftRequirements"
+    ]
+  },
+  "a947e7bf-6a35-58b0-93f9-4aa877409c1a": {
+    "binding": "ae0df8d0b2bab39b219c4d56b55829cbdae74b930c6acd7c07da1aaed105a5c4",
+    "facts": {},
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 20
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 32
+        }
+      ]
+    },
+    "disputed": [
+      "draftRequirements"
+    ]
+  },
+  "b33e4a08-7d98-5664-a1ce-1860cd034d55": {
+    "binding": "85d37a843f45ac3452ac82f1a10f562ce9ec575959a66712b3e4fd6075d68877",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 24
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 43
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "4ddc8697-d025-57c2-8f15-e80a212e9d32": {
+    "binding": "95942d95be9f5a64cc7eaa146f41b3b0621acb1cd86a328a4231da0b9adb874f",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 25
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 39
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "c67a3618-5dfc-50e2-bbc7-6248404624d7": {
+    "binding": "f9abfbdc00d74471e4b04f859273c9ba1201e2176e1a35ef05edc87c042248eb",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 29
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 30
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "d13fddf5-25bc-5a25-8593-9958bec47615": {
+    "binding": "ece072e8faed586968a977903c91aee866c53780e659470680e8ba62f0bc9acc",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 30
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 29
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "8ead94a9-8eae-5319-a3ac-050e1a6c0210": {
+    "binding": "cdc2a34f9336279be369652576b33d74499ea82dff98af816886fbe53d3b32a6",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 32
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "27be0533-2ffa-5345-aeaa-2e5f9b055ae5": {
+    "binding": "c458e6ade2f3265f082343a5e3a15a5306882178f43aa07a6bd801f9bb8068ab",
+    "facts": {},
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 33
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 48
+        }
+      ]
+    },
+    "disputed": [
+      "draftRequirements"
+    ]
+  },
+  "7b17e75a-5a47-548c-980f-1ca7b37e8d12": {
+    "binding": "f86e242e74e5727ac4df941bad2bf7a3d2d5f42fa49c196820303d91d7c31719",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "FLAT_BENCH",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 37
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "e28706e5-1a04-547d-b1b2-1c24e586fcf7": {
+    "binding": "b8823847de68ee6ba2c310602464a0e9a939268b79c19fda932fb11460931997",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 38
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 52
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "e53f08fa-8cc6-5624-ae57-69c959f20e7c": {
+    "binding": "90a832de7763dd2027caa7efbc3ecc0d53e42cb798d056ee0c20836a3d870ec1",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 39
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 34
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "e00dcbc5-fa8d-5be0-b4e9-b28ea6008c3e": {
+    "binding": "cbdc88e1f8011d558dbaafb843e1554da547e2ab7de1317eb971b0bc16936c4c",
+    "facts": {},
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 40
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 47
+        }
+      ]
+    },
+    "disputed": [
+      "draftRequirements"
+    ]
+  },
+  "e1bd2d62-0b93-5cf8-b543-c8d9e66c5563": {
+    "binding": "6a4f703f74b6132ffe6b10ec665f78f49639e837c840b610a75985ab5a16ad19",
+    "facts": {},
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 42
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 53
+        }
+      ]
+    },
+    "disputed": [
+      "draftRequirements"
+    ]
+  },
+  "ebf44215-642a-5639-ac00-326dfeb1de2e": {
+    "binding": "0d7eb133220be65deaaaee1127a5cf7e7c398fa29ba0ecfedf8156e3e492b389",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 43
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 50
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "31506c43-b43e-522c-9c38-197950d8bce5": {
+    "binding": "1669b226240a1b91c7f9f3fcbb35251570effc973eabb687e9720af59035abce",
+    "facts": {},
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 44
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 44
+        }
+      ]
+    },
+    "disputed": [
+      "draftRequirements"
+    ]
+  },
+  "3e65761d-a7d6-57cb-86e6-f844b533fdac": {
+    "binding": "ef39d3c72e494302ef76541a0363ed6941ef1fe7f5915bdea87f67a2562746c6",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 45
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "937447b5-36bc-5ad3-886a-4218d652339c": {
+    "binding": "4c6928b28ae07dcdced4f564a7f445ec9ca34998671951ff7e37840a7ca99cff",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 46
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 40
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "c6496b3e-1c0b-578c-a0df-4e648edc3143": {
+    "binding": "d3cd65207fa0f649b85e66cc2a58f4d6648736182f27e254ecaf375f03e5c234",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 47
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "e72706a3-32f5-5d4a-b8f3-2e9e10a7c18d": {
+    "binding": "3a895c5856ec21f35671cf5960121ef5fce60f348c90b76e7b59f1ac77757b2f",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 48
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 54
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "f574d4e0-3e8b-5449-b0d4-102653b81695": {
+    "binding": "151c7e63944e368f28039d7627239204ba81fb88059c70775033835dcd5a04d2",
+    "facts": {},
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 50
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 49
+        }
+      ]
+    },
+    "disputed": [
+      "draftRequirements"
+    ]
+  },
+  "1695c2f5-980a-565b-b205-6b29d177bec5": {
+    "binding": "de976cfcb2c3298df73a359eb1838b1589294d4cd9a848b7ece40ae1d7e3c884",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 52
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 58
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "584adadc-82b6-5b51-b204-f8e5e0d32778": {
+    "binding": "8c825d2c33a08f1d781888a69a9682a6eb34159c3ebb8242146ea34d70798733",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 53
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 33
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "d5bb3246-c631-5621-bf3a-6aadaa5062b6": {
+    "binding": "0a34d04706338215f6a472b29406497564fa6bed61f404d8993fe0c6876211a5",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 54
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 28
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "adecd194-d589-5862-a672-fe2b4962f380": {
+    "binding": "95ff6a48c3cbc93bb4969e60916b4c6d32ec0317b82b51f497cb9be85319d449",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "FLAT_BENCH",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 55
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 56
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "e419d825-c44e-5c79-b4b0-030d97c074f0": {
+    "binding": "36a444196b2eded103811a114a883ea183cecdd91c7401d1ff331017d33d3495",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 56
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 55
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "e6cd7ef6-c60a-5fdd-8eba-fe7379315a3f": {
+    "binding": "e951d553eae788b42cd79af1ced9b50597889e229a609f907ccc25a1ba5aec50",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/18731e31606cbdb78ca6447b2a766345d5e5a4aac5f1dcd1349b76039e05124a.json",
+          "index": 57
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 57
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "336e1e9f-e6fd-5ec2-b9cf-afe06b7957b0": {
+    "binding": "713c35767c3b67e8ab69e31f4fbe4e67bd47d8db2298c4d57b14ba83e476a0c2",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/4d2a2a7b11bb9304d35ce501e57863d19735fbc6583ec5e36ec22660456f264e.json",
+          "index": 18
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/29c0d74afaecc4e9156ff0bab5c32299ba8b1eca3b6d87d58a289f87758066cf.json",
+          "index": 18
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "e748a3ed-02ae-5bd5-8a44-85f8be69f68c": {
+    "binding": "d38150ff2ae07e03e9113c03aec42c887e3aebf79eeae7ffe215c6a478f1a129",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/4d2a2a7b11bb9304d35ce501e57863d19735fbc6583ec5e36ec22660456f264e.json",
+          "index": 21
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/29c0d74afaecc4e9156ff0bab5c32299ba8b1eca3b6d87d58a289f87758066cf.json",
+          "index": 21
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "15adb343-aff4-5801-8a96-8c4d1389fed3": {
+    "binding": "2574a765e85355a51db74e413b140b0fa6dffdff5588e2eef408ddacd189a5e1",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/4d2a2a7b11bb9304d35ce501e57863d19735fbc6583ec5e36ec22660456f264e.json",
+          "index": 22
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/29c0d74afaecc4e9156ff0bab5c32299ba8b1eca3b6d87d58a289f87758066cf.json",
+          "index": 22
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "2fe1ff29-a880-5095-9fa9-c8fa8785f482": {
+    "binding": "6da547820ff0a3c8232da30c3127d90f5e59dd38e910b0d684d47e4d68c0e380",
+    "facts": {
+      "draftRequirements": [
+        "INCLINE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/4d2a2a7b11bb9304d35ce501e57863d19735fbc6583ec5e36ec22660456f264e.json",
+          "index": 24
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/29c0d74afaecc4e9156ff0bab5c32299ba8b1eca3b6d87d58a289f87758066cf.json",
+          "index": 24
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "b95b909b-21e6-5407-b9be-6f0ce8d5c306": {
+    "binding": "bdd6e458b37a019894005ba4798736585b55539d43ecbcf2861d84b3ef2e7c5f",
+    "facts": {
+      "draftRequirements": [
+        "INCLINE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/4d2a2a7b11bb9304d35ce501e57863d19735fbc6583ec5e36ec22660456f264e.json",
+          "index": 25
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/29c0d74afaecc4e9156ff0bab5c32299ba8b1eca3b6d87d58a289f87758066cf.json",
+          "index": 25
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "2fc73dcd-2b09-5fad-b474-9814087b0870": {
+    "binding": "68606347d0b4fc31abe370fd759bdb18cdc466dbb2711ea0a013f2922dee67c4",
+    "facts": {
+      "draftRequirements": [
+        "INCLINE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/4d2a2a7b11bb9304d35ce501e57863d19735fbc6583ec5e36ec22660456f264e.json",
+          "index": 26
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/29c0d74afaecc4e9156ff0bab5c32299ba8b1eca3b6d87d58a289f87758066cf.json",
+          "index": 26
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "11327f7f-21d2-5848-a87c-ab24236d5dec": {
+    "binding": "04a36fd759787c4792e1e250650be02927ff9acf7b1a7cfab92874c1f9b5f0e3",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/4d2a2a7b11bb9304d35ce501e57863d19735fbc6583ec5e36ec22660456f264e.json",
+          "index": 32
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "53b38b5a-2a42-58a4-b695-f4ebaa372044": {
+    "binding": "d91191f81ac283948ef8f6c1c1ea914daecd5e2f5ed39c45a20d83e57b666e8c",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/4d2a2a7b11bb9304d35ce501e57863d19735fbc6583ec5e36ec22660456f264e.json",
+          "index": 44
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "14da1412-bb91-51c1-86de-869e6f1c9df4": {
+    "binding": "43f348f2a77f1ebd4c6f425e8e127b43a02a77e3f8e7484a9a190484be7aaad7",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_BENCH",
+        "INCLINE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/4d2a2a7b11bb9304d35ce501e57863d19735fbc6583ec5e36ec22660456f264e.json",
+          "index": 47
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "81b9bf9f-ba5c-5a56-b5cf-ace2c5b61664": {
+    "binding": "24209ddf4af126dc64fb1dcd833aa4fd0ce8966d0d6928dd4d759d7014bf3d81",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/689a4acbafd9fb6ce62ae1d910b04f52e5fa932416c8a76ea2db455e550f5627.json",
+          "index": 20
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/eda61906fde1efce8732f58c4b32670130b38a2d70560323880aba613bfb7e0b.json",
+          "index": 20
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "fd79e2cb-f802-504a-8bef-2bcf00220b80": {
+    "binding": "ff4d2bc7043be9fa6771b211532ecfe349c84b5237696d1f45bf93106b0fd573",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/689a4acbafd9fb6ce62ae1d910b04f52e5fa932416c8a76ea2db455e550f5627.json",
+          "index": 21
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/eda61906fde1efce8732f58c4b32670130b38a2d70560323880aba613bfb7e0b.json",
+          "index": 21
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "a86b8a15-b4ed-533f-9036-6f806311ce5e": {
+    "binding": "ded6ca1c1708569bec7269e8d8ebf53dac44ca8d115c3eec7714e4708a8340ca",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/689a4acbafd9fb6ce62ae1d910b04f52e5fa932416c8a76ea2db455e550f5627.json",
+          "index": 24
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/eda61906fde1efce8732f58c4b32670130b38a2d70560323880aba613bfb7e0b.json",
+          "index": 24
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "f1e65608-2d40-58c4-b999-06a00c423057": {
+    "binding": "eaedc47b909cbb2c3a6ce21351ca55238a727e9229f3445d46f249a29fe6f8ee",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/909035684a3d491ebce1343314dacb3cb2abd76d446cb7770c26fbd19f14b80b.json",
+          "index": 9
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "dd8e4d11-323b-550b-8157-27aedd01f332": {
+    "binding": "a73ef50d59cad2b8f9f215edc5f07704af91913c6639ac20153feeccd3d3fff8",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/909035684a3d491ebce1343314dacb3cb2abd76d446cb7770c26fbd19f14b80b.json",
+          "index": 10
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "f5633bb3-1f27-5873-a693-6e510e48656c": {
+    "binding": "0005d20834f4a25ccecd800122bd1c7f7bc996e60465ded2ce1a4bcc8f99c494",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/909035684a3d491ebce1343314dacb3cb2abd76d446cb7770c26fbd19f14b80b.json",
+          "index": 11
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "812c02ce-7cdb-5e84-ad6f-9d6f6c804267": {
+    "binding": "208dec98089aded8eb63107e9e73798a13c5aef87e5e92dffce83c756423f457",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/909035684a3d491ebce1343314dacb3cb2abd76d446cb7770c26fbd19f14b80b.json",
+          "index": 12
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "725a2249-21b9-507d-b73b-87fbac14f26c": {
+    "binding": "4cdccf0118afbf56566dbeb4b1709a6b4821e8a1cca02852c85e388e3d95c8eb",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/909035684a3d491ebce1343314dacb3cb2abd76d446cb7770c26fbd19f14b80b.json",
+          "index": 14
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "289e451b-a5aa-519e-a782-be502b2f5101": {
+    "binding": "c01b65dbbde835a4087e81f7b8ccbc1c897b4aaa8d1bb4d1fddc3e7c0105058f",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 9
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 9
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "be31afb0-0ae9-59db-a31a-2bbc22af9f22": {
+    "binding": "fc7680b7b5878d9274d0d55321ce7de2beed3c2dfa72de8e127f029a93b97c2a",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 10
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 10
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "9cadcbaf-2d08-580c-9565-9921d6a06755": {
+    "binding": "5c3d24bf347eee39ef11bd6ab24ce9404200cb1557b85f9a3c75d0925e0ad112",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 11
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 11
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "5937ccd9-1942-59ad-96c2-fffe5ea36c51": {
+    "binding": "a806a5d7f31873fc865ed39d5d7e827418db66b477ec555f505e02e379207c78",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 12
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 12
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "e1814b05-95ae-5edb-8003-9dd18262e4aa": {
+    "binding": "8fb63b8d2314329217c0c8b7bcc710d258cf49d45ace5dc4e8958f9c77bfd928",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 24
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "5568b4f4-f106-55f2-b740-4e0ea53bd259": {
+    "binding": "c3be04f4b2e33cd193a7a69e6c949d1df97a118db57d7cc331236f3c88dea870",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 26
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "f4ab8c21-18b9-52d2-bb66-3392737d122a": {
+    "binding": "35505e6a9a5c420d80d38c883a5ce75e9dad2f994412863f476f1a39b6baed9a",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 27
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "7e630beb-03d3-55e1-a49c-2dc72861fe0a": {
+    "binding": "447fbefeefbbf6fe2738787fc674f2d25b5eabc8f9f6b906da061ffda9f40d4a",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 28
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "488768be-3324-5fb0-bd5b-9d8ad3da9075": {
+    "binding": "b6ce9cf3340bf7b3e5c7e77c2c1058568c8bba645cec553bb1a8d7b4f948651c",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 31
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "142ea25a-8af6-557d-aadd-36b6b00c3b11": {
+    "binding": "d32362e5c954e623b914ef888dd128fe0a0c7eb5db6ac43ac5757582689e8df5",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 32
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "5c21980e-f822-53ff-bb5f-078ecfa22db5": {
+    "binding": "b7644a452c632d45eb84f758b4c11eb8294d9d80d6426d5a7d798b8aec044f9d",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/ee3b17bb46611d02c1ef84227db6eea51ae36aa263bd244e9fa8c3e077bf0b0b.json",
+          "index": 48
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "2692280b-4775-5d6e-abf9-fec2a637f023": {
+    "binding": "db0fb99fdb2c1ab8cd2da1eff95797aa33e606f964dc160166e766d0add84ef5",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 17
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7fffbc928c49031d816494073d7d90918d27132cdce1821415670e7e026bce59.json",
+          "index": 17
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "d32a65ef-fb6e-5c0b-b3af-43b476bdebc8": {
+    "binding": "9e78513c368948511cfeb48db48b3c275e31f07bd5361786a9d646615819650c",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 18
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7fffbc928c49031d816494073d7d90918d27132cdce1821415670e7e026bce59.json",
+          "index": 18
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "aea27563-40b8-5946-a446-0f36f0a1886c": {
+    "binding": "7cabd6c4128c78d5ba15acc6e8c361d676d11dd4eaef0b98d3d5aca54c1d2065",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 21
+        },
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7fffbc928c49031d816494073d7d90918d27132cdce1821415670e7e026bce59.json",
+          "index": 21
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "befde5a9-fd06-53f6-900d-d77df37df640": {
+    "binding": "1c499ff947171b5c17f9e87c3ac81929373875a31bb2f9f9730aa69ebaf0b110",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 34
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "99959aa5-7762-53dd-ad32-df214a4ba781": {
+    "binding": "27dfa9d6501d01d479ea5db54c6e9bc4255e7cd027ae81ee29e2bf99e77cf009",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 35
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "e3771aa2-03cb-5d2c-89b3-ad7b9ca8fe21": {
+    "binding": "3425fc2ce9a5445506fda1f435c24257e08a19caa146d95cd6d5a2cd68276230",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 36
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "cf6a821e-75c2-514f-bd8a-2439c8b654f4": {
+    "binding": "f0776e55015a6a0673a9eeb3928b330f8c935cb7ae28106e2fb180ec3a4f7bc8",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_BENCH",
+        "INCLINE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 44
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "4f385fa6-a8b2-506a-a27a-f7ff1bc65393": {
+    "binding": "fa43e657c3315414286f46a8c829e37c4289b88b95e8e76cda4daa4b6e696a34",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 53
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f": {
+    "binding": "2a33850dbcc624ae19365c2e668cae721401657b79854cc8047d26297b61867d",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_BENCH",
+        "INCLINE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 54
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "046bd870-a798-580b-ad69-b7dc5e510daf": {
+    "binding": "97662a42b0f12898bab9a9f9c747908f44dabf8376860d53fd7b6678335a835f",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_BENCH",
+        "INCLINE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 59
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "92732e8f-c15a-5175-a63e-ee2d2a8aec69": {
+    "binding": "9ca210d9c458f39727a7e2015af95e21cd14cc7e7d7c9e2c6de21a96658e0305",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_BENCH",
+        "INCLINE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/live_20261226_vZClsg/cache/f8e571720f06600c64c711f987a3d45246b3828c1a4151b75c1baf6ee626293a.json",
+          "index": 60
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "cffe452a-4472-529e-aeac-b31f15803d15": {
+    "binding": "edeac25a9cd898d8f2972f8b28f8c3452f120afa23764534986c6d7477acd0cd",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/274a06308f097be02738dd448f2cb13db25547ea08864ea43158bd30e236c2a7.json",
+          "index": 11
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "40c3af75-1b8d-5cec-90a0-b5e57d7b620f": {
+    "binding": "b095698bc1a4e06c55655017d5ec11757f5bb7f0e77156db455a37b1380f8d87",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/274a06308f097be02738dd448f2cb13db25547ea08864ea43158bd30e236c2a7.json",
+          "index": 39
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "498e9d82-c16a-5bec-8e09-159755b7209d": {
+    "binding": "f2b0b1712e4002b5f99c0f520b3a23b623c26877f21a98b7f8b2c2213157feca",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/29c0d74afaecc4e9156ff0bab5c32299ba8b1eca3b6d87d58a289f87758066cf.json",
+          "index": 40
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "3f8b0fdd-91d8-5265-807e-8b379b66d4f3": {
+    "binding": "c8f28adbe71b506089522d83f2edcd4ca63d1357ca87bdfb3f8be34b8c0bd267",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 28
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "c998af5c-0f8a-5718-8775-bc4dbe92229e": {
+    "binding": "8ccc5fb658f5fb229c83d37134028208072f00a3becd62811b569fdb3782ea6c",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 29
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "484fd607-dbb7-5082-976f-61e9c0039fab": {
+    "binding": "8a1c7b0eb85ac77969e2579732827f7c6c6cd22b9d03eaaf07c290df22060bc1",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 30
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "ce093ef5-9e9e-549f-9dc9-200be7a1ddfd": {
+    "binding": "b0956da5b79e717d0a73eec40d4e69e697c971872194241c1d84b5daad14d565",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 31
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "c9428bfa-53ad-5341-9f0d-eb4056344b14": {
+    "binding": "e866f1eaf3d01b041791d77590d19cc0192fc8fee81305e8e62c311f131ca934",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 32
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "bb0d1c8e-409f-5247-9a3e-3995483e76bb": {
+    "binding": "15d294dce9aa2e28881d80b0ceb2bab2c8defc9a242537c81e61480d263e326c",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 33
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "b627ba13-b02a-532c-8be7-1d761c314d4b": {
+    "binding": "fbd86a71a866f0f472f0a17b9da6c2d83dcfc65f6b31dcd79fe477ec727b39b3",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 34
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "dae31a5c-60de-5650-83e0-caca26353162": {
+    "binding": "f860da4c7282b068c85455fc77a064b1847403375d808f7e72dbca42ce9739e6",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 35
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "384c5fcf-3884-517d-a019-413b34d15c82": {
+    "binding": "b4a53c808b176a0f5bc349ba713a7e72a1f7e410e03000980f94c017415600b4",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 37
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "52386785-5ba0-50eb-b152-359ccb5640c4": {
+    "binding": "01224f0edfb62901a19ed8e5c7e4228a7bb5142b6ea9ca55527a9a694cd8b601",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 39
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "4bcf4128-d809-5a6a-85b0-de8fd3ece3ce": {
+    "binding": "d5736ce7bab5277a780c807dc8ec59265e9d27ee27d02d00f268783349e94907",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 49
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "bba828d7-1141-5d98-85f9-503db94b0be8": {
+    "binding": "a46d0041c4cf7f53ecf363bf3c88499cb99c7846a80f221321573567e2420d50",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 50
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "1d17a4e2-484a-523d-8dbf-05a8273d7c36": {
+    "binding": "25ec0025d8998ce31570210dae682577bd8b5a9c435e56edc9b2efc71a30fcba",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 51
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "547f67e5-c060-5cf8-bd7c-45bf35b61865": {
+    "binding": "bee2374c2e63fa39daf3c7e1e28a1f694562400ca56947b6f37182fa5cc57ee6",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/517bc31f25c1be10331ab15b4d5c95d7f0ef9845c25b3f33d456c84bbe806202.json",
+          "index": 52
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "a562d790-c9fc-5ddc-9564-64c23493c8a6": {
+    "binding": "137030a358cf058deb7db7e81dbc7a31b06d06e7344d5e6704c039b718878409",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 13
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "91e7121c-480d-5a3f-866e-59453af15be3": {
+    "binding": "775db42a806a50242cbf10abdf4ed2919aa8cc3ce85e75e5c8039e1de22b48af",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 14
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "cd7a1cd3-bbcc-54b8-ae9e-c7f9af2e9589": {
+    "binding": "61665ce2b71c5932e4fbfec9e78fce10268636380296c2e972d3f7a9b6ad3685",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 15
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "584ea4fd-7280-5244-b9a6-f6c724ba4f69": {
+    "binding": "99ffce5d2cde4dda6a848044ae752ca7a396a3e6a94ec5db4069dc305e0b38bc",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 16
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "ae1befc3-050d-58b3-826b-67d228412357": {
+    "binding": "782d724fde465cfc7e8a09aca4ab664e31681ca6612f4f85f23d087baafb58d5",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 17
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "1ec39806-5627-539e-b6f9-5de49317db18": {
+    "binding": "603e95aa679e52666fe0c2009b570b52251eba5fc24f836a49279c4e484d4cfc",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 18
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "d33715ad-ab18-5908-b99a-18b02cc6899b": {
+    "binding": "add349fbadfcea32b7532c25dc44f608f22a8cc83fd467216e94a10a43db4657",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 19
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "07818f3f-cc38-5fcb-a8ab-d7a7b2badc35": {
+    "binding": "e9ada54f0a1de9864055c3c83de4e27d79b4f4c4ed34b6caff252c151a3da544",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 20
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "77294622-2187-5665-9bbd-0a31964f3853": {
+    "binding": "2a2e021f28e45d94b12c5d59d66a015c3d45956b8bf1beb0b84ba7658316b2c9",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "FLAT_BENCH",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 21
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "814a0b34-8e91-5454-83f8-8e3bb241f38f": {
+    "binding": "821a2dc6c103a1f786098f3d64e7f8ee82570fb60cfca7bd80a1a34377f42d1e",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "FLAT_BENCH",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 22
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "bf51f89b-9609-5a8f-aeee-e06cec02dcb3": {
+    "binding": "e94ea3a10b97932f07b87b42691f74ee8ed00105d81f326a7394072b3a3a9b01",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 23
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "09ed4802-10fe-5d3c-b2b7-0448a5aac565": {
+    "binding": "4321b8f0b68c297e88f8a2f1e73ebaeec82d32aba59aa1e840219d19fc0c8573",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 24
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "32f167d3-76f5-587d-b55b-4ba2aa162bc9": {
+    "binding": "6f4b5b187b09074e2a8a240811694a5280df5f9093a0e47c01b4415813ad5384",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 25
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "bfb826b3-c59e-5aac-879c-2918734129aa": {
+    "binding": "8e6d2cd507eca42efe09384bdb5b314365b2596bb628b067f80bd2989d0da5a4",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 26
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "e9ddc214-30ac-5e2c-b07a-ad27a0fb5052": {
+    "binding": "6455a5e7b4f5f56f88a965ca0d55f04e1f7ecf565e182cb1b50c663e24f92155",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "INCLINE_BENCH",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 27
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "d565fbff-203e-57a6-95e7-fc6f62c5d14d": {
+    "binding": "d5565defe22e59313698ad2b2b8bc6ec94172738e1b66f8b7ee885f971d3d2b4",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 36
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "fda9551b-e9c2-5b35-83f6-37ca26d6d216": {
+    "binding": "8fb9e99cb67885f8f38da174a6a95ac170aa549df0a6db8463f3cbcb203e0ff5",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 38
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "4d03df37-d993-5eed-94bc-a3c50507a424": {
+    "binding": "6f5434995c97b2efbbe9b95cfaceb31f3aef2323a9bd2bfc580d63a192a9913d",
+    "facts": {
+      "draftRequirements": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7b6176770f5a80685fc5bcc2966167603d5be5f34faf88f847b227e50e054ea6.json",
+          "index": 41
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "f7303772-151d-5372-9172-4914e6aeebb3": {
+    "binding": "4ef057c19a776e9d293d92f0d6625931ed83ce1f6a6e4c4b0079e270f13cb3b2",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7fffbc928c49031d816494073d7d90918d27132cdce1821415670e7e026bce59.json",
+          "index": 23
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "d1b2d89f-7be4-5a86-ab73-6735619ce32e": {
+    "binding": "eab7f748553e4c678f549b8f889e9de896f126c48b3cd4340db4e247017de146",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7fffbc928c49031d816494073d7d90918d27132cdce1821415670e7e026bce59.json",
+          "index": 27
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "caada25f-d44a-5763-9615-2daef34fa1d3": {
+    "binding": "f096ac56d405c72e0c91766a41f2b707cb150c97d7079de19c48700316650306",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7fffbc928c49031d816494073d7d90918d27132cdce1821415670e7e026bce59.json",
+          "index": 28
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "9baacf87-573e-5976-9075-d20a3ab51822": {
+    "binding": "b7e875b66b0d6b27c5ad098b61c698db71c409b76221f11e88f0367c6bd58218",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7fffbc928c49031d816494073d7d90918d27132cdce1821415670e7e026bce59.json",
+          "index": 29
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "dadf1303-48f0-50c1-9a02-2e15573f6d6b": {
+    "binding": "9a3c4d6629eaeb9a4c974c2e8d8832fde357e6b8612545ed194faeb4f6b54d73",
+    "facts": {
+      "draftRequirements": [
+        "INCLINE_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7fffbc928c49031d816494073d7d90918d27132cdce1821415670e7e026bce59.json",
+          "index": 30
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "38d266c9-08e6-52a8-abbb-6de8b940bbae": {
+    "binding": "a34e90423a16e750a3cade7037115cc74cc0ddbf2c94f851f5d1e29672aa0425",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/7fffbc928c49031d816494073d7d90918d27132cdce1821415670e7e026bce59.json",
+          "index": 41
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "55914ae9-485f-5b96-ba0e-e83c01c46c4a": {
+    "binding": "e4e4755154b93b700566dec8a786f6f5c9e4021c1db7436663edaed05ddb884a",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/eda61906fde1efce8732f58c4b32670130b38a2d70560323880aba613bfb7e0b.json",
+          "index": 26
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "7ae307c9-c36d-50a4-9716-f2e1e24a5677": {
+    "binding": "dd03c5a96e7d8f089d039cfd48fc0627c1ac0e333e8d386c9fdf5e424b20ee60",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/eda61906fde1efce8732f58c4b32670130b38a2d70560323880aba613bfb7e0b.json",
+          "index": 27
+        }
+      ]
+    },
+    "disputed": []
+  },
+  "8d85eab5-eb12-53c0-a86a-11e7efe24a1f": {
+    "binding": "d7d3ae8135fce41a35d8802ad5b2e3e9d443f480f51a0aa104b5523cc842ec42",
+    "facts": {
+      "draftRequirements": [
+        "FLAT_BENCH"
+      ]
+    },
+    "sources": {
+      "draftRequirements": [
+        {
+          "archive": "exercise_libraries/incremental_20261226_vbf6j5/cache/eda61906fde1efce8732f58c4b32670130b38a2d70560323880aba613bfb7e0b.json",
+          "index": 31
+        }
+      ]
+    },
+    "disputed": []
+  }
+}

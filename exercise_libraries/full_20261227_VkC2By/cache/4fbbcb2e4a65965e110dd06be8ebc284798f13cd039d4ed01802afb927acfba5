@@ -1,0 +1,19 @@
+{
+  "M0": {
+    "family": "horizontal_press",
+    "patterns": ["horizontal_press"],
+    "planes": ["sagittal"],
+    "support": ["bench"],
+    "laterality": "unilateral",
+    "demands": ["unsupported_trunk"],
+    "stabilizers": ["abs", "obliques", "shoulders"],
+    "focus": ["chest"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "bench": ["incline"],
+    "preparation": ["rack"],
+    "jointAction": "Shoulder horizontal adduction and elbow extension against resistance.",
+    "setupCue": "Lie on an incline bench with one dumbbell over the chest, feet planted, and core braced.",
+    "executionCue": "Lower the dumbbell under control toward the chest, then press up without letting the shoulder roll forward.",
+    "commonMistake": "Letting the torso twist or the shoulder drift into excessive internal rotation during the press."
+  }
+}

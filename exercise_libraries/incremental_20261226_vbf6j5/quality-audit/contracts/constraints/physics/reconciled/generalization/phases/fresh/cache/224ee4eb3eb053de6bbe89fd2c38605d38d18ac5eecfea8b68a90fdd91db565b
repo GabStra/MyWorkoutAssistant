@@ -1,0 +1,28 @@
+{
+  "P0": {
+    "position": "plank",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 2,
+    "supports": ["roll_hands"],
+    "phases": [
+      {
+        "mode": "brace",
+        "travel": "stationary",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "trunk",
+            "motion": "hold",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "neutral",
+            "pivot": "none"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

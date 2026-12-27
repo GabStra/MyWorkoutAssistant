@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "vertical press",
+    "patterns": ["vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["abs", "obliques", "lowerBack"],
+    "demands": ["overhead_stability", "unsupported_trunk"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Shoulder flexion and elbow extension.",
+    "setupCue": "Stand gripping the cable handle with one hand at shoulder level and the pulley low.",
+    "executionCue": "Press overhead, moving the load up, then return with control.",
+    "commonMistake": "Leaning back or flaring the elbow excessively during the press."
+  }
+}

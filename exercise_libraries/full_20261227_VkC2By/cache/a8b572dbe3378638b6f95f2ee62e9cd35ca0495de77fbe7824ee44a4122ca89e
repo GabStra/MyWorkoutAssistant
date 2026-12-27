@@ -1,0 +1,64 @@
+{
+  "independent": {
+    "position": "kneeling",
+    "contact": "torso",
+    "anchor": "none",
+    "gripHands": 0,
+    "supportHands": 0,
+    "supports": ["restrain_ankles"],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": [["forward"], ["down"]],
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "trunk",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "flexed"
+          },
+          {
+            "joint": "hip",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "flexed"
+          }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": [["back"], ["up"]],
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "knee",
+            "motion": "flex",
+            "plane": "sagittal",
+            "start": "neutral",
+            "end": "flexed",
+            "pivot": "moving"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": [["forward"], ["down"]],
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "knee",
+            "motion": "extend",
+            "plane": "sagittal",
+            "start": "flexed",
+            "end": "neutral",
+            "pivot": "moving"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "lateral raise",
+    "patterns": ["isolation"],
+    "planes": ["frontal"],
+    "support": ["unsupported"],
+    "laterality": ["unilateral"],
+    "demands": ["unsupported_trunk"],
+    "stabilizers": ["abs", "obliques", "traps"],
+    "focus": ["shoulders"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "Shoulder abduction in the frontal plane with a slight elbow bend.",
+    "setupCue": "Stand tall with cable set low and handle in the hand farthest from the stack.",
+    "executionCue": "Raise the arm out to the side to shoulder height, leading with the elbow.",
+    "commonMistake": "Shrugging the shoulder or swinging the torso to lift the weight."
+  }
+}

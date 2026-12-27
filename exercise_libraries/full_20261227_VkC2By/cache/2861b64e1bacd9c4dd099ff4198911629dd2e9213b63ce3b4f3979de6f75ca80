@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "horizontal_press",
+    "patterns": ["horizontal_press"],
+    "planes": ["sagittal"],
+    "support": ["suspended"],
+    "laterality": ["bilateral"],
+    "demands": ["unsupported_trunk", "balance"],
+    "focus": ["chest"],
+    "stabilizers": ["shoulders", "triceps", "abs", "obliques"],
+    "progression": ["leverage", "range_of_motion", "reps", "assistance"],
+    "jointAction": "Shoulder horizontal adduction and elbow extension",
+    "setupCue": "Grip rings, set them at chest height, and assume a plank with body straight and rings stable.",
+    "executionCue": "Lower chest between rings with elbows tracking back, then press rings together until arms extend.",
+    "commonMistake": "Letting hips sag or flaring elbows excessively while pressing."
+  }
+}

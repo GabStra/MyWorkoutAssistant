@@ -1,0 +1,108 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Ring-Assisted Single-Leg Calf Raise",
+      "setupCue": "Stand on one leg with one hand lightly on rings.",
+      "executionCue": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+      "jointAction": "Ankle plantar flexion."
+    },
+    "plan": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "balance"
+      },
+      "supportHands": 1,
+      "percentage": 95,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Body weight",
+    "supports": {
+      "S3": "Rings"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "Light ring contact steadies the body as the stance ankle lifts the heel over the forefoot.",
+    "noveltyReason": "Ring Assisted Calf Raise — One calf now carries nearly the entire body load through a single forefoot while the ring assists balance.",
+    "reconstruction": "REVIEW",
+    "stage": "Reconstruction REVIEW",
+    "id": null,
+    "reasons": [
+      "Phase 1, ankle: Joint endpoints do not establish the reported motion",
+      "Phase 2, ankle: Joint endpoints do not establish the reported motion",
+      "Phase 1: grip or support continuity not established",
+      "Phase 1, ankle: Unexpected pivot on a non-hinge action",
+      "Phase 2: grip or support continuity not established",
+      "Phase 2, ankle: Unexpected pivot on a non-hinge action"
+    ]
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Dumbbell Curl and Press",
+      "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+      "executionCue": "Curl the load to shoulder height, then press overhead. Lower under control to the start.",
+      "jointAction": "Elbow flexion followed by shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up",
+      "extension": {
+        "kind": "sequence",
+        "handoff": "shoulder",
+        "following": {
+          "joint": "multiple",
+          "motion": "compound",
+          "plane": "sagittal",
+          "target": "shoulders",
+          "pattern": "vertical_press",
+          "travel": "up",
+          "laterality": "bilateral"
+        }
+      }
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The paired curl finishes at shoulder height where both dumbbells can transition into the overhead press.",
+    "noveltyReason": "Single-Arm Dumbbell Curl and Press — Two simultaneous independent loads replace the asymmetric overhead load and its lateral bracing demand.",
+    "reconstruction": "PASS",
+    "stage": "Planning hold",
+    "id": "cc43d66a-ae38-5c6f-b337-4188f6cdcaa9",
+    "reasons": [
+      "primary target"
+    ]
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Dumbbell Bench Triceps Extension",
+    "keep": false,
+    "reason": "Dumbbell Skull Crusher and Supine Dumbbell Triceps Extension already cover the same bench and paired dumbbells."
+  },
+  {
+    "name": "Dumbbell Kneeling Triceps Extension",
+    "keep": true,
+    "reason": "Kneeling with bench support changes the base of support from the existing seated, standing and supine dumbbell extensions."
+  },
+  {
+    "name": "Dumbbell Prone Incline Row",
+    "keep": false,
+    "reason": "Alias of Dumbbell Prone Incline Bench Row with identical equipment."
+  },
+  {
+    "name": "Dumbbell Prone Wrist Curl",
+    "keep": true,
+    "reason": "The prone bench support differs from Supine Dumbbell Wrist Curl, and the existing Dumbbell Reverse Wrist Curl does not require a bench."
+  },
+  {
+    "name": "Incline Dumbbell Bench Press (Eccentric)",
+    "keep": false,
+    "reason": "Dumbbell Incline Bench Press with an eccentric programming emphasis."
+  }
+]

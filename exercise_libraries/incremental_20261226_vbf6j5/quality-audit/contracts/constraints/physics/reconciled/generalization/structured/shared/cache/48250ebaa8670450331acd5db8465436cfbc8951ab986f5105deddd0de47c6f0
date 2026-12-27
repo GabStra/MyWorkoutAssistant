@@ -1,0 +1,114 @@
+{
+  "P0": {
+    "position": "kneeling",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["restrain_ankles"],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "fixed",
+      "start": "level",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "near Sartre",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"},
+          {"joint": "trunk", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"},
+          {"joint": "trunk", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "prone",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 1,
+    "supports": ["bench_flat", "balance"],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "fixed",
+      "start": "below",
+      "end": "level",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": "The prone working leg hangs below the bench while the dumbbell is held in the hand; extending the hip raises the leg but cannot lift the handheld dumbbell, and one support hand on the bench is not explicitly stated."
+  },
+  "P2": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 1,
+    "supports": ["balance", "rack_start"],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "level"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "right",
+        "actions": [
+          {"joint": "hip", "motion": "adduct", "plane": "frontal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "left",
+        "actions": [
+          {"joint": "hip", "motion": "abduct", "plane": "frontal"}
+        ]
+      }
+    ],
+    "conflict": "The dumbbell is held at the outside of one thigh while the execution cue says the weighted leg swings inward against the dumbbell load; the load at the thigh does not follow the inward leg swing, so the stated resistance direction is inconsistent."
+  }
+}

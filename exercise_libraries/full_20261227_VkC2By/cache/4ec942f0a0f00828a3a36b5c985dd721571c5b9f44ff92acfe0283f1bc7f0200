@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "family": "clean",
+    "patterns": ["hinge", "squat", "other"],
+    "planes": ["sagittal"],
+    "support": ["floor"],
+    "laterality": ["bilateral"],
+    "demands": ["axial_loading", "unsupported_trunk", "grip", "balance"],
+    "stabilizers": ["abs", "obliques", "lowerBack", "forearms"],
+    "focus": ["glutes", "quads", "back", "traps"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "preparation": ["floor"],
+    "jointAction": "Hip and knee extend to pull bar, then pull under to catch at shoulders with triple extension.",
+    "setupCue": "Set feet hip-width, bar over midfoot, hinge with flat back and grip just outside knees.",
+    "executionCue": "Drive through floor, extend hips and knees fast, pull elbows high and drop under to rack.",
+    "commonMistake": "Pulling with arms early or letting hips rise before chest, causing bar to drift away."
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "P0": {
+    "position": "kneeling",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["restrain_ankles"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "above",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "down"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "forward",
+        "actions": [
+          {"joint": "trunk", "motion": "flex", "plane": "sagittal"},
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "back",
+        "actions": [
+          {"joint": "trunk", "motion": "extend", "plane": "sagittal"},
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "prone",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "geometry": {
+      "proximal": "level",
+      "pivot": "fixed",
+      "start": "below",
+      "end": "level",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": "Lifting the leg upward with a dumbbell on it opposes gravity, not the stated resistance; the dumbbell's load is not mechanically coupled by the one-hand grip."
+  },
+  "P2": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 1,
+    "supports": ["balance"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "straight",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "level"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "unknown",
+        "actions": [
+          {"joint": "hip", "motion": "adduct", "plane": "frontal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "unknown",
+        "actions": [
+          {"joint": "hip", "motion": "abduct", "plane": "frontal"}
+        ]
+      }
+    ],
+    "conflict": "The weighted leg is described as swinging inward across the body, but the one dumbbell at the outside of the thigh is not shown to be coupled to that leg."
+  },
+  "P3": {
+    "position": "seated",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "below",
+      "end": "above",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          {"joint": "ankle", "motion": "flex", "plane": "sagittal"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          {"joint": "ankle", "motion": "extend", "plane": "sagittal"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

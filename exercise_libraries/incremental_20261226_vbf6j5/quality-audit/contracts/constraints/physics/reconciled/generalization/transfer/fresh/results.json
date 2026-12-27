@@ -1,0 +1,891 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Dumbbell Floor Fly",
+      "setupCue": "Lie face up on the floor holding two dumbbells with both hands.",
+      "executionCue": "Bring your arms together over your chest with soft elbows, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal adduction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "adduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The floor limits depth while the dumbbells resist bringing the arms together above the chest.",
+    "noveltyReason": "Exact history match for Dumbbell Floor Fly.",
+    "reconstruction": "REVIEW",
+    "stage": "Reconstruction REVIEW",
+    "id": null,
+    "reasons": [
+      "Conflicting instructions: Cue says the load moves up, but bringing the arms together over the chest moves the dumbbells level relative to the floor.",
+      "Incomplete phase"
+    ]
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Dumbbell Prone Incline Rear Delt Fly",
+      "setupCue": "Lie face down on an inclined bench holding two dumbbells with both hands.",
+      "executionCue": "Sweep your arms outward and back across the plane of your chest with soft elbows, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The incline supports the chest and leaves room to lift both arms outward against gravity.",
+    "noveltyReason": "Exact history match for Dumbbell Prone Incline Rear Delt Fly.",
+    "reconstruction": "REVIEW",
+    "stage": "Reconstruction REVIEW",
+    "id": null,
+    "reasons": [
+      "Conflicting instructions: Cue says the load moves up, but sweeping the arms outward and back across the chest from a prone setup produces a level, not upward, displacement.",
+      "Support roles: expected ['bench_incline'], observed []",
+      "Incomplete phase",
+      "No matching shoulder abduct in transverse plane"
+    ]
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Dumbbell Incline Seated Shoulder Press",
+      "setupCue": "Sit on an inclined bench holding two dumbbells with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A steep backrest allows a seated overhead press against gravity with shoulder flexion and elbow extension.",
+    "noveltyReason": "Seated Incline Dumbbell Shoulder Press is the same task.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "1425c94f-5968-5793-b1fe-ac54672d3cc0",
+    "reasons": []
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Dumbbell Prone Incline Row",
+      "setupCue": "Lie face down on an inclined bench holding two dumbbells with both hands with arms reaching forward.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "prone",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The bench supports the torso while drawing the elbows toward the ribs raises the weights.",
+    "noveltyReason": "Exact history match for Dumbbell Prone Incline Row.",
+    "reconstruction": "PASS",
+    "stage": "Before emission",
+    "id": null,
+    "reasons": [
+      "Lie face down on an inclined bench holding two dumbbells with both hands with arms reaching forward."
+    ]
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Dumbbell Incline Bench Press",
+      "setupCue": "Lie face up on an inclined bench holding two dumbbells with both hands at chest level.",
+      "executionCue": "Press away from your chest, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "An incline bench supports the torso while pressing upward loads the chest through adduction and some flexion.",
+    "noveltyReason": "Exact history match for Dumbbell Incline Bench Press.",
+    "reconstruction": "REJECT",
+    "stage": "Reconstruction REJECT",
+    "id": null,
+    "reasons": [
+      "No matching multiple compound in transverse plane",
+      "Straight segments must lie on opposite sides of the pivot at end",
+      "Endpoint heights imply down travel, contrary to the described displacement"
+    ]
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Dumbbell Split Squat",
+      "setupCue": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise under control.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The planted split stance allows front-leg dominant knee and hip extension under the paired load.",
+    "noveltyReason": "Dumbbell Split Squat (Dumbbell Pair) matches the specified load.",
+    "reconstruction": "PASS",
+    "stage": "Filtered or discarded",
+    "id": null,
+    "reasons": []
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Dumbbell Prone Bench Row",
+      "setupCue": "Lie face down on a flat bench holding two dumbbells with both hands with arms reaching forward.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "prone",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "Check bench height. On a low flat bench the dumbbells can hit the floor before the elbows can straighten.",
+    "noveltyReason": "Dumbbell Flat Bench Pull and Dumbbell Seal Row already describe this row.",
+    "reconstruction": "REJECT",
+    "stage": "Reconstruction REJECT",
+    "id": null,
+    "reasons": [
+      "Conflicting instructions: Instructions say moving the load up while prescribing elbow draw-back; from arms reaching forward to elbows at the ribs, the hands travel down toward the floor on a flat bench.",
+      "Support roles: expected ['bench_flat'], observed []",
+      "No effort phase with up travel",
+      "Conflicting instructions: The execution says drawing the elbows back moves the load up, but the dumbbells start with arms reaching forward and the elbows finish at the ribs, so the loaded hands move down toward the bench; the return moves them back up."
+    ]
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Seated Incline Dumbbell Lateral Raise",
+      "setupCue": "Sit on an inclined bench holding two dumbbells with both hands.",
+      "executionCue": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+      "jointAction": "Shoulder abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A steep incline supports the back while the arms lift laterally clear of the bench.",
+    "noveltyReason": "Dumbbell Seated Incline Lateral Raise changes word order only.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "f52709ef-a765-5a64-926d-63dcd946ba09",
+    "reasons": []
+  },
+  {
+    "n": 9,
+    "description": {
+      "name": "Dumbbell Seated Shoulder Press",
+      "setupCue": "Sit on a flat bench holding two dumbbells with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The seat supports the hips and the lifter can brace the trunk while pressing overhead.",
+    "noveltyReason": "Exact history match for Dumbbell Seated Shoulder Press.",
+    "reconstruction": "PASS",
+    "stage": "Excluded",
+    "id": "2ede1467-d34b-53ca-9608-7f111eefb69d",
+    "reasons": []
+  },
+  {
+    "n": 10,
+    "description": {
+      "name": "Prone Dumbbell Rear Delt Fly",
+      "setupCue": "Lie face down on a flat bench holding two dumbbells with both hands.",
+      "executionCue": "Sweep your arms outward and back across the plane of your chest with soft elbows, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The flat bench supports the chest and the soft elbows allow the arms to sweep outward above the floor.",
+    "noveltyReason": "Dumbbell Prone Bench Rear Delt Fly describes this setup.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "9702aeec-347c-57a8-b371-68a0f519bbc3",
+    "reasons": []
+  },
+  {
+    "n": 11,
+    "description": {
+      "name": "Weighted Vest Straight-Arm Pull-Up",
+      "setupCue": "Hang from the pull-up bar with both hands wearing a weight vest.",
+      "executionCue": "With straight arms, draw your upper arms toward your torso to lift your body, then lower yourself with control.",
+      "jointAction": "Shoulder extension."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "straight_arm_pull",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S2": "hang"
+      },
+      "supportHands": 2,
+      "percentage": 100,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Weight Vest",
+    "supports": {
+      "S2": "Pull-Up Station"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "A straight-elbow shoulder extension from a fixed bar requires the torso to rotate toward a lever. The cue omits that demanding motion and could imply a scapular pull-up.",
+    "noveltyReason": "Exact history match for Weighted Vest Straight-Arm Pull-Up.",
+    "reconstruction": "REVIEW",
+    "stage": "Reconstruction REVIEW",
+    "id": null,
+    "reasons": [
+      "contact: expected torso, observed body",
+      "No matching shoulder extend in sagittal plane"
+    ]
+  },
+  {
+    "n": 12,
+    "description": {
+      "name": "Weighted Vest Chin-Up",
+      "setupCue": "Hang from the pull-up bar with both hands wearing a weight vest.",
+      "executionCue": "Draw your elbows down toward your sides, then lower yourself with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "vertical_pull",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {
+        "S2": "hang"
+      },
+      "supportHands": 2,
+      "percentage": 100,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Weight Vest",
+    "supports": {
+      "S2": "Pull-Up Station"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "The bar and vest support a loaded vertical pull, but the setup omits the palms-toward-you grip that identifies a chin-up.",
+    "noveltyReason": "Weighted Vest Pull-Up differs mainly by grip and Chin-Up is already present.",
+    "reconstruction": "REVIEW",
+    "stage": "Reconstruction REVIEW",
+    "id": null,
+    "reasons": [
+      "contact: expected torso, observed body",
+      "No matching multiple compound in sagittal plane",
+      "Straight segments must lie on opposite sides of the pivot at start"
+    ]
+  },
+  {
+    "n": 13,
+    "description": {
+      "name": "Weighted Vest Nordic Hamstring Curl",
+      "setupCue": "Kneel with ankles secured under the ankle restraint wearing a weight vest.",
+      "executionCue": "Lean forward from the knees with hips straight, then flex the knees to pull yourself upright under control.",
+      "jointAction": "Knee flexion."
+    },
+    "plan": {
+      "target": "hamstrings",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "knee",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S0": "restrain_ankles"
+      },
+      "supportHands": 0,
+      "percentage": 85,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Weight Vest",
+    "supports": {
+      "S0": "Nordic Curl Setup"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The ankle restraint counters the forward tipping moment. Knee flexion raises the torso and vest together.",
+    "noveltyReason": "Exact history match for Weighted Vest Nordic Hamstring Curl.",
+    "reconstruction": "PASS",
+    "stage": "Filtered or discarded",
+    "id": null,
+    "reasons": []
+  },
+  {
+    "n": 14,
+    "description": {
+      "name": "Weighted Vest Nordic Hip Extension",
+      "setupCue": "Kneel with ankles secured under the ankle restraint wearing a weight vest.",
+      "executionCue": "Hinge at the hips, then extend them to return upright under control.",
+      "jointAction": "Hip extension."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S0": "restrain_ankles"
+      },
+      "supportHands": 0,
+      "percentage": 65,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Weight Vest",
+    "supports": {
+      "S0": "Nordic Curl Setup"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With knees planted and ankles restrained, a hip hinge moves the vest forward and loads the glutes on return.",
+    "noveltyReason": "Nordic Hip Extension has the same task and support. The vest adds resistance only.",
+    "reconstruction": "REVIEW",
+    "stage": "Reconstruction REVIEW",
+    "id": null,
+    "reasons": [
+      "No effort phase with up travel"
+    ]
+  },
+  {
+    "n": 15,
+    "description": {
+      "name": "Cable Single-Arm Front Raise",
+      "setupCue": "Stand gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Raise your arm in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A low pulley resists lifting the arm forward through shoulder flexion.",
+    "noveltyReason": "Cable Single-Arm Shoulder Flexion is the anatomical name for this raise.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "110fbdbb-4413-515b-aa27-06fa22b31095",
+    "reasons": []
+  },
+  {
+    "n": 16,
+    "description": {
+      "name": "Cable Single-Arm Fly",
+      "setupCue": "Stand gripping the cable handle with one hand and the pulley behind you.",
+      "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the load forward, then return with control.",
+      "jointAction": "Shoulder horizontal adduction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "adduct",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "back",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "forward"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "A rear cable resists sweeping the arm forward and inward from an open position.",
+    "noveltyReason": "Cable Single-Arm Incline Fly uses a different line of pull. The standing horizontal fly requires resisting trunk rotation without bench support.",
+    "reconstruction": "REVIEW",
+    "stage": "Reconstruction REVIEW",
+    "id": null,
+    "reasons": [
+      "Incomplete endpoint geometry",
+      "No matching shoulder adduct in transverse plane"
+    ]
+  },
+  {
+    "n": 17,
+    "description": {
+      "name": "Cable Single-Arm Shrug",
+      "setupCue": "Stand gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The low cable pulls down on the working side as the shoulder elevates.",
+    "noveltyReason": "Cable Shrug already covers the same elevation against a low cable. One handle changes the side loaded.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "99934859-0ee8-5360-b723-f141b5d3a42c",
+    "reasons": []
+  },
+  {
+    "n": 18,
+    "description": {
+      "name": "Cable Single-Arm Scapular Retraction",
+      "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+      "executionCue": "Draw your shoulder blade together with straight arm, moving the load back, then return with control.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "vertical",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "With the elbow straight, the front cable resists drawing the working shoulder blade toward the spine.",
+    "noveltyReason": "Cable Scapular Retraction already covers the same pull. Working one side leaves the action unchanged.",
+    "reconstruction": "REJECT",
+    "stage": "Reconstruction REJECT",
+    "id": null,
+    "reasons": [
+      "No matching scapula retract in transverse plane"
+    ]
+  },
+  {
+    "n": 19,
+    "description": {
+      "name": "Cable Prone Incline Single-Arm Rear Delt Fly",
+      "setupCue": "Lie face down on an inclined bench gripping the cable rope with one hand and the pulley low.",
+      "executionCue": "Sweep your arm outward and back across the plane of your chest with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "With the low pulley clear of the bench on the working side, one rope end can resist the outward arm sweep.",
+    "noveltyReason": "Compared with Cable Single-Arm Reverse Fly, prone incline support changes torso stabilization and the low cable loads the upward sweep.",
+    "reconstruction": "REVIEW",
+    "stage": "Reconstruction REVIEW",
+    "id": null,
+    "reasons": [
+      "No matching shoulder abduct in transverse plane",
+      "Conflicting instructions: The cue sweeps the arm back (shoulder extension) while saying the load moves up; with the pulley low and the cable pulling down, shoulder extension moves the load farther down, so gravity assists rather than resists that sweep.",
+      "Unresolved joint action"
+    ]
+  },
+  {
+    "n": 20,
+    "description": {
+      "name": "Cable Kneeling Rope Straight-Arm Pulldown",
+      "setupCue": "Kneel gripping the cable rope with both hands overhead and the pulley high.",
+      "executionCue": "Draw your straight arms toward your sides, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "straight_arm_pull",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "rope",
+      "gripHands": 2,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A high pulley resists drawing the rope down by extending the shoulders with straight elbows.",
+    "noveltyReason": "Cable Straight Arm Pulldown and Cable Kneeling Shoulder Extension already cover the action and posture.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "17e5c8ba-2a92-5faf-bf7a-138e7a1f0f02",
+    "reasons": []
+  }
+]

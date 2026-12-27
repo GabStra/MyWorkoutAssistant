@@ -1,0 +1,52 @@
+{
+  "M0": {
+    "family": "Hanging knee flexion hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["hamstrings"],
+    "setupCue": "Hang from the pull-up station with both hands overhead, knees bent so the heels rise behind the thighs, weight vest worn on the torso.",
+    "executionCue": "Brace the bent knees and hold the hanging position without straightening the legs.",
+    "jointAction": "knee hold",
+    "commonMistake": "Letting the knees drift apart or allowing the hips to swing while holding the bent-knee position.",
+    "progression": ["duration", "load"]
+  },
+  "M1": {
+    "family": "Hanging knee raise hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["abs"],
+    "stabilizers": ["obliques"],
+    "setupCue": "Hang from the pull-up station with both hands overhead, knees bent and lifted toward the chest, weight vest worn on the torso.",
+    "executionCue": "Brace the lifted knees and hold the hanging position without lowering the legs.",
+    "jointAction": "hip hold",
+    "commonMistake": "Swinging the body or letting the knees drop as fatigue builds instead of maintaining the braced hold.",
+    "progression": ["duration", "load", "leverage"]
+  },
+  "M2": {
+    "family": "Hanging knee raise hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["abs"],
+    "stabilizers": ["obliques"],
+    "setupCue": "Wear the weight vest on the torso and hang from the rings with both hands, arms extended.",
+    "executionCue": "Raise the knees toward the chest and hold the flexed position, keeping the body braced, then lower with control.",
+    "jointAction": "The hip joint holds a flexed position with the knees drawn toward the chest.",
+    "commonMistake": "Letting the rings drift apart or the torso swing while holding the knees up.",
+    "progression": ["duration", "load", "leverage"]
+  },
+  "M3": {
+    "family": "Kneeling ab wheel rollout hold",
+    "patterns": ["isometric"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["abs", "obliques"],
+    "setupCue": "Kneel behind the ab wheel with both hands on the wheel, body braced and weight vest worn on the torso.",
+    "executionCue": "Roll the wheel forward until the torso leans forward, then brace and hold the extended kneeling position.",
+    "jointAction": "trunk hold",
+    "commonMistake": "Letting the lower back sag or the hips drop while holding the extended position.",
+    "progression": ["duration", "load", "range_of_motion"]
+  }
+}

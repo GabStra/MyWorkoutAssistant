@@ -1,0 +1,20 @@
+{
+  "name": "Weighted Vest Ring Inverted Row",
+  "exerciseType": "WEIGHT",
+  "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [
+    "860fedac-30a1-40fa-bfff-269484fa246b"
+  ],
+  "muscleGroups": [
+    "BACK_UPPER_BACK",
+    "BACK_TRAPS",
+    "BACK_LATS"
+  ],
+  "secondaryMuscleGroups": [
+    "BACK_DELTOIDS",
+    "BACK_FOREARM",
+    "FRONT_BICEPS"
+  ],
+  "exerciseCategory": "MODERATE_COMPOUND"
+}

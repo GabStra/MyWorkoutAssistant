@@ -1,0 +1,812 @@
+{
+  "regressions": {
+    "Saved sets combined": {
+      "n": 761,
+      "detection": [
+        122,
+        127
+      ],
+      "falseAlarms": [
+        8,
+        537
+      ],
+      "explanations": [
+        106,
+        122
+      ],
+      "explainedDetection": [
+        106,
+        127
+      ],
+      "uncertain": [
+        62,
+        97
+      ],
+      "review": [
+        176,
+        761
+      ]
+    },
+    "Library": {
+      "n": 569,
+      "detection": [
+        44,
+        44
+      ],
+      "falseAlarms": [
+        0,
+        469
+      ],
+      "explanations": [
+        42,
+        44
+      ],
+      "explainedDetection": [
+        42,
+        44
+      ],
+      "uncertain": [
+        44,
+        56
+      ],
+      "review": [
+        79,
+        569
+      ]
+    },
+    "Generation 1": {
+      "n": 18,
+      "detection": [
+        7,
+        7
+      ],
+      "falseAlarms": [
+        1,
+        6
+      ],
+      "explanations": [
+        7,
+        7
+      ],
+      "explainedDetection": [
+        7,
+        7
+      ],
+      "uncertain": [
+        2,
+        5
+      ],
+      "review": [
+        10,
+        18
+      ]
+    },
+    "Generation 2": {
+      "n": 48,
+      "detection": [
+        16,
+        17
+      ],
+      "falseAlarms": [
+        2,
+        25
+      ],
+      "explanations": [
+        16,
+        16
+      ],
+      "explainedDetection": [
+        16,
+        17
+      ],
+      "uncertain": [
+        3,
+        6
+      ],
+      "review": [
+        18,
+        48
+      ]
+    },
+    "Generation 3": {
+      "n": 43,
+      "detection": [
+        17,
+        18
+      ],
+      "falseAlarms": [
+        4,
+        14
+      ],
+      "explanations": [
+        15,
+        17
+      ],
+      "explainedDetection": [
+        15,
+        18
+      ],
+      "uncertain": [
+        3,
+        11
+      ],
+      "review": [
+        22,
+        43
+      ]
+    },
+    "Generation 4": {
+      "n": 40,
+      "detection": [
+        18,
+        18
+      ],
+      "falseAlarms": [
+        0,
+        12
+      ],
+      "explanations": [
+        16,
+        18
+      ],
+      "explainedDetection": [
+        16,
+        18
+      ],
+      "uncertain": [
+        7,
+        10
+      ],
+      "review": [
+        24,
+        40
+      ]
+    },
+    "Generation 5": {
+      "n": 43,
+      "detection": [
+        20,
+        23
+      ],
+      "falseAlarms": [
+        1,
+        11
+      ],
+      "explanations": [
+        10,
+        20
+      ],
+      "explainedDetection": [
+        10,
+        23
+      ],
+      "uncertain": [
+        3,
+        9
+      ],
+      "review": [
+        23,
+        43
+      ]
+    },
+    "Generation 6, novel only": {
+      "n": 16,
+      "detection": [
+        0,
+        4
+      ],
+      "falseAlarms": [
+        1,
+        10
+      ],
+      "explanations": [
+        0,
+        0
+      ],
+      "explainedDetection": [
+        0,
+        4
+      ],
+      "uncertain": [
+        0,
+        2
+      ],
+      "review": [
+        1,
+        16
+      ]
+    },
+    "Generation 6, repeated variants": {
+      "n": 17,
+      "detection": [
+        4,
+        5
+      ],
+      "falseAlarms": [
+        2,
+        9
+      ],
+      "explanations": [
+        3,
+        4
+      ],
+      "explainedDetection": [
+        3,
+        5
+      ],
+      "uncertain": [
+        1,
+        3
+      ],
+      "review": [
+        7,
+        17
+      ]
+    },
+    "All paired tests": {
+      "n": 58,
+      "detection": [
+        22,
+        29
+      ],
+      "falseAlarms": [
+        1,
+        29
+      ],
+      "explanations": [
+        21,
+        22
+      ],
+      "explainedDetection": [
+        21,
+        29
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        23,
+        58
+      ],
+      "paired": {
+        "total": 29,
+        "flips": 22,
+        "explained": 21
+      }
+    },
+    "Attachment removal": {
+      "n": 8,
+      "detection": [
+        4,
+        4
+      ],
+      "falseAlarms": [
+        0,
+        4
+      ],
+      "explanations": [
+        4,
+        4
+      ],
+      "explainedDetection": [
+        4,
+        4
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        4,
+        8
+      ],
+      "paired": {
+        "total": 4,
+        "flips": 4,
+        "explained": 4
+      }
+    },
+    "Support removal": {
+      "n": 8,
+      "detection": [
+        4,
+        4
+      ],
+      "falseAlarms": [
+        0,
+        4
+      ],
+      "explanations": [
+        4,
+        4
+      ],
+      "explainedDetection": [
+        4,
+        4
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        4,
+        8
+      ],
+      "paired": {
+        "total": 4,
+        "flips": 4,
+        "explained": 4
+      }
+    },
+    "Occupied hands": {
+      "n": 8,
+      "detection": [
+        4,
+        4
+      ],
+      "falseAlarms": [
+        0,
+        4
+      ],
+      "explanations": [
+        4,
+        4
+      ],
+      "explainedDetection": [
+        4,
+        4
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        4,
+        8
+      ],
+      "paired": {
+        "total": 4,
+        "flips": 4,
+        "explained": 4
+      }
+    },
+    "Force direction": {
+      "n": 8,
+      "detection": [
+        4,
+        4
+      ],
+      "falseAlarms": [
+        0,
+        4
+      ],
+      "explanations": [
+        4,
+        4
+      ],
+      "explainedDetection": [
+        4,
+        4
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        4,
+        8
+      ],
+      "paired": {
+        "total": 4,
+        "flips": 4,
+        "explained": 4
+      }
+    },
+    "Opposite joint phase": {
+      "n": 8,
+      "detection": [
+        1,
+        4
+      ],
+      "falseAlarms": [
+        0,
+        4
+      ],
+      "explanations": [
+        0,
+        1
+      ],
+      "explainedDetection": [
+        0,
+        4
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        1,
+        8
+      ],
+      "paired": {
+        "total": 4,
+        "flips": 1,
+        "explained": 0
+      }
+    },
+    "Family transfer": {
+      "n": 10,
+      "detection": [
+        1,
+        5
+      ],
+      "falseAlarms": [
+        1,
+        5
+      ],
+      "explanations": [
+        1,
+        1
+      ],
+      "explainedDetection": [
+        1,
+        5
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        2,
+        10
+      ],
+      "paired": {
+        "total": 5,
+        "flips": 1,
+        "explained": 1
+      }
+    },
+    "Equipment transfer": {
+      "n": 8,
+      "detection": [
+        4,
+        4
+      ],
+      "falseAlarms": [
+        0,
+        4
+      ],
+      "explanations": [
+        4,
+        4
+      ],
+      "explainedDetection": [
+        4,
+        4
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        4,
+        8
+      ],
+      "paired": {
+        "total": 4,
+        "flips": 4,
+        "explained": 4
+      }
+    },
+    "Independent, novel only": {
+      "n": 34,
+      "detection": [
+        10,
+        19
+      ],
+      "falseAlarms": [
+        2,
+        10
+      ],
+      "explanations": [
+        4,
+        10
+      ],
+      "explainedDetection": [
+        4,
+        19
+      ],
+      "uncertain": [
+        3,
+        5
+      ],
+      "review": [
+        13,
+        34
+      ]
+    },
+    "Independent, repeated variants": {
+      "n": 24,
+      "detection": [
+        1,
+        3
+      ],
+      "falseAlarms": [
+        5,
+        16
+      ],
+      "explanations": [
+        1,
+        1
+      ],
+      "explainedDetection": [
+        1,
+        3
+      ],
+      "uncertain": [
+        0,
+        5
+      ],
+      "review": [
+        6,
+        24
+      ]
+    },
+    "Blind transfer, eligible": {
+      "n": 20,
+      "detection": [
+        1,
+        10
+      ],
+      "falseAlarms": [
+        1,
+        10
+      ],
+      "explanations": [
+        1,
+        1
+      ],
+      "explainedDetection": [
+        1,
+        10
+      ],
+      "uncertain": [
+        0,
+        0
+      ],
+      "review": [
+        2,
+        20
+      ],
+      "paired": {
+        "total": 10,
+        "flips": 1,
+        "explained": 1
+      },
+      "raw": {
+        "n": 24,
+        "detection": [
+          2,
+          12
+        ],
+        "falseAlarms": [
+          3,
+          12
+        ],
+        "explanations": [
+          1,
+          2
+        ],
+        "explainedDetection": [
+          1,
+          12
+        ],
+        "uncertain": [
+          0,
+          0
+        ],
+        "review": [
+          5,
+          24
+        ]
+      }
+    }
+  },
+  "generation": {
+    "Previous, novel": {
+      "n": 34,
+      "detection": [
+        10,
+        19
+      ],
+      "falseAlarms": [
+        2,
+        10
+      ],
+      "explanations": [
+        4,
+        10
+      ],
+      "explainedDetection": [
+        4,
+        19
+      ],
+      "uncertain": [
+        3,
+        5
+      ],
+      "review": [
+        13,
+        34
+      ],
+      "defects": [
+        19,
+        29
+      ],
+      "intervals": {
+        "defects": [
+          0.47344776507155995,
+          0.8005949125080951
+        ],
+        "detection": [
+          0.31707482511825114,
+          0.7267049451255145
+        ],
+        "falseAlarms": [
+          0.05668094798069328,
+          0.5098431532792767
+        ],
+        "explanations": [
+          0.16817758120350967,
+          0.6873304525498135
+        ]
+      }
+    },
+    "Previous, repeats": {
+      "n": 24,
+      "detection": [
+        1,
+        3
+      ],
+      "falseAlarms": [
+        5,
+        16
+      ],
+      "explanations": [
+        1,
+        1
+      ],
+      "explainedDetection": [
+        1,
+        3
+      ],
+      "uncertain": [
+        0,
+        5
+      ],
+      "review": [
+        6,
+        24
+      ],
+      "defects": [
+        3,
+        19
+      ],
+      "intervals": {
+        "defects": [
+          0.05520371039927826,
+          0.37565927643176683
+        ],
+        "detection": [
+          0.061490315276160515,
+          0.7923450448735121
+        ],
+        "falseAlarms": [
+          0.14164435051961052,
+          0.5559606813326594
+        ],
+        "explanations": [
+          0.20654329147389294,
+          1.0
+        ]
+      }
+    },
+    "Structured, novel": {
+      "n": 1,
+      "detection": [
+        0,
+        0
+      ],
+      "falseAlarms": [
+        0,
+        0
+      ],
+      "explanations": [
+        0,
+        0
+      ],
+      "explainedDetection": [
+        0,
+        0
+      ],
+      "uncertain": [
+        0,
+        1
+      ],
+      "review": [
+        0,
+        1
+      ],
+      "defects": [
+        0,
+        0
+      ],
+      "intervals": {
+        "defects": null,
+        "detection": null,
+        "falseAlarms": null,
+        "explanations": null
+      }
+    },
+    "Structured, repeats": {
+      "n": 2,
+      "detection": [
+        0,
+        0
+      ],
+      "falseAlarms": [
+        0,
+        1
+      ],
+      "explanations": [
+        0,
+        0
+      ],
+      "explainedDetection": [
+        0,
+        0
+      ],
+      "uncertain": [
+        0,
+        1
+      ],
+      "review": [
+        0,
+        2
+      ],
+      "defects": [
+        0,
+        1
+      ],
+      "intervals": {
+        "defects": [
+          0.0,
+          0.7934567085261071
+        ],
+        "detection": null,
+        "falseAlarms": [
+          0.0,
+          0.7934567085261071
+        ],
+        "explanations": null
+      }
+    }
+  },
+  "coverage": {
+    "Previous": {
+      "scopes": 7,
+      "drafts": 101,
+      "evaluated": 58,
+      "novel": 34,
+      "validNovel": 10
+    },
+    "Structured": {
+      "scopes": 7,
+      "drafts": 8,
+      "evaluated": 3,
+      "novel": 1,
+      "validNovel": 0
+    }
+  }
+}

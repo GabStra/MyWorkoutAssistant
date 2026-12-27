@@ -1,0 +1,311 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "Both arms abduct against gravity to shoulder height while seated on the flat bench.",
+    "candidate": {
+      "n": 1,
+      "name": "Seated Dumbbell Lateral Raise",
+      "setupCue": "Sit upright on a flat bench, holding one dumbbell in each hand at your sides with palms facing in.",
+      "executionCue": "Raise both dumbbells out to the sides to shoulder height, then lower them slowly to the start.",
+      "jointAction": "Shoulder abducts in the frontal plane.",
+      "plan": {
+        "target": "shoulders",
+        "plane": "frontal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "shoulder",
+        "motion": "abduct",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "LOW",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      }
+    }
+  },
+  {
+    "n": 2,
+    "verdict": "problem",
+    "reason": "The lowering phase describes hip flexion, but the plan specifies extension. The hip extensors work eccentrically as the hip flexes.",
+    "candidate": {
+      "n": 2,
+      "name": "Dumbbell Romanian Deadlift (Eccentric)",
+      "setupCue": "Stand tall holding one dumbbell in each hand in front of the thighs with a shoulder-width grip.",
+      "executionCue": "Hinge at the hips and lower the dumbbells down the legs under control, then return to standing.",
+      "jointAction": "Hip flexes eccentrically in the sagittal plane.",
+      "plan": {
+        "target": "lowerBack",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "hinge",
+        "laterality": "bilateral",
+        "joint": "hip",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "eccentric",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "down"
+      }
+    }
+  },
+  {
+    "n": 3,
+    "verdict": "verify",
+    "reason": "The unilateral step and two grips match. Confirm that the flat bench supports loaded stepping. A controlled step need not involve impact, but standing-load suitability is unspecified.",
+    "candidate": {
+      "n": 3,
+      "name": "Dumbbell Bench Step-Up",
+      "setupCue": "Hold one dumbbell in each hand at your sides and stand facing a flat bench.",
+      "executionCue": "Step one foot onto the bench, drive up to stand tall, then lower the same foot back to the floor.",
+      "jointAction": "Knee extends in the sagittal plane.",
+      "plan": {
+        "target": "quads",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "step",
+        "laterality": "unilateral",
+        "joint": "knee",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      }
+    }
+  },
+  {
+    "n": 4,
+    "verdict": "valid",
+    "reason": "A pronated hand can extend the wrist upward against the low cable with the torso braced and knees bent.",
+    "candidate": {
+      "n": 4,
+      "name": "Cable Reverse Wrist Curl",
+      "setupCue": "Stand facing the low pulley; hold one handle with one hand, palm down, wrist over the knee, torso braced.",
+      "executionCue": "Extend the wrist against the cable, then lower with control to the start.",
+      "jointAction": "Wrist extension.",
+      "plan": {
+        "target": "forearms",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "wrist",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "LOW",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      }
+    }
+  },
+  {
+    "n": 5,
+    "verdict": "problem",
+    "reason": "The loaded hand starts at shoulder height instead of hanging below the bench for the upward pull. The plan also pairs ordinary extension with transverse horizontal abduction.",
+    "candidate": {
+      "n": 5,
+      "name": "Single-Arm Dumbbell Prone Bench Row",
+      "setupCue": "Lie face down on a flat bench with one arm hanging free and the other hand holding one dumbbell at shoulder height.",
+      "executionCue": "Pull the dumbbell toward the ribs by driving the elbow back, then lower it under control to a full hang.",
+      "jointAction": "Extend the shoulder in the transverse plane; horizontally abduct the shoulder.",
+      "plan": {
+        "target": "back",
+        "plane": "transverse",
+        "position": "prone",
+        "pattern": "row",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 1,
+        "travel": "up"
+      }
+    }
+  },
+  {
+    "n": 6,
+    "verdict": "problem",
+    "reason": "Shoulder flexion is sagittal and horizontal adduction is transverse. Neither matches the specified frontal plane for the forward press.",
+    "candidate": {
+      "n": 6,
+      "name": "Single-Arm Dumbbell Incline Bench Press",
+      "setupCue": "Sit back on an incline bench with one dumbbell held in one hand at shoulder height and the torso braced against the pad.",
+      "executionCue": "Press the dumbbell upward in front of the shoulder until the arm is straight, then lower it under control to shoulder height.",
+      "jointAction": "Flex the shoulder in the frontal plane; horizontally adduct the shoulder.",
+      "plan": {
+        "target": "shoulders",
+        "plane": "frontal",
+        "position": "seated",
+        "pattern": "vertical_press",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 1,
+        "travel": "up"
+      }
+    }
+  },
+  {
+    "n": 7,
+    "verdict": "problem",
+    "reason": "The cue keeps the trunk braced and slides the weight forward along the floor. The plan flexes the trunk and moves the weight upward.",
+    "candidate": {
+      "n": 7,
+      "name": "Dumbbell Plank Reach",
+      "setupCue": "Take a forearm plank holding one dumbbell in both hands on the floor in front of the shoulders, body straight.",
+      "executionCue": "Reach the dumbbell forward along the floor while keeping the trunk braced, then pull it back to the start; do not rotate the hips.",
+      "jointAction": "Flex the trunk in the sagittal plane; stabilize the trunk.",
+      "plan": {
+        "target": "abs",
+        "plane": "sagittal",
+        "position": "plank",
+        "pattern": "flexion",
+        "laterality": "bilateral",
+        "joint": "trunk",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      }
+    }
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "The supine two-hand grip and upward elbow extension with steady upper arms match the flat-bench isolation plan.",
+    "candidate": {
+      "n": 8,
+      "name": "Two-Hand Dumbbell Lying Triceps Extension",
+      "setupCue": "Lie supine on a flat bench holding one dumbbell with both hands above the chest, elbows bent and upper arms vertical.",
+      "executionCue": "Extend the elbows to press the dumbbell upward, then lower it under control behind the head until the elbows are bent; keep the upper arms still.",
+      "jointAction": "Extend the elbow in the sagittal plane.",
+      "plan": {
+        "target": "triceps",
+        "plane": "sagittal",
+        "position": "supine",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "elbow",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "LOW",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      }
+    }
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "One hand balances on the rack and the other holds the weight. Hip extension raises it during the single-leg return to standing.",
+    "candidate": {
+      "n": 9,
+      "name": "Single-Arm Dumbbell Standing Single-Leg Romanian Deadlift",
+      "setupCue": "Stand on one leg with one hand resting on a rack for balance and the other hand holding one dumbbell at the side.",
+      "executionCue": "Hinge at the hip, lowering the dumbbell as the free leg extends back, then drive the hip forward to return to standing.",
+      "jointAction": "Extend the hip in the sagittal plane.",
+      "plan": {
+        "target": "hamstrings",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "hinge",
+        "laterality": "unilateral",
+        "joint": "hip",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "MODERATE",
+        "supports": {
+          "S5": "balance"
+        },
+        "supportHands": 1,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 1,
+        "travel": "up"
+      }
+    }
+  }
+]

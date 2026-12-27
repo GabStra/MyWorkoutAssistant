@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "isolation",
+    "patterns": ["isolation", "flexion"],
+    "planes": ["sagittal"],
+    "support": ["standing_supported"],
+    "laterality": "unilateral",
+    "demands": ["unsupported_trunk", "grip"],
+    "stabilizers": ["shoulders", "abs", "obliques", "forearms"],
+    "focus": ["biceps"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Elbow flexion with supination; shoulder stabilizes.",
+    "setupCue": "Stand tall holding a dumbbell with palm forward, arm relaxed at side.",
+    "executionCue": "Flex elbow to curl weight toward shoulder; lower with control.",
+    "commonMistake": "Swinging torso or shrugging shoulder to lift the weight."
+  }
+}

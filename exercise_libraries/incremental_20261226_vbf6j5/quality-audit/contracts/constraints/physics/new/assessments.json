@@ -1,0 +1,282 @@
+[
+  {
+    "n": 1,
+    "id": "58584c20-1402-52f4-9056-fdca35c1c926",
+    "name": "Ab Wheel Torso Rotation",
+    "verdict": "problem",
+    "reason": "Name promises rotation but cues forbid it. Forward rollout opens the hips and resists spinal extension, contrary to the joint action."
+  },
+  {
+    "n": 3,
+    "id": "90b5a27a-dd5b-5b6b-94bf-511de471c513",
+    "name": "Barbell Rack-Supported Standing Rollout",
+    "verdict": "problem",
+    "reason": "A bar racked at hip height has no horizontal rolling track on a racking-only rack."
+  },
+  {
+    "n": 5,
+    "id": "0000598f-4bbf-5275-bec2-ce98e30c5a39",
+    "name": "Bench Step-Over",
+    "verdict": "verify",
+    "reason": "Step-over mechanics fit, but the adjustable bench must be stable and rated for standing and lateral stepping."
+  },
+  {
+    "n": 7,
+    "id": "3b1765bc-5849-54de-8b46-6d956f226e6b",
+    "name": "Cable Hip Flexion",
+    "verdict": "problem",
+    "reason": "Requires an unavailable ankle strap. Driving the knee up primarily trains hip flexors, with only rectus femoris from the quads assisting."
+  },
+  {
+    "n": 8,
+    "id": "8fb27368-54c7-5a02-b1e1-468ead122757",
+    "name": "Cable Kneeling Hamstring Curl",
+    "verdict": "problem",
+    "reason": "Requires an unavailable ankle strap. Upright kneeling also limits heel travel as the knee is already bent."
+  },
+  {
+    "n": 11,
+    "id": "eb800b45-1e5c-5c85-81f5-81d0a6395fbb",
+    "name": "Cable Prone Hamstring Curl",
+    "verdict": "problem",
+    "reason": "An ankle strap is unavailable and the single-ankle setup does not explain bilateral resistance."
+  },
+  {
+    "n": 12,
+    "id": "059c579a-7afa-52cd-bacf-0ac986269a9d",
+    "name": "Cable Resisted Neck Flexion",
+    "verdict": "verify",
+    "reason": "No setup explains how the rope or handle safely applies resistance to the head during seated flexion."
+  },
+  {
+    "n": 13,
+    "id": "0d09eff6-a73a-5d03-ac47-5715cc20322b",
+    "name": "Cable Seated Hip Abduction",
+    "verdict": "problem",
+    "reason": "Requires an unavailable thigh strap and cues one thigh despite bilateral metadata."
+  },
+  {
+    "n": 14,
+    "id": "52eee806-3c1f-5e11-8b68-7fca0ba2c175",
+    "name": "Cable Seated Hip Adduction",
+    "verdict": "problem",
+    "reason": "Requires an unavailable thigh strap and describes one thigh pulling inward despite bilateral metadata."
+  },
+  {
+    "n": 17,
+    "id": "c74fa537-e30d-51fb-83c9-48b6dea1d461",
+    "name": "Cable Standing Hip External Rotation",
+    "verdict": "problem",
+    "reason": "The prescribed ankle cuff is unavailable for loading external rotation."
+  },
+  {
+    "n": 18,
+    "id": "3203e32c-f566-5126-8153-cb5a28d17f76",
+    "name": "Cable Standing Hip Internal Rotation",
+    "verdict": "problem",
+    "reason": "The prescribed ankle cuff is unavailable for loading internal rotation."
+  },
+  {
+    "n": 19,
+    "id": "aa66ed7c-ec8e-5cdf-9ae0-50d8df841701",
+    "name": "Cable Standing Leg Extension",
+    "verdict": "problem",
+    "reason": "Ankle cuff is unavailable and a front pulley pulls the ankle toward extension instead of resisting it with the hip neutral."
+  },
+  {
+    "n": 22,
+    "id": "8fdb946e-2cbf-5acd-a4f8-ea12f95a2e5b",
+    "name": "Dumbbell Forearm Pronation",
+    "verdict": "valid",
+    "reason": "One supported forearm can pronate with a dumbbell held off center for leverage."
+  },
+  {
+    "n": 23,
+    "id": "8085cf8d-4295-5b8b-8a1a-d823e1c95767",
+    "name": "Dumbbell Forearm Supination",
+    "verdict": "valid",
+    "reason": "One supported forearm can supinate with a dumbbell held off center for leverage."
+  },
+  {
+    "n": 25,
+    "id": "a359938f-c249-5b1e-92bd-ca688dea12b7",
+    "name": "Dumbbell Isometric Internal Rotation",
+    "verdict": "problem",
+    "reason": "With the elbow at the side and torso upright, gravity loads elbow flexion without resisting inward shoulder rotation."
+  },
+  {
+    "n": 26,
+    "id": "cede5022-01f6-51e3-aaba-e3bf8012a915",
+    "name": "Dumbbell Kneeling Hip Flexor Lift",
+    "verdict": "verify",
+    "reason": "No setup identifies where the dumbbell acts on the lifting leg or how the kneeling knee lift loads the quadriceps."
+  },
+  {
+    "n": 27,
+    "id": "3f77b990-00c3-525a-ba8c-d792c5c543b2",
+    "name": "Dumbbell Overhead Lateral Flexion",
+    "verdict": "valid",
+    "reason": "One overhead dumbbell increases the lateral bending moment as the obliques control the bend and return."
+  },
+  {
+    "n": 28,
+    "id": "46dad1f4-4830-5eeb-babb-7bf217e8151d",
+    "name": "Dumbbell Overhead Shoulder External Rotation",
+    "verdict": "verify",
+    "reason": "The upper-arm angle is unclear. A vertical humerus provides no gravitational torque about its rotation axis, unlike a raised elbow at shoulder height."
+  },
+  {
+    "n": 29,
+    "id": "55e99f3e-ae09-59ed-bcba-a72c798afd37",
+    "name": "Dumbbell Prone Cobra",
+    "verdict": "verify",
+    "reason": "No cue establishes how one dumbbell loads a bilateral prone cobra while preserving its arm action."
+  },
+  {
+    "n": 30,
+    "id": "b8dcba06-d6f4-535e-9739-e8d3fe2833f8",
+    "name": "Dumbbell Prone Incline Press",
+    "verdict": "problem",
+    "reason": "Prone conflicts with the face-up incline press setup. The bench also supports the trunk despite the unsupported demand."
+  },
+  {
+    "n": 32,
+    "id": "5593a55e-e07c-5e34-8e08-64977b79143c",
+    "name": "Dumbbell Rack-Supported Curl",
+    "verdict": "verify",
+    "reason": "Check whether the rack uprights are spaced to support both upper arms during the curl. A racking capability alone does not establish that geometry."
+  },
+  {
+    "n": 33,
+    "id": "93d69b06-09f8-5d46-a1a9-573c4b4d7291",
+    "name": "Dumbbell Rear Delt Row",
+    "verdict": "valid",
+    "reason": "A single dumbbell supports a unilateral elbows-out rear-delt row."
+  },
+  {
+    "n": 34,
+    "id": "28c963e9-637f-54dc-9ac3-815263cb1c2f",
+    "name": "Dumbbell Ring Reverse Lunge",
+    "verdict": "verify",
+    "reason": "Both hands carry weights. The ring role during the backward step is unspecified."
+  },
+  {
+    "n": 35,
+    "id": "320f5de8-84d2-55fb-a05a-57430d867243",
+    "name": "Dumbbell Ring Split Squat",
+    "verdict": "verify",
+    "reason": "A rear foot could rest in a ring, but hand assistance would conflict with the pair. Confirm placement."
+  },
+  {
+    "n": 36,
+    "id": "ad1ce0d5-399a-58d9-bf02-23d0fb5e35c0",
+    "name": "Dumbbell Ring Squat",
+    "verdict": "problem",
+    "reason": "Both hands are occupied by dumbbells, leaving no hand for conventional ring-assisted squatting."
+  },
+  {
+    "n": 37,
+    "id": "5d60c6b9-df88-56b8-ae2a-2281fe031b5f",
+    "name": "Dumbbell Ring Step-Up",
+    "verdict": "problem",
+    "reason": "The cue places both dumbbells at the sides while expecting ring support with no free hand."
+  },
+  {
+    "n": 38,
+    "id": "ce23157a-fcc2-59a5-a6e9-a5cb43cd19a7",
+    "name": "Dumbbell Scapular Depressor",
+    "verdict": "problem",
+    "reason": "The bilateral cue calls for two dumbbells despite one listed. Hanging weights also assist depression."
+  },
+  {
+    "n": 40,
+    "id": "155b8d4e-d3cb-575f-af06-48833a5b2e16",
+    "name": "Dumbbell Seated Hip External Rotation",
+    "verdict": "problem",
+    "reason": "Gravity on a dumbbell at the outer knee does not oppose seated outward thigh rotation."
+  },
+  {
+    "n": 41,
+    "id": "13b750b5-eb28-527d-b485-bb7bf2656b42",
+    "name": "Dumbbell Seated Hip Internal Rotation",
+    "verdict": "verify",
+    "reason": "Confirm a way to load the rotating lower leg with one dumbbell and justify adductors as primary over the hip internal rotators."
+  },
+  {
+    "n": 42,
+    "id": "a2fd457e-12cb-54c2-b493-41853d3d7a9f",
+    "name": "Dumbbell Standing Knee Flexion",
+    "verdict": "verify",
+    "reason": "The heel curl is sound, but no secure unilateral dumbbell placement through the arc is established."
+  },
+  {
+    "n": 44,
+    "id": "132de308-11ce-5390-98d8-494d67b69896",
+    "name": "Dumbbell Suitcase Hold",
+    "verdict": "valid",
+    "reason": "One-sided timed loading challenges the obliques and lumbar stabilizers against side bending."
+  },
+  {
+    "n": 45,
+    "id": "89547234-3c70-5dd2-8625-3ab545764b89",
+    "name": "Dumbbell Supine Shoulder Flexion",
+    "verdict": "valid",
+    "reason": "A supine single-arm raise from the side toward vertical loads the anterior deltoid."
+  },
+  {
+    "n": 46,
+    "id": "8ce4020c-8ea2-5d14-a579-dd71a500d1e9",
+    "name": "Dumbbell Wrist Deviation",
+    "verdict": "valid",
+    "reason": "A single dumbbell held off center can resist wrist deviation through the forearm muscles."
+  },
+  {
+    "n": 55,
+    "id": "fa2f439d-d25f-5012-9364-a80110aaa9db",
+    "name": "Weighted Vest Bench Mountain Climber",
+    "verdict": "valid",
+    "reason": "Bench-supported alternating knee drives with a secured vest challenge abdominal bracing."
+  },
+  {
+    "n": 56,
+    "id": "325e3efb-5fa8-5e27-adcb-c721d4005a3c",
+    "name": "Weighted Vest Bench One-Arm Plank with Shoulder Tap",
+    "verdict": "valid",
+    "reason": "One hand supports the incline plank while the free hand taps, challenging trunk rotation control."
+  },
+  {
+    "n": 57,
+    "id": "2ece8ce1-6a49-53b3-9373-611811786275",
+    "name": "Weighted Vest Rack-Supported Pallof Press",
+    "verdict": "problem",
+    "reason": "The cue assumes an anchored handle. Neither the vest nor the rack supplies a lateral pull."
+  },
+  {
+    "n": 58,
+    "id": "0b224680-fa24-5e25-ab30-d57059e3042e",
+    "name": "Weighted Vest Rack-Supported Sissy Squat",
+    "verdict": "valid",
+    "reason": "Light hand balance allows a vest-loaded knee-dominant squat with hips held extended."
+  },
+  {
+    "n": 59,
+    "id": "0700ad05-19f0-534d-8833-ee304d51c4a1",
+    "name": "Weighted Vest Ring Kneeling Rollout",
+    "verdict": "valid",
+    "reason": "Knees on floor and hands on rings allow a partial-body-weight anti-extension rollout."
+  },
+  {
+    "n": 60,
+    "id": "9532423a-8ff6-54ae-a71a-3f95461767a4",
+    "name": "Weighted Vest Ring Offset Push-Up",
+    "verdict": "problem",
+    "reason": "The cue pairs shoulder flexion with elbow flexion on descent. The shoulder moves into extension or horizontal abduction, reversing on ascent."
+  },
+  {
+    "n": 62,
+    "id": "5b1e22c6-d958-5c18-b132-59a21df1c1e2",
+    "name": "Weighted Vest Squat Rack Assisted Split Squat with Knee Drive",
+    "verdict": "valid",
+    "reason": "Light rack contact leaves the front leg driving the vest-loaded rise and rear knee lift."
+  }
+]

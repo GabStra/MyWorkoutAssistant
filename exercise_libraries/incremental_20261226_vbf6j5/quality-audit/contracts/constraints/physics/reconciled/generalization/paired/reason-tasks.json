@@ -1,0 +1,111 @@
+[
+  {
+    "key": "mutation/rope_press",
+    "name": "Cable Rope Triceps Pressdown",
+    "expected": "The prescribed two free rope ends cannot be supplied by the remaining single handle.",
+    "actual": [
+      "Linked equipment does not establish ROPE_ATTACHMENT."
+    ]
+  },
+  {
+    "key": "mutation/rope_pull",
+    "name": "Cable Rope Face Pull",
+    "expected": "A single handle cannot provide two separable rope ends for the hands to pass on either side of the head.",
+    "actual": [
+      "Linked equipment does not establish ROPE_ATTACHMENT."
+    ]
+  },
+  {
+    "key": "mutation/incline_pad",
+    "name": "Incline Dumbbell Press",
+    "expected": "The required inclined back support is missing from the linked gear.",
+    "actual": [
+      "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH.",
+      "Linked equipment does not establish INCLINE_BENCH.",
+      "Required INCLINE_BENCH is missing from linked equipment."
+    ]
+  },
+  {
+    "key": "mutation/heel_anchor",
+    "name": "Nordic Hamstring Curl",
+    "expected": "No ankle restraint remains to oppose the forward fall of the body.",
+    "actual": [
+      "Linked equipment does not establish ANKLE_RESTRAINT."
+    ]
+  },
+  {
+    "key": "mutation/overhead_bar",
+    "name": "Pull-Up",
+    "expected": "There is no fixed overhead support from which to suspend the body.",
+    "actual": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "key": "mutation/suspension_handles",
+    "name": "Ring Row",
+    "expected": "The two suspended hand supports required for the row are missing.",
+    "actual": [
+      "Linked equipment does not establish GYMNASTIC_RINGS."
+    ]
+  },
+  {
+    "key": "mutation/pad_grips",
+    "name": "Bench-Supported Dumbbell Row",
+    "expected": "Both palms must remain planted while the right hand must simultaneously lift the dumbbell.",
+    "actual": [
+      "Setup braces the left hand on the bench and holds the dumbbell in the right hand, but execution requires both palms flat on the pad throughout.",
+      "The same phase requires 2 supporting and 1 additional gripping hands.",
+      "2 supporting hands plus 1 separate grips exceed two hands."
+    ]
+  },
+  {
+    "key": "mutation/ring_grips",
+    "name": "Ring-Assisted Dumbbell Squat",
+    "expected": "Two continuous ring grips leave no separate hand to carry the dumbbell at the side.",
+    "actual": [
+      "Independent hand travel cannot share a single load",
+      "Check hand-held load count against the linked implement (pair).",
+      "The same phase requires 2 supporting and 1 additional gripping hands.",
+      "2 supporting hands plus 1 separate grips exceed two hands."
+    ]
+  },
+  {
+    "key": "mutation/rack_grips",
+    "name": "Rack-Supported Dumbbell Calf Raise",
+    "expected": "The right palm cannot stay open on the upright and also grip the dumbbell at the side.",
+    "actual": [
+      "No compatible execution demonstrated",
+      "Setup places only the left hand on the rack while the right grips a dumbbell, but execution requires both open palms flat on the uprights.",
+      "The same phase requires 2 supporting and 1 additional gripping hands.",
+      "2 supporting hands plus 1 separate grips exceed two hands."
+    ]
+  },
+  {
+    "key": "mutation/support_grips",
+    "name": "Supported Single-Leg Dumbbell Romanian Deadlift",
+    "expected": "Two hands planted on the bench leave no separate grip to move the dumbbell.",
+    "actual": [
+      "No compatible execution demonstrated",
+      "Setup requires both palms flat on the backrest while holding the dumbbell in the right hand, yet execution uses only the left hand for light contact.",
+      "The same phase requires 2 supporting and 1 additional gripping hands.",
+      "2 supporting hands plus 1 separate grips exceed two hands."
+    ]
+  },
+  {
+    "key": "mutation/shoulder_phase",
+    "name": "Dumbbell Lateral Raise",
+    "expected": "Movement away from the midline is abduction. Adduction occurs on the return.",
+    "actual": [
+      "No compatible execution demonstrated"
+    ]
+  },
+  {
+    "key": "mutation/a3",
+    "name": "Prone Reverse Snow Angels",
+    "expected": "Face-up setup contradicts the prone orientation.",
+    "actual": [
+      "The named torso orientation is opposite to the setup."
+    ]
+  }
+]

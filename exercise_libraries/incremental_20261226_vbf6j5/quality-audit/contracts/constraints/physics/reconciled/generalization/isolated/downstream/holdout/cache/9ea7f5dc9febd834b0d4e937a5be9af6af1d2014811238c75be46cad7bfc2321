@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "vertical pull",
+    "patterns": ["vertical_pull"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["back"],
+    "stabilizers": ["abs", "lowerBack"],
+    "setupCue": "Sit tall on the floor with legs extended, gripping the cable handle with one hand overhead and the pulley high.",
+    "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+    "jointAction": "Shoulder extension and elbow flexion.",
+    "commonMistake": "Leaning back excessively or shrugging the shoulder instead of driving the elbow down.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  }
+}

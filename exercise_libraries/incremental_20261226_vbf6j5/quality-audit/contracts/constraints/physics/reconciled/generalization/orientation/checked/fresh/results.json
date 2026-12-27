@@ -1,0 +1,371 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Cable Seated Single-Arm Shrug",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The handle can hang outside the seat and move upward with shoulder elevation against the low pulley.",
+    "noveltyReason": "Cable Single-Arm Shrug — Bench seating removes the standing balance demand under an offset downward load.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "15edd4b3-16d5-58c3-b3a0-12ee4b510ccd",
+    "reasons": []
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Cable Seated Single-Arm Concentration Curl",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+      "executionCue": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "The curl is possible, but the setup never specifies thigh bracing or a forward lean to distinguish the named concentration curl.",
+    "noveltyReason": "Cable Concentration Curl — The seated one-arm curl supplies no new bracing or force path beyond the named curl.",
+    "reconstruction": "PASS",
+    "stage": "Audit PASS",
+    "id": "c3c43463-af66-597a-824d-4e93cfeb75ad",
+    "reasons": []
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Cable Seated Single-Arm Overhead Triceps Extension",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand with elbow bent overhead and the pulley low.",
+      "executionCue": "Straighten your elbow without moving your upper arm, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "A low cable routed behind the shoulder resists straightening the raised elbow while seated.",
+    "noveltyReason": "Cable Seated Overhead Triceps Extension — The single handle retains the seated overhead elbow action and resistance direction.",
+    "reconstruction": "REVIEW",
+    "stage": "Reconstruction REVIEW",
+    "id": null,
+    "reasons": [
+      "Phase 1, elbow: Straight segments do not continue through the fixed pivot",
+      "Phase 2, elbow: Straight segments do not continue through the fixed pivot"
+    ]
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Cable Seated Single-Arm Wrist Curl",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand with forearm level and palm up and the pulley low.",
+      "executionCue": "Curl your palm toward your forearm, moving the load up, then return with control.",
+      "jointAction": "Wrist flexion."
+    },
+    "plan": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "wrist",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "down",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The palm-up hand flexes upward against the low pulley with the forearm level.",
+    "noveltyReason": "Cable Single-Arm Wrist Flexion — Wrist curl means flexion, and the seat adds no specified forearm support.",
+    "reconstruction": "REJECT",
+    "stage": "Reconstruction REJECT",
+    "id": null,
+    "reasons": [
+      "No matching wrist flex in sagittal plane",
+      "Phase 1, elbow: Straight segments do not continue through the fixed pivot",
+      "Phase 2, elbow: Straight segments do not continue through the fixed pivot"
+    ]
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Seated Single-Arm Cable Lat Pulldown",
+      "setupCue": "Sit on a flat bench gripping the cable handle with one hand overhead and the pulley high.",
+      "executionCue": "Draw your elbow down toward your sides, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down"
+    },
+    "primary": "Cable",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "valid",
+    "novel": false,
+    "reason": "The high handle can descend toward the ribs as the shoulder extends and the elbow bends. A moderate load keeps the hips seated.",
+    "noveltyReason": "Cable Single-Arm Lat Pulldown — Bench seating is a conventional base for the same overhead pull.",
+    "reconstruction": "PASS",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Single-Arm Lat Pulldown"
+    ]
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Half-Kneeling Single-Arm Cable Lat Pulldown",
+      "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand overhead and the pulley high.",
+      "executionCue": "Draw your elbow down toward your sides, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down",
+      "extension": {
+        "kind": "base",
+        "support": "half_kneeling",
+        "loadSide": "same"
+      }
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The hand can start above the shoulder and the elbow descend alongside the torso without crossing the forward knee.",
+    "noveltyReason": "Cable Single-Arm Lat Pulldown — The same-side planted foot and opposite grounded knee create an asymmetric base for the overhead pull.",
+    "reconstruction": "PASS",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Single-Arm Lat Pulldown"
+    ]
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Seated Single-Arm Cable Lat Pulldown",
+      "setupCue": "Sit tall on the floor with legs extended, gripping the cable handle with one hand overhead and the pulley high.",
+      "executionCue": "Draw your elbow down toward your sides, moving the load down, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "up",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "down",
+      "extension": {
+        "kind": "base",
+        "support": "long_sit"
+      }
+    },
+    "primary": "Cable",
+    "supports": {},
+    "verdict": "valid",
+    "novel": true,
+    "reason": "The floor supports the hips while the extended legs leave the elbow free to descend beside the ribs.",
+    "noveltyReason": "Cable Single-Arm Lat Pulldown — Long sitting removes foot bracing and requires upright trunk control with both hips flexed and knees straight.",
+    "reconstruction": "PASS",
+    "stage": "Already represented",
+    "id": null,
+    "reasons": [
+      "Cable Single-Arm Lat Pulldown"
+    ]
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Two-Hand Dumbbell Prone Flat Bench Scapular Retraction",
+      "setupCue": "Lie face down on a flat bench holding one dumbbell with both hands with arms reaching forward.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    },
+    "verdict": "verify",
+    "novel": false,
+    "reason": "The flat pad and floor constrain a shared weight beneath the chest. The setup gives no position at the bench end to confirm clearance for a straight-arm reach.",
+    "noveltyReason": "Prone Dumbbell Scapular Retraction — The shared grip and flat pad retain the prone straight-arm scapular action.",
+    "reconstruction": "PASS",
+    "stage": "Audit REVIEW",
+    "id": "9b483ac9-4141-5761-a378-9b5122d810ef",
+    "reasons": [
+      "No secure hand control for each free load",
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  }
+]

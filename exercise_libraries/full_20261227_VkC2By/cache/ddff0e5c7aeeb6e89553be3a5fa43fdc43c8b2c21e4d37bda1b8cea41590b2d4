@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "segment": "upper_arm",
+    "joint": "shoulder",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "none",
+    "working": "lift",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  }
+}

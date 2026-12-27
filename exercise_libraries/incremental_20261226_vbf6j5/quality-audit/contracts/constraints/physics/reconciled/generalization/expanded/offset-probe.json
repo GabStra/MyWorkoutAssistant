@@ -1,0 +1,608 @@
+[
+  {
+    "description": {
+      "name": "",
+      "setupCue": "Stand in a split stance with weight on the front foot holding one dumbbell on the same side as your front foot.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise under control without letting your torso twist.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "offset",
+        "loadSide": "same"
+      }
+    },
+    "primaryType": "DUMBBELL",
+    "rigid": false,
+    "observed": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "above",
+        "pivot": "moving",
+        "start": "below",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "Straight segments cannot put the distal end near the proximal joint at end"
+    ],
+    "status": "REVIEW",
+    "second": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "moving",
+        "start": "below",
+        "end": "level",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "Straight segments cannot put the distal end near the proximal joint at end"
+    ],
+    "corroborated": [],
+    "baseReading": {
+      "support": "standing",
+      "loadSide": "same"
+    }
+  },
+  {
+    "description": {
+      "name": "",
+      "setupCue": "Stand in a split stance with weight on the front foot holding one dumbbell on the same side as your front foot.",
+      "executionCue": "Bend both knees, then push through your front foot to rise under control without letting your torso twist.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "offset",
+        "loadSide": "same"
+      }
+    },
+    "primaryType": "DUMBBELL",
+    "rigid": false,
+    "observed": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "above",
+        "pivot": "moving",
+        "start": "below",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "Straight segments cannot put the distal end near the proximal joint at end",
+      "No matching multiple compound in sagittal plane"
+    ],
+    "status": "REJECT",
+    "second": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "moving",
+        "start": "below",
+        "end": "level",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "Straight segments cannot put the distal end near the proximal joint at end",
+      "No matching multiple compound in sagittal plane"
+    ],
+    "corroborated": [
+      [
+        "actions",
+        [
+          [
+            "knee",
+            "extend",
+            "sagittal"
+          ]
+        ]
+      ]
+    ],
+    "baseReading": {
+      "support": "standing",
+      "loadSide": "same"
+    }
+  },
+  {
+    "description": {
+      "name": "",
+      "setupCue": "Stand in a split stance with weight on the front foot holding one dumbbell on the side opposite your front foot.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise under control without letting your torso twist.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "offset",
+        "loadSide": "opposite"
+      }
+    },
+    "primaryType": "DUMBBELL",
+    "rigid": false,
+    "observed": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "above",
+        "pivot": "moving",
+        "start": "below",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "Straight segments cannot put the distal end near the proximal joint at end"
+    ],
+    "status": "REVIEW",
+    "second": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "moving",
+        "start": "below",
+        "end": "level",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "flex",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "hip",
+              "motion": "extend",
+              "plane": "sagittal"
+            },
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "Straight segments cannot put the distal end near the proximal joint at end"
+    ],
+    "corroborated": [],
+    "baseReading": {
+      "support": "standing",
+      "loadSide": "opposite"
+    }
+  },
+  {
+    "description": {
+      "name": "",
+      "setupCue": "Stand in a split stance with weight on the front foot holding one dumbbell on the side opposite your front foot.",
+      "executionCue": "Bend both knees, then push through your front foot to rise under control without letting your torso twist.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up",
+      "extension": {
+        "kind": "offset",
+        "loadSide": "opposite"
+      }
+    },
+    "primaryType": "DUMBBELL",
+    "rigid": false,
+    "observed": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "above",
+        "pivot": "moving",
+        "start": "below",
+        "end": "above",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "errors": [
+      "Straight segments cannot put the distal end near the proximal joint at end",
+      "No matching multiple compound in sagittal plane"
+    ],
+    "status": "REJECT",
+    "second": {
+      "position": "standing",
+      "contact": "grip",
+      "anchor": "none",
+      "gripHands": 1,
+      "supportHands": 0,
+      "supports": [],
+      "geometry": {
+        "proximal": "unknown",
+        "pivot": "moving",
+        "start": "below",
+        "end": "level",
+        "startShape": "bent",
+        "endShape": "straight",
+        "startReach": "far",
+        "endReach": "near",
+        "displacement": "up"
+      },
+      "phases": [
+        {
+          "mode": "eccentric",
+          "travel": "down",
+          "actions": [
+            {
+              "joint": "knee",
+              "motion": "flex",
+              "plane": "sagittal"
+            }
+          ]
+        },
+        {
+          "mode": "effort",
+          "travel": "up",
+          "actions": [
+            {
+              "joint": "knee",
+              "motion": "extend",
+              "plane": "sagittal"
+            }
+          ]
+        }
+      ],
+      "conflict": null
+    },
+    "secondErrors": [
+      "Straight segments cannot put the distal end near the proximal joint at end",
+      "No matching multiple compound in sagittal plane"
+    ],
+    "corroborated": [
+      [
+        "actions",
+        [
+          [
+            "knee",
+            "extend",
+            "sagittal"
+          ]
+        ]
+      ]
+    ],
+    "baseReading": {
+      "support": "standing",
+      "loadSide": "opposite"
+    }
+  }
+]

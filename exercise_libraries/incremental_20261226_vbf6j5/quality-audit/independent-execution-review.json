@@ -1,0 +1,610 @@
+[
+  {
+    "n": 11,
+    "id": "3e80cc3d-a659-5b79-a36a-b162c74f6ae5",
+    "name": "Barbell Clean",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The catch occurs on the lifting floor. No jump onto an elevated platform is required.",
+    "action": "Keep as a technical lift. Confirm a suitable lifting area separately.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "No linked impact-rated platform"
+    ]
+  },
+  {
+    "n": 17,
+    "id": "fd79e2cb-f802-504a-8bef-2bcf00220b80",
+    "name": "Barbell Close-Grip Bench Press",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The bench and rack are linked. The hands can keep the same narrow spacing throughout the press.",
+    "action": "Keep. Set grip width once before the press.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Confirm load clearance past the support",
+      "Proposed hand paths are incompatible with a rigid implement",
+      "Rigid connection prevents independent hand paths"
+    ]
+  },
+  {
+    "n": 24,
+    "id": "7652f436-a9b7-56c2-aa87-35522862509e",
+    "name": "Barbell Feet-Elevated Hip Thrust",
+    "active": true,
+    "verdict": "Verify setup",
+    "reason": "The inventory lists one bench. If it supports the shoulders, the record leaves the elevated foot support unspecified. With shoulders on the floor, the movement is a feet-elevated bridge.",
+    "action": "Confirm a second stable support or name the floor-supported bridge explicitly.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Confirm load clearance past the support",
+      "Proposed hand paths are incompatible with a rigid implement",
+      "Rigid connection prevents independent hand paths",
+      "Foot retention on the rolling support is unconfirmed"
+    ]
+  },
+  {
+    "n": 36,
+    "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+    "name": "Barbell Hip Thrust",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The bar rests across the hip crease and both hands can steady it. The bench supports the upper back. The hands need not move apart.",
+    "action": "Keep. State the bar placement and hand control.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Confirm load clearance past the support",
+      "Proposed hand paths are incompatible with a rigid implement",
+      "Rigid connection prevents independent hand paths"
+    ]
+  },
+  {
+    "n": 53,
+    "id": "8f31eae6-fc64-5053-8309-fb3705328a93",
+    "name": "Barbell Power Jerk",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The lifter can receive the bar with fixed hand spacing and land on the floor. No elevated target is involved.",
+    "action": "Keep the retained jerk entry.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "No linked impact-rated platform",
+      "Proposed hand paths are incompatible with a rigid implement",
+      "Rigid connection prevents independent hand paths"
+    ]
+  },
+  {
+    "n": 55,
+    "id": "4715a4fb-e090-5ae5-873a-ff8d8ebb9ed2",
+    "name": "Barbell Push Jerk",
+    "active": false,
+    "verdict": "False positive",
+    "reason": "A floor-based jerk is physically feasible. The platform flag has no basis.",
+    "action": "Already archived as an alias of #53. Do not restore it solely because the movement is feasible.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "No linked impact-rated platform"
+    ]
+  },
+  {
+    "n": 66,
+    "id": "2e99601c-e814-5802-8ca6-e158c01e55ca",
+    "name": "Barbell Seal Row",
+    "active": true,
+    "verdict": "Verify setup",
+    "reason": "A horizontal prone row needs space for the arms to hang and for the loaded bar to travel beneath the pad. Flat and incline settings do not establish this.",
+    "action": "Check pad height, plate radius, frame and bar path. Skip if the normal bench cannot provide clearance.",
+    "validatorRationale": "Partial",
+    "originalReasons": [
+      "Verify transverse implement clearance past the seat",
+      "Confirm load clearance past the support"
+    ]
+  },
+  {
+    "n": 67,
+    "id": "67966f57-c663-56e2-a9a9-2f5cd75f1373",
+    "name": "Barbell Seated Calf Raise",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "A sitting lifter can steady the bar on the thighs above the knees. Both heels can rise from the floor. No wheel is involved.",
+    "action": "Keep the floor-start version. Ensure controlled placement and removal of the load.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Confirm load clearance past the support",
+      "Foot retention on the rolling support is unconfirmed"
+    ]
+  },
+  {
+    "n": 147,
+    "id": "a5d15371-9dd3-52a4-93da-6ac2d79a49a8",
+    "name": "Dumbbell Farmer's Carry",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "One dumbbell in each hand is consistent with the pair and timed carry. The feet walk on the ground.",
+    "action": "Keep pair tracking.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Insufficient confirmed hands to control the load",
+      "One working hand cannot independently control the pair",
+      "Foot retention on the rolling support is unconfirmed"
+    ]
+  },
+  {
+    "n": 154,
+    "id": "0e537a6c-f9c0-5792-902a-af3910db82db",
+    "name": "Dumbbell Glute Bridge",
+    "active": true,
+    "verdict": "Verify setup",
+    "reason": "The pair is mechanically plausible with one weight at each hip. Fit and control are unclear because the record gives no placement cue or implement dimensions.",
+    "action": "Confirm both weights fit without interfering and can each be steadied by a hand. A shared single weight would need separate tracking.",
+    "validatorRationale": "Partial",
+    "originalReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2",
+      "Selected quantity is not established by the execution constraints",
+      "A shared load was replaced by two independent paths. Verify that distinction"
+    ]
+  },
+  {
+    "n": 166,
+    "id": "d2b583c5-0e3c-5ca8-a990-84b74d2196cc",
+    "name": "Dumbbell Lateral Lunge (Dumbbell Pair)",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "Both hands can carry the weights while the legs step laterally. The foot-retention warning is unrelated.",
+    "action": "Keep one weight per hand.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Insufficient confirmed hands to control the load",
+      "Foot retention on the rolling support is unconfirmed"
+    ]
+  },
+  {
+    "n": 171,
+    "id": "fdd120b5-3489-5f3c-9ac9-b63c200d7815",
+    "name": "Dumbbell Lying Triceps Extension",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "One weight can be controlled in two hands above a flat bench. Independent loads are optional.",
+    "action": "Specify a secure shared grip or a single-arm version.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Movement uses 2 implement(s), inventory tracks 1",
+      "No secure hand control for each free load",
+      "Verify external load retention without a secure grip or mounting"
+    ]
+  },
+  {
+    "n": 176,
+    "id": "7d4e6cbd-e29f-52ad-a5cd-ccf4abc56bab",
+    "name": "Dumbbell Plank",
+    "active": true,
+    "verdict": "Correct definition",
+    "reason": "The label does not distinguish a plank on two handles from a loaded plank. Floor-supported handles do not add their mass to the torso. No secure body loading is described.",
+    "action": "Name the handle-supported version and treat it as a timed support drill. Confirm that the handles cannot roll. Do not progress it by increasing handle mass.",
+    "validatorRationale": "Partial",
+    "originalReasons": [
+      "Verify external load retention without a secure grip or mounting",
+      "Selected quantity is not established by the execution constraints",
+      "Insufficient confirmed hands to control the load",
+      "Foot retention on the rolling support is unconfirmed"
+    ]
+  },
+  {
+    "n": 194,
+    "id": "6ba8ae0b-025c-591b-aecc-7364ed26ccb6",
+    "name": "Dumbbell Single Leg Romanian Deadlift",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "Single leg specifies stance. One weight per hand is compatible with the hinge.",
+    "action": "Keep the pair and clarify hand placement.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2",
+      "Selected quantity is not established by the execution constraints",
+      "The hinged torso is free-standing and braced only by one thigh-resting dumbbell, so both hands can still carry resistive loads through the bilateral hinge, though resting a dumbbell on the supporting thigh reduces its effective load and creates a light support contact rather than the clean unilateral challenge implied by the name.",
+      "A shared load was replaced by two independent paths. Verify that distinction"
+    ]
+  },
+  {
+    "n": 208,
+    "id": "d77aeba6-9f11-51bc-8f9d-604bbd6f254c",
+    "name": "Dumbbell Walking Lunge",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "A weight in each hand leaves the feet free to step. No rolling support is used.",
+    "action": "Keep.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2",
+      "Foot retention on the rolling support is unconfirmed"
+    ]
+  },
+  {
+    "n": 211,
+    "id": "4d7bedd5-1184-53c3-a6cc-7613a3bcf5f6",
+    "name": "Dumbbell Wrist Curl",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "Both wrists can flex simultaneously with a weight in each hand and forearms resting on thighs.",
+    "action": "Keep the paired version.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2",
+      "Selected quantity is not established by the execution constraints",
+      "Insufficient confirmed hands to control the load",
+      "A shared load was replaced by two independent paths. Verify that distinction"
+    ]
+  },
+  {
+    "n": 276,
+    "id": "cd59a507-f19c-5761-9278-ed87343d8f13",
+    "name": "Toes to Bar",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The athlete hangs from the pull-up station and raises the feet to the bar. No landing platform is involved.",
+    "action": "Keep as a skill progression. Check swing and overhead clearance.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "No linked impact-rated platform"
+    ]
+  },
+  {
+    "n": 278,
+    "id": "8f57b65f-a7ad-54e2-ab10-f890e9f255a9",
+    "name": "Weighted Vest Ab Wheel Rollout",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The vest moves with the trunk and increases the moment the trunk must resist as the hands roll forward.",
+    "action": "Specify hands on the wheel and knees on the floor.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "The weighted vest lies on the torso without opposing the wheel's rolling resistance, and the lean is held by the ab wheel rather than a wearable load, so the vest does not add plausible resistance to the rollout.",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 284,
+    "id": "c1167331-c7bb-5fc2-b316-f687d1b3e4df",
+    "name": "Weighted Vest Good Morning",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "As the torso hinges, the vest shifts away from the hips and creates a gravitational moment. A rigid spine does not keep the load fixed in space.",
+    "action": "Keep.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 287,
+    "id": "75bb80c8-c082-5cf9-b5c6-9eb3ddb41405",
+    "name": "Weighted Vest Hollow Body Hold",
+    "active": true,
+    "verdict": "Verify setup",
+    "reason": "A vest can load the upper-body hold if its mass is lifted clear of the floor. A floor-supported vest contributes little to the hold.",
+    "action": "Specify the shoulder-blade position and whether the loaded portion stays elevated. Track hold quality and time.",
+    "validatorRationale": "Partial",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 300,
+    "id": "6d3b7a10-2e0a-5690-b9d4-c305779ec37a",
+    "name": "Weighted Vest Russian Twist",
+    "active": true,
+    "verdict": "Verify setup",
+    "reason": "A centered vest can increase the effort to hold a reclined torso. Its location gives little evidence of extra resistance to axial rotation itself.",
+    "action": "Specify whether the goal is maintaining the lean or progressively loading the rotation. Do not credit equivalent rotational resistance.",
+    "validatorRationale": "Partial",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "A chest-mounted vest moves with the rotating torso, so it does not provide rotational resistance; a static wearable load cannot create the dynamic limb/trunk resistance implied by the oblique-resisting action."
+    ]
+  },
+  {
+    "n": 301,
+    "id": "e6e1de47-2fcf-5aae-b4a8-3868f3837d12",
+    "name": "Weighted Vest Side Plank",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "Gravity creates a bending moment between the supporting arm and feet even when the torso is completely still.",
+    "action": "Keep as a timed anti-lateral-flexion hold.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load",
+      "Proposed motion removes the original torso support"
+    ]
+  },
+  {
+    "n": 312,
+    "id": "6403d724-af03-5dbc-b4bb-b9eb7327a551",
+    "name": "Barbell Chest-Supported Row",
+    "active": true,
+    "verdict": "Verify setup",
+    "reason": "An inclined chest-supported row may work. Pad width, frame layout, plate diameter and the bar path determine whether it clears.",
+    "action": "Verify the intended bench angle and full bar travel. Separate it from #66 only if the positions differ.",
+    "validatorRationale": "Partial",
+    "originalReasons": [
+      "Confirm load clearance past the support",
+      "Proposed hand paths are incompatible with a rigid implement",
+      "Rigid connection prevents independent hand paths"
+    ]
+  },
+  {
+    "n": 316,
+    "id": "0f218584-d636-5f61-ab53-11b431168a07",
+    "name": "Barbell Jump Squat",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "A jump and landing on the lifting floor do not require an elevated platform.",
+    "action": "Keep specialist-only. The rack does not establish landing suitability or individual readiness.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "No linked impact-rated platform"
+    ]
+  },
+  {
+    "n": 359,
+    "id": "11327f7f-21d2-5848-a87c-ab24236d5dec",
+    "name": "Dumbbell Squeeze Press",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "Each hand grips its own dumbbell. Pressing the weights together does not mean they are held by friction alone.",
+    "action": "Keep if the two weights can contact without interfering with the grip.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Verify external load retention without a secure grip or mounting",
+      "Verify load retention throughout the motion",
+      "No secure hand control for each free load"
+    ]
+  },
+  {
+    "n": 362,
+    "id": "e0224990-853c-5c9c-845d-b33952a0ad6f",
+    "name": "Dumbbell Triceps Kickback",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "A bilateral hip hinge leaves both hands free to extend the elbows with one weight per hand.",
+    "action": "Specify the unsupported bilateral version.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Selected quantity is not established by the execution constraints",
+      "Insufficient confirmed hands to control the load",
+      "A dumbbell triceps kickback requires the torso to be stabilized while the dumbbells are held in the hands, not rested on as support, so a chest-supported hinge on the dumbbells provides no stable support and removes the freestanding hinge position."
+    ]
+  },
+  {
+    "n": 367,
+    "id": "e167b521-232a-5830-94b7-0ad4c53cd2f3",
+    "name": "One-Arm Pull-Up",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "This skill requires an overhead grip and adequate clearance. A jumping platform is unnecessary.",
+    "action": "Keep specialist-only. Confirm the station is stable for unilateral use.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "No linked impact-rated platform"
+    ]
+  },
+  {
+    "n": 409,
+    "id": "5d4e31de-eee5-5712-bbb5-98e1fc138694",
+    "name": "Weighted Vest Hanging Knee Raise",
+    "active": true,
+    "verdict": "Correct definition",
+    "reason": "The torso-mounted vest chiefly loads the hang. It adds little direct resistance to lifting the knees toward the torso. The entry targets the abs.",
+    "action": "Use #216 for knee-raise progression. If retained, describe and track the added hanging demand separately.",
+    "validatorRationale": "Supported",
+    "originalReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments",
+      "A torso-mounted load does not directly oppose the recorded limb motion",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 415,
+    "id": "c7a85fd8-3872-5ae1-8ffe-db41985a238c",
+    "name": "Weighted Vest Single-Leg Romanian Deadlift",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The trunk and vest rotate forward about the stance hip. Their horizontal offset creates a hip-extension demand.",
+    "action": "Keep. Balance requirements are separate from load effectiveness.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 446,
+    "id": "498e9d82-c16a-5bec-8e09-159755b7209d",
+    "name": "Dumbbell Bench Dip",
+    "active": true,
+    "verdict": "Correct definition",
+    "reason": "Both hands are on the bench, while the entry links a dumbbell pair. No means of securing those weights during the dip is described. The proposed handles on the bench also change the hand contacts.",
+    "action": "Withhold this setup. Use a bodyweight dip or a separately defined securely mounted load.",
+    "validatorRationale": "Partial",
+    "originalReasons": [
+      "Movement uses 1 implement(s), inventory tracks 2",
+      "Selected quantity is not established by the execution constraints",
+      "Verify load retention throughout the motion",
+      "Confirm load clearance past the support",
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ]
+  },
+  {
+    "n": 458,
+    "id": "09eaf0bf-c483-5edd-9375-188b3057c849",
+    "name": "Dumbbell Jefferson Squat",
+    "active": true,
+    "verdict": "Correct definition",
+    "reason": "A two-hand end grip on one weight is feasible. The wide toes-out stance and centered weight describe a sumo-style squat without a distinguishing Jefferson straddle.",
+    "action": "Rename as a single-dumbbell sumo squat or document the intended straddled stance and load path. #202 uses a pair.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Insufficient confirmed hands to control the load",
+      "Independent hand travel cannot share a single load"
+    ]
+  },
+  {
+    "n": 467,
+    "id": "8ecc5ba6-e4b2-56e6-9baf-ae8b3a380966",
+    "name": "Dumbbell Shrimp Squat",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "One load held at the chest is compatible with an unassisted rear-knee descent. The rear leg can remain free.",
+    "action": "Clarify the hands-free rear-leg variation and correct the supported-stance metadata if no external support is used.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Selected quantity is not established by the execution constraints",
+      "Insufficient confirmed hands to control the load",
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ]
+  },
+  {
+    "n": 471,
+    "id": "5d990c9c-98c2-5e4e-afab-3e25b0dfa433",
+    "name": "Dumbbell V-Up",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "One dumbbell can be held in both hands and travel with the upper body as the legs rise.",
+    "action": "Specify the shared grip and where the load starts and finishes.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Selected quantity is not established by the execution constraints",
+      "Verify load retention throughout the motion",
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ]
+  },
+  {
+    "n": 514,
+    "id": "8a38a21f-31fc-537f-be4e-b72820f6e328",
+    "name": "Weighted Vest Ab Wheel Pike Rollout",
+    "active": true,
+    "verdict": "Verify setup",
+    "reason": "The cue describes a rollout without a distinct pike phase. A hand-held wheel and a foot-mounted wheel are different setups. Only a generic roller is listed.",
+    "action": "Specify hands on the wheel and the hip-flexion return, or verify foot fixtures for a foot-mounted version.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 517,
+    "id": "40c3af75-1b8d-5cec-90a0-b5e57d7b620f",
+    "name": "Weighted Vest Bench Dragon Flag",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The torso rotates as a rigid lever around the shoulders. The vest has a short but real moment arm.",
+    "action": "Keep specialist-only. Verify a stable bench anchor and secure handhold.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments",
+      "A torso-mounted load does not directly oppose the recorded limb motion"
+    ]
+  },
+  {
+    "n": 519,
+    "id": "784e9d9e-6bb5-5976-84c5-1cbbba70cee4",
+    "name": "Weighted Vest Bicycle Crunch",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The upper torso is held up or curls as the shoulders alternate. A vest can increase the trunk-flexion hold even when its direct rotational effect is small.",
+    "action": "Specify sustained shoulder elevation. Avoid counting vest mass as direct leg resistance.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 525,
+    "id": "26be7013-bd90-5610-9554-536a4e8c7835",
+    "name": "Weighted Vest Crunch",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The cue explicitly lifts the upper back, moving part of the vest against gravity.",
+    "action": "Keep. The fraction lifted depends on vest fit and excursion.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 534,
+    "id": "ff7595d3-b3e1-50af-9140-79a5c627600d",
+    "name": "Weighted Vest Hanging L-Sit",
+    "active": true,
+    "verdict": "Correct definition",
+    "reason": "Holding the legs horizontal is demanding, but torso weight mainly increases the hanging demand. It does not increase the leg lever in the same way as distal loading.",
+    "action": "Track time and leg position for the abdominal hold. Separate weighted-hang progression from it.",
+    "validatorRationale": "Partial",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 535,
+    "id": "f9145e39-7abf-59c2-ae13-380a6f7e5b23",
+    "name": "Weighted Vest Hanging Windshield Wiper",
+    "active": true,
+    "verdict": "Correct definition",
+    "reason": "The leg sweep is the primary moving lever. The cue does not establish how the vest adds oblique resistance beyond the hang or torso stabilization.",
+    "action": "Use #218 by default. Keep a vest version only if its distinct torso position and added stabilization task are defined.",
+    "validatorRationale": "Partial",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 550,
+    "id": "a76ffe96-49f3-58d9-a019-3816a627dc76",
+    "name": "Weighted Vest Ring Hamstring Curl",
+    "active": true,
+    "verdict": "Verify setup",
+    "reason": "The heels pull against suspended rings while the hips stay raised. A vest may add bridge demand, but the supported upper back may bear most of it.",
+    "action": "Confirm stable ring placement and where the vest bears. Track bridge demand separately from knee-flexion resistance.",
+    "validatorRationale": "Partial",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load"
+    ]
+  },
+  {
+    "n": 566,
+    "id": "b7985a81-a228-5a13-a5a9-580d6c16ac00",
+    "name": "Weighted Vest Standing Ab Wheel Rollout",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The cue says the hands hold the wheel. The feet stay planted. Rolling foot fixtures are unnecessary and the loaded torso moves.",
+    "action": "Keep specialist-only. Add the initial hinge to place the wheel on the floor.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Stationary torso load may add stabilization but little direct resistance to moving segments",
+      "Foot retention on the rolling support is unconfirmed"
+    ]
+  },
+  {
+    "n": 568,
+    "id": "666aa15c-70f4-5204-9ca7-927a932502b8",
+    "name": "Weighted Vest V-Up",
+    "active": true,
+    "verdict": "False positive",
+    "reason": "The upper body lifts with the vest as the legs rise. This directly contradicts the stationary-torso interpretation.",
+    "action": "Keep.",
+    "validatorRationale": "Incorrect",
+    "originalReasons": [
+      "Direct resistance from the torso load is unconfirmed",
+      "No vertical displacement of the wearable load"
+    ]
+  }
+]

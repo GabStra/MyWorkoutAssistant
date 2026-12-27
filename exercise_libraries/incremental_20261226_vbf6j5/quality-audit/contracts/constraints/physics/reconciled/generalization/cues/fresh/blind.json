@@ -1,0 +1,1286 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Ring Feet-Suspended Plank",
+      "setupCue": "Start in a plank on your hands with both feet suspended in rings.",
+      "executionCue": "Brace your trunk and keep your spine neutral without moving. Keep your torso steady.",
+      "jointAction": "Neutral trunk held isometrically."
+    },
+    "plan": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "plank",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "trunk",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "suspend_feet"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "primary": "Body weight",
+    "supports": {
+      "S3": "Rings"
+    }
+  },
+  {
+    "n": 2,
+    "description": {
+      "name": "Standing Ab Wheel Plank Hold",
+      "setupCue": "Stand with both hands on the ab wheel extended in front of you.",
+      "executionCue": "Brace your trunk and keep your spine neutral without moving. Keep your torso steady.",
+      "jointAction": "Neutral trunk held isometrically."
+    },
+    "plan": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "trunk",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S1": "roll_hands"
+      },
+      "supportHands": 2,
+      "percentage": null,
+      "contact": "body",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "primary": "Body weight",
+    "supports": {
+      "S1": "Ab Wheel"
+    }
+  },
+  {
+    "n": 3,
+    "description": {
+      "name": "Barbell Front Rack Split Squat",
+      "setupCue": "Stand in a split stance with weight on the front foot after unracking the bar with the barbell across your upper back.",
+      "executionCue": "Bend both knees, then push through your front foot to rise under control.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {
+        "S5": "rack_start"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "shoulders",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S5": "Squat Rack"
+    }
+  },
+  {
+    "n": 4,
+    "description": {
+      "name": "Barbell Seated Good Morning",
+      "setupCue": "Stand after unracking the bar with the barbell across your upper back.",
+      "executionCue": "Push your hips back with soft knees, then extend your hips to stand under control.",
+      "jointAction": "Hip extension."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S5": "rack_start"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "shoulders",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S5": "Squat Rack"
+    }
+  },
+  {
+    "n": 5,
+    "description": {
+      "name": "Barbell Reverse Hyperextension",
+      "setupCue": "Stand after unracking the bar with the barbell across your upper back.",
+      "executionCue": "Push your hips back with soft knees, then extend your hips to stand under control.",
+      "jointAction": "Hip extension."
+    },
+    "plan": {
+      "target": "hamstrings",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S5": "rack_start"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "shoulders",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S5": "Squat Rack"
+    }
+  },
+  {
+    "n": 6,
+    "description": {
+      "name": "Barbell Standing Calf Raise",
+      "setupCue": "Stand after unracking the bar with the barbell across your upper back.",
+      "executionCue": "Raise your heels by pressing through the balls of your feet under control.",
+      "jointAction": "Ankle plantar flexion."
+    },
+    "plan": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S5": "rack_start"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "shoulders",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {
+      "S5": "Squat Rack"
+    }
+  },
+  {
+    "n": 7,
+    "description": {
+      "name": "Barbell Kneeling Overhead Press",
+      "setupCue": "Kneel holding one barbell with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {}
+  },
+  {
+    "n": 8,
+    "description": {
+      "name": "Kneeling Barbell Shoulder Press",
+      "setupCue": "Kneel holding one barbell with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Barbell",
+    "supports": {}
+  },
+  {
+    "n": 9,
+    "description": {
+      "name": "Seated Incline Dumbbell Front Raise",
+      "setupCue": "Sit on an inclined bench holding two dumbbells with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 10,
+    "description": {
+      "name": "Prone Incline Dumbbell Reverse Fly",
+      "setupCue": "Lie face down on an inclined bench holding two dumbbells with both hands.",
+      "executionCue": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 11,
+    "description": {
+      "name": "Seated Incline Dumbbell Shrug",
+      "setupCue": "Sit on an inclined bench holding two dumbbells with both hands.",
+      "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 12,
+    "description": {
+      "name": "Seated Incline Dumbbell Curl",
+      "setupCue": "Sit on an inclined bench holding two dumbbells with both hands.",
+      "executionCue": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+      "jointAction": "Elbow flexion."
+    },
+    "plan": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 13,
+    "description": {
+      "name": "Seated Incline Dumbbell Overhead Triceps Extension",
+      "setupCue": "Sit on an inclined bench holding two dumbbells with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 14,
+    "description": {
+      "name": "Seated Incline Dumbbell Shoulder Press",
+      "setupCue": "Sit on an inclined bench holding two dumbbells with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 15,
+    "description": {
+      "name": "Dumbbell Prone Incline Scapular Retraction",
+      "setupCue": "Lie face down on an inclined bench holding two dumbbells with both hands.",
+      "executionCue": "Draw your shoulder blades together with straight arms, moving the load up, then return with control.",
+      "jointAction": "Scapula retraction."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 16,
+    "description": {
+      "name": "Dumbbell Prone Incline Row",
+      "setupCue": "Lie face down on an inclined bench holding two dumbbells with both hands with arms reaching forward.",
+      "executionCue": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "prone",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 17,
+    "description": {
+      "name": "Dumbbell Supine Incline Scapular Protraction",
+      "setupCue": "Lie face up on an inclined bench holding two dumbbells with both hands with arms extended in front of your chest.",
+      "executionCue": "Reach through straight arms to spread your shoulder blades, moving the load up, then return with control.",
+      "jointAction": "Scapula protraction."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "protract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 18,
+    "description": {
+      "name": "Dumbbell Incline Bench Press",
+      "setupCue": "Lie face up on an inclined bench holding two dumbbells with both hands at chest level.",
+      "executionCue": "Press away from your chest, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension."
+    },
+    "plan": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 19,
+    "description": {
+      "name": "Kneeling Dumbbell Front Raise",
+      "setupCue": "Kneel holding two dumbbells with both hands.",
+      "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {}
+  },
+  {
+    "n": 20,
+    "description": {
+      "name": "Kneeling Dumbbell Shrug",
+      "setupCue": "Kneel holding two dumbbells with both hands.",
+      "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+      "jointAction": "Scapula elevation."
+    },
+    "plan": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {}
+  },
+  {
+    "n": 21,
+    "description": {
+      "name": "Dumbbell Kneeling Overhead Triceps Extension",
+      "setupCue": "Kneel holding two dumbbells with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {}
+  },
+  {
+    "n": 22,
+    "description": {
+      "name": "Dumbbell Kneeling Shoulder Press",
+      "setupCue": "Kneel holding two dumbbells with both hands at shoulder level.",
+      "executionCue": "Press overhead, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion and elbow extension."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {}
+  },
+  {
+    "n": 23,
+    "description": {
+      "name": "Dumbbell Seated Incline Lateral Raise",
+      "setupCue": "Sit on an inclined bench holding two dumbbells with both hands.",
+      "executionCue": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+      "jointAction": "Shoulder abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 24,
+    "description": {
+      "name": "Dumbbell Bent-Over Lateral Raise",
+      "setupCue": "Hinge forward from standing holding two dumbbells with both hands.",
+      "executionCue": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "hinged",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell Pair",
+    "supports": {}
+  },
+  {
+    "n": 25,
+    "description": {
+      "name": "Weighted Vest Hanging Straight-Arm Pulldown",
+      "setupCue": "Hang from the pull-up bar with both hands wearing a weight vest.",
+      "executionCue": "With straight arms, draw your upper arms toward your torso to lift your body, then lower yourself with control.",
+      "jointAction": "Shoulder extension."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "straight_arm_pull",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S2": "hang"
+      },
+      "supportHands": 2,
+      "percentage": 100,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Weight Vest",
+    "supports": {
+      "S2": "Pull-Up Station"
+    }
+  },
+  {
+    "n": 26,
+    "description": {
+      "name": "Weighted Vest Hanging Hip Hold",
+      "setupCue": "Hang from the pull-up bar with both hands with your thighs raised in front wearing a weight vest.",
+      "executionCue": "Keep your hips flexed and your legs still. Keep your torso steady.",
+      "jointAction": "Hip flexion held isometrically."
+    },
+    "plan": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S2": "hang"
+      },
+      "supportHands": 2,
+      "percentage": null,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "stationary"
+    },
+    "primary": "Weight Vest",
+    "supports": {
+      "S2": "Pull-Up Station"
+    }
+  },
+  {
+    "n": 27,
+    "description": {
+      "name": "Weighted Vest Nordic Hamstring Curl",
+      "setupCue": "Kneel with ankles secured under the ankle restraint wearing a weight vest.",
+      "executionCue": "Lean forward from the knees with hips straight, then flex the knees to pull yourself upright under control.",
+      "jointAction": "Knee flexion."
+    },
+    "plan": {
+      "target": "hamstrings",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "knee",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S0": "restrain_ankles"
+      },
+      "supportHands": 0,
+      "percentage": 85,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Weight Vest",
+    "supports": {
+      "S0": "Nordic Curl Setup"
+    }
+  },
+  {
+    "n": 28,
+    "description": {
+      "name": "Weighted Vest Single-Leg Romanian Deadlift",
+      "setupCue": "Stand on one leg wearing a weight vest.",
+      "executionCue": "Push your hips back with soft knees, then extend your hips to stand under control.",
+      "jointAction": "Hip extension."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "unilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": 65,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Weight Vest",
+    "supports": {}
+  },
+  {
+    "n": 29,
+    "description": {
+      "name": "Weighted Vest Rack-Assisted Squat",
+      "setupCue": "Stand bracing one hand on the rack wearing a weight vest.",
+      "executionCue": "Bend at the hips and knees, then push through the floor to rise under control.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {
+        "S5": "balance"
+      },
+      "supportHands": 1,
+      "percentage": 85,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Weight Vest",
+    "supports": {
+      "S5": "Squat Rack"
+    }
+  },
+  {
+    "n": 30,
+    "description": {
+      "name": "Weighted Vest Ring-Assisted Calf Raise",
+      "setupCue": "Stand bracing one hand on rings wearing a weight vest.",
+      "executionCue": "Raise your heels by pressing through the balls of your feet under control.",
+      "jointAction": "Ankle plantar flexion."
+    },
+    "plan": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "supports": {
+        "S3": "balance"
+      },
+      "supportHands": 1,
+      "percentage": 95,
+      "contact": "torso",
+      "gripHands": 0,
+      "travel": "up"
+    },
+    "primary": "Weight Vest",
+    "supports": {
+      "S3": "Rings"
+    }
+  },
+  {
+    "n": 31,
+    "description": {
+      "name": "Single-Arm Dumbbell Front Raise",
+      "setupCue": "Stand holding one dumbbell with one hand.",
+      "executionCue": "Raise your arm in front of you, moving the load up, then return with control.",
+      "jointAction": "Shoulder flexion."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {}
+  },
+  {
+    "n": 32,
+    "description": {
+      "name": "Single-Arm Dumbbell Lateral Raise",
+      "setupCue": "Stand holding one dumbbell with one hand.",
+      "executionCue": "Raise your arm out to the sides with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {}
+  },
+  {
+    "n": 33,
+    "description": {
+      "name": "Dumbbell Incline Seated Overhead Triceps Extension",
+      "setupCue": "Sit on an inclined bench holding one dumbbell with both hands with elbows bent overhead.",
+      "executionCue": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+      "jointAction": "Elbow extension."
+    },
+    "plan": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 2,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 34,
+    "description": {
+      "name": "Single-Arm Dumbbell Prone Incline Rear Delt Fly",
+      "setupCue": "Lie face down on an inclined bench holding one dumbbell with one hand.",
+      "executionCue": "Raise your arm out to the sides with a soft elbow, moving the load up, then return with control.",
+      "jointAction": "Shoulder horizontal abduction."
+    },
+    "plan": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S4": "Adjustable Bench"
+    }
+  },
+  {
+    "n": 35,
+    "description": {
+      "name": "Single-Arm Dumbbell Ring-Assisted Split Squat",
+      "setupCue": "Stand in a split stance with weight on the front foot bracing one hand on rings holding one dumbbell with one hand.",
+      "executionCue": "Bend both knees, then push through your front foot to rise under control.",
+      "jointAction": "Hip and knee extension."
+    },
+    "plan": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "supports": {
+        "S3": "balance"
+      },
+      "supportHands": 1,
+      "percentage": null,
+      "contact": "grip",
+      "gripHands": 1,
+      "travel": "up"
+    },
+    "primary": "Dumbbell",
+    "supports": {
+      "S3": "Rings"
+    }
+  },
+  {
+    "n": 36,
+    "description": {
+      "name": "Seated Spin Bike Pedaling",
+      "setupCue": "Sit with both feet on the machine pedals.",
+      "executionCue": "Alternate legs through smooth pedal strokes.",
+      "jointAction": "Alternating hip and knee flexion and extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "joint": "multiple",
+      "motion": "cycle",
+      "axis": "horizontal",
+      "mode": "cyclic",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "pedals",
+      "gripHands": 0,
+      "travel": "cyclic"
+    },
+    "primary": "Spin Bike",
+    "supports": {}
+  },
+  {
+    "n": 37,
+    "description": {
+      "name": "Standing Spin Bike Pedaling",
+      "setupCue": "Stand with both feet on the machine pedals.",
+      "executionCue": "Alternate legs through smooth pedal strokes.",
+      "jointAction": "Alternating hip and knee flexion and extension."
+    },
+    "plan": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "joint": "multiple",
+      "motion": "cycle",
+      "axis": "horizontal",
+      "mode": "cyclic",
+      "anchor": "none",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "pedals",
+      "gripHands": 0,
+      "travel": "cyclic"
+    },
+    "primary": "Spin Bike",
+    "supports": {}
+  }
+]

@@ -1,0 +1,437 @@
+{
+  "result": {
+    "sample": "repeat",
+    "comparisons": 6,
+    "enriched": 3,
+    "changed": [
+      "Incline Seated Cable Single-Arm Pulldown",
+      "Seated Cable Single-Arm Chest Press"
+    ],
+    "disputes": [
+      "Incline Seated Cable Single-Arm Pulldown",
+      "Seated Cable Single-Arm Chest Press"
+    ],
+    "sameOutput": true,
+    "withEstimates": 3
+  },
+  "reviews": [
+    {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_pull",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "down"
+      },
+      "description": {
+        "name": "Incline Seated Cable Single-Arm Pulldown",
+        "setupCue": "Sit on an inclined bench gripping the cable handle with one hand overhead and the pulley high.",
+        "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      },
+      "previous": "Cable Single-Arm Lat Pulldown",
+      "previousId": "c67a3618-5dfc-50e2-bbc7-6248404624d7",
+      "historicalEvidence": {
+        "draftRequirements": [
+          "ADJUSTABLE_PULLEY",
+          "HIGH_PULLEY"
+        ]
+      },
+      "originalVerdict": true,
+      "historicalVerdict": false,
+      "disputed": true,
+      "scoped": true,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "row",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "forward",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "rope",
+        "gripHands": 2,
+        "travel": "back"
+      },
+      "description": {
+        "name": "Incline Seated Cable Rope Row",
+        "setupCue": "Sit on an inclined bench gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+        "executionCue": "Draw your elbows back toward your ribs, moving the load back, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      },
+      "previous": "Prone Incline Cable Rope Row",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "seated",
+        "pattern": "horizontal_press",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward"
+      },
+      "description": {
+        "name": "Seated Cable Single-Arm Chest Press",
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand at chest level and the pulley behind you.",
+        "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+        "jointAction": "Shoulder horizontal adduction and elbow extension."
+      },
+      "previous": "Cable Single-Arm Chest Press",
+      "previousId": "a562d790-c9fc-5ddc-9564-64c23493c8a6",
+      "historicalEvidence": {
+        "draftRequirements": [
+          "ADJUSTABLE_PULLEY"
+        ]
+      },
+      "originalVerdict": true,
+      "historicalVerdict": false,
+      "disputed": true,
+      "scoped": true,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "seated",
+        "pattern": "horizontal_press",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward"
+      },
+      "description": {
+        "name": "Cable Single-Arm Incline Bench Press",
+        "setupCue": "Sit on an inclined bench gripping the cable handle with one hand at chest level and the pulley behind you.",
+        "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+        "jointAction": "Shoulder horizontal adduction and elbow extension."
+      },
+      "previous": "Cable Single-Arm Incline Bench Fly",
+      "previousId": "f2d3945e-b166-5de7-aded-149405925c9d",
+      "scoped": true,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "kneeling",
+        "pattern": "horizontal_press",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward",
+        "extension": {
+          "kind": "diagonal",
+          "anchor": [
+            "back",
+            "up"
+          ],
+          "travel": [
+            "forward",
+            "down"
+          ]
+        }
+      },
+      "description": {
+        "name": "Cable Half-Kneeling High-to-Low Single-Arm Chest Press",
+        "setupCue": "Kneel gripping the cable handle with one hand at chest level and the high pulley behind you.",
+        "executionCue": "Press the load forward and down from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+        "jointAction": "Shoulder horizontal adduction and elbow extension."
+      },
+      "previous": "Cable Single-Arm High-to-Low Chest Press",
+      "previousId": null,
+      "scoped": false,
+      "confirmed": false
+    },
+    {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "hinged",
+        "pattern": "row",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "description": {
+        "name": "Cable Single-Arm Bent-Over Row",
+        "setupCue": "Hinge forward from standing gripping the cable handle with one hand with arm reaching forward and the pulley low.",
+        "executionCue": "Draw your elbow back toward your ribs, moving the load up, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      },
+      "previous": "Cable Standing Single-Arm Row",
+      "previousId": "8ead94a9-8eae-5319-a3ac-050e1a6c0210",
+      "historicalEvidence": {
+        "draftRequirements": [
+          "ADJUSTABLE_PULLEY",
+          "LOW_PULLEY"
+        ]
+      },
+      "originalVerdict": false,
+      "historicalVerdict": false,
+      "disputed": false,
+      "scoped": true,
+      "confirmed": false
+    }
+  ],
+  "comparisons": [
+    {
+      "name": "Incline Seated Cable Single-Arm Pulldown",
+      "previousId": "c67a3618-5dfc-50e2-bbc7-6248404624d7",
+      "attributes": {
+        "position": {
+          "previous": null,
+          "proposed": "seated",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "laterality": {
+          "previous": "unilateral",
+          "proposed": "unilateral",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "plane": {
+          "previous": null,
+          "proposed": "sagittal",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pattern": {
+          "previous": null,
+          "proposed": "vertical_pull",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "down"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown",
+          "effortGeometry": {
+            "status": "consensus",
+            "value": [
+              "down"
+            ]
+          }
+        },
+        "pulley": {
+          "previous": "high",
+          "proposed": "high",
+          "confidence": "draft",
+          "relation": "consistent",
+          "effortGeometry": {
+            "status": "consensus",
+            "value": "high"
+          }
+        },
+        "bench": {
+          "previous": null,
+          "proposed": "incline",
+          "confidence": "unknown",
+          "relation": "unknown",
+          "missingDeclaration": true
+        }
+      },
+      "differences": []
+    },
+    {
+      "name": "Seated Cable Single-Arm Chest Press",
+      "previousId": "a562d790-c9fc-5ddc-9564-64c23493c8a6",
+      "attributes": {
+        "position": {
+          "previous": "standing",
+          "proposed": "seated",
+          "confidence": "reviewed_inference",
+          "relation": "different"
+        },
+        "laterality": {
+          "previous": "unilateral",
+          "proposed": "unilateral",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "plane": {
+          "previous": "transverse",
+          "proposed": "transverse",
+          "confidence": "reviewed_inference",
+          "relation": "consistent"
+        },
+        "pattern": {
+          "previous": "horizontal_press",
+          "proposed": "horizontal_press",
+          "confidence": "reviewed_inference",
+          "relation": "consistent"
+        },
+        "travel": {
+          "previous": [
+            "forward"
+          ],
+          "proposed": [
+            "forward"
+          ],
+          "confidence": "reviewed_inference",
+          "relation": "consistent",
+          "effortGeometry": {
+            "status": "solver",
+            "value": [
+              "forward"
+            ]
+          }
+        },
+        "bench": {
+          "previous": null,
+          "proposed": "flat",
+          "confidence": "unknown",
+          "relation": "unknown",
+          "missingDeclaration": true
+        }
+      },
+      "differences": [
+        "position"
+      ]
+    },
+    {
+      "name": "Cable Single-Arm Bent-Over Row",
+      "previousId": "8ead94a9-8eae-5319-a3ac-050e1a6c0210",
+      "attributes": {
+        "position": {
+          "previous": "standing",
+          "proposed": "hinged",
+          "confidence": "explicit",
+          "relation": "different"
+        },
+        "laterality": {
+          "previous": "unilateral",
+          "proposed": "unilateral",
+          "confidence": "explicit",
+          "relation": "consistent"
+        },
+        "plane": {
+          "previous": null,
+          "proposed": "sagittal",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "pattern": {
+          "previous": null,
+          "proposed": "row",
+          "confidence": "unknown",
+          "relation": "unknown"
+        },
+        "travel": {
+          "previous": null,
+          "proposed": [
+            "up"
+          ],
+          "confidence": "unknown",
+          "relation": "unknown",
+          "effortGeometry": {
+            "status": "unresolved",
+            "value": null
+          }
+        },
+        "pulley": {
+          "previous": "low",
+          "proposed": "low",
+          "confidence": "draft",
+          "relation": "consistent",
+          "effortGeometry": {
+            "status": "unresolved",
+            "value": null
+          }
+        }
+      },
+      "differences": [
+        "position"
+      ]
+    }
+  ]
+}

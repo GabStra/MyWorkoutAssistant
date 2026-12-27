@@ -1,0 +1,67 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "moving": "arms",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "one",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["ground"],
+    "features": ["none"]
+  },
+  "M1": {
+    "position": "seated",
+    "moving": "arms",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "one",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["seat"],
+    "features": ["none"]
+  },
+  "M2": {
+    "position": "kneeling",
+    "moving": "torso",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["ground"],
+    "features": ["none"]
+  },
+  "M3": {
+    "position": "standing",
+    "moving": "arms",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["ground"],
+    "features": ["none"]
+  },
+  "M4": {
+    "position": "suspended",
+    "moving": "static",
+    "torso": "braced",
+    "effort": "isometric",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "stationary",
+    "contacts": ["hands"],
+    "features": ["none"]
+  }
+}

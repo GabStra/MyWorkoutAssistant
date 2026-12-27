@@ -1,0 +1,54 @@
+{
+  "M0": {
+    "family": "scapular_retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["back"],
+    "stabilizers": ["traps"],
+    "setupCue": "Sit on an inclined bench gripping the cable rope with both hands and the pulley in front.",
+    "executionCue": "Draw your shoulder blades together with straight arms, moving the load back, then return with control.",
+    "jointAction": "Scapular retraction.",
+    "commonMistake": "Shrugging the shoulders or bending the elbows instead of retracting the scapulae.",
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M1": {
+    "family": "shoulder_abduction",
+    "patterns": ["isolation"],
+    "planes": ["frontal"],
+    "laterality": "bilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["traps"],
+    "setupCue": "Sit on an inclined bench holding two dumbbells with both hands.",
+    "executionCue": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+    "jointAction": "Shoulder abduction.",
+    "commonMistake": "Shrugging the traps or using momentum instead of controlled shoulder abduction.",
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M2": {
+    "family": "scapular_elevation",
+    "patterns": ["isolation"],
+    "planes": ["frontal"],
+    "laterality": "bilateral",
+    "focus": ["traps"],
+    "stabilizers": [],
+    "setupCue": "Sit on a flat bench holding one dumbbell with both hands.",
+    "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+    "jointAction": "Scapula elevation.",
+    "commonMistake": "Bending the elbows or rolling the shoulders instead of lifting straight up.",
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M3": {
+    "family": "hip_hinge",
+    "patterns": ["hinge"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["glutes", "hamstrings"],
+    "stabilizers": ["lowerBack"],
+    "setupCue": "Stand holding one dumbbell with one hand.",
+    "executionCue": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "jointAction": "Hip extension.",
+    "commonMistake": "Rounding the back or bending the knees too much instead of hinging at the hips.",
+    "progression": ["load", "reps", "range_of_motion", "balance"]
+  }
+}

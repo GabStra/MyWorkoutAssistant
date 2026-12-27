@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "Scapular Retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["back", "traps"],
+    "stabilizers": ["shoulders"],
+    "jointAction": "Scapular retraction.",
+    "setupCue": "Lie face down on an inclined bench holding two dumbbells with both hands with arms reaching forward.",
+    "executionCue": "Keep elbows straight. Glide shoulder blades toward spine to move load up, then reverse without swinging arms.",
+    "commonMistake": "Bending elbows or shrugging shoulders instead of moving only the shoulder blades.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

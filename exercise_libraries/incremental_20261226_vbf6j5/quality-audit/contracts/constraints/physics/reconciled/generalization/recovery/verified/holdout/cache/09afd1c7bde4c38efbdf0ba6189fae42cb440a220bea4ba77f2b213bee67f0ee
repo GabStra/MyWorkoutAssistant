@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "M1": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "M2": {
+    "setupCue": "ok",
+    "executionCue": "unsupported: prone holding one dumbbell with both hands and keeping elbows straight cannot move the load up via scapular retraction; arms cannot glide the load upward without an additional force path",
+    "jointAction": "ok"
+  }
+}

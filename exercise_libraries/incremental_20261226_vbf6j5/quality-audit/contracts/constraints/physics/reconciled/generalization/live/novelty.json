@@ -1,0 +1,452 @@
+[
+  {
+    "name": "Barbell Bench-Supported Bulgarian Split Squat",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Barbell Feet-Elevated Glute Bridge",
+    "keep": false,
+    "reason": "Same barbell and bench foot support as Barbell Hip Thrust with Feet on Bench."
+  },
+  {
+    "name": "Barbell Kneeling Rollout",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Barbell Landmine Kneeling Press",
+    "keep": false,
+    "reason": "Word-order variant of Barbell Kneeling Landmine Press."
+  },
+  {
+    "name": "Barbell Landmine Squat",
+    "keep": false,
+    "reason": "Same named movement and load. Omitted accessory does not establish a different task."
+  },
+  {
+    "name": "Barbell Rack-Supported Calf Raise",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Barbell Rack-Supported Pallof Press",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Barbell Rack-Supported Reverse Wrist Extension",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Barbell Rack-Supported Standing Good Morning",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Barbell Rack-Supported Standing Rollout",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Barbell Reverse-Grip Bent-Over Row",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Barbell Standing Rollout",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Ankle Dorsiflexion",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Ankle Plantarflexion",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Dip",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Farmer Carry",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Kebne Fawn",
+    "keep": false,
+    "reason": "Name does not identify a distinct movement. Glute targeting alone does not establish one."
+  },
+  {
+    "name": "Cable Kneeling Hamstring Curl",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Kneeling Hip Extension",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Kneeling Overhead Triceps Extension",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Kneeling Pallof Press",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Kneeling Woodchop",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Overhead Squat",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Prone Face Pull",
+    "keep": false,
+    "reason": "Same named movement and load. Omitted accessory does not establish a different task."
+  },
+  {
+    "name": "Cable Pullover Press",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Cable Seated Hip Adduction",
+    "keep": false,
+    "reason": "Same named movement and load. Omitted accessory does not establish a different task."
+  },
+  {
+    "name": "Cable Seated Wrist Extension",
+    "keep": false,
+    "reason": "Same named movement and load. Omitted accessory does not establish a different task."
+  },
+  {
+    "name": "Cable Standing Hip External Rotation",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Bottoms-Up Overhead Hold",
+    "keep": true,
+    "reason": "Paired load versus prior single-dumbbell overhead hold."
+  },
+  {
+    "name": "Dumbbell Chest-Supported Row",
+    "keep": false,
+    "reason": "Hyphenation variant of Dumbbell Chest Supported Row."
+  },
+  {
+    "name": "Dumbbell Forearm Pronation",
+    "keep": true,
+    "reason": "Paired load versus prior single-dumbbell pronation."
+  },
+  {
+    "name": "Dumbbell Forearm Supination",
+    "keep": true,
+    "reason": "Paired load versus prior single-dumbbell supination."
+  },
+  {
+    "name": "Dumbbell Incline Rear Delt Raise",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Incline Triceps Extension",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Kneeling Hip Flexor Lift",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Overhead Lateral Flexion",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Preacher Curl",
+    "keep": true,
+    "reason": "Preacher curl uses upper-arm support on the bench."
+  },
+  {
+    "name": "Dumbbell Prone Incline Press",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Pull-Up",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Ring Reverse Lunge",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Ring Split Squat",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Ring Squat",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Ring Step-Up",
+    "keep": false,
+    "reason": "Same named movement and load. Omitted accessory does not establish a different task."
+  },
+  {
+    "name": "Dumbbell Seal Row",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Seated Hammer Curl",
+    "keep": true,
+    "reason": "Bench-supported hammer curl with a pair, previously seated with one dumbbell."
+  },
+  {
+    "name": "Dumbbell Seated Shoulder Press",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Standing Knee Flexion",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Dumbbell Suitcase Hold",
+    "keep": true,
+    "reason": "Paired static hold differs from prior unilateral hold and moving carries."
+  },
+  {
+    "name": "Dumbbell Wrist Deviation",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Ring Archer Row",
+    "keep": true,
+    "reason": "Archer row changes the arm roles and removes the vest from the prior archer row."
+  },
+  {
+    "name": "Ring Assisted Handstand",
+    "keep": false,
+    "reason": "Same timed ring handstand as Ring Handstand Hold without a separate support identified."
+  },
+  {
+    "name": "Ring Assisted Nordic Hamstring Curl",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Ring Assisted Reverse Lunge",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Ring Assisted Single-Leg Romanian Deadlift",
+    "keep": true,
+    "reason": "Single-leg hinge with ring assistance instead of rack support."
+  },
+  {
+    "name": "Ring Assisted Split Squat",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Ring Assisted Squat",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Ring Inverted Squat",
+    "keep": true,
+    "reason": "Inverted body orientation changes the squat task."
+  },
+  {
+    "name": "Ring Kneeling Rollout",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Ring Outward Turn-Out Support Hold",
+    "keep": false,
+    "reason": "Ring Support Hold with a turnout cue only."
+  },
+  {
+    "name": "Ring Push-Up to Dip",
+    "keep": true,
+    "reason": "Combines a ring push-up and dip through a new transition."
+  },
+  {
+    "name": "Ring Scapular Pull-Up",
+    "keep": true,
+    "reason": "Scapular-only pulling on rings changes the support from the bar."
+  },
+  {
+    "name": "Ring Straight-Arm Press",
+    "keep": true,
+    "reason": "Straight-arm pressing differs from bent-arm dips and static supports."
+  },
+  {
+    "name": "Ring Support Dip",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Ring-Supported Glute Bridge",
+    "keep": true,
+    "reason": "Suspended ring support changes the bridge task."
+  },
+  {
+    "name": "Single-Arm Dumbbell Bottoms-Up Overhead Hold",
+    "keep": false,
+    "reason": "Prior Dumbbell Bottoms-Up Overhead Hold already uses one dumbbell."
+  },
+  {
+    "name": "Single-Arm Dumbbell Copenhagen Plank",
+    "keep": false,
+    "reason": "Prior Dumbbell Copenhagen Plank already uses one dumbbell."
+  },
+  {
+    "name": "Single-Arm Dumbbell Floor Windmill",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Reverse Lunge",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Single-Arm Dumbbell Pendlay-Style Floor Deadlift",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Deadlift with a floor reset cue."
+  },
+  {
+    "name": "Single-Arm Dumbbell Renegade Row",
+    "keep": false,
+    "reason": "Alias of Single-Arm Dumbbell Plank Row."
+  },
+  {
+    "name": "Single-Arm Dumbbell Scapular Depressor Hold",
+    "keep": true,
+    "reason": "No station support for this isometric hold. Prior unsupported version uses repetitions."
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Hip Internal Rotation",
+    "keep": false,
+    "reason": "Prior Dumbbell Seated Hip Internal Rotation already uses one dumbbell."
+  },
+  {
+    "name": "Single-Arm Dumbbell Suitcase Hold",
+    "keep": false,
+    "reason": "Prior Dumbbell Suitcase Hold already uses one dumbbell."
+  },
+  {
+    "name": "Single-Arm Dumbbell Waiter Carry",
+    "keep": false,
+    "reason": "Waiter carry is a Single-Arm Dumbbell Overhead Carry."
+  },
+  {
+    "name": "Single-Dumbbell Forearm Pronation",
+    "keep": false,
+    "reason": "Prior Dumbbell Forearm Pronation already uses one dumbbell."
+  },
+  {
+    "name": "Single-Dumbbell Forearm Supination",
+    "keep": false,
+    "reason": "Prior Dumbbell Forearm Supination already uses one dumbbell."
+  },
+  {
+    "name": "Spin Bike Descending-Cadence Ride",
+    "keep": false,
+    "reason": "Cadence progression changes ride programming."
+  },
+  {
+    "name": "Spin Bike Isometric Pedal Hold",
+    "keep": false,
+    "reason": "Same static pedal task as Spin Bike Isometric Sprint Hold."
+  },
+  {
+    "name": "Spin Bike Micro-Interval Ride",
+    "keep": false,
+    "reason": "Interval timing variant of Spin Bike Micro-Burst Intervals."
+  },
+  {
+    "name": "Spin Bike Seated Flat",
+    "keep": false,
+    "reason": "Standard steady seated pedaling already covered by Spin Bike Steady-State Ride."
+  },
+  {
+    "name": "Weighted Vest Bench Gun-Hold Leg Raise",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Weighted Vest Bench L-Sit",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Weighted Vest Bench Single-Leg Hip Extension",
+    "keep": false,
+    "reason": "Same bench-supported unilateral hip extension as Weighted Vest Single-Leg Hip Thrust."
+  },
+  {
+    "name": "Weighted Vest Double-Leg Lateral Hop",
+    "keep": true,
+    "reason": "Two-foot lateral takeoff and landing differ from alternating skater jumps."
+  },
+  {
+    "name": "Weighted Vest Ring Bench Dip",
+    "keep": false,
+    "reason": "Existing draft with the same name, load and support."
+  },
+  {
+    "name": "Weighted Vest Ring German Hang",
+    "keep": true,
+    "reason": "Adds vest loading to the ring German hang."
+  },
+  {
+    "name": "Weighted Vest Ring Inverted Hang",
+    "keep": true,
+    "reason": "Adds vest loading to the ring inverted hang."
+  },
+  {
+    "name": "Weighted Vest Ring Pelican Curl",
+    "keep": true,
+    "reason": "Adds vest loading to the ring Pelican curl."
+  },
+  {
+    "name": "Weighted Vest Single-Leg Lateral Hop",
+    "keep": true,
+    "reason": "Same-leg lateral hopping differs from alternating skater landings and bilateral hops."
+  },
+  {
+    "name": "Weighted Vest Stationary Bound",
+    "keep": true,
+    "reason": "In-place bounding differs from broad jumps and lateral hops."
+  }
+]

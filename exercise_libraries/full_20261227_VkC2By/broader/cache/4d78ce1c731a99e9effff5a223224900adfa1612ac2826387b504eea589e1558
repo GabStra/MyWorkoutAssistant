@@ -1,0 +1,1 @@
+{"patch":[{"op":"replace","path":"/muscleGroups","value":["BACK_UPPER_BACK","BACK_TRAPEZIUS","BACK_DELTOIDS"]}]}

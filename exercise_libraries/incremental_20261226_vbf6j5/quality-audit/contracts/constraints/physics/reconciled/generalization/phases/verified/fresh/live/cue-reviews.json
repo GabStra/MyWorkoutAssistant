@@ -1,0 +1,37 @@
+{
+  "acb2cf2c-2d12-5f52-9832-77e48b833092": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "843d8f12-3fa1-50b0-b75f-3ffce741057e": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "eeceb866-db47-5438-a116-6da5a64a75d0": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "75dc1085-5455-5d9d-b6a9-20d79fddd66a": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "c3ddd579-6667-5818-8151-ad70f659809f": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "8779e872-9230-51ef-a76b-17303db590ae": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "bafdbe85-6f74-5004-9fa5-a3771a7c32fe": {
+    "setupCue": "Setup describes an extended standing trunk position rather than the supported plank hold implied by the movement and cues.",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  }
+}

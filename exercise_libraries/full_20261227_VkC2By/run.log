@@ -1,0 +1,686 @@
+Stage 1/3: Enumerating exercises in 7 bounded batch(es) with up to 7 concurrent request(s).
+Inventory batch 7/7 complete: 0 distinct candidate(s).
+Inventory: waiting; 1/7 complete, 6 remaining, elapsed 37s.
+Inventory batch 2/7 complete: 31 distinct candidate(s).
+Inventory batch 4/7 complete: 9 distinct candidate(s).
+Inventory batch 1/7 complete: 23 distinct candidate(s).
+Inventory batch 5/7 complete: 24 distinct candidate(s).
+Inventory batch 6/7 complete: 35 distinct candidate(s).
+Inventory batch 3/7 complete: 42 distinct candidate(s).
+Stage 2/3: Reusing 0 validated drafts and emitting 162 definition(s) in 162 batch(es) with 12 worker(s).
+Definition batch 11/162 finished; 1/162 complete.
+Definition batch 7/162 finished; 2/162 complete.
+Definition batch 2/162 finished; 3/162 complete.
+Definition batch 12/162 finished; 4/162 complete.
+Definition batch 8/162 finished; 5/162 complete.
+Definition batch 10/162 finished; 6/162 complete.
+Definition batch 4/162 finished; 7/162 complete.
+Definition batch 1/162 finished; 8/162 complete.
+Definition batch 6/162 finished; 9/162 complete.
+Definition batch 9/162 finished; 10/162 complete.
+Definition batch 5/162 finished; 11/162 complete.
+Definition batch 3/162 finished; 12/162 complete.
+Definition batch 16/162 finished; 13/162 complete.
+Definition batch 15/162 finished; 14/162 complete.
+Definition batch 13/162 finished; 15/162 complete.
+Definition batch 14/162 finished; 16/162 complete.
+Definition batch 17/162 finished; 17/162 complete.
+Definition batch 18/162 finished; 18/162 complete.
+Definition batch 19/162 finished; 19/162 complete.
+Definition batch 21/162 finished; 20/162 complete.
+Definition batch 20/162 finished; 21/162 complete.
+Definition batch 23/162 finished; 22/162 complete.
+Definition batch 25/162 finished; 23/162 complete.
+Definition batch 24/162 finished; 24/162 complete.
+Definition batch 22/162: individual emission fallback for 1/1 candidate(s).
+  - Barbell Scapular Protraction: Definition requires at least one primary muscle group
+Definition batch 22/162 finished; 25/162 complete.
+Definition batch 31/162 finished; 26/162 complete.
+Definition batch 28/162 finished; 27/162 complete.
+Definition batch 29/162 finished; 28/162 complete.
+Definition batch 30/162 finished; 29/162 complete.
+Definition batch 32/162 finished; 30/162 complete.
+Definition batch 27/162 finished; 31/162 complete.
+Definition batch 26/162 finished; 32/162 complete.
+Definition batch 33/162 finished; 33/162 complete.
+Definition batch 34/162 finished; 34/162 complete.
+Definition batch 35/162 finished; 35/162 complete.
+Definition batch 36/162 finished; 36/162 complete.
+Definition batch 37/162 finished; 37/162 complete.
+Definition batch 40/162 finished; 38/162 complete.
+Definition batch 38/162 finished; 39/162 complete.
+Definition batch 39/162 finished; 40/162 complete.
+Definition batch 42/162 finished; 41/162 complete.
+Definition batch 41/162 finished; 42/162 complete.
+Definition batch 44/162 finished; 43/162 complete.
+Definition batch 43/162 finished; 44/162 complete.
+Definition batch 46/162 finished; 45/162 complete.
+Definition batch 45/162 finished; 46/162 complete.
+Definition batch 48/162 finished; 47/162 complete.
+Definition batch 47/162 finished; 48/162 complete.
+Definition batch 51/162 finished; 49/162 complete.
+Definition batch 49/162 finished; 50/162 complete.
+Definition batch 50/162 finished; 51/162 complete.
+Definition batch 52/162 finished; 52/162 complete.
+Definition batch 58/162 finished; 53/162 complete.
+Definition batch 53/162 finished; 54/162 complete.
+Definition batch 56/162 finished; 55/162 complete.
+Definition batch 54/162 finished; 56/162 complete.
+Definition batch 55/162 finished; 57/162 complete.
+Definition batch 57/162 finished; 58/162 complete.
+Definition batch 59/162 finished; 59/162 complete.
+Definition batch 60/162 finished; 60/162 complete.
+Definition batch 63/162 finished; 61/162 complete.
+Definition batch 64/162 finished; 62/162 complete.
+Definition batch 65/162 finished; 63/162 complete.
+Definition batch 61/162 finished; 64/162 complete.
+Definition batch 68/162 finished; 65/162 complete.
+Definition batch 67/162 finished; 66/162 complete.
+Definition batch 70/162 finished; 67/162 complete.
+Definition batch 69/162 finished; 68/162 complete.
+Definition batch 74/162 finished; 69/162 complete.
+Definition batch 66/162 finished; 70/162 complete.
+Definition batch 73/162 finished; 71/162 complete.
+Definition batch 75/162 finished; 72/162 complete.
+Definition batch 62/162: individual emission fallback for 1/1 candidate(s).
+  - Dumbbell Farmer's Carry: Definition requires at least one primary muscle group
+Definition batch 62/162 finished; 73/162 complete.
+Definition batch 77/162 finished; 74/162 complete.
+Definition batch 76/162 finished; 75/162 complete.
+Definition batch 72/162 finished; 76/162 complete.
+Definition batch 79/162 finished; 77/162 complete.
+Definition batch 80/162 finished; 78/162 complete.
+Definition batch 81/162 finished; 79/162 complete.
+Definition batch 84/162 finished; 80/162 complete.
+Definition batch 82/162 finished; 81/162 complete.
+Definition batch 78/162 finished; 82/162 complete.
+Definition batch 83/162 finished; 83/162 complete.
+Definition batch 85/162 finished; 84/162 complete.
+Definition batch 86/162 finished; 85/162 complete.
+Definition batch 88/162 finished; 86/162 complete.
+Definition batch 90/162 finished; 87/162 complete.
+Definition batch 89/162 finished; 88/162 complete.
+Definition batch 93/162 finished; 89/162 complete.
+Definition batch 94/162 finished; 90/162 complete.
+Definition batch 91/162 finished; 91/162 complete.
+Definition batch 71/162: individual emission fallback for 1/1 candidate(s).
+  - Dumbbell Incline Row: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['BACK_BICEPS']
+Definition batch 71/162 finished; 92/162 complete.
+Definition batch 92/162 finished; 93/162 complete.
+Definition batch 96/162 finished; 94/162 complete.
+Definition batch 97/162 finished; 95/162 complete.
+Definition batch 98/162 finished; 96/162 complete.
+Definition batch 87/162: individual emission fallback for 1/1 candidate(s).
+  - Dumbbell Split Squat to Overhead Press: Definition contains muscle groups outside the allowed enum list at /muscleGroups: ['FRONT_GLUTEAL']
+Definition batch 87/162 finished; 97/162 complete.
+Definition batch 103/162 finished; 98/162 complete.
+Definition batch 99/162 finished; 99/162 complete.
+Definition batch 102/162 finished; 100/162 complete.
+Definition batch 106/162 finished; 101/162 complete.
+Definition batch 104/162 finished; 102/162 complete.
+Definition batch 101/162 finished; 103/162 complete.
+Definition batch 95/162: individual emission fallback for 1/1 candidate(s).
+  - Elevated Ring Row: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['BACK_FOREARMS']
+Definition batch 95/162 finished; 104/162 complete.
+Definition batch 109/162 finished; 105/162 complete.
+Definition batch 108/162 finished; 106/162 complete.
+Definition batch 107/162 finished; 107/162 complete.
+Definition batch 100/162 finished; 108/162 complete.
+Definition batch 110/162 finished; 109/162 complete.
+Definition batch 112/162 finished; 110/162 complete.
+Definition batch 114/162 finished; 111/162 complete.
+Definition batch 111/162 finished; 112/162 complete.
+Definition batch 113/162 finished; 113/162 complete.
+Definition batch 105/162: individual emission fallback for 1/1 candidate(s).
+  - Incline Dumbbell Bench Press: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['FRONT_SERRATUS']
+Definition batch 105/162 finished; 114/162 complete.
+Definition batch 117/162 finished; 115/162 complete.
+Definition batch 116/162 finished; 116/162 complete.
+Definition batch 119/162 finished; 117/162 complete.
+Definition batch 118/162 finished; 118/162 complete.
+Definition batch 120/162 finished; 119/162 complete.
+Definition batch 121/162 finished; 120/162 complete.
+Definition batch 123/162 finished; 121/162 complete.
+Definition batch 122/162 finished; 122/162 complete.
+Definition batch 115/162 finished; 123/162 complete.
+Definition batch 126/162 finished; 124/162 complete.
+Definition batch 124/162 finished; 125/162 complete.
+Definition batch 125/162 finished; 126/162 complete.
+Definition batch 129/162 finished; 127/162 complete.
+Definition batch 128/162 finished; 128/162 complete.
+Definition batch 130/162 finished; 129/162 complete.
+Definition batch 131/162 finished; 130/162 complete.
+Definition batch 134/162 finished; 131/162 complete.
+Definition batch 132/162 finished; 132/162 complete.
+Definition batch 138/162 finished; 133/162 complete.
+Definition batch 137/162 finished; 134/162 complete.
+Definition batch 136/162 finished; 135/162 complete.
+Definition batch 127/162: individual emission fallback for 1/1 candidate(s).
+  - Single-Arm Dumbbell Farmer's Carry: Definition requires at least one primary muscle group
+Definition batch 127/162 finished; 136/162 complete.
+Definition batch 140/162 finished; 137/162 complete.
+Definition batch 135/162 finished; 138/162 complete.
+Definition batch 139/162 finished; 139/162 complete.
+Definition batch 141/162 finished; 140/162 complete.
+Definition batch 142/162 finished; 141/162 complete.
+Definition batch 133/162: individual emission fallback for 1/1 candidate(s).
+  - Single-Arm Dumbbell Rear Delt Fly: Definition contains muscle groups outside the allowed enum list at /muscleGroups: ['BACK_DELTOITS']
+Definition batch 133/162 finished; 142/162 complete.
+Definition batch 145/162 finished; 143/162 complete.
+Definition batch 143/162 finished; 144/162 complete.
+Definition batch 144/162 finished; 145/162 complete.
+Definition batch 147/162 finished; 146/162 complete.
+Definition batch 149/162 finished; 147/162 complete.
+Definition batch 146/162 finished; 148/162 complete.
+Definition batch 148/162 finished; 149/162 complete.
+Definition batch 150/162 finished; 150/162 complete.
+Definition batch 153/162 finished; 151/162 complete.
+Definition batch 152/162 finished; 152/162 complete.
+Definition batch 151/162 finished; 153/162 complete.
+Definition batch 154/162 finished; 154/162 complete.
+Definition batch 156/162 finished; 155/162 complete.
+Definition batch 157/162 finished; 156/162 complete.
+Definition batch 161/162 finished; 157/162 complete.
+Definition batch 155/162 finished; 158/162 complete.
+Definition batch 159/162 finished; 159/162 complete.
+Definition batch 162/162 finished; 160/162 complete.
+Definition batch 160/162 finished; 161/162 complete.
+Definition batch 158/162 finished; 162/162 complete.
+Stage 3/3: Reviewing muscle semantics and physical feasibility.
+Reviewing muscle semantics in 162 batch(es) with up to 6 concurrent request(s).
+Reviewing physical feasibility by two-review consensus in 162 batch(es) with up to 6 concurrent batch(es).
+Muscle semantic batches complete: 1/162
+Muscle semantic batches complete: 2/162
+Muscle semantic batches complete: 3/162
+Muscle semantic batches complete: 4/162
+Muscle semantic batches complete: 5/162
+Muscle semantic batches complete: 6/162
+Muscle semantic batches complete: 7/162
+Muscle semantic batches complete: 8/162
+Muscle semantic batches complete: 9/162
+Muscle semantic batches complete: 10/162
+Feasibility batches complete: 1/162
+Muscle semantic batches complete: 11/162
+Feasibility batches complete: 2/162
+Feasibility batches complete: 3/162
+Feasibility batches complete: 4/162
+Muscle semantic batches complete: 12/162
+Muscle semantic batches complete: 13/162
+Muscle semantic batches complete: 14/162
+Muscle semantic batches complete: 15/162
+Muscle semantic batches complete: 16/162
+Muscle semantic batches complete: 17/162
+Feasibility batches complete: 5/162
+Muscle semantic batches complete: 18/162
+Muscle semantic batches complete: 19/162
+Muscle semantic batches complete: 20/162
+Feasibility batches complete: 6/162
+Muscle semantic batches complete: 21/162
+Muscle semantic batches complete: 22/162
+Muscle semantic batches complete: 23/162
+Feasibility batches complete: 7/162
+Muscle semantic batches complete: 24/162
+Muscle semantic batches complete: 25/162
+Feasibility batches complete: 8/162
+Muscle semantic batches complete: 26/162
+Feasibility batches complete: 9/162
+Muscle semantic batches complete: 27/162
+Muscle semantic batches complete: 28/162
+Feasibility batches complete: 10/162
+Muscle semantic batches complete: 29/162
+Muscle semantic batches complete: 30/162
+Muscle semantic batches complete: 31/162
+Muscle semantic batches complete: 32/162
+Feasibility batches complete: 11/162
+Muscle semantic batches complete: 33/162
+Muscle semantic batches complete: 34/162
+Muscle semantic batches complete: 35/162
+Muscle semantic batches complete: 36/162
+Muscle semantic batches complete: 37/162
+Feasibility batches complete: 12/162
+Muscle semantic batches complete: 38/162
+Feasibility batches complete: 13/162
+Feasibility batches complete: 14/162
+Muscle semantic batches complete: 39/162
+Feasibility batches complete: 15/162
+Muscle semantic batches complete: 40/162
+Muscle semantic batches complete: 41/162
+Muscle semantic batches complete: 42/162
+Muscle semantic batches complete: 43/162
+Feasibility batches complete: 16/162
+Muscle semantic batches complete: 44/162
+Muscle semantic batches complete: 45/162
+Muscle semantic batches complete: 46/162
+Feasibility batches complete: 17/162
+Muscle semantic batches complete: 47/162
+Muscle semantic batches complete: 48/162
+Muscle semantic batches complete: 49/162
+Muscle semantic batches complete: 50/162
+Feasibility batches complete: 18/162
+Feasibility batches complete: 19/162
+Feasibility batches complete: 20/162
+Muscle semantic batches complete: 51/162
+Muscle semantic batches complete: 52/162
+Muscle semantic batches complete: 53/162
+Muscle semantic batches complete: 54/162
+Feasibility batches complete: 21/162
+Muscle semantic batches complete: 55/162
+Muscle semantic batches complete: 56/162
+Feasibility batches complete: 22/162
+Muscle semantic batches complete: 57/162
+Muscle semantic batches complete: 58/162
+Muscle semantic batches complete: 59/162
+Feasibility batches complete: 23/162
+Muscle semantic batches complete: 60/162
+Muscle semantic batches complete: 61/162
+Feasibility batches complete: 24/162
+Muscle semantic batches complete: 62/162
+Muscle semantic batches complete: 63/162
+Muscle semantic batches complete: 64/162
+Muscle semantic batches complete: 65/162
+Muscle semantic batches complete: 66/162
+Feasibility batches complete: 25/162
+Feasibility batches complete: 26/162
+Muscle semantic batches complete: 67/162
+Muscle semantic batches complete: 68/162
+Muscle semantic batches complete: 69/162
+Feasibility batches complete: 27/162
+Muscle semantic batches complete: 70/162
+Feasibility batches complete: 28/162
+Feasibility batches complete: 29/162
+Muscle semantic batches complete: 71/162
+Muscle semantic batches complete: 72/162
+Muscle semantic batches complete: 73/162
+Muscle semantic batches complete: 74/162
+Feasibility batches complete: 30/162
+Muscle semantic batches complete: 75/162
+Muscle semantic batches complete: 76/162
+Muscle semantic batches complete: 77/162
+Muscle semantic batches complete: 78/162
+Muscle semantic batches complete: 79/162
+Feasibility batches complete: 31/162
+Muscle semantic batches complete: 80/162
+Muscle semantic batches complete: 81/162
+Muscle semantic batches complete: 82/162
+Muscle semantic batches complete: 83/162
+Feasibility batches complete: 32/162
+Muscle semantic batches complete: 84/162
+Feasibility batches complete: 33/162
+Feasibility batches complete: 34/162
+Muscle semantic batches complete: 85/162
+Muscle semantic batches complete: 86/162
+Feasibility batches complete: 35/162
+Muscle semantic batches complete: 87/162
+Feasibility batches complete: 36/162
+Muscle semantic batches complete: 88/162
+Muscle semantic batches complete: 89/162
+Muscle semantic batches complete: 90/162
+Muscle semantic batches complete: 91/162
+Muscle semantic batches complete: 92/162
+Muscle semantic batches complete: 93/162
+Feasibility batches complete: 37/162
+Feasibility batches complete: 38/162
+Muscle semantic batches complete: 94/162
+Muscle semantic batches complete: 95/162
+Feasibility batches complete: 39/162
+Muscle semantic batches complete: 96/162
+Muscle semantic batches complete: 97/162
+Feasibility batches complete: 40/162
+Muscle semantic batches complete: 98/162
+Muscle semantic batches complete: 99/162
+Feasibility batches complete: 41/162
+Muscle semantic batches complete: 100/162
+Muscle semantic batches complete: 101/162
+Feasibility batches complete: 42/162
+Muscle semantic batches complete: 102/162
+Muscle semantic batches complete: 103/162
+Muscle semantic batches complete: 104/162
+Muscle semantic batches complete: 105/162
+Muscle semantic batches complete: 106/162
+Muscle semantic batches complete: 107/162
+Muscle semantic batches complete: 108/162
+Feasibility batches complete: 43/162
+Feasibility batches complete: 44/162
+Feasibility batches complete: 45/162
+Muscle semantic batches complete: 109/162
+Muscle semantic batches complete: 110/162
+Feasibility batches complete: 46/162
+Muscle semantic batches complete: 111/162
+Muscle semantic batches complete: 112/162
+Feasibility batches complete: 47/162
+Muscle semantic batches complete: 113/162
+Muscle semantic batches complete: 114/162
+Muscle semantic batches complete: 115/162
+Feasibility batches complete: 48/162
+Muscle semantic batches complete: 116/162
+Muscle semantic batches complete: 117/162
+Muscle semantic batches complete: 118/162
+Muscle semantic batches complete: 119/162
+Feasibility batches complete: 49/162
+Muscle semantic batches complete: 120/162
+Muscle semantic batches complete: 121/162
+Muscle semantic batches complete: 122/162
+Muscle semantic batches complete: 123/162
+Muscle semantic batches complete: 124/162
+Feasibility batches complete: 50/162
+Feasibility batches complete: 51/162
+Muscle semantic batches complete: 125/162
+Feasibility batches complete: 52/162
+Muscle semantic batches complete: 126/162
+Muscle semantic batches complete: 127/162
+Muscle semantic batches complete: 128/162
+Feasibility batches complete: 53/162
+Muscle semantic batches complete: 129/162
+Feasibility batches complete: 54/162
+Muscle semantic batches complete: 130/162
+Muscle semantic batches complete: 131/162
+Feasibility batches complete: 55/162
+Muscle semantic batches complete: 132/162
+Muscle semantic batches complete: 133/162
+Muscle semantic batches complete: 134/162
+Muscle semantic batches complete: 135/162
+Feasibility batches complete: 56/162
+Muscle semantic batches complete: 136/162
+Muscle semantic batches complete: 137/162
+Muscle semantic batches complete: 138/162
+Muscle semantic batches complete: 139/162
+Muscle/feasibility review stages: waiting; 0/2 complete, 2 remaining, elapsed 30s.
+Muscle semantic batches complete: 140/162
+Feasibility batches complete: 57/162
+Feasibility batches complete: 58/162
+Feasibility batches complete: 59/162
+Feasibility batches complete: 60/162
+Muscle semantic batches complete: 141/162
+Muscle semantic batches complete: 142/162
+Muscle semantic batches complete: 143/162
+Muscle semantic batches complete: 144/162
+Muscle semantic batches complete: 145/162
+Muscle semantic batches complete: 146/162
+Feasibility batches complete: 61/162
+Muscle semantic batches complete: 147/162
+Muscle semantic batches complete: 148/162
+Muscle semantic batches complete: 149/162
+Feasibility batches complete: 62/162
+Muscle semantic batches complete: 150/162
+Muscle semantic batches complete: 151/162
+Muscle semantic batches complete: 152/162
+Feasibility batches complete: 63/162
+Feasibility batches complete: 64/162
+Feasibility batches complete: 65/162
+Muscle semantic batches complete: 153/162
+Muscle semantic batches complete: 154/162
+Feasibility batches complete: 66/162
+Muscle semantic batches complete: 155/162
+Muscle semantic batches complete: 156/162
+Muscle semantic batches complete: 157/162
+Muscle semantic batches complete: 158/162
+Muscle semantic batches complete: 159/162
+Muscle semantic batches complete: 160/162
+Feasibility batches complete: 67/162
+Muscle semantic batches complete: 161/162
+Feasibility batches complete: 68/162
+Muscle semantic batches complete: 162/162
+Feasibility batches complete: 69/162
+Feasibility batches complete: 70/162
+Feasibility batches complete: 71/162
+Feasibility batches complete: 72/162
+Feasibility batches complete: 73/162
+Feasibility batches complete: 74/162
+Feasibility batches complete: 75/162
+Feasibility batches complete: 76/162
+Feasibility batches complete: 77/162
+Feasibility batches complete: 78/162
+Feasibility batches complete: 79/162
+Feasibility batches complete: 80/162
+Feasibility batches complete: 81/162
+Feasibility batches complete: 82/162
+Feasibility batches complete: 83/162
+Feasibility batches complete: 84/162
+Feasibility batches complete: 85/162
+Feasibility batches complete: 86/162
+Feasibility batches complete: 87/162
+Feasibility batches complete: 88/162
+Feasibility batches complete: 89/162
+Feasibility batches complete: 90/162
+Feasibility batches complete: 91/162
+Feasibility batches complete: 92/162
+Feasibility batches complete: 93/162
+Feasibility batches complete: 94/162
+Feasibility batches complete: 95/162
+Feasibility batches complete: 96/162
+Feasibility batches complete: 97/162
+Feasibility batches complete: 98/162
+Feasibility batches complete: 99/162
+Feasibility batches complete: 100/162
+Feasibility batches complete: 101/162
+Feasibility batches complete: 102/162
+Feasibility batches complete: 103/162
+Feasibility batches complete: 104/162
+Feasibility batches complete: 105/162
+Feasibility batches complete: 106/162
+Feasibility batches complete: 107/162
+Feasibility batches complete: 108/162
+Feasibility batches complete: 109/162
+Feasibility batches complete: 110/162
+Feasibility batches complete: 111/162
+Feasibility batches complete: 112/162
+Feasibility batches complete: 113/162
+Feasibility batches complete: 114/162
+Feasibility batches complete: 115/162
+Feasibility batches complete: 116/162
+Feasibility batches complete: 117/162
+Feasibility batches complete: 118/162
+Feasibility batches complete: 119/162
+Feasibility batches complete: 120/162
+Feasibility batches complete: 121/162
+Feasibility batches complete: 122/162
+Feasibility batches complete: 123/162
+Feasibility batches complete: 124/162
+Feasibility batches complete: 125/162
+Feasibility batches complete: 126/162
+Feasibility batches complete: 127/162
+Feasibility batches complete: 128/162
+Feasibility batches complete: 129/162
+Feasibility batches complete: 130/162
+Feasibility batches complete: 131/162
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 65s.
+Feasibility batches complete: 132/162
+Feasibility batches complete: 133/162
+Feasibility batches complete: 134/162
+Feasibility batches complete: 135/162
+Feasibility batches complete: 136/162
+Feasibility batches complete: 137/162
+Feasibility batches complete: 138/162
+Feasibility batches complete: 139/162
+Feasibility batches complete: 140/162
+Feasibility batches complete: 141/162
+Feasibility batches complete: 142/162
+Feasibility batches complete: 143/162
+Feasibility batches complete: 144/162
+Feasibility batches complete: 145/162
+Feasibility batches complete: 146/162
+Feasibility batches complete: 147/162
+Feasibility batches complete: 148/162
+Feasibility batches complete: 149/162
+Feasibility batches complete: 150/162
+Feasibility batches complete: 151/162
+Feasibility batches complete: 152/162
+Feasibility batches complete: 153/162
+Feasibility batches complete: 154/162
+Feasibility batches complete: 155/162
+Feasibility batches complete: 156/162
+Feasibility batches complete: 157/162
+Feasibility batches complete: 158/162
+Feasibility batches complete: 159/162
+Feasibility batches complete: 160/162
+Feasibility batches complete: 161/162
+Feasibility batches complete: 162/162
+Physical feasibility kept 162 definition(s) and discarded 0 definition(s).
+Deterministic validation kept 162 definition(s) and excluded 0 unresolved definition(s).
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Request failed RateLimitError 429
+Elapsed 449.7
+Traceback (most recent call last):
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_20261227_VkC2By/run.py", line 25, in <module>
+    def checkpoint(data):
+                  ^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/generator.py", line 4053, in generate_exercise_library
+    report["execution"] = audit(rows, items, report["mechanics"], profile_call, max_workers=max_workers, isolated_reviews=isolated_reviews)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/execution.py", line 401, in audit
+    return list(pool.map(review, pairs))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/tools/python/cpython-3.11.18-linux-x86_64-gnu/lib/python3.11/concurrent/futures/_base.py", line 619, in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/tools/python/cpython-3.11.18-linux-x86_64-gnu/lib/python3.11/concurrent/futures/_base.py", line 317, in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/tools/python/cpython-3.11.18-linux-x86_64-gnu/lib/python3.11/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/tools/python/cpython-3.11.18-linux-x86_64-gnu/lib/python3.11/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/tools/python/cpython-3.11.18-linux-x86_64-gnu/lib/python3.11/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/execution.py", line 397, in review
+    result, = _audit([row], items, [original], call, 1, review_call, retry_profile=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/execution.py", line 430, in _audit
+    results = physical_model.apply(rows, items, results, physical_model.collect(rows, call, max_workers))
+                                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/physical_model.py", line 61, in collect
+    observed = _read(requests, scoped_call, PROMPT, FIELDS, workers, 6, valid)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/movement_contract.py", line 20, in _read
+    found = _ask(records, normalized, prompt, schema, workers, size, validate)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/execution.py", line 72, in _ask
+    return {k: v for group in groups for k, v in batch(group).items()}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/execution.py", line 72, in <dictcomp>
+    return {k: v for group in groups for k, v in batch(group).items()}
+                                                 ^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/execution.py", line 51, in batch
+    answer = call(messages)
+             ^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/movement_contract.py", line 11, in normalized
+    answer = call(messages)
+             ^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/physical_model.py", line 48, in scoped_call
+    answer = call(messages)
+             ^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_library_generator_pkg/generator.py", line 4049, in profile_call
+    return mechanics_call(client, messages, "Profiling mechanics", show_loading=False)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_20261227_VkC2By/run.py", line 19, in invoke
+    client = generate.build_llm_client(max_retries=2)
+               ^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/incremental_20261226_vbf6j5/quality-audit/contracts/generate.py", line 55, in call
+    reply = client.chat.completions.create(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/.venv-linux/lib/python3.11/site-packages/openai/_utils/_utils.py", line 298, in wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/.venv-linux/lib/python3.11/site-packages/openai/resources/chat/completions/completions.py", line 1644, in create
+    return self._post(
+           ^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/.venv-linux/lib/python3.11/site-packages/openai/_base_client.py", line 1807, in post
+    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/.venv-linux/lib/python3.11/site-packages/openai/_base_client.py", line 1436, in request
+    result, response = self._request_with_retries(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/.venv-linux/lib/python3.11/site-packages/openai/_base_client.py", line 1566, in _request_with_retries
+    raise self._make_status_error_from_response(err.response) from None
+openai.RateLimitError: Error code: 429 - Rate limit exceeded. Please try again later.

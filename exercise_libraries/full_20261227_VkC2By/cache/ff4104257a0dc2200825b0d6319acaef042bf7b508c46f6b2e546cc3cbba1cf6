@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "family": "triceps extension",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "support": ["unsupported"],
+    "laterality": ["bilateral"],
+    "demands": ["overhead_stability", "unsupported_trunk"],
+    "stabilizers": ["shoulders", "abs", "lowerBack"],
+    "focus": ["triceps"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Elbow extension from a flexed position with the shoulder held in flexion.",
+    "setupCue": "Hold the barbell overhead with a shoulder-width grip and position the elbows near the ears.",
+    "executionCue": "Keep the upper arms fixed and extend the elbows to raise the barbell overhead.",
+    "commonMistake": "Letting the elbows flare or drift forward instead of keeping them pointed toward the ceiling."
+  }
+}

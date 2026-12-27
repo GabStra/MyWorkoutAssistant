@@ -1,0 +1,30 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "support",
+    "reason": "Press is described as shoulder flexion, not the horizontal adduction/elbow extension of the named low-pulley press; seated inclined bench with low pulley does not provide consistent overhead resistance through the press."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "target",
+    "reason": "Scapular protraction is driven by serratus anterior, not the primary chest muscle listed; front chest is not the prime mover of shoulder-blade protraction."
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "identity",
+    "reason": "Named low-to-high cable chest press but execution adds shoulder horizontal adduction; low-to-high path with the pulley behind and drawing the arm across the chest mixes a low-to-high press with a cross-body path."
+  },
+  "M6": {
+    "issue": "support",
+    "reason": "Two-hand press uses shoulder horizontal adduction and elbow extension; an incline bench with dumbbells held in both hands can produce this, so description is broadly plausible; no contradiction."
+  }
+}

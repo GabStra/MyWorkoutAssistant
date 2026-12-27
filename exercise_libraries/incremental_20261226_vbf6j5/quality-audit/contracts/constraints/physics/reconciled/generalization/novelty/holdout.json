@@ -1,0 +1,474 @@
+[
+  {
+    "n": 1,
+    "name": "Dumbbell Floor Fly",
+    "novel": false,
+    "stage": "Reconstruction REVIEW",
+    "matched": null,
+    "exactPrior": false
+  },
+  {
+    "n": 2,
+    "name": "Dumbbell Prone Incline Rear Delt Fly",
+    "novel": false,
+    "stage": "Reconstruction REVIEW",
+    "matched": {
+      "plan": {
+        "target": "shoulders",
+        "plane": "transverse",
+        "position": "prone",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "shoulder",
+        "motion": "abduct",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "source": "history",
+      "name": "Dumbbell Prone Incline Reverse Fly"
+    },
+    "exactPrior": true
+  },
+  {
+    "n": 3,
+    "name": "Dumbbell Incline Seated Shoulder Press",
+    "novel": false,
+    "stage": "Audit PASS",
+    "matched": {
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_press",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "source": "history",
+      "name": "Seated Incline Dumbbell Shoulder Press"
+    },
+    "exactPrior": true
+  },
+  {
+    "n": 4,
+    "name": "Dumbbell Prone Incline Row",
+    "novel": false,
+    "stage": "Before emission",
+    "matched": {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "prone",
+        "pattern": "row",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "source": "history",
+      "name": "Dumbbell Prone Incline Row"
+    },
+    "exactPrior": true
+  },
+  {
+    "n": 5,
+    "name": "Dumbbell Incline Bench Press",
+    "novel": false,
+    "stage": "Reconstruction REJECT",
+    "matched": {
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "supine",
+        "pattern": "horizontal_press",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "source": "history",
+      "name": "Dumbbell Incline Bench Press"
+    },
+    "exactPrior": true
+  },
+  {
+    "n": 6,
+    "name": "Dumbbell Split Squat",
+    "novel": false,
+    "stage": "Filtered or discarded",
+    "matched": null,
+    "exactPrior": false
+  },
+  {
+    "n": 7,
+    "name": "Dumbbell Prone Bench Row",
+    "novel": false,
+    "stage": "Reconstruction REJECT",
+    "matched": null,
+    "exactPrior": false
+  },
+  {
+    "n": 8,
+    "name": "Seated Incline Dumbbell Lateral Raise",
+    "novel": false,
+    "stage": "Audit PASS",
+    "matched": {
+      "plan": {
+        "target": "shoulders",
+        "plane": "frontal",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "shoulder",
+        "motion": "abduct",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "source": "history",
+      "name": "Dumbbell Seated Shoulder Abduction"
+    },
+    "exactPrior": true
+  },
+  {
+    "n": 9,
+    "name": "Dumbbell Seated Shoulder Press",
+    "novel": false,
+    "stage": "Excluded",
+    "matched": {
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_press",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "source": "library",
+      "name": "Dumbbell Shoulder Press",
+      "id": "b62e3191-3414-5a99-a3c9-0c6a3b2a5392"
+    },
+    "exactPrior": false
+  },
+  {
+    "n": 10,
+    "name": "Prone Dumbbell Rear Delt Fly",
+    "novel": false,
+    "stage": "Audit PASS",
+    "matched": {
+      "plan": {
+        "target": "shoulders",
+        "plane": "transverse",
+        "position": "prone",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "shoulder",
+        "motion": "abduct",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "grip",
+        "gripHands": 2,
+        "travel": "up"
+      },
+      "source": "history",
+      "name": "Prone Dumbbell Bench Reverse Fly"
+    },
+    "exactPrior": true
+  },
+  {
+    "n": 11,
+    "name": "Weighted Vest Straight-Arm Pull-Up",
+    "novel": false,
+    "stage": "Reconstruction REVIEW",
+    "matched": {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "hanging",
+        "pattern": "straight_arm_pull",
+        "laterality": "bilateral",
+        "joint": "shoulder",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "MODERATE",
+        "supports": {
+          "S2": "hang"
+        },
+        "supportHands": 2,
+        "percentage": 100,
+        "contact": "torso",
+        "gripHands": 0,
+        "travel": "up"
+      },
+      "source": "history",
+      "name": "Weighted Vest Hanging Straight-Arm Raise"
+    },
+    "exactPrior": true
+  },
+  {
+    "n": 12,
+    "name": "Weighted Vest Chin-Up",
+    "novel": false,
+    "stage": "Reconstruction REVIEW",
+    "matched": {
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "hanging",
+        "pattern": "vertical_pull",
+        "laterality": "bilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "HIGH",
+        "supports": {
+          "S2": "hang"
+        },
+        "supportHands": 2,
+        "percentage": 100,
+        "contact": "torso",
+        "gripHands": 0,
+        "travel": "up"
+      },
+      "source": "library",
+      "name": "Weighted Vest Pull-Up",
+      "id": "11b82203-8248-54ce-9886-75b504e4d642"
+    },
+    "exactPrior": false
+  },
+  {
+    "n": 13,
+    "name": "Weighted Vest Nordic Hamstring Curl",
+    "novel": false,
+    "stage": "Filtered or discarded",
+    "matched": {
+      "plan": {
+        "target": "hamstrings",
+        "plane": "sagittal",
+        "position": "kneeling",
+        "pattern": "isolation",
+        "laterality": "bilateral",
+        "joint": "knee",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "moving",
+        "demand": "MODERATE",
+        "supports": {
+          "S0": "restrain_ankles"
+        },
+        "supportHands": 0,
+        "percentage": 85,
+        "contact": "torso",
+        "gripHands": 0,
+        "travel": "up"
+      },
+      "source": "history",
+      "name": "Weighted Vest Nordic Curl"
+    },
+    "exactPrior": true
+  },
+  {
+    "n": 14,
+    "name": "Weighted Vest Nordic Hip Extension",
+    "novel": false,
+    "stage": "Reconstruction REVIEW",
+    "matched": null,
+    "exactPrior": false
+  },
+  {
+    "n": 15,
+    "name": "Cable Single-Arm Front Raise",
+    "novel": false,
+    "stage": "Audit PASS",
+    "matched": {
+      "plan": {
+        "target": "shoulders",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "flex",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "source": "history",
+      "name": "Cable Single-Arm Shoulder Flexion"
+    },
+    "exactPrior": true
+  },
+  {
+    "n": 16,
+    "name": "Cable Single-Arm Fly",
+    "novel": true,
+    "stage": "Reconstruction REVIEW",
+    "matched": null,
+    "exactPrior": false
+  },
+  {
+    "n": 17,
+    "name": "Cable Single-Arm Shrug",
+    "novel": false,
+    "stage": "Audit PASS",
+    "matched": null,
+    "exactPrior": false
+  },
+  {
+    "n": 18,
+    "name": "Cable Single-Arm Scapular Retraction",
+    "novel": false,
+    "stage": "Reconstruction REJECT",
+    "matched": null,
+    "exactPrior": false
+  },
+  {
+    "n": 19,
+    "name": "Cable Prone Incline Single-Arm Rear Delt Fly",
+    "novel": true,
+    "stage": "Reconstruction REVIEW",
+    "matched": {
+      "plan": {
+        "target": "shoulders",
+        "plane": "transverse",
+        "position": "prone",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "abduct",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "down",
+        "lever": "offset",
+        "torso": "resting",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "up"
+      },
+      "source": "history",
+      "name": "Incline Bench Prone Shoulder Abduction"
+    },
+    "exactPrior": true
+  },
+  {
+    "n": 20,
+    "name": "Cable Kneeling Rope Straight-Arm Pulldown",
+    "novel": false,
+    "stage": "Audit PASS",
+    "matched": null,
+    "exactPrior": false
+  }
+]

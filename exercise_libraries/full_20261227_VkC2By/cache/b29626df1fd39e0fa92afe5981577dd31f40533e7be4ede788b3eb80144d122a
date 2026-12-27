@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "split squat to overhead press",
+    "patterns": ["squat", "vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["quads", "shoulders"],
+    "stabilizers": ["glutes", "abs", "obliques", "adductors"],
+    "demands": ["balance", "overhead_stability", "unsupported_trunk"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension.",
+    "setupCue": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at shoulder height.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "commonMistake": "Letting the front knee cave or arching the lower back during the overhead press."
+  }
+}

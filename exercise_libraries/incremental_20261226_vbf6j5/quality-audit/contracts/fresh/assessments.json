@@ -1,0 +1,338 @@
+[
+  {
+    "n": 1,
+    "id": "c9325a6e-2b5c-5f32-848a-6d8c2c0b338a",
+    "name": "Ab Wheel Overhead Extension Hold",
+    "verdict": "valid",
+    "reason": "A kneeling rollout held at extension challenges abdominal bracing for the timed interval."
+  },
+  {
+    "n": 2,
+    "id": "e66d1b6d-2b86-5314-9dc7-52ba208e396a",
+    "name": "Barbell Behind-the-Back Shrug",
+    "verdict": "valid",
+    "reason": "The rack allows a behind-the-hips pickup for loaded scapular elevation with straight arms."
+  },
+  {
+    "n": 4,
+    "id": "029f9c91-f3ec-56a2-9889-3e8edfea21fa",
+    "name": "Barbell Bulgarian Split Good Morning",
+    "verdict": "verify",
+    "reason": "The bench supports the rear foot, but the cues leave mounting and recovering the back-loaded bar without a rack unresolved."
+  },
+  {
+    "n": 6,
+    "id": "a05d7316-0611-566b-9b48-b08e1e7e8f97",
+    "name": "Barbell Kneeling Overhead Press",
+    "verdict": "valid",
+    "reason": "A shoulder-height bar can be pressed from tall kneeling with the stated trunk and overhead demands."
+  },
+  {
+    "n": 7,
+    "id": "3b672c65-1d2e-56e6-9d93-5add7bddf4b4",
+    "name": "Barbell Landmine Rotation",
+    "verdict": "verify",
+    "reason": "The bar needs a secured pivot. No landmine fitting is listed, and the record does not establish a stable alternative."
+  },
+  {
+    "n": 8,
+    "id": "6227bfbb-c297-5117-ac0d-28133d6b0247",
+    "name": "Barbell Overhead Reverse Lunge",
+    "verdict": "valid",
+    "reason": "A bar can be lifted overhead before alternating reverse lunges with the stated leg and stabilization demands."
+  },
+  {
+    "n": 12,
+    "id": "ec6ba33f-bbea-5354-9ced-d118496410c9",
+    "name": "Barbell Single-Arm Floor Press",
+    "verdict": "problem",
+    "reason": "The floor supports the supine trunk. The unsupported-trunk demand conflicts with the setup, even though resisting rotation is legitimate."
+  },
+  {
+    "n": 13,
+    "id": "52d846fc-9368-5552-a135-b9167061289b",
+    "name": "Barbell Single-Arm Push Press",
+    "verdict": "problem",
+    "reason": "Preparation specifies a rack but the only linked item is the barbell. Describe a floor start or link the required support."
+  },
+  {
+    "n": 17,
+    "id": "3b6af472-fb79-571c-9ab1-700fbde10844",
+    "name": "Barbell Turkish Get-Up",
+    "verdict": "valid",
+    "reason": "A centrally balanced bar permits a skilled unilateral get-up with substantial grip and overhead demands."
+  },
+  {
+    "n": 18,
+    "id": "3a940801-ff32-5d85-aeec-00963f2b37fe",
+    "name": "Bench Rotational Side Plank",
+    "verdict": "valid",
+    "reason": "A forearm on a flat bench supports timed trunk rotations while the obliques maintain the side plank."
+  },
+  {
+    "n": 20,
+    "id": "3cbabc17-ea7d-5045-96f5-fe38c9454348",
+    "name": "Cable Behind-the-Back Lateral Raise",
+    "verdict": "problem",
+    "reason": "The instruction to raise a single handle with the far hand conflicts with the bilateral classification."
+  },
+  {
+    "n": 21,
+    "id": "08e35128-6867-5408-8dc2-320a7c33deab",
+    "name": "Cable Dead Bug",
+    "verdict": "problem",
+    "reason": "The supine position provides floor support. Abdominal bracing does not establish the recorded unsupported-trunk demand."
+  },
+  {
+    "n": 23,
+    "id": "d5b63a38-3898-5e1d-ae10-fcaebe831516",
+    "name": "Cable Kneeling Pallof Press",
+    "verdict": "valid",
+    "reason": "A side-on kneeling press with one handle loads the obliques as they resist rotation."
+  },
+  {
+    "n": 25,
+    "id": "f48aadc3-4722-5d57-8a3c-1337058648c8",
+    "name": "Cable Prone Straight-Arm Pulldown",
+    "verdict": "problem",
+    "reason": "The only primary target is the lower back. The described shoulder extension is driven by the lats, not lumbar extension."
+  },
+  {
+    "n": 27,
+    "id": "84572b05-df4d-50da-ba43-d2ff68c8ceeb",
+    "name": "Cable Stir-the-Pot",
+    "verdict": "valid",
+    "reason": "A grounded stance permits two hands to circle one handle while resisting trunk rotation."
+  },
+  {
+    "n": 30,
+    "id": "74596b66-17ef-5401-9547-35ff9d2277fe",
+    "name": "Dumbbell Lateral Raise Overhead",
+    "verdict": "valid",
+    "reason": "The free weights permit arm elevation overhead and the library uses coarse shoulder regions."
+  },
+  {
+    "n": 33,
+    "id": "1ac82124-79e5-5795-8d76-d0230ed90d2c",
+    "name": "Dumbbell Pull-Up",
+    "verdict": "problem",
+    "reason": "The cue names one dumbbell but the entry tracks a pair. Both hands are on the bar with no secure way to carry the pair."
+  },
+  {
+    "n": 34,
+    "id": "1c27c96c-46a9-5d66-9e5f-40c86dcbae1c",
+    "name": "Dumbbell Ring Inverted Row",
+    "verdict": "problem",
+    "reason": "Both hands are occupied by rings with no attachment or placement specified for the two dumbbells."
+  },
+  {
+    "n": 36,
+    "id": "2f89d46e-f940-51fd-b2f6-23ec798d142a",
+    "name": "Dumbbell Seated Russian Twist",
+    "verdict": "problem",
+    "reason": "The instructions explicitly use one dumbbell held in both hands despite the linked pair."
+  },
+  {
+    "n": 38,
+    "id": "4f297999-37da-502a-a460-b583e1d1f8d0",
+    "name": "Dumbbell Weighted Ab Wheel Rollout",
+    "verdict": "problem",
+    "reason": "The hands operate the wheel and the knees support the body. There is no secure load path for the linked pair."
+  },
+  {
+    "n": 39,
+    "id": "76312dee-db44-5b76-8f7b-69ac4cc04a9d",
+    "name": "Dumbbell Weighted Dip",
+    "verdict": "problem",
+    "reason": "The setup needs parallel dip supports but links only a pull-up bar. It also leaves both free weights unsecured."
+  },
+  {
+    "n": 41,
+    "id": "cc93f810-5d52-569b-aaeb-5ccfcb93d6dc",
+    "name": "Ring Assisted Calf Raise",
+    "verdict": "verify",
+    "reason": "Light hand contact for balance does not explain the 55% bodyweight proxy. Confirm its tracking basis."
+  },
+  {
+    "n": 42,
+    "id": "d53dae66-92ed-574a-93c7-9c827f97b572",
+    "name": "Ring Assisted Hanging Leg Raise",
+    "verdict": "problem",
+    "reason": "Hanging by the hands from a bar while also holding rings requires conflicting contacts."
+  },
+  {
+    "n": 43,
+    "id": "aa6b82a0-a10c-5076-b2d1-82f3a9f023c3",
+    "name": "Ring Assisted Hip Hinge",
+    "verdict": "valid",
+    "reason": "Light ring support permits a controlled bodyweight hinge through the glutes and hamstrings."
+  },
+  {
+    "n": 44,
+    "id": "5947b299-7d49-5f24-b64e-04c73dfb84b8",
+    "name": "Ring Assisted Nordic Hamstring Curl",
+    "verdict": "valid",
+    "reason": "The Nordic anchor secures the ankles while the rings let the arms unload the hamstrings during descent."
+  },
+  {
+    "n": 45,
+    "id": "7d3b0c4f-2c4c-5169-8eef-3d529b37d173",
+    "name": "Ring Assisted Pull-Up",
+    "verdict": "problem",
+    "reason": "The cues move from a bar hang to pulling toward the rings without describing how assistance is provided."
+  },
+  {
+    "n": 46,
+    "id": "baaf7d42-5e69-5950-89ba-550e79f88a52",
+    "name": "Ring Assisted Reverse Lunge",
+    "verdict": "verify",
+    "reason": "The rear hip extends during the backward step and can flex on return. Clarify which phase the rear-leg action describes."
+  },
+  {
+    "n": 47,
+    "id": "3af5d7a0-39e3-5013-8561-19eb18c72486",
+    "name": "Ring Assisted Split Squat",
+    "verdict": "valid",
+    "reason": "A fixed staggered stance and light ring support allow front-leg quad and glute work."
+  },
+  {
+    "n": 48,
+    "id": "f75b2de1-4868-515e-8e6f-66d443aee437",
+    "name": "Ring Assisted Squat",
+    "verdict": "valid",
+    "reason": "Facing the rings and using them for balance supports a bilateral bodyweight squat."
+  },
+  {
+    "n": 53,
+    "id": "ffd498b7-9805-56b6-8a94-f88fff27c53c",
+    "name": "Single-Arm Dumbbell Floor Windmill",
+    "verdict": "problem",
+    "reason": "The rotational hinge does not explain the primary quadriceps tag or how the loaded arm reaches the stated overhead position."
+  },
+  {
+    "n": 54,
+    "id": "f57c5fb2-dd2e-5f94-9e4b-d61867767f3f",
+    "name": "Single-Arm Dumbbell Front-Rack Lateral Lunge",
+    "verdict": "valid",
+    "reason": "A single front-racked dumbbell loads the lateral shift and bent-leg drive through the quads, glutes and adductors."
+  },
+  {
+    "n": 55,
+    "id": "0f612346-f8db-5ac6-9e8e-1ebe710b65db",
+    "name": "Single-Arm Dumbbell Front-Rack Reverse Lunge",
+    "verdict": "valid",
+    "reason": "A backward step under one front-racked dumbbell matches the unilateral leg and trunk demands."
+  },
+  {
+    "n": 56,
+    "id": "714c138d-28d8-5b1b-add3-955dd15c0e18",
+    "name": "Single-Arm Dumbbell Front-Rack Split Squat",
+    "verdict": "problem",
+    "reason": "The record treats any knee travel beyond the toes as a mistake without establishing a reason to restrict it. This is a cue issue, not an equipment failure."
+  },
+  {
+    "n": 57,
+    "id": "8ba64068-a305-576c-8f79-355133428ad0",
+    "name": "Single-Arm Dumbbell Front-Rack Step-Up",
+    "verdict": "verify",
+    "reason": "The bench must be stable and suitable for standing step-ups with a dumbbell on one side."
+  },
+  {
+    "n": 58,
+    "id": "1b156e62-568a-558c-94f1-888d5eb67738",
+    "name": "Single-Arm Dumbbell Overhead Bulgarian Split Squat",
+    "verdict": "valid",
+    "reason": "A flat bench supports the rear foot and the single overhead dumbbell adds the stated balance demand."
+  },
+  {
+    "n": 59,
+    "id": "42c705b7-f0da-5189-9bd9-4a686e7b3c49",
+    "name": "Single-Arm Dumbbell Overhead Lateral Lunge",
+    "verdict": "valid",
+    "reason": "The lateral step and return with one overhead load fit the leg targets and stability demands."
+  },
+  {
+    "n": 60,
+    "id": "566358fe-5bf2-5944-883a-14c4322d3cd3",
+    "name": "Single-Arm Dumbbell Overhead Reverse Lunge",
+    "verdict": "valid",
+    "reason": "An overhead dumbbell reverse lunge is feasible with one weight and the listed balance and trunk demands."
+  },
+  {
+    "n": 61,
+    "id": "12dbf25b-3e10-5765-9183-10b1fe43b028",
+    "name": "Single-Arm Dumbbell Overhead Ring Split Squat",
+    "verdict": "problem",
+    "reason": "The free hand steadies against one ring during a grounded split stance. The recorded suspended support is misleading."
+  },
+  {
+    "n": 62,
+    "id": "b22c008b-17cc-5717-9425-0621b3537731",
+    "name": "Single-Arm Dumbbell Overhead Split Squat",
+    "verdict": "valid",
+    "reason": "The staggered stance and single overhead load match a weighted split squat with overhead stabilization."
+  },
+  {
+    "n": 63,
+    "id": "e7914220-d7af-5157-9630-9afd9076d2cf",
+    "name": "Single-Arm Dumbbell Overhead Step-Up",
+    "verdict": "verify",
+    "reason": "Standing on the bench under an overhead load requires a stable surface suitable for stepping onto."
+  },
+  {
+    "n": 64,
+    "id": "4482dc63-8d97-5ffd-a01e-4d314fcb499c",
+    "name": "Single-Arm Dumbbell Rack-Supported Reverse Lunge",
+    "verdict": "valid",
+    "reason": "A rack upright within reach behind one side can steady the free hand while leaving the backward step clear."
+  },
+  {
+    "n": 65,
+    "id": "874802a5-2e81-528b-b262-b769cabdb60d",
+    "name": "Single-Arm Dumbbell Rack-Supported Split Squat",
+    "verdict": "valid",
+    "reason": "The free hand can brace on an upright while the other carries the dumbbell through the split squat."
+  },
+  {
+    "n": 73,
+    "id": "a9b7e9ab-aee6-58fd-9130-a05c5d51ef3e",
+    "name": "Squat Rack Assisted Curtsy Lunge",
+    "verdict": "valid",
+    "reason": "An upright supports the cross-back step while the lead leg drives the body back up."
+  },
+  {
+    "n": 74,
+    "id": "bfd5f3cc-3ede-59af-b517-d9c16717ab7b",
+    "name": "Squat Rack Assisted Lateral Lunge",
+    "verdict": "valid",
+    "reason": "A side grip on an upright permits a lateral weight shift and return through the quads and adductors."
+  },
+  {
+    "n": 75,
+    "id": "f7148f16-4a10-5568-a499-2f32f86aec77",
+    "name": "Squat Rack Assisted Reverse Nordic Curl",
+    "verdict": "valid",
+    "reason": "Holding an upright behind the body can assist a controlled backward lean from kneeling with hips extended."
+  },
+  {
+    "n": 76,
+    "id": "43501b9f-9d44-58c4-a414-26bb483c8771",
+    "name": "Squat Rack Assisted Split Squat with Knee Drive",
+    "verdict": "valid",
+    "reason": "A supported shift onto the rear foot after rising allows the specified front-knee lift."
+  },
+  {
+    "n": 77,
+    "id": "ec2d2e70-6a87-5b38-a413-dbd0a75bc273",
+    "name": "Weighted Vest Bench Gun-Hold Leg Raise",
+    "verdict": "problem",
+    "reason": "The vest loads the supported torso rather than the rising legs. The grip cue does not clarify how it adds abdominal resistance."
+  },
+  {
+    "n": 78,
+    "id": "5da784ca-bfaa-539e-8a64-18d20839cb49",
+    "name": "Weighted Vest Bent-Over Row (Rack-Assisted)",
+    "verdict": "problem",
+    "reason": "One arm braces on the rack. The torso vest does not resist drawing the other elbow back."
+  }
+]

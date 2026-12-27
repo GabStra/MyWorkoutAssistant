@@ -1,0 +1,45 @@
+[
+  {
+    "n": 1,
+    "description": {
+      "name": "Cable Single-Arm Low Row",
+      "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward and the low pulley in front.",
+      "executionCue": "Draw your elbow toward your ribs, moving the handle back and up. Reverse the diagonal path under control.",
+      "jointAction": "Shoulder extension and elbow flexion."
+    },
+    "plan": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "anchor": "forward",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "supports": {},
+      "supportHands": 0,
+      "percentage": null,
+      "contact": "handle",
+      "gripHands": 1,
+      "travel": "back",
+      "extension": {
+        "kind": "diagonal",
+        "anchor": [
+          "forward",
+          "down"
+        ],
+        "travel": [
+          "back",
+          "up"
+        ]
+      }
+    },
+    "primary": "Cable",
+    "supports": {}
+  }
+]

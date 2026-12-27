@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "family": "front raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "support": ["unsupported"],
+    "demands": ["unsupported_trunk"],
+    "focus": ["shoulders"],
+    "stabilizers": ["abs", "obliques", "traps"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Shoulder flexion in sagittal plane with elbow extended",
+    "setupCue": "Stand tall, grip one dumbbell, arm extended in front of thigh",
+    "executionCue": "Raise dumbbell forward to shoulder height, then lower under control",
+    "commonMistake": "Using momentum or shrugging the shoulder instead of controlled shoulder flexion",
+    "preparation": ["floor"]
+  }
+}

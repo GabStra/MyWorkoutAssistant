@@ -1,0 +1,24 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Cable Shoulder Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_TRICEPS",
+          "BACK_TRICEPS",
+          "FRONT_CHEST",
+          "BACK_TRAPEZIUS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    }
+  ]
+}

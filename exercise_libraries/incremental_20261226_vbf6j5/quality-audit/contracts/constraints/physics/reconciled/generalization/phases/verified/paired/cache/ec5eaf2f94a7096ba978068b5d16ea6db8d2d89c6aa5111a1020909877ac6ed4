@@ -1,0 +1,193 @@
+{
+  "P0": {
+    "position": "seated",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "neutral"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "seated",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "scapula", "motion": "elevate", "plane": "frontal", "start": "depressed", "end": "elevated"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "scapula", "motion": "depress", "plane": "frontal", "start": "elevated", "end": "depressed"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P2": {
+    "position": "seated",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal", "start": "bent_up", "end": "straight_up", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal", "start": "straight_up", "end": "bent_up", "pivot": "moving"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P3": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "ankle", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "bent_level"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "ankle", "motion": "extend", "plane": "sagittal", "start": "bent_level", "end": "neutral"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P4": {
+    "position": "seated",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal", "start": "bent_level", "end": "straight_up", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "neutral"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal", "start": "straight_up", "end": "bent_level", "pivot": "moving"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P5": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal", "start": "straight_down", "end": "bent_down", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "neutral"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal", "start": "bent_down", "end": "straight_down", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "scapula", "motion": "elevate", "plane": "frontal", "start": "depressed", "end": "elevated"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "scapula", "motion": "depress", "plane": "frontal", "start": "elevated", "end": "depressed"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal", "start": "straight_down", "end": "bent_down", "pivot": "moving"}
+        ]
+      }
+    ],
+    "conflict": "The final lowering under control to the start requires hip and knee descent, but the shoulders must remain lowered; a single combined return cannot both reverse the shoulder shrug and the rise unless those motions are sequenced."
+  }
+}

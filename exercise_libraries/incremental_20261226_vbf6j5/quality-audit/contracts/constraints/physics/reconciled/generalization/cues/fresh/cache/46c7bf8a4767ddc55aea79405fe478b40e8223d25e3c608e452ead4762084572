@@ -1,0 +1,45 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Single-Arm Dumbbell Lateral Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": ["FRONT_DELTOIDS", "BACK_DELTOIDS"],
+        "secondaryMuscleGroups": [],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Single-Arm Dumbbell Ring-Assisted Split Squat",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "muscleGroups": ["FRONT_QUADRICEPS", "BACK_GLUTEAL"],
+        "secondaryMuscleGroups": ["FRONT_ADDUCTORS"],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Standing Spin Bike Pedaling",
+        "exerciseType": "COUNTUP",
+        "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": ["FRONT_QUADRICEPS", "BACK_GLUTEAL"],
+        "secondaryMuscleGroups": ["BACK_CALVES", "FRONT_CALVES"],
+        "exerciseCategory": null
+      }
+    }
+  ]
+}

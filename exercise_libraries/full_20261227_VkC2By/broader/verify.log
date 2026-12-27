@@ -1,0 +1,118 @@
+Stage 1/3: Enumerating exercises in 7 bounded batch(es) with up to 6 concurrent request(s).
+Inventory batch 1/7 (accessory movements) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 2/7 (Barbell) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 3/7 (Dumbbell Pair) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 4/7 (Weight Vest) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 6/7 (Single Dumbbell) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 3/7 (Dumbbell Pair) / Enumerating exercises: validation repaired 4 candidate(s).
+  - Dumbbell Overhead Triceps Extension
+  - Dumbbell Pullover
+  - Dumbbell Pullover
+  - Dumbbell Concentration Curl
+Inventory batch 3/7 (Dumbbell Pair) / Enumerating exercises: received 8 valid distinct candidate(s).
+Inventory batch 3/7 (Dumbbell Pair) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory batch 3/7 (Dumbbell Pair) / Auditing exercise coverage: received 6 valid distinct candidate(s).
+Inventory batch 7/7 (Spin Bike) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 7/7 (Spin Bike) / Enumerating exercises: received 4 valid distinct candidate(s).
+Inventory batch 7/7 (Spin Bike) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory batch 3/7 complete: 39 distinct candidate(s).
+Inventory batch 2/7 (Barbell) / Enumerating exercises: received 12 valid distinct candidate(s).
+Inventory batch 2/7 (Barbell) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory batch 1/7 (accessory movements) / Enumerating exercises: received 12 valid distinct candidate(s).
+Inventory batch 1/7 (accessory movements) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory batch 4/7 (Weight Vest) / Enumerating exercises: received 25 valid distinct candidate(s).
+Inventory batch 4/7 (Weight Vest) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory batch 7/7 (Spin Bike) / Auditing exercise coverage: received 2 valid distinct candidate(s).
+Inventory batch 7/7 complete: 6 distinct candidate(s).
+Inventory batch 2/7 (Barbell) / Auditing exercise coverage: received 6 valid distinct candidate(s).Inventory batch 6/7 (Single Dumbbell) / Enumerating exercises: validation repaired 10 candidate(s).
+  - Dumbbell Farmer's Carry
+  - Single-Arm Dumbbell Renegade Row
+  - Dumbbell Renegade Row
+  - Single-Arm Dumbbell Plank Row
+  - Dumbbell Plank Row
+  ... 5 more repaired.
+Inventory batch 6/7 (Single Dumbbell) / Enumerating exercises: received 20 valid distinct candidate(s).
+Inventory batch 6/7 (Single Dumbbell) / Auditing exercise coverage: request started (attempt 1/3).
+
+Inventory batch 2/7 complete: 43 distinct candidate(s).
+Inventory batch 1/7 (accessory movements) / Auditing exercise coverage: received 14 valid distinct candidate(s).
+Inventory batch 1/7 complete: 41 distinct candidate(s).
+Inventory batch 4/7 (Weight Vest) / Auditing exercise coverage: received 14 valid distinct candidate(s).
+Inventory batch 4/7 complete: 45 distinct candidate(s).
+Inventory batch 6/7 (Single Dumbbell) / Auditing exercise coverage: received 12 valid distinct candidate(s).
+Inventory batch 6/7 complete: 54 distinct candidate(s).
+Inventory batch 5/7 (Cable) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 5/7 (Cable) / Enumerating exercises: received 26 valid distinct candidate(s).
+Inventory batch 5/7 (Cable) / Auditing exercise coverage: request started (attempt 1/3).
+Inventory batch 5/7 (Cable) / Auditing exercise coverage: received 10 valid distinct candidate(s).
+Inventory batch 5/7 complete: 44 distinct candidate(s).
+Stage 2/3: Reusing 0 validated drafts and emitting 145 definition(s) in 37 batch(es) with 6 worker(s).
+Definition batch 12/37 finished; 1/37 complete.
+Definition batch 14/37 finished; 2/37 complete.
+Definition batch 7/37 finished; 3/37 complete.
+Definition batch 15/37 finished; 4/37 complete.
+Definition batch 17/37 finished; 5/37 complete.
+Definition batch 10/37 finished; 6/37 complete.
+Definition batch 3/37 finished; 7/37 complete.
+Definition batch 16/37 finished; 8/37 complete.
+Definition batch 1/37 finished; 9/37 complete.
+Definition batch 8/37 finished; 10/37 complete.
+Definition batch 13/37 finished; 11/37 complete.
+Definition batch 9/37 finished; 12/37 complete.
+Definition batch 4/37 finished; 13/37 complete.
+Definition batch 5/37 finished; 14/37 complete.
+Definition batch 2/37 finished; 15/37 complete.
+Definition batch 11/37 finished; 16/37 complete.
+Definition batch 6/37 finished; 17/37 complete.
+Definition batch 19/37 finished; 18/37 complete.
+Definition batch 20/37 finished; 19/37 complete.
+Definition batch 22/37 finished; 20/37 complete.
+Definition batch 23/37 finished; 21/37 complete.
+Definition batch 21/37 finished; 22/37 complete.
+Definition batch 18/37 finished; 23/37 complete.
+Definition batch 25/37: individual emission fallback for 1/4 candidate(s).
+  - Single-Arm Dumbbell Suitcase Carry: Definition requires at least one primary muscle group
+Definition batch 25/37 finished; 24/37 complete.
+Definition batch 24/37 finished; 25/37 complete.
+Definition batch 28/37 finished; 26/37 complete.Definition batch 32/37: individual emission fallback for 1/4 candidate(s).
+  - Weighted Vest Hip Thrust: Definition contains muscle groups outside the allowed enum list at /muscleGroups: ['FRONT_GLUTEAL']
+
+Definition batch 27/37 finished; 27/37 complete.
+Definition batch 26/37 finished; 28/37 complete.
+Definition batch 32/37 finished; 29/37 complete.
+Definition batch 30/37 finished; 30/37 complete.
+Definition batch 35/37 finished; 31/37 complete.
+Definition batch 29/37 finished; 32/37 complete.
+Definition batch 33/37 finished; 33/37 complete.
+Definition batch 31/37: individual emission fallback for 1/4 candidate(s).
+  - Weighted Vest Farmer Carry: Definition requires at least one primary muscle groupDefinition batch 37/37 finished; 34/37 complete.
+
+Definition batch 31/37 finished; 35/37 complete.
+Definition batch 36/37 finished; 36/37 complete.
+Definition batch 34/37: individual emission fallback for 2/4 candidate(s).
+  - Weighted Vest Ring Inverted Row: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['BACK_BICEPS']
+  - Weighted Vest Ring Pull-Up: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['BACK_BICEPS']
+Definition batch 34/37 finished; 37/37 complete.
+Stage 3/3: Reviewing muscle semantics and physical feasibility.
+Reviewing muscle semantics in 8 batch(es) with up to 3 concurrent request(s).
+Reviewing physical feasibility by two-review consensus in 8 batch(es) with up to 3 concurrent batch(es).
+Muscle semantic batches complete: 1/8
+Muscle semantic batches complete: 2/8
+Muscle semantic batches complete: 3/8
+Muscle semantic batches complete: 4/8
+Muscle semantic batches complete: 5/8Feasibility batches complete: 1/8
+
+Muscle semantic batches complete: 6/8Feasibility batches complete: 2/8
+
+Muscle semantic batches complete: 7/8Feasibility batches complete: 3/8
+
+Muscle semantic batches complete: 8/8
+Feasibility batches complete: 4/8
+Feasibility batches complete: 5/8
+Feasibility batches complete: 6/8
+Feasibility batches complete: 7/8
+Feasibility batches complete: 8/8
+Physical feasibility kept 144 definition(s) and discarded 1 definition(s).
+Deterministic validation kept 144 definition(s) and excluded 0 unresolved definition(s).
+Completed 296
+Elapsed 1.7

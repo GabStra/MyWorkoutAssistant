@@ -1,0 +1,17 @@
+{
+  "name": "Dumbbell Split Squat to Overhead Press",
+  "exerciseType": "WEIGHT",
+  "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [],
+  "muscleGroups": [
+    "FRONT_QUADRICEPS",
+    "FRONT_DELTOIDS"
+  ],
+  "secondaryMuscleGroups": [
+    "BACK_GLUTEAL",
+    "FRONT_TRICEPS",
+    "BACK_TRICEPS"
+  ],
+  "exerciseCategory": "HEAVY_COMPOUND"
+}

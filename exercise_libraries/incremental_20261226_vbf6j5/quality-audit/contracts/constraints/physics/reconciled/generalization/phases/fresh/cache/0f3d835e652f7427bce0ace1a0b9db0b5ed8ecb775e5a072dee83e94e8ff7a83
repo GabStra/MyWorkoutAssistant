@@ -1,0 +1,52 @@
+{
+  "M0": {
+    "family": "scapular retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["back", "traps"],
+    "setupCue": "Hinge forward from standing holding two dumbbells with both hands with arms reaching forward.",
+    "executionCue": "Draw your shoulder blades together with straight arms, moving the load up, then return with control.",
+    "jointAction": "Scapula retraction.",
+    "commonMistake": "Bending the elbows or shrugging the shoulders instead of pinching the shoulder blades.",
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M1": {
+    "family": "single-leg hinge",
+    "patterns": ["hinge"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["glutes", "hamstrings"],
+    "stabilizers": ["abs", "obliques", "back"],
+    "setupCue": "Stand on one leg holding one dumbbell on the side opposite your supporting foot.",
+    "executionCue": "Push your hips back with soft knees, then extend your hips to stand under control without letting your torso twist.",
+    "jointAction": "Hip extension.",
+    "commonMistake": "Letting the hips rotate or the torso twist as the dumbbell lowers.",
+    "progression": ["load", "reps", "range_of_motion", "balance"]
+  },
+  "M2": {
+    "family": "overhead press",
+    "patterns": ["vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["back", "triceps", "abs", "obliques"],
+    "setupCue": "Kneel on your left knee with your right foot forward holding one dumbbell in your right hand at shoulder level.",
+    "executionCue": "Press overhead, moving the load up, then return with control.",
+    "jointAction": "Shoulder flexion and elbow extension.",
+    "commonMistake": "Arching the lower back or leaning sideways to press the dumbbell overhead.",
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M3": {
+    "family": "front raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["shoulders"],
+    "setupCue": "Stand holding one dumbbell with both hands.",
+    "executionCue": "Raise your arms in front of you, moving the load up, then return with control.",
+    "jointAction": "Shoulder flexion.",
+    "commonMistake": "Swinging the torso or shrugging the shoulders to lift the dumbbell.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

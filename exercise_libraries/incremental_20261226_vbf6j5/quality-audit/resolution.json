@@ -1,0 +1,582 @@
+{
+  "source": "../updated.json",
+  "sha256": "e189e07556f446816dff1be531339858463c796ee65113297e08c31838d7ef09",
+  "aliases": [
+    {
+      "sourceId": "4715a4fb-e090-5ae5-873a-ff8d8ebb9ed2",
+      "retainedId": "8f31eae6-fc64-5053-8309-fb3705328a93",
+      "indices": [
+        53,
+        55
+      ],
+      "type": "Likely",
+      "reason": "Power jerk and push jerk often name the same non-split jerk. Both records have identical gear, muscle roles, category and tracking. Neither records a footwork distinction.",
+      "action": "Use one default jerk. Keep separate variants only if one requires feet to stay planted and the other permits repositioning.",
+      "names": [
+        "Barbell Power Jerk",
+        "Barbell Push Jerk"
+      ]
+    },
+    {
+      "sourceId": "580e3d31-a869-543d-a8fd-66390acd6b72",
+      "retainedId": "c1167331-c7bb-5fc2-b316-f687d1b3e4df",
+      "indices": [
+        284,
+        557
+      ],
+      "type": "Likely",
+      "reason": "Both use only a vest. The RDL cue describes a soft-knee hip hinge, with no free load traveling down the legs to distinguish it from the vest good morning.",
+      "action": "Use one vest hip hinge unless a distinct range or knee strategy is documented. Reconcile the 50% and 55% estimates before combining history.",
+      "names": [
+        "Weighted Vest Good Morning",
+        "Weighted Vest Romanian Deadlift"
+      ]
+    },
+    {
+      "sourceId": "e24f111e-5278-5da2-88fe-518f44ea63e5",
+      "retainedId": "059852c0-febc-54d3-b685-e9ffc354d4fd",
+      "indices": [
+        532,
+        559
+      ],
+      "type": "Likely",
+      "reason": "The scissor-kick cue describes alternating up-and-down leg motion, the usual flutter pattern. No crossing action is specified. One is timed and the other counts reps.",
+      "action": "If both are vertical kicks, share one movement with two tracking options. Preserve separate movements only if the scissor version crosses the legs.",
+      "names": [
+        "Weighted Vest Flutter Kick",
+        "Weighted Vest Scissor Kick"
+      ]
+    }
+  ],
+  "proposedAliases": [
+    {
+      "sourceId": "81f1fd01-c571-5d9f-8725-1e5ce3e7cd66",
+      "retainedId": "c006118f-e7f7-531f-83ab-5eae867e4f71",
+      "indices": [
+        355,
+        462
+      ],
+      "type": "Likely",
+      "reason": "The pull-through cue explicitly drags one dumbbell across the body from a plank, matching the plank drag. Its pair link conflicts with the single object in the cue, and estimates are 50% versus 60%.",
+      "action": "Check the number of implements first. If one dumbbell crosses the body, retain the single-dumbbell drag and map the other label as an alias. Do not combine load histories automatically.",
+      "names": [
+        "Dumbbell Plank Drag",
+        "Dumbbell Plank Pull-Through"
+      ]
+    },
+    {
+      "sourceId": "58a9db3d-8835-5f03-b675-355e3c886df1",
+      "retainedId": "91ccd337-e0f6-53b9-9f0c-c41a52f2232d",
+      "indices": [
+        146,
+        452
+      ],
+      "type": "Conditional",
+      "reason": "The Devil Press cue calls for multiple dumbbells like the existing Devil’s Press. Its equipment link specifies one.",
+      "action": "If using two, consolidate under #146. Otherwise rewrite #452 as an explicit single-dumbbell variation.",
+      "names": [
+        "Dumbbell Devil's Press",
+        "Dumbbell Devil Press"
+      ]
+    },
+    {
+      "sourceId": "0397a07c-3be0-5654-98ed-b528e26ddfc6",
+      "retainedId": "3e3f387f-8b86-5c3f-84dd-2feb7bccada7",
+      "indices": [
+        381,
+        448
+      ],
+      "type": "Conditional",
+      "reason": "The newer carry links a pair but describes balancing one dumbbell, just like the single-arm entry.",
+      "action": "Resolve the grip first. If unilateral, consolidate under #381. Keep a separate pair version only with distinct bilateral instructions.",
+      "names": [
+        "Single-Arm Dumbbell Bottoms-Up Carry",
+        "Dumbbell Bottom-Up Carry"
+      ]
+    }
+  ],
+  "archived": [
+    {
+      "n": 55,
+      "definition": {
+        "name": "Barbell Push Jerk",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ],
+        "muscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_TRICEPS",
+          "FRONT_QUADRICEPS",
+          "BACK_GLUTEAL",
+          "BACK_TRAPEZIUS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "id": "4715a4fb-e090-5ae5-873a-ff8d8ebb9ed2"
+      }
+    },
+    {
+      "n": 557,
+      "definition": {
+        "name": "Weighted Vest Romanian Deadlift",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 55,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_HAMSTRING"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_GLUTEAL",
+          "BACK_LOWER_BACK"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "580e3d31-a869-543d-a8fd-66390acd6b72",
+        "planningProfile": {
+          "version": 1,
+          "binding": "cdc7267465dadc12d5b519005e2ac7ad020e1281973868cbb8137b1fb93a7582",
+          "derived": {
+            "name": "Weighted Vest Romanian Deadlift",
+            "type": "BODY_WEIGHT",
+            "muscles": {
+              "primary": [
+                "hamstrings"
+              ],
+              "secondary": [
+                "glutes",
+                "lowerBack"
+              ]
+            },
+            "implement": "Weight Vest",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 0.0,
+              "maxKg": 20.0,
+              "selectableCount": 21,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "hip hinge",
+            "patterns": [
+              "hinge"
+            ],
+            "planes": [
+              "sagittal"
+            ],
+            "support": "standing_supported",
+            "laterality": "bilateral",
+            "focus": [
+              "hamstrings"
+            ],
+            "progression": [
+              "load",
+              "reps",
+              "range_of_motion"
+            ],
+            "jointAction": "Hip flexion and extension with a slight knee bend",
+            "setupCue": "Stand with feet hip-width apart, wear vest snugly, and soften knees",
+            "executionCue": "Hinge at hips, push them back, then squeeze glutes to return",
+            "commonMistake": "Rounding the lower back or bending knees too much",
+            "stabilizers": [
+              "abs"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "demands",
+            "preparation"
+          ],
+          "review": "independent_pass"
+        }
+      }
+    },
+    {
+      "n": 559,
+      "definition": {
+        "name": "Weighted Vest Scissor Kick",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 22,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_ABS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_OBLIQUES"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "e24f111e-5278-5da2-88fe-518f44ea63e5",
+        "planningProfile": {
+          "version": 1,
+          "binding": "d5407cff5824a8520f88e6334e971c777bb78818ad70441fefae454caca4f4c3",
+          "derived": {
+            "name": "Weighted Vest Scissor Kick",
+            "type": "BODY_WEIGHT",
+            "muscles": {
+              "primary": [
+                "abs"
+              ],
+              "secondary": [
+                "obliques"
+              ]
+            },
+            "implement": "Weight Vest",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 0.0,
+              "maxKg": 20.0,
+              "selectableCount": 21,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "scissor kick",
+            "patterns": [
+              "flexion"
+            ],
+            "support": "floor",
+            "laterality": "alternating",
+            "focus": [
+              "abs"
+            ],
+            "progression": [
+              "duration",
+              "reps",
+              "leverage"
+            ],
+            "jointAction": "Alternating hip flexion and extension with trunk stabilization",
+            "setupCue": "Lie on back with legs extended and vest worn snugly",
+            "executionCue": "Raise and lower legs in a scissor motion while pressing lower back down",
+            "commonMistake": "Arching the lower back or rushing the leg alternation"
+          },
+          "unresolved": [
+            "bench",
+            "demands",
+            "planes",
+            "preparation",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      }
+    }
+  ],
+  "overlaps": [
+    {
+      "indices": [
+        4,
+        51
+      ],
+      "type": "Overlap",
+      "reason": "Both squats use the same rack and have identical training and tracking fields. The pin-squat record does not say whether it begins on the pins or descends onto them.",
+      "action": "Specify a dead start for the Anderson squat and a descent to pins for the other. Combine only if both start from rest on the pins.",
+      "names": [
+        "Barbell Anderson Squat",
+        "Barbell Pin Squat"
+      ]
+    },
+    {
+      "indices": [
+        15,
+        35,
+        76
+      ],
+      "type": "Overlap",
+      "reason": "The unqualified high pull omits grip width. The clean-grip and snatch-grip variants already represent two distinct setups.",
+      "action": "Record the intended grip and start position for the generic entry. Keep the two specified grip variants distinct.",
+      "names": [
+        "Barbell Clean Grip High Pull",
+        "Barbell High Pull",
+        "Barbell Snatch Grip High Pull"
+      ]
+    },
+    {
+      "indices": [
+        6,
+        40
+      ],
+      "type": "Overlap",
+      "reason": "The Klokov press is a wide-grip behind-the-neck press. The generic version does not identify a grip.",
+      "action": "Specify conventional versus snatch-width grip. If both use the same grip and bar path, keep one.",
+      "names": [
+        "Barbell Behind-the-Neck Press",
+        "Barbell Klokov Press"
+      ]
+    },
+    {
+      "indices": [
+        66,
+        312
+      ],
+      "type": "Overlap",
+      "reason": "Both rows link the same bench and barbell. A seal row normally needs horizontal chest support. The chest-supported proposal used an incline but the saved label omits that distinction.",
+      "action": "Name the second exercise Incline Chest-Supported Barbell Row. Check horizontal bar clearance separately for the seal row.",
+      "names": [
+        "Barbell Seal Row",
+        "Barbell Chest-Supported Row"
+      ]
+    },
+    {
+      "indices": [
+        80,
+        314
+      ],
+      "type": "Overlap",
+      "reason": "The barbell incline curl omits which way the lifter faces. A chest-down incline curl with the arms hanging may be the spider curl already listed.",
+      "action": "Document chest-down versus back-supported setup and bar clearance. Merge only if both use the same position.",
+      "names": [
+        "Barbell Spider Curl",
+        "Barbell Incline Curl"
+      ]
+    },
+    {
+      "indices": [
+        42,
+        60,
+        89,
+        419,
+        424
+      ],
+      "type": "Overlap",
+      "reason": "The generic barbell lunge omits direction and bar position. The other entries specify reverse, walking, front-rack or Zercher execution.",
+      "action": "Specify the generic version as a forward, returning back-rack lunge if intended. Keep distinct steps and load positions separate.",
+      "names": [
+        "Barbell Lunge",
+        "Barbell Reverse Lunge",
+        "Barbell Walking Lunge",
+        "Barbell Front Rack Lunge",
+        "Barbell Zercher Lunge"
+      ]
+    },
+    {
+      "indices": [
+        112,
+        334,
+        340
+      ],
+      "type": "Overlap",
+      "reason": "The generic overhead cable extension does not specify the attachment or number of arms. Rope and single-arm entries already cover the listed attachment choices.",
+      "action": "Check the generic setup. Alias it to the matching version or document a distinct pulley height and body position.",
+      "names": [
+        "Cable Overhead Tricep Extension",
+        "Cable Rope Overhead Triceps Extension",
+        "Cable Single-Arm Overhead Triceps Extension"
+      ]
+    },
+    {
+      "indices": [
+        115,
+        333,
+        339
+      ],
+      "type": "Overlap",
+      "reason": "The generic cable pulldown has no attachment or laterality. The rope and single-arm pulldowns already cover the declared rope and handle.",
+      "action": "Resolve the generic pulldown to its actual attachment. Keep rope and one-arm versions distinct. Do not assume a wide bar.",
+      "names": [
+        "Cable Pulldown",
+        "Cable Rope Lat Pulldown",
+        "Cable Single-Arm Lat Pulldown"
+      ]
+    },
+    {
+      "indices": [
+        129,
+        335,
+        341
+      ],
+      "type": "Overlap",
+      "reason": "The generic pushdown does not distinguish rope work from a one-arm handle. No straight bar is declared.",
+      "action": "Check the historical attachment before aliasing the generic entry. Keep the two explicit variants separate.",
+      "names": [
+        "Cable Tricep Pushdown",
+        "Cable Rope Pushdown",
+        "Cable Single-Arm Triceps Pushdown"
+      ]
+    },
+    {
+      "indices": [
+        102,
+        441
+      ],
+      "type": "Overlap",
+      "reason": "The generic chest press leaves arm count unspecified. The single-arm entry explicitly uses one handle. The inventory includes a rope and a single handle on one station.",
+      "action": "Document a two-handed rope setup if intended. Otherwise resolve the generic entry to the one-arm version.",
+      "names": [
+        "Cable Chest Press",
+        "Cable Single-Arm Chest Press"
+      ]
+    },
+    {
+      "indices": [
+        122,
+        442
+      ],
+      "type": "Overlap",
+      "reason": "The generic shoulder press omits attachment and arm count. The other entry specifies one arm and one handle.",
+      "action": "Distinguish a two-hand rope press from a one-arm press. Combine only if the actual setup is the same.",
+      "names": [
+        "Cable Shoulder Press",
+        "Cable Single-Arm Shoulder Press"
+      ]
+    },
+    {
+      "indices": [
+        121,
+        440
+      ],
+      "type": "Overlap",
+      "reason": "Both are seated cable rows. Only the single-arm entry links a bench and explicitly describes one arm. The older row does not specify seating or grip.",
+      "action": "Verify floor versus bench seating, foot brace and attachment. Keep a distinct bilateral rope row if confirmed.",
+      "names": [
+        "Cable Seated Row",
+        "Cable Seated Single-Arm Row"
+      ]
+    },
+    {
+      "indices": [
+        145,
+        493
+      ],
+      "type": "Overlap",
+      "reason": "Both use one dumbbell. Only the newer entry explicitly requires a one-handed grip. The older name describes quantity alone.",
+      "action": "Specify two hands on one dumbbell versus one-handed loading. Do not infer the grip from the equipment ID.",
+      "names": [
+        "Dumbbell Deadlift (Single Dumbbell)",
+        "Single-Arm Dumbbell Deadlift"
+      ]
+    },
+    {
+      "indices": [
+        203,
+        394
+      ],
+      "type": "Overlap",
+      "reason": "Both use one dumbbell and have identical muscle roles and tracking. The generic swing does not say whether both hands hold it.",
+      "action": "Label the generic entry Two-Hand Dumbbell Swing if confirmed. Otherwise treat the one-arm name as an alias.",
+      "names": [
+        "Dumbbell Swing",
+        "Single-Arm Dumbbell Swing"
+      ]
+    },
+    {
+      "indices": [
+        210,
+        395
+      ],
+      "type": "Overlap",
+      "reason": "Both use one dumbbell for a woodchop. The generic woodchopper leaves hand count and movement direction unspecified.",
+      "action": "Document grip and diagonal direction. Keep distinct two-hand and single-arm versions only if that distinction is real.",
+      "names": [
+        "Dumbbell Woodchopper",
+        "Single-Arm Dumbbell Woodchop"
+      ]
+    },
+    {
+      "indices": [
+        153,
+        199,
+        475
+      ],
+      "type": "Overlap",
+      "reason": "The generic pair squat has no load placement. A front-rack squat and an elbow-cradle Zercher squat already exist.",
+      "action": "Identify a side-held squat explicitly if intended. Avoid a third label for the same front-held position.",
+      "names": [
+        "Dumbbell Front Squat",
+        "Dumbbell Squat",
+        "Dumbbell Zercher Squat"
+      ]
+    },
+    {
+      "indices": [
+        170,
+        183,
+        208
+      ],
+      "type": "Overlap",
+      "reason": "The generic paired-dumbbell lunge does not identify a forward, reverse or walking step.",
+      "action": "Label the generic variant Forward Lunge if it returns to the start. Keep reverse and walking execution distinct.",
+      "names": [
+        "Dumbbell Lunges",
+        "Dumbbell Reverse Lunge (Dumbbell Pair)",
+        "Dumbbell Walking Lunge"
+      ]
+    },
+    {
+      "indices": [
+        213,
+        322
+      ],
+      "type": "Overlap",
+      "reason": "Both use only the adjustable bench for hip extension. The elevated bridge does not say whether the feet or shoulders are supported.",
+      "action": "Specify a feet-elevated bridge versus a shoulders-on-bench hip thrust. Merge only if contact points and range match.",
+      "names": [
+        "Elevated Glute Bridge",
+        "Bench Hip Thrust"
+      ]
+    },
+    {
+      "indices": [
+        263,
+        269,
+        270,
+        271
+      ],
+      "type": "Overlap",
+      "reason": "These rides differ chiefly in effort, duration and timer mode. No distinct bike position or pedaling technique is recorded.",
+      "action": "Share a pedaling movement if position is the same. Preserve the recovery, steady, threshold and endurance prescriptions and their timers.",
+      "names": [
+        "Spin Bike Recovery Spin",
+        "Spin Bike Steady-State Ride",
+        "Spin Bike Threshold Time Trial",
+        "Spin Bike Timed Endurance Ride"
+      ]
+    },
+    {
+      "indices": [
+        266,
+        403
+      ],
+      "type": "Overlap",
+      "reason": "Both are timed bike intervals. A sprint is one specific interval prescription, while the other record does not specify work intensity.",
+      "action": "Keep the effort and interval structure as separate prescriptions under the same underlying movement if posture matches.",
+      "names": [
+        "Spin Bike Sprint Interval",
+        "Timed Spin Bike Interval Ride"
+      ]
+    },
+    {
+      "indices": [
+        368,
+        507
+      ],
+      "type": "Overlap",
+      "reason": "Both pedal backward. Only one specifies standing. Their count-up and countdown timers are different.",
+      "action": "Specify seated versus standing before matching. Verify reverse-drive support independently.",
+      "names": [
+        "Reverse Spin Bike Pedaling",
+        "Spin Bike Standing Reverse Pedaling"
+      ]
+    },
+    {
+      "indices": [
+        504,
+        506
+      ],
+      "type": "Overlap",
+      "reason": "Both cues release the handlebars while pedaling seated. The second explicitly adds alternating reaches.",
+      "action": "Keep the reach as a coordination variation if needed. Do not count it as a different lower-body movement.",
+      "names": [
+        "Spin Bike Hands-Free Seated Pedaling",
+        "Spin Bike Seated Pedaling with Alternating Arm Reach"
+      ]
+    }
+  ],
+  "policy": "Aliases apply to selection only. Keep original history, loads and tracking modes. Proposed aliases remain quarantined. No merges based on overlap alone."
+}

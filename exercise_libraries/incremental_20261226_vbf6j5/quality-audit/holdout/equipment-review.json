@@ -1,0 +1,192 @@
+[
+  {
+    "n": 1,
+    "verdict": "valid",
+    "reason": "Bench can elevate the feet while both hands row on rings."
+  },
+  {
+    "n": 2,
+    "verdict": "valid",
+    "reason": "Bench can support the feet for an assisted ring dip."
+  },
+  {
+    "n": 3,
+    "verdict": "valid",
+    "reason": "One bar can be cleaned from the floor for the whole complex."
+  },
+  {
+    "n": 4,
+    "verdict": "valid",
+    "reason": "One bar can be lifted from the floor and carried overhead in both hands."
+  },
+  {
+    "n": 5,
+    "verdict": "valid",
+    "reason": "The floor supports the torso while both hands stabilize one bar."
+  },
+  {
+    "n": 6,
+    "verdict": "valid",
+    "reason": "The rack supports the bar for the back squat setup."
+  },
+  {
+    "n": 7,
+    "verdict": "verify",
+    "reason": "Confirm the rack has load-bearing stops below knee height for repeated pulls."
+  },
+  {
+    "n": 8,
+    "verdict": "valid",
+    "reason": "One bar suffices for an unsupported two-handed row."
+  },
+  {
+    "n": 9,
+    "verdict": "valid",
+    "reason": "One bar held in both hands permits a staggered stance."
+  },
+  {
+    "n": 10,
+    "verdict": "verify",
+    "reason": "Confirm a secure forefoot connection for resisted dorsiflexion with the supplied handle."
+  },
+  {
+    "n": 11,
+    "verdict": "verify",
+    "reason": "Confirm a secure forefoot connection and cable direction opposing plantarflexion."
+  },
+  {
+    "n": 12,
+    "verdict": "problem",
+    "reason": "Body suspension requires two fixed parallel handles absent from the cable station."
+  },
+  {
+    "n": 13,
+    "verdict": "problem",
+    "reason": "Setup explicitly requires an ankle strap absent from the cable kit."
+  },
+  {
+    "n": 14,
+    "verdict": "problem",
+    "reason": "Setup explicitly requires an ankle strap absent from the cable kit."
+  },
+  {
+    "n": 15,
+    "verdict": "valid",
+    "reason": "The high pulley and supplied rope match the kneeling setup."
+  },
+  {
+    "n": 16,
+    "verdict": "valid",
+    "reason": "A two-handed overhead grip is possible with one rope attachment."
+  },
+  {
+    "n": 17,
+    "verdict": "valid",
+    "reason": "A shared rope allows a bilateral pullover and press from one pulley."
+  },
+  {
+    "n": 18,
+    "verdict": "valid",
+    "reason": "Both hands can grasp the rope at chest height for retraction."
+  },
+  {
+    "n": 19,
+    "verdict": "verify",
+    "reason": "Confirm both hands can grip palms down simultaneously on the supplied attachment. Thighs can support the forearms."
+  },
+  {
+    "n": 20,
+    "verdict": "valid",
+    "reason": "A pair provides one dumbbell for each alternating hand placement."
+  },
+  {
+    "n": 21,
+    "verdict": "verify",
+    "reason": "Confirm flat bench height allows both dumbbells to clear the floor at full arm hang."
+  },
+  {
+    "n": 22,
+    "verdict": "valid",
+    "reason": "Incline chest support and two dumbbells match the bilateral row."
+  },
+  {
+    "n": 23,
+    "verdict": "problem",
+    "reason": "The cue requires dumbbells at both sides but only one is linked."
+  },
+  {
+    "n": 24,
+    "verdict": "valid",
+    "reason": "The incline bench and two dumbbells fit the seated extension."
+  },
+  {
+    "n": 25,
+    "verdict": "valid",
+    "reason": "The pair and vest match the setup. Body-weight tracking merits separate review."
+  },
+  {
+    "n": 26,
+    "verdict": "problem",
+    "reason": "The specified upright bench setting is outside the stated flat and incline options."
+  },
+  {
+    "n": 27,
+    "verdict": "valid",
+    "reason": "The pair supplies one weight per hand for the stated carry."
+  },
+  {
+    "n": 28,
+    "verdict": "verify",
+    "reason": "Confirm the hanging dumbbell clears the floor under a flat bench."
+  },
+  {
+    "n": 29,
+    "verdict": "problem",
+    "reason": "Rack preparation is specified for a single dumbbell with no rack linked."
+  },
+  {
+    "n": 30,
+    "verdict": "problem",
+    "reason": "The incline fly is feasible but rack preparation has no matching support."
+  },
+  {
+    "n": 31,
+    "verdict": "valid",
+    "reason": "The bench supports a seated extension with one dumbbell."
+  },
+  {
+    "n": 32,
+    "verdict": "problem",
+    "reason": "The prone curl fits the bench but rack preparation has no matching support."
+  },
+  {
+    "n": 33,
+    "verdict": "valid",
+    "reason": "One hand holds the single dumbbell during the unsupported lunge."
+  },
+  {
+    "n": 34,
+    "verdict": "problem",
+    "reason": "Upright bench setting is unlisted. Sitting upright on a flat bench would suffice."
+  },
+  {
+    "n": 35,
+    "verdict": "problem",
+    "reason": "Upright bench setting is unlisted and the seat does not provide a long sitting surface for extended legs."
+  },
+  {
+    "n": 36,
+    "verdict": "verify",
+    "reason": "Confirm the adjustable bench is stable and rated for loaded standing step-ups."
+  },
+  {
+    "n": 37,
+    "verdict": "valid",
+    "reason": "One dumbbell and an incline bench match the neutral-grip press."
+  },
+  {
+    "n": 38,
+    "verdict": "problem",
+    "reason": "Forearms require a wall for support and only a vest is linked."
+  }
+]

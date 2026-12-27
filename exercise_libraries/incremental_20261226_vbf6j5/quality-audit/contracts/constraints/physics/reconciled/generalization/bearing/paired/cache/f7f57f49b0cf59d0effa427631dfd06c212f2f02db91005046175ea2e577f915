@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Stand upright with a dumbbell in each hand at thigh level. Curl both to shoulder height, then press overhead. Lower under control to the start. One weight is secured in each hand.",
+    "quantity": "two",
+    "hands": "both",
+    "retention": "grip",
+    "height": "vertical",
+    "support": "free",
+    "grip": "independent",
+    "pivot": "none",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

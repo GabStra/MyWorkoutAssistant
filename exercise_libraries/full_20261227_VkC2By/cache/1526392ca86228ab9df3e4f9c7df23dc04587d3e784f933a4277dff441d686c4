@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "squat to press",
+    "patterns": ["squat", "vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "demands": ["unsupported_trunk", "overhead_stability"],
+    "focus": ["quads", "glutes", "shoulders", "traps"],
+    "stabilizers": ["abs", "adductors", "chest", "hamstrings", "lowerBack", "triceps"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension.",
+    "setupCue": "Stand holding one dumbbell with one hand at shoulder height.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "commonMistake": "Allowing the torso to collapse forward or the lower back to arch during the press."
+  }
+}

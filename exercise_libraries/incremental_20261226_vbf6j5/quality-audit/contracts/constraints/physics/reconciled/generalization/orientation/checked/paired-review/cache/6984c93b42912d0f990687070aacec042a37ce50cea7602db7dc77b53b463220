@@ -1,0 +1,41 @@
+{
+  "M0": {
+    "family": "Lateral raise",
+    "jointAction": "Shoulder abduction.",
+    "setupCue": "Sit on an inclined bench gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Raise your arm out to the sides with a soft elbow, moving the load up, then return with control.",
+    "commonMistake": "Shrugging the shoulder or swinging the torso to lift the load.",
+    "focus": ["shoulders"],
+    "stabilizers": ["traps"],
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M1": {
+    "family": "Scapular protraction",
+    "jointAction": "Scapula protraction.",
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+    "executionCue": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load forward, then reverse without swinging your arm.",
+    "commonMistake": "Bending the elbow or swinging the arm instead of gliding the shoulder blade.",
+    "focus": ["traps"],
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M2": {
+    "family": "Scapular retraction",
+    "jointAction": "Scapula retraction.",
+    "setupCue": "Lie face down on an inclined bench holding one dumbbell with one hand with arm reaching forward.",
+    "executionCue": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+    "commonMistake": "Bending the elbow or lifting the arm instead of gliding the shoulder blade.",
+    "focus": ["back"],
+    "stabilizers": ["traps"],
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M3": {
+    "family": "Horizontal press",
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "setupCue": "Stand gripping the cable handle with one hand at chest level and the low pulley behind you.",
+    "executionCue": "Press the load forward and up from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "commonMistake": "Letting the shoulder roll forward or twisting the torso to press.",
+    "focus": ["chest"],
+    "stabilizers": ["shoulders", "triceps"],
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

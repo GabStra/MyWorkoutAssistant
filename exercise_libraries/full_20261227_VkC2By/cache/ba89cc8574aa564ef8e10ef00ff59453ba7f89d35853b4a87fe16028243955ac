@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "purpose": "stabilization",
+    "posture": "rigid",
+    "translation": "stationary",
+    "pivot": "none",
+    "support": "limbs",
+    "location": "none",
+    "availableHands": "both",
+    "retention": "none",
+    "quantities": "one",
+    "independentLoads": "none",
+    "sharedGrip": "no",
+    "clearance": "open"
+  }
+}

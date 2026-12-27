@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "family": "dumbbell curl and press",
+    "patterns": ["isolation", "vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["biceps", "shoulders"],
+    "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+    "executionCue": "Curl the load to shoulder height, then press overhead. Lower under control to the start.",
+    "jointAction": "Elbow flexion followed by shoulder flexion and elbow extension.",
+    "commonMistake": "Using torso momentum to swing the weights and arching the lower back during the press.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  }
+}

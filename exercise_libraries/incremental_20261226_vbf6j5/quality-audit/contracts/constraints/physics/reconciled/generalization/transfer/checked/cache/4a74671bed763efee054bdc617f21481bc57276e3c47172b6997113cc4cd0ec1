@@ -1,0 +1,54 @@
+{
+  "M0": {
+    "family": "Scapular retraction",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "bilateral",
+    "focus": ["back"],
+    "stabilizers": ["traps"],
+    "progression": ["load", "reps", "leverage"],
+    "jointAction": "Scapula retraction.",
+    "setupCue": "Sit on an inclined bench gripping the cable rope with both hands, arms reaching forward, pulley in front.",
+    "executionCue": "Draw your shoulder blades together with straight arms, moving the load back, then return with control.",
+    "commonMistake": "Shrugging the shoulders or bending the elbows instead of isolating scapular movement."
+  },
+  "M1": {
+    "family": "Cable fly",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["chest"],
+    "stabilizers": ["shoulders"],
+    "progression": ["load", "reps", "leverage"],
+    "jointAction": "Shoulder horizontal adduction.",
+    "setupCue": "Sit on an inclined bench gripping the cable rope with one hand and the pulley behind you.",
+    "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the load forward, then return with control.",
+    "commonMistake": "Letting the elbow bend excessively or using trunk rotation to move the weight."
+  },
+  "M2": {
+    "family": "Lateral raise",
+    "patterns": ["isolation"],
+    "planes": ["frontal"],
+    "laterality": "bilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["traps"],
+    "progression": ["load", "reps", "leverage"],
+    "jointAction": "Shoulder abduction.",
+    "setupCue": "Sit on an inclined bench holding two dumbbells with both hands.",
+    "executionCue": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+    "commonMistake": "Shrugging the shoulders or swinging the weights with momentum."
+  },
+  "M3": {
+    "family": "Cycling",
+    "patterns": ["locomotion"],
+    "planes": ["sagittal"],
+    "laterality": "alternating",
+    "focus": ["quads"],
+    "stabilizers": ["calves", "glutes"],
+    "progression": ["duration", "distance", "reps"],
+    "jointAction": "Alternating hip and knee flexion and extension.",
+    "setupCue": "Stand with both feet on the machine pedals.",
+    "executionCue": "Alternate legs through smooth pedal strokes.",
+    "commonMistake": "Locking the knees or bouncing the torso instead of smooth cycling."
+  }
+}

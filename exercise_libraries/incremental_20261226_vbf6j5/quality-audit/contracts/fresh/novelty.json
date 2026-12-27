@@ -1,0 +1,417 @@
+[
+  {
+    "name": "Ab Wheel Overhead Extension Hold",
+    "keep": true,
+    "reason": "Overhead extension lengthens the lever relative to Ab Wheel Plank."
+  },
+  {
+    "name": "Barbell Behind-the-Back Shrug",
+    "keep": true,
+    "reason": "Barbell Shrug with the bar behind the pelvis changes shoulder extension and the load path."
+  },
+  {
+    "name": "Barbell Bent-Over Concentration Row",
+    "keep": false,
+    "reason": "Concentration adds no defined movement beyond Barbell Bent-Over Row or Barbell Chest-Supported Row."
+  },
+  {
+    "name": "Barbell Bulgarian Split Good Morning",
+    "keep": true,
+    "reason": "Rear-foot bench elevation makes Barbell Good Morning a unilateral supported hinge."
+  },
+  {
+    "name": "Barbell Conventional Stance Sumo-Grip Deadlift Variation",
+    "keep": false,
+    "reason": "Barbell Deadlift with a grip cue."
+  },
+  {
+    "name": "Barbell Kneeling Overhead Press",
+    "keep": true,
+    "reason": "Knee support removes the standing base of Barbell Overhead Press."
+  },
+  {
+    "name": "Barbell Landmine Rotation",
+    "keep": true,
+    "reason": "Pivoting one end of the bar creates an arcing rotational task distinct from Barbell Russian Twist."
+  },
+  {
+    "name": "Barbell Overhead Reverse Lunge",
+    "keep": true,
+    "reason": "Stepping backward changes the landing and deceleration of Barbell Overhead Lunge."
+  },
+  {
+    "name": "Barbell Rack-Supported Zercher Squat",
+    "keep": false,
+    "reason": "Barbell Zercher Squat with a rack setup and no distinct assisted action specified."
+  },
+  {
+    "name": "Barbell Reverse-Grip Incline Bench Press",
+    "keep": false,
+    "reason": "Barbell Incline Bench Press with a grip change."
+  },
+  {
+    "name": "Barbell Reverse-Grip Overhead Press",
+    "keep": false,
+    "reason": "Barbell Overhead Press with a grip change."
+  },
+  {
+    "name": "Barbell Single-Arm Floor Press",
+    "keep": true,
+    "reason": "One arm controls the long bar during Barbell Floor Press."
+  },
+  {
+    "name": "Barbell Single-Arm Push Press",
+    "keep": true,
+    "reason": "Unilateral drive and long-bar balance change Barbell Push Press."
+  },
+  {
+    "name": "Barbell Snatch-Grip Overhead Squat",
+    "keep": false,
+    "reason": "Barbell Overhead Squat with a grip cue."
+  },
+  {
+    "name": "Barbell Standing Cuban Press",
+    "keep": false,
+    "reason": "Barbell Cuban Press with the usual standing setup."
+  },
+  {
+    "name": "Barbell Sumo Romanian Deadlift",
+    "keep": false,
+    "reason": "Barbell Romanian Deadlift with a wider stance."
+  },
+  {
+    "name": "Barbell Turkish Get-Up",
+    "keep": true,
+    "reason": "Long-bar balance differs materially from Dumbbell Turkish Get-Up."
+  },
+  {
+    "name": "Bench Rotational Side Plank",
+    "keep": true,
+    "reason": "Adds active trunk rotation to Bench Side Plank."
+  },
+  {
+    "name": "Bench Single-Arm Side Plank with Arm Reach",
+    "keep": false,
+    "reason": "Bench Side Plank already uses one support arm. A free-arm reach alone does not specify another trunk task."
+  },
+  {
+    "name": "Cable Behind-the-Back Lateral Raise",
+    "keep": true,
+    "reason": "Starting behind the body changes the cable line and loaded shoulder position of Cable Lateral Raise."
+  },
+  {
+    "name": "Cable Dead Bug",
+    "keep": true,
+    "reason": "Cable tension adds a directional load to the dead bug distinct from Dumbbell Dead Bug."
+  },
+  {
+    "name": "Cable Frog Pull-Through",
+    "keep": false,
+    "reason": "Cable Pull-Through with a stance cue."
+  },
+  {
+    "name": "Cable Kneeling Pallof Press",
+    "keep": true,
+    "reason": "Kneeling changes the support base and leg contribution of Cable Pallof Press."
+  },
+  {
+    "name": "Cable Kneeling Pull-Down Crunch",
+    "keep": false,
+    "reason": "Holdout Cable Kneeling Crunch already covers this action."
+  },
+  {
+    "name": "Cable Prone Straight-Arm Pulldown",
+    "keep": true,
+    "reason": "Prone support changes the torso and cable relationship of Cable Straight Arm Pulldown."
+  },
+  {
+    "name": "Cable Shoulder Extension",
+    "keep": false,
+    "reason": "Cable Straight Arm Pulldown already performs resisted shoulder extension."
+  },
+  {
+    "name": "Cable Stir-the-Pot",
+    "keep": true,
+    "reason": "Circular anti-rotation task against a cable differs from Ab Wheel Stir the Pot."
+  },
+  {
+    "name": "Cable Wrist Flexion",
+    "keep": false,
+    "reason": "Cable Wrist Curl is wrist flexion."
+  },
+  {
+    "name": "Dumbbell Chest-Supported Incline Row",
+    "keep": false,
+    "reason": "Dumbbell Incline Row and holdout Dumbbell Chest Supported Row already cover this setup."
+  },
+  {
+    "name": "Dumbbell Incline Triceps Extension",
+    "keep": false,
+    "reason": "Exact holdout match for Dumbbell Incline Triceps Extension."
+  },
+  {
+    "name": "Dumbbell Lateral Raise Overhead",
+    "keep": true,
+    "reason": "Continuing Dumbbell Lateral Raise overhead adds the upper arc of elevation and scapular rotation."
+  },
+  {
+    "name": "Dumbbell Pendlay-Style Floor Deadlift",
+    "keep": false,
+    "reason": "Dumbbell Deadlift (Dumbbell Pair) already starts at the floor. Pendlay-style adds a reset cue."
+  },
+  {
+    "name": "Dumbbell Prone Incline Bench Row",
+    "keep": false,
+    "reason": "Dumbbell Incline Row already uses the bench. Also duplicates fresh Dumbbell Chest-Supported Incline Row."
+  },
+  {
+    "name": "Dumbbell Pull-Up",
+    "keep": true,
+    "reason": "Externally held dumbbell loading differs from the torso load in Weighted Vest Pull-Up."
+  },
+  {
+    "name": "Dumbbell Ring Inverted Row",
+    "keep": true,
+    "reason": "Separate dumbbell loading changes the bodyweight Ring Row compared with a fixed vest."
+  },
+  {
+    "name": "Dumbbell Seated Arnold Press",
+    "keep": false,
+    "reason": "Dumbbell Arnold Press already requires the bench."
+  },
+  {
+    "name": "Dumbbell Seated Russian Twist",
+    "keep": true,
+    "reason": "Bench seating and paired weights differ from the single load in Dumbbell Russian Twist."
+  },
+  {
+    "name": "Dumbbell Suitcase Deadlift",
+    "keep": false,
+    "reason": "Paired equipment makes this Dumbbell Deadlift (Dumbbell Pair), with no unilateral suitcase load."
+  },
+  {
+    "name": "Dumbbell Weighted Ab Wheel Rollout",
+    "keep": true,
+    "reason": "Separate dumbbell loading differs from the fixed torso load in Weighted Vest Ab Wheel Rollout."
+  },
+  {
+    "name": "Dumbbell Weighted Dip",
+    "keep": true,
+    "reason": "Bar-supported dip with dumbbell load differs from Dumbbell Bench Dip and Weighted Vest Ring Dip."
+  },
+  {
+    "name": "Dumbbell Weighted Nordic Hamstring Curl",
+    "keep": false,
+    "reason": "Dumbbell Nordic Hamstring Curl is already loaded with a dumbbell."
+  },
+  {
+    "name": "Ring Assisted Calf Raise",
+    "keep": true,
+    "reason": "Suspended hand assistance differs from bench support in Bench Calf Raise."
+  },
+  {
+    "name": "Ring Assisted Hanging Leg Raise",
+    "keep": true,
+    "reason": "Ring assistance supplements the fixed bar in Hanging Leg Raise."
+  },
+  {
+    "name": "Ring Assisted Hip Hinge",
+    "keep": true,
+    "reason": "Suspension-assisted bodyweight hinge changes the support and load of a good morning."
+  },
+  {
+    "name": "Ring Assisted Nordic Hamstring Curl",
+    "keep": true,
+    "reason": "Ring assistance unloads Nordic Hamstring Curl while retaining the ankle support."
+  },
+  {
+    "name": "Ring Assisted Pull-Up",
+    "keep": true,
+    "reason": "Bar plus ring assistance differs from full suspension in Ring Pull-Up."
+  },
+  {
+    "name": "Ring Assisted Reverse Lunge",
+    "keep": true,
+    "reason": "Suspended assistance replaces fixed hand support in Squat Rack Assisted Reverse Lunge."
+  },
+  {
+    "name": "Ring Assisted Split Squat",
+    "keep": true,
+    "reason": "Suspended assistance replaces fixed hand support in Squat Rack Assisted Split Squat."
+  },
+  {
+    "name": "Ring Assisted Squat",
+    "keep": true,
+    "reason": "Suspended assistance replaces fixed hand support in Squat Rack Assisted Squat."
+  },
+  {
+    "name": "Ring Offset Push-Up",
+    "keep": false,
+    "reason": "Ring Push-Up with an offset hand setup. Ring Archer Push-Up already covers asymmetric pressing."
+  },
+  {
+    "name": "Single-Arm Dumbbell Ballistic Snatch",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Snatch is already ballistic."
+  },
+  {
+    "name": "Single-Arm Dumbbell Ballistic Swing",
+    "keep": false,
+    "reason": "Single-Arm Dumbbell Swing is already ballistic."
+  },
+  {
+    "name": "Single-Arm Dumbbell Floor Turkish Get-Up",
+    "keep": false,
+    "reason": "Dumbbell Turkish Get-Up already uses a single dumbbell and begins on the floor."
+  },
+  {
+    "name": "Single-Arm Dumbbell Floor Windmill",
+    "keep": true,
+    "reason": "Floor support changes the base and hip contribution relative to standing Dumbbell Windmill."
+  },
+  {
+    "name": "Single-Arm Dumbbell Front-Rack Lateral Lunge",
+    "keep": true,
+    "reason": "Unilateral shoulder racking changes the load position of Dumbbell Lateral Lunge (Single Dumbbell)."
+  },
+  {
+    "name": "Single-Arm Dumbbell Front-Rack Reverse Lunge",
+    "keep": true,
+    "reason": "Unilateral shoulder racking changes the load position of Dumbbell Reverse Lunge (Single Dumbbell)."
+  },
+  {
+    "name": "Single-Arm Dumbbell Front-Rack Split Squat",
+    "keep": true,
+    "reason": "Unilateral shoulder racking changes the load position of Dumbbell Split Squat (Single Dumbbell)."
+  },
+  {
+    "name": "Single-Arm Dumbbell Front-Rack Step-Up",
+    "keep": true,
+    "reason": "Shoulder racking changes load placement from the generic holdout Single-Arm Dumbbell Step-Up."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Bulgarian Split Squat",
+    "keep": true,
+    "reason": "Unilateral overhead stabilization combines with rear-foot bench support in a Bulgarian split squat."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Lateral Lunge",
+    "keep": true,
+    "reason": "Overhead stabilization during lateral stepping differs from the fresh front-rack lateral lunge."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Reverse Lunge",
+    "keep": true,
+    "reason": "Overhead stabilization during backward stepping differs from the fresh front-rack reverse lunge."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Ring Split Squat",
+    "keep": true,
+    "reason": "Ring support distinguishes this from the fresh overhead split squat and bench-supported Bulgarian version."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Split Squat",
+    "keep": true,
+    "reason": "Overhead stabilization in a fixed split base differs from the fresh front-rack split squat."
+  },
+  {
+    "name": "Single-Arm Dumbbell Overhead Step-Up",
+    "keep": true,
+    "reason": "Overhead stabilization through bench ascent differs from the fresh front-rack step-up."
+  },
+  {
+    "name": "Single-Arm Dumbbell Rack-Supported Reverse Lunge",
+    "keep": true,
+    "reason": "Adds a unilateral dumbbell load to Squat Rack Assisted Reverse Lunge."
+  },
+  {
+    "name": "Single-Arm Dumbbell Rack-Supported Split Squat",
+    "keep": true,
+    "reason": "Adds a unilateral dumbbell load to Squat Rack Assisted Split Squat."
+  },
+  {
+    "name": "Spin Bike Aerobic Recovery Flush",
+    "keep": false,
+    "reason": "Spin Bike Recovery Spin under another name."
+  },
+  {
+    "name": "Spin Bike Descending Resistance Spin",
+    "keep": false,
+    "reason": "Spin Bike Steady-State Ride with descending resistance programming."
+  },
+  {
+    "name": "Spin Bike High-Cadence Light-Resistance Spin",
+    "keep": false,
+    "reason": "Spin Bike Steady-State Ride with cadence and resistance targets."
+  },
+  {
+    "name": "Spin Bike Low-Cadence Heavy-Resistance Grind",
+    "keep": false,
+    "reason": "Spin Bike Seated Climb with cadence and resistance targets."
+  },
+  {
+    "name": "Spin Bike Progressive Resistance Build",
+    "keep": false,
+    "reason": "Spin Bike Steady-State Ride with progressive resistance programming."
+  },
+  {
+    "name": "Spin Bike Quadrant Drill",
+    "keep": false,
+    "reason": "Spin Bike Steady-State Ride with pedal-phase cues and no distinct support or limb task specified."
+  },
+  {
+    "name": "Spin Bike Seated Sprint Burst",
+    "keep": false,
+    "reason": "Spin Bike Sprint Interval with a seated cue."
+  },
+  {
+    "name": "Squat Rack Assisted Curtsy Lunge",
+    "keep": true,
+    "reason": "Cross-behind stepping differs from Squat Rack Assisted Reverse Lunge."
+  },
+  {
+    "name": "Squat Rack Assisted Lateral Lunge",
+    "keep": true,
+    "reason": "Lateral stepping differs from the wide stationary base of Squat Rack Assisted Cossack Squat."
+  },
+  {
+    "name": "Squat Rack Assisted Reverse Nordic Curl",
+    "keep": true,
+    "reason": "Rack hand support unloads Reverse Nordic Curl."
+  },
+  {
+    "name": "Squat Rack Assisted Split Squat with Knee Drive",
+    "keep": true,
+    "reason": "Knee drive adds a transition into single-leg support to Squat Rack Assisted Split Squat."
+  },
+  {
+    "name": "Weighted Vest Bench Gun-Hold Leg Raise",
+    "keep": true,
+    "reason": "Vest loading on a bench differs from unweighted Seated Leg Raise and floor-based Weighted Vest Lying Leg Raise."
+  },
+  {
+    "name": "Weighted Vest Bent-Over Row (Rack-Assisted)",
+    "keep": true,
+    "reason": "Fixed rack assistance with a vest differs from suspended Weighted Vest Ring Row."
+  },
+  {
+    "name": "Weighted Vest Hang From Bar Until Grip Failure",
+    "keep": false,
+    "reason": "Weighted Vest Dead Hang with a stopping rule."
+  },
+  {
+    "name": "Weighted Vest Inverted Row",
+    "keep": false,
+    "reason": "Required rings make this Weighted Vest Ring Row."
+  },
+  {
+    "name": "Weighted Vest Nordic Hamstring Curl Eccentric",
+    "keep": false,
+    "reason": "Weighted Vest Nordic Curl with an eccentric emphasis."
+  },
+  {
+    "name": "Weighted Vest Rig Push-Up",
+    "keep": false,
+    "reason": "Weighted Vest Incline Push-Up already uses a rigid raised support. A rig alone specifies no further change."
+  }
+]

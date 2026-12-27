@@ -1,0 +1,47 @@
+{
+  "ff1f7478-febc-53db-bdcb-f591f24a8807": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "15816cd5-ef8d-5762-a231-9ab2a64f3c71": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "fda6d8f3-3e17-51db-af5c-22d5e191138f": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "48c8ba61-b351-56ac-8967-b450ecfa2f44": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "7934705b-a96b-5242-8175-bb132504beb0": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "8df52110-d6ae-54fa-a97e-96797ef582bb": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "0ea4403d-e89a-5c3a-8d8f-919e70427c8e": {
+    "setupCue": "unsupported: no equipment support roles are declared, so the half-kneeling base is not defined",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "f392a9b4-3fbd-55b0-86ce-a4f3aac9d2e1": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "79d9a41b-3473-599a-a1fe-62855590a226": {
+    "setupCue": "unsupported: seated setup implies pelvic/bench contact, but no support role is declared",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  }
+}

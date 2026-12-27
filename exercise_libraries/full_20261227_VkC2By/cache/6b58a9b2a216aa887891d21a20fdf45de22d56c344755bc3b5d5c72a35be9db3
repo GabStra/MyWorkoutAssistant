@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "segment": "thigh",
+    "joint": "hip",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "floor"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "P0": {
+    "name": "Weight Vest Hanging Straight-Arm Raise",
+    "setupCue": "Hang from pull-up station with both hands overhead, torso vertical, arms straight, weight vest worn on torso.",
+    "executionCue": "Raise straight arms forward until hands reach shoulder height, then lower to the hanging start.",
+    "jointAction": "shoulder extend"
+  },
+  "P1": {
+    "name": "Weight Vest Hanging Knee Hold",
+    "setupCue": "Hang from pull-up station with both hands overhead, knees bent and lifted toward chest, weight vest worn on torso.",
+    "executionCue": "Brace the lifted knees and hold the hanging position without lowering the legs.",
+    "jointAction": "hip hold"
+  },
+  "P2": {
+    "name": "Weight Vest Hanging Heel Hold",
+    "setupCue": "Hang from pull-up station with both hands overhead, knees fully bent so heels rise behind thighs, weight vest worn on torso.",
+    "executionCue": "Brace the bent knees and hold the hanging position without straightening the legs.",
+    "jointAction": "knee hold"
+  },
+  "P3": {
+    "name": "Weight Vest Nordic Hamstring Curl",
+    "setupCue": "Kneel with ankles restrained in Nordic curl setup, body upright and weight vest worn on torso.",
+    "executionCue": "Lower the torso forward under control by extending the knees, using the hamstrings to resist, then return upright.",
+    "jointAction": "knee flex"
+  },
+  "P4": {
+    "name": "Weight Vest Kneeling Ab Wheel Hold",
+    "setupCue": "Kneel behind ab wheel with both hands on the wheel, body braced and weight vest worn on torso.",
+    "executionCue": "Roll the wheel forward until the torso leans forward, then brace and hold the extended kneeling position.",
+    "jointAction": "trunk hold"
+  },
+  "P5": {
+    "name": "Weight Vest Squat",
+    "setupCue": "Stand upright with feet under hips, weight vest worn on torso and arms free.",
+    "executionCue": "Lower into a full squat by flexing hips and knees, then drive upward to standing.",
+    "jointAction": "multiple compound"
+  }
+}

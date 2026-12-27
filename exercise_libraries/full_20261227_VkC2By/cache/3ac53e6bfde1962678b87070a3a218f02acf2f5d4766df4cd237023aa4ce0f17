@@ -1,0 +1,83 @@
+{
+  "P7": {
+    "position": "kneeling",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal", "start": "extended", "end": "neutral"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal", "start": "neutral", "end": "extended"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P9": {
+    "position": "kneeling",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal", "start": "straight_level", "end": "bent_level", "pivot": "fixed_below"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal", "start": "bent_level", "end": "straight_level", "pivot": "fixed_below"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P10": {
+    "position": "kneeling",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "wrist", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "extended"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "wrist", "motion": "flex", "plane": "sagittal", "start": "extended", "end": "flexed"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

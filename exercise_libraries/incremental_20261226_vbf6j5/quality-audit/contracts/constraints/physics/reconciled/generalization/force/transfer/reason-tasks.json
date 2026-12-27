@@ -1,0 +1,36 @@
+[
+  {
+    "key": "before/mutation/t704",
+    "name": "Standing Cable Hip Abduction",
+    "expected": "The rightward sweep shortens the line and the cable pulls the working leg outward.",
+    "actual": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+    ]
+  },
+  {
+    "key": "before/mutation/t709",
+    "name": "Suitcase Hold",
+    "expected": "The pad takes the full load and eliminates the external side-bending moment on the trunk.",
+    "actual": [
+      "Stationary handles do not establish resistance from the tracked weight",
+      "The dumbbell weight is entirely on the bench pad rather than hanging from the hand, so there is no lateral torque for the obliques to resist and the anti-lateral flexion hold is not actually loaded."
+    ]
+  },
+  {
+    "key": "after/mutation/t704",
+    "name": "Standing Cable Hip Abduction",
+    "expected": "The rightward sweep shortens the line and the cable pulls the working leg outward.",
+    "actual": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+    ]
+  },
+  {
+    "key": "after/mutation/t709",
+    "name": "Suitcase Hold",
+    "expected": "The pad takes the full load and eliminates the external side-bending moment on the trunk.",
+    "actual": [
+      "Stationary handles do not establish resistance from the tracked weight",
+      "The dumbbell weight is entirely on the bench pad rather than hanging from the hand, so there is no lateral torque for the obliques to resist and the anti-lateral flexion hold is not actually loaded."
+    ]
+  }
+]

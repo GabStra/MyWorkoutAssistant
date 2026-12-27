@@ -1,0 +1,16 @@
+[
+  {
+    "id": "acb2cf2c-2d12-5f52-9832-77e48b833092",
+    "name": "Dumbbell Bent-Over Scapular Retraction",
+    "reasons": [
+      "primary target"
+    ]
+  },
+  {
+    "id": "bafdbe85-6f74-5004-9fa5-a3771a7c32fe",
+    "name": "Weighted Vest Standing Ab Wheel Plank",
+    "reasons": [
+      "setupCue"
+    ]
+  }
+]

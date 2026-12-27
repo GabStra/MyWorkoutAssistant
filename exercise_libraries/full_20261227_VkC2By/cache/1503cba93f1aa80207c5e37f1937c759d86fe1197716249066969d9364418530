@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "family": "hip hinge",
+    "patterns": ["hinge"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "support": ["unsupported"],
+    "demands": ["axial_loading", "unsupported_trunk", "eccentric_emphasis"],
+    "stabilizers": ["lowerBack", "abs"],
+    "focus": ["glutes", "hamstrings"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "preparation": ["rack"],
+    "jointAction": "Hip flexion and extension with trunk maintained in a neutral hinge position.",
+    "setupCue": "Place barbell across upper back and shoulders; stand tall with feet planted and knees slightly bent.",
+    "executionCue": "Push hips back while keeping spine neutral and shins nearly vertical; return by driving hips forward.",
+    "commonMistake": "Rounding the lower back or turning the movement into a squat by bending the knees excessively."
+  }
+}

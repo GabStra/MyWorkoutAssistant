@@ -1,0 +1,5841 @@
+{
+  "requirements": {
+    "26fb282e-f91b-5e01-9a35-38656576097f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "fedad881-86d9-59a8-b93c-08f30f24fd5e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "534a6a89-522c-5c76-a7c6-dcc42e745ccd": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "a3c473f2-d0cc-56b1-81a7-173e32b0dbed": {
+      "supports": [
+        "rack",
+        "stops"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "f0861ff6-c6c8-589a-beaf-4f5336f4befb": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "54c3e839-bb5c-54b8-a151-3acec2dd1419": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "81b9bf9f-ba5c-5a56-b5cf-ace2c5b61664": {
+      "supports": [
+        "bench",
+        "rack",
+        "stops"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "3c366a30-29b9-5b1d-86d6-3bc55935584a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "bf81ab11-e3e1-5e61-bcc1-2fcfd45ba67b": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "f9d1310a-1e37-5de9-b654-76699033bd73": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "3e80cc3d-a659-5b79-a36a-b162c74f6ae5": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "c8baf644-ce29-5dc2-ba9b-9cc234de9638": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "e0c6fc86-c4a4-5c9f-86e8-2171cf9168df": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "78e6f74d-d531-5f67-a72c-e2e2b961bd61": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "29d24cfb-6f4d-5ed6-a6a0-d6e2ab7b882d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "54050f8d-8f8a-5a57-853b-dbf96ffcbb6c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "fd79e2cb-f802-504a-8bef-2bcf00220b80": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "50a009cb-7d3d-5846-ab2b-65d6e7559cf0": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "bee658cf-bfbd-5e54-982f-df4b21d4ca1d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "2649a061-2969-5722-b6c7-428c4283e08b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "cf6bb2d0-512b-5263-aa89-d1e667dff597": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "2a9929df-11d5-56e8-860e-b4b7c13f64c7": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8aded436-084f-58bd-9562-152dfc555fe7": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7652f436-a9b7-56c2-aa87-35522862509e": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "af217e72-a5bb-5778-8859-0cdc62715bc3": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "57dacaf8-a2b4-59cf-98be-74044bf49ad4": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7dd91414-c838-5750-b2f2-909665497ad5": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "70ae5c6f-6f53-5ee6-9574-400d761215d5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "f81fe880-37cb-59bd-ad8e-42130833e0a4": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "46054dfb-ed13-59bf-820a-7761a28254c4": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "da2e181b-65b7-57a3-b165-bee530f7aa21": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "c64529ca-ef3c-5840-9605-6c4d4e0e9cf2": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "0e8446c2-702e-53b8-b4c6-ed00e79dc60b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "5a0d4699-1092-51f2-8c58-78f3631ef013": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "982454ff-cb94-5e8d-8439-a1fb5b0de45f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "a4a8dc45-7ddb-5044-9834-e25fc60507c4": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "fc597804-3e3b-52b2-ae05-e57561f2dace": {
+      "supports": [
+        "bench",
+        "incline",
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8f873535-6d23-578a-9d30-48ac9a8c95ab": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "flexible"
+    },
+    "fd073c98-77f2-5742-9465-b40ec99ea091": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "60e4a589-55a5-5b07-8ffa-671a1d31a179": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "b9a5c835-5d6b-5f1f-8ced-bf2d917e1243": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "e4cf3214-2237-56cc-95d0-da6462926c31": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "64cb0cd6-2a55-557a-b796-e543a5c948b5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "5e1d2e5c-9327-5e04-8081-6c08ab9c077b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "38e9762d-c652-5516-a367-19bfb144dab7": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8b6b9813-39b1-5c86-89bf-22ab6828556e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "10faac8f-0167-593c-8913-2e12fe2da47e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "b2f12a8f-8799-534b-9482-fd4c676a9c95": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "43876a73-3e7e-5455-babe-3067ae11ca86": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "fe8ead7b-e066-5eae-a4df-0351e7ea06e5": {
+      "supports": [
+        "stops"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "358d82b8-4e8f-5b83-b530-7306cb777ab9": {
+      "supports": [
+        "rack",
+        "stops"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "83c58701-05fa-5032-b5f0-a7a1baed5795": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8f31eae6-fc64-5053-8309-fb3705328a93": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "b1145530-c764-5737-a31e-e56cf2b5bcf5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "4715a4fb-e090-5ae5-873a-ff8d8ebb9ed2": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "aff6b598-8cbb-50b0-8f58-753127fdab32": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "0d8ca964-2d34-56cc-b09e-be9cade5bc01": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "52c487b3-34fa-5675-a3a9-f73227943b77": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "534976b5-b042-5a7b-a681-08da3dc5141e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "a46af5f6-6d02-5f61-891b-3c5f537c5af1": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7f72c48a-428c-58a2-8b78-2e8a2abcdd6f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "92066e74-7fdf-5029-8ac2-bc0ee3dc8fcd": {
+      "supports": [
+        "bench",
+        "rack",
+        "stops"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "b835ca46-4798-526d-8eba-0e37db05b331": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "683216a5-72dd-5200-9fb9-8e0ece4b969d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7fcb25e1-8c43-5fb3-b9ac-58c9b77c79a9": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "2e99601c-e814-5802-8ca6-e158c01e55ca": {
+      "supports": [
+        "bench",
+        "rack",
+        "stops"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "67966f57-c663-56e2-a9a9-2f5cd75f1373": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "f14a8f8e-6c8b-5903-ae75-b865fa7801e1": {
+      "supports": [
+        "bench",
+        "rack",
+        "stops"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "abe44ca3-21ff-56dd-942b-139c67b2c5be": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "70d87820-e8cc-5fa9-9c69-28ab029837a7": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "9e6add62-de5d-5630-832f-f2241a13ce77": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "e8041aa3-73c2-54a7-89c4-da8857bb9b9e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "a86b8a15-b4ed-533f-9036-6f806311ce5e": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "f1734c39-602e-5a88-ad32-21121b6eed53": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "e2d6753c-2fbd-5245-8bd2-0f4eb2dba1a4": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "808f75b8-a151-5375-b2e9-2e8e033ff37e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8de65d30-61ff-558d-8a89-08590e9228b9": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "03bbefa2-d3b2-5df8-9192-a702d88bce0a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "04c6f3a2-889b-578b-838c-975fc50b0bbb": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1117d95d-0276-529e-9c15-9dca0bb2fae6": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "67835175-3600-5dc0-a85c-1a7ad443d0ae": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "2ca16fa1-b7c7-55be-abca-e7f7f3bfcd8c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "bc095e45-b949-57d3-aa8d-b3235a575ff1": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "6751fdec-484c-5c66-95ce-2c235ce4ba81": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1aced67d-66ed-5ecf-af3d-1e6a3fd5139d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "4addccff-6ca2-5935-9f04-d765ff244382": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "20198133-9208-5570-8e86-c827e35d00a2": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1fbeb08c-ef65-5450-80c0-71e43558d9f6": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "2fc2dc14-cdc4-5a2d-8ea9-df964d6e2569": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "d6a74ef4-770a-5e71-a269-cbc22f5da357": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "c7111b08-8cf4-5876-8030-abb30d98bf67": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "2bb302c0-e9ef-589f-945d-18c55b417ddf": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "ad90ab2d-7398-5847-bd88-c19c5285d487": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "5937ccd9-1942-59ad-96c2-fffe5ea36c51": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "6fcc0a8d-5c26-5556-a339-ff5b87912529": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "9cadcbaf-2d08-580c-9565-9921d6a06755": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "flexible"
+    },
+    "814a0b34-8e91-5454-83f8-8e3bb241f38f": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "bf51f89b-9609-5a8f-aeee-e06cec02dcb3": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "5439cf6d-9be2-5060-ab24-1390f94a695d": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "57bafc41-58e6-5fc9-a074-c8ac6ae69bd2": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [
+        "two_lines",
+        "foot_fixture"
+      ],
+      "hand_loads": "none"
+    },
+    "09ed4802-10fe-5d3c-b2b7-0448a5aac565": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "fe87940d-089b-522a-a1a7-f79adea03b9c": {
+      "supports": [],
+      "connections": [
+        "rope"
+      ],
+      "hand_loads": "flexible"
+    },
+    "32f167d3-76f5-587d-b55b-4ba2aa162bc9": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "bfb826b3-c59e-5aac-879c-2918734129aa": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "df1b766b-fe5a-5634-bd4b-1d0d53add35f": {
+      "supports": [],
+      "connections": [
+        "rope"
+      ],
+      "hand_loads": "flexible"
+    },
+    "637c4dbd-fab9-557c-a415-fc2b7e0d9c9e": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "dc19b076-d1af-5460-bd97-398169b53a27": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "e9ddc214-30ac-5e2c-b07a-ad27a0fb5052": {
+      "supports": [
+        "bench",
+        "incline"
+      ],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "d5bb3246-c631-5621-bf3a-6aadaa5062b6": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "d3157f53-4f3e-5de8-b6bf-dbccd94a7351": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "75d3bbc7-229a-5be3-8956-ddc51f7d6579": {
+      "supports": [],
+      "connections": [
+        "rope"
+      ],
+      "hand_loads": "pair"
+    },
+    "2cac2731-f061-59d5-97d2-c224f42cc82a": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "77bc82df-b9ca-52d4-bbda-b8a89546d47e": {
+      "supports": [],
+      "connections": [
+        "rope"
+      ],
+      "hand_loads": "pair"
+    },
+    "165f064b-61e7-587f-9286-e3127aae27b0": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "2179c054-cabf-580e-90a3-c733b4f75d6a": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "584adadc-82b6-5b51-b204-f8e5e0d32778": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "e53f08fa-8cc6-5624-ae57-69c959f20e7c": {
+      "supports": [],
+      "connections": [
+        "ankle_cuff"
+      ],
+      "hand_loads": "none"
+    },
+    "9ee2a83e-29f6-57b3-b209-c6f6fa593ba8": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "d565fbff-203e-57a6-95e7-fc6f62c5d14d": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "88e3c35e-e5a8-58af-b472-27e35af3664e": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "fda9551b-e9c2-5b35-83f6-37ca26d6d216": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "4ddc8697-d025-57c2-8f15-e80a212e9d32": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "937447b5-36bc-5ad3-886a-4218d652339c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "c29aa843-d10a-5404-8b1f-7897e537ecd0": {
+      "supports": [],
+      "connections": [
+        "rope"
+      ],
+      "hand_loads": "pair"
+    },
+    "4d03df37-d993-5eed-94bc-a3c50507a424": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "b234d100-b85d-5f27-b563-1d06649baaf2": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "d2edbbaa-f2f6-5e9a-8cf5-67bafbfee782": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "08ff7158-4c63-5792-bd83-fbe52c5888fd": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "b33e4a08-7d98-5664-a1ce-1860cd034d55": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "pair"
+    },
+    "31506c43-b43e-522c-9c38-197950d8bce5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "a8050a6e-9593-5db6-a605-59422698c115": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "d2c20f36-35c5-5b89-9277-e3005b2ac9d8": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "2d021c5d-ddb3-5e2c-9a0d-07a595e903bd": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e86edda9-9d73-5d94-a654-90eb108a9dd5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "336e1e9f-e6fd-5ec2-b9cf-afe06b7957b0": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "a782884c-2643-50fb-a29a-700854c9befd": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "e0255620-1647-51d1-9590-1bcc98dc6c78": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "dd461d5b-03a6-5983-88ef-6c96ba88cd7b": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "0c3ae710-bc65-5991-81b7-4b263d81f7a1": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "4e964bfa-f386-5f87-a01a-0027ccbb90d0": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "9d6bcd5d-220f-561d-b6a5-acb6392b88a5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "13b2c961-2497-5448-9ec7-b3a393e39295": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "18cc2042-8e1b-5acc-b1c9-91e0a8063274": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "b49224fb-fe0f-57dc-94b0-293f26188b9a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "91ccd337-e0f6-53b9-9f0c-c41a52f2232d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "a5d15371-9dd3-52a4-93da-6ac2d79a49a8": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "2e374fc8-e125-5798-a4cd-ec07be61c8ee": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "e748a3ed-02ae-5bd5-8a44-85f8be69f68c": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "167a07d6-ff04-5b35-9a2a-7ebfd7f79521": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "a7936950-c4b6-59e8-8edd-6da52b48e428": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "4415d75f-eafd-5d21-ba7b-39a9566214c1": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "be992ac3-c4f8-5c08-91e7-c25a40bc1166": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "0e537a6c-f9c0-5792-902a-af3910db82db": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "9cafddd7-44e7-5b13-8c94-89296ba91380": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "b274514e-57ce-5f60-a985-38676af68e42": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "a644522f-05be-5030-bb74-737690fcd7b5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7d17ea69-484c-5e1a-8951-7628051f028a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "8a8d2a8c-cd02-58d7-8b43-244eefded4bc": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "e3a0c231-ab95-5e4f-a3bf-fdbec2f347d1": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "50f35bfb-8723-58dc-9ed2-c4edc180d935": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "b33ba61a-0435-5fb7-9533-e1201068bb5e": {
+      "supports": [
+        "bench",
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "2fc73dcd-2b09-5fad-b474-9814087b0870": {
+      "supports": [
+        "bench",
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "b95b909b-21e6-5407-b9be-6f0ce8d5c306": {
+      "supports": [
+        "bench",
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "2fe1ff29-a880-5095-9fa9-c8fa8785f482": {
+      "supports": [
+        "bench",
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "d2b583c5-0e3c-5ca8-a990-84b74d2196cc": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "c20d698e-c80c-5139-a684-4cf79a622cca": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "531463a1-bb50-5265-8eda-13fbf9a1b7e2": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "7dda82af-7cd5-533c-902b-6e63de252165": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "06811b61-a5b9-5b91-bc0e-b87beee7bb0f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "fdd120b5-3489-5f3c-9ac9-b63c200d7815": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "986f895f-a1a8-52a5-9ab3-bb31f2b8ea96": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "10da4ac0-20c5-5ba0-87a9-0c545c421741": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "ee90b4b6-5531-5ee6-85a4-944d205f42d5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "4c2a8ef5-2ffd-5140-a384-58016c830edc": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7d4e6cbd-e29f-52ad-a5cd-ccf4abc56bab": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "aea27563-40b8-5946-a446-0f36f0a1886c": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7fe25ed7-008f-5f29-a1e2-3db840b94f8e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "e931e6e8-0978-5789-a514-986091ef43c4": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "0762af4b-5056-5db5-89ea-a5e40dde5a66": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "6c874a29-86d1-503f-9838-03f9d948c55d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "30028e26-d420-5570-a10c-256aa23b8716": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "66782fef-f90c-5c60-bdb7-2e4cf3d560ee": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "4e740eee-e8e6-5344-9fa6-38b3a2b29155": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "ab406af0-5c55-5ddf-b34c-b70641f14cfe": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "32ed6e2b-c8ec-58d0-9da4-9151ee36e41b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "9cb10c6d-5cb3-57db-8827-da88dc045273": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "37ddf88a-4c65-5b2a-a803-798708c959d8": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "24d37cb4-efe6-5799-ba3c-448e912553b7": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "b62e3191-3414-5a99-a3c9-0c6a3b2a5392": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "764d65ea-b4d4-50da-a196-008c7db63c35": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "db613e3b-34ed-542a-95ff-e300c32537ad": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "6ba8ae0b-025c-591b-aecc-7364ed26ccb6": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "flexible"
+    },
+    "15adb343-aff4-5801-8a96-8c4d1389fed3": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "340466f9-d34f-5569-88e7-3e4937720ae5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "b51e754e-0e45-5824-ab7c-0c4cf0d20f89": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "157228f2-7049-572b-8573-42fee404a7ef": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "856a78ee-11fe-5cf9-9a4d-3fc876a1387c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "5d210094-5f6e-5f1d-875b-2d5dcc3ad5de": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "5f1e525c-f8c6-50ff-97d2-166e2d197950": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "f9014c9c-c64c-5e08-9d45-64b256ac7c55": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "9d01bf14-838c-5a7b-80c4-4672f51d0a67": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "67f6c263-9973-5499-8416-90f125e97d4c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "ebe9756f-ea9a-59b8-ae2f-a05845ed3d8b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "5572534a-56c3-5251-8ab8-cd6c8e4f8623": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "46992051-5f20-586f-a78c-095df7771f0a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "d77aeba6-9f11-51bc-8f9d-604bbd6f254c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "a828a476-fae1-5e5f-bb9f-6d025c864138": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8e0ccbd0-29c1-58f1-9c0d-06245950ebea": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "4d7bedd5-1184-53c3-a6cc-7613a3bcf5f6": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "531cbbfe-21fa-57c0-b971-c97e2b19b136": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "fe47b733-4c24-5fe7-b797-7b93791045fc": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "289e451b-a5aa-519e-a782-be502b2f5101": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "8bf3078f-5b44-5d78-961c-78ef366d98a0": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "fe9e9058-1f23-5f30-ba95-ac668ec150df": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "0f11b762-2199-5242-ba0d-04c507e43e05": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "94d6ab79-6097-55b5-8f48-1d0a2648c54f": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "58022468-8fef-53a5-a39a-c64229dc82f1": {
+      "supports": [
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "be31afb0-0ae9-59db-a31a-2bbc22af9f22": {
+      "supports": [
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "b091f6d9-c3f3-55b9-9b38-94d87d581de7": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "c43df18d-b03e-5c4c-8554-c720c7b2ae19": {
+      "supports": [
+        "knee_anchor"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "52bdefb2-9475-5d2a-a8c4-06f6aaf2d73a": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "be4939af-ca29-5c9a-8dc9-40f77033520e": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "a77df5bf-07e6-5188-b21c-5a480a896e41": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "634a28b6-3dc4-597e-a106-53b13169ca11": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "9125f57c-5e44-5871-a221-bd6e50a8dde0": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "c4e750ab-a122-5c33-9bba-71a8754a149e": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "41338ddc-31c1-53b1-aeb4-18a23535bc5b": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "70936155-740f-5a29-a2f7-947fbcca0b96": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "007c5e26-81f8-51cf-b780-797f6e3474a2": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "8b1df2da-d45d-5e13-b6a6-3e38c0da18b9": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "6b51acee-ec09-5454-b732-9d32bd39edec": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "bdc1ea76-5bb8-5893-be21-b2ce7882bd69": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "2f1ac689-20c6-5fb0-bbf8-c31b478b7466": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "befde5a9-fd06-53f6-900d-d77df37df640": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "d32a65ef-fb6e-5c0b-b3af-43b476bdebc8": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1b3796f1-8f63-5320-bfd3-4e766af3494e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "f9de7d2b-126c-538c-9f92-ae5678e8d54d": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8de092d3-b561-5728-9d0f-08dabb7a2717": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "e1c8214d-f159-5af6-a7b0-e4032f3d399d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "62fb6931-d994-5cae-960b-f474a32db44a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "60da38a7-a6de-5251-b67c-2ef9b4b953ac": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "d730a08f-9577-500d-82c4-8d0eb10b2816": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8bd033bf-f14e-5362-825b-aebe2d292361": {
+      "supports": [
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "2da3b634-6cff-5fb3-a0ee-e31abc16713b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "b22c10c9-3f50-5383-b5d8-2b332a464629": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "11197b45-e8b9-5fbc-9ba0-b289d4e96e0b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "d60ab520-e3f6-5dd1-a987-f5ae4a008d67": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "9366e34d-1d16-5a83-b5d9-5fb224cb8918": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "42a5208f-3282-5d2f-88a2-aa139d797c81": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "2692280b-4775-5d6e-abf9-fec2a637f023": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7c24d917-a22b-5aa2-afdc-4d2073bde66b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "47a90a3e-aa5d-5639-ad5b-f7598c2a9c6d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "12969f0f-8a6f-561e-bfe6-f1a907f1261c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "3872c112-40cb-56da-aa4c-5230e7b47a0f": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "4047b7b1-e031-58f9-b9fb-5be7a9392585": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1e0256e0-595a-55fe-8f6c-6710b148ffb5": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1f3cc8d5-95e8-5677-b3fb-9b9f3e8ba115": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "f2511f53-05ea-579d-bc75-bda7cfa0f88f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "25b279b7-b30e-50cc-a187-fd7cce26d4b7": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "904fc6ff-ebac-5ee6-bdfb-dd5e9835aea2": {
+      "supports": [
+        "knee_anchor"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "907dcd5b-55b6-5a95-908d-798898b5921e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "4ad69343-0ca1-50d9-99f5-432146fabec1": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "4676f156-7ccb-5789-b7f9-f928f5887286": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "bde32edb-c6c7-595a-8ade-a1c9e9c19501": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "73b752ed-7909-5b40-be5c-3f6d185ff8e2": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "0de20bb3-5bb8-5cd0-8c76-809c0ef6e517": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "eb8fdb4d-6824-521c-8f92-34f49048c596": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "69577504-c708-596e-a222-b87d9714179a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "79a06851-1887-58c1-9c72-763af936d4fb": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "3b30a8e1-7108-591c-8f60-0198eecc9dae": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "83c84000-170d-5d4b-8f99-98a41b24589d": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "33116b66-4239-5618-95fe-416c77711c7a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "e6f75beb-edb8-52c4-b4fd-b4f8e21f57fc": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "flexible"
+    },
+    "cd59a507-f19c-5761-9278-ed87343d8f13": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "c3e3e44c-16f0-5006-ac49-a9b844ddca8b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8f57b65f-a7ad-54e2-ab10-f890e9f255a9": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "639106b5-2bc2-583d-828a-8dfc3a05dd49": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "89966416-f4f6-5989-a5a3-9af9a80511b8": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "6a4d7a08-e919-57fb-b667-142e53796c7b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "1098977b-2328-5264-a940-acde467b98e6": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "90530cb6-f563-5fc4-85a1-72698227d698": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "c1167331-c7bb-5fc2-b316-f687d1b3e4df": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "flexible"
+    },
+    "9489aa9b-7690-53f8-b99c-afb25a125567": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "5cc0671e-4120-5a91-a322-b5304fbd1dde": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "75bb80c8-c082-5cf9-b5c6-9eb3ddb41405": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "a167dced-8ff0-5ee5-b761-69435b5c46c1": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "2c26efde-a99a-59af-baec-c9f039076284": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "46b322a6-cee1-55eb-90ca-2df679f72999": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "068549d6-f13e-5d6f-a417-61ab22a63a95": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "49491a87-2ac4-5999-bd9f-cd8c2bcaacbb": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "17050041-91ae-501b-b77d-f59528ea125d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "11b82203-8248-54ce-9886-75b504e4d642": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "bf15d39d-b0fd-57ea-833d-15e9d1760fee": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "4482feb8-e9bb-564f-904f-eeb55b7d7620": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "d8e43666-f0a8-5d0b-9e84-4ad184329066": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "a14a75ce-7d15-5b4c-82fb-9333e20b4c25": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "56869f24-01af-5958-8761-43a31946ac43": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "6d3b7a10-2e0a-5690-b9d4-c305779ec37a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e6e1de47-2fcf-5aae-b4a8-3868f3837d12": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "d6d0880a-e172-57c5-9985-d559b5628227": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "93c00236-010b-520b-a665-67a975ceb7cf": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "231f2f9d-163f-5a00-a192-33f361cec811": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "35440cec-c1b4-54dd-8a86-c312845049c7": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "56c2788d-9ab2-594f-8efb-7dbcee29e79b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "67246631-23b2-509b-a91c-7f27619f9187": {
+      "supports": [
+        "roller"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "28a178b7-85d1-5e4b-80d6-c61d825cd7e0": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "6626752a-b1fb-5f7b-b25c-9c9946478422": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "ce6c7ca3-60a5-5eef-ba98-d65236636755": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "9c1f5236-b385-5d76-bc2d-2acf2b6bef5c": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "6403d724-af03-5dbc-b4bb-b9eb7327a551": {
+      "supports": [
+        "bench",
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "3d8bfe48-c61c-541d-9eff-f6593ae6fed3": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "ef5a9cdf-a996-5cab-acdd-a05b7cbf8a7e": {
+      "supports": [
+        "bench",
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1b714dbe-a5ee-5dba-9db0-e31dcec032d0": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "0f218584-d636-5f61-ab53-11b431168a07": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "bbfa2f54-30ad-5d40-812f-4e820235dd10": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "46a45ecc-613e-5478-b262-1c509a2672a0": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "88cb51ab-a284-5a5a-9da3-3f6123af6915": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "28fff280-7902-5af3-8f4f-469629f7c781": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "142ea25a-8af6-557d-aadd-36b6b00c3b11": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "f4ab8c21-18b9-52d2-bb66-3392737d122a": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "488768be-3324-5fb0-bd5b-9d8ad3da9075": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "5568b4f4-f106-55f2-b740-4e0ea53bd259": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "d296522f-9705-549c-bc02-05a934cee3ac": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "e00dcbc5-fa8d-5be0-b4e9-b28ea6008c3e": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "single"
+    },
+    "27be0533-2ffa-5345-aeaa-2e5f9b055ae5": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "f574d4e0-3e8b-5449-b0d4-102653b81695": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "single"
+    },
+    "ebf44215-642a-5639-ac00-326dfeb1de2e": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "none"
+    },
+    "7b17e75a-5a47-548c-980f-1ca7b37e8d12": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "none"
+    },
+    "e28706e5-1a04-547d-b1b2-1c24e586fcf7": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "3e65761d-a7d6-57cb-86e6-f844b533fdac": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "d13fddf5-25bc-5a25-8593-9958bec47615": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [
+        "rope"
+      ],
+      "hand_loads": "pair"
+    },
+    "2a080812-b70d-59a4-bcb3-54e913c6dcd8": {
+      "supports": [],
+      "connections": [
+        "rope"
+      ],
+      "hand_loads": "pair"
+    },
+    "254272fb-9ba6-5cca-9f7d-7c891c2d5752": {
+      "supports": [],
+      "connections": [
+        "rope"
+      ],
+      "hand_loads": "pair"
+    },
+    "e1bd2d62-0b93-5cf8-b543-c8d9e66c5563": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "none"
+    },
+    "c6496b3e-1c0b-578c-a0df-4e648edc3143": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "e72706a3-32f5-5d4a-b8f3-2e9e10a7c18d": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "c67a3618-5dfc-50e2-bbc7-6248404624d7": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "a947e7bf-6a35-58b0-93f9-4aa877409c1a": {
+      "supports": [],
+      "connections": [
+        "ankle_cuff"
+      ],
+      "hand_loads": "single"
+    },
+    "1695c2f5-980a-565b-b205-6b29d177bec5": {
+      "supports": [],
+      "connections": [
+        "straight_bar"
+      ],
+      "hand_loads": "single"
+    },
+    "e419d825-c44e-5c79-b4b0-030d97c074f0": {
+      "supports": [],
+      "connections": [
+        "ankle_cuff"
+      ],
+      "hand_loads": "single"
+    },
+    "adecd194-d589-5862-a672-fe2b4962f380": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [
+        "ankle_cuff"
+      ],
+      "hand_loads": "single"
+    },
+    "e6cd7ef6-c60a-5fdd-8eba-fe7379315a3f": {
+      "supports": [],
+      "connections": [
+        "two_lines"
+      ],
+      "hand_loads": "pair"
+    },
+    "5c21980e-f822-53ff-bb5f-078ecfa22db5": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e1814b05-95ae-5edb-8003-9dd18262e4aa": {
+      "supports": [
+        "bench",
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "47ff5547-68f8-5ab7-8752-bd2016023652": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "98f82ec2-b2a3-5e11-bf12-02c2dd0950dc": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8bba575e-f5eb-5305-9412-fece3625e6dc": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "b972d40d-7585-5cbb-b8d5-8fc9eeec7781": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "a61a5109-1885-51e7-aea3-e9ef24f081e1": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "be1ea5da-3e31-5e23-951b-5c980242fc89": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "38777e98-044c-5146-aeb9-57fa95d29f41": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "c006118f-e7f7-531f-83ab-5eae867e4f71": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "14347905-f135-53e9-975d-552a8531a65d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "9c46b216-5ccc-5e0d-9bb0-11f59243bb2c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "14da1412-bb91-51c1-86de-869e6f1c9df4": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "11327f7f-21d2-5848-a87c-ab24236d5dec": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "f348ef92-28fe-5328-8e22-bf3f47bd87a9": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "53b38b5a-2a42-58a4-b695-f4ebaa372044": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "e0224990-853c-5c9c-845d-b33952a0ad6f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "c9611158-b932-5558-86bf-368f3255e65a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1b18c51f-5e90-5959-a815-84e0ade7d814": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "2669697f-c6c7-508b-97ed-e2d74e827270": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "a749816b-9e4d-555d-927e-fbd32ae8a35f": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e167b521-232a-5830-94b7-0ad4c53cd2f3": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "eefb5d10-3605-54e2-880e-d244ad9377aa": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "8f0b85ad-6348-5340-ad0d-7228051c3d13": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "7050aafd-72e0-5154-92de-7abc1e3c22c8": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "9bd8dbe3-e6ce-5da2-9509-a6624793c39c": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "fe132342-ef34-5356-9ef5-16f151d28b7f": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "4d31e3f3-5df5-5eb9-9544-d2b7ef15fef9": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "46bb748d-d4c5-5bec-88bb-8057a657d525": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e90e1c0e-7a9e-52dd-ba81-a47e4a2360a5": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "ffa48bc8-d443-5aba-82e2-aac98de81bff": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "0a4c67c8-6664-5e3f-8340-dfc1f4ea9d97": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "fff3d78d-80c3-51c3-909c-67904784770f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e3771aa2-03cb-5d2c-89b3-ad7b9ca8fe21": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "9871e792-def6-5695-be6f-d8276812ba44": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "3e3f387f-8b86-5c3f-84dd-2feb7bccada7": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "c2952541-01e6-5339-8992-499de6bd6a7e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "0942accb-125c-5919-862c-f8370c20d36d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "40f04c90-a88c-55bc-8c08-03d989e28c53": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1cd50db4-efa6-5eaa-90f5-6650de9c70ed": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f": {
+      "supports": [
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "046bd870-a798-580b-ad69-b7dc5e510daf": {
+      "supports": [
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "cf6a821e-75c2-514f-bd8a-2439c8b654f4": {
+      "supports": [
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "589ab23d-ab8a-5670-9a0b-27b0a8c77f2a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "d38a8c84-7082-5229-9ada-6b166bf22984": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "92732e8f-c15a-5175-a63e-ee2d2a8aec69": {
+      "supports": [
+        "incline"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "4f385fa6-a8b2-506a-a27a-f7ff1bc65393": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "99959aa5-7762-53dd-ad32-df214a4ba781": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8c05bcde-24ca-5770-a639-8d17a9e74b55": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "842664a1-6351-554b-9688-9de4be9a1e05": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "3b5e4e2f-1839-5440-8585-98cf5fc1d03b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "0babb053-cdf5-579f-8dfd-09fd096bb627": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8a3297c5-0f11-5f9f-97ec-dd0592f054df": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7e630beb-03d3-55e1-a49c-2dc72861fe0a": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "141d1417-b307-5a6d-b6db-d16d8084a2d0": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "2dec23a2-9ea2-521a-b46c-bb0f1d44475c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "ad3a5344-3349-512e-ad14-516e4b5fa0dc": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "b14cfa77-ad6a-53c2-8917-927e768cf8ee": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "fd51bb03-6713-55c5-8fb3-7db24b232295": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "812c02ce-7cdb-5e84-ad6f-9d6f6c804267": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "f1e65608-2d40-58c4-b999-06a00c423057": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "fd8d3dce-307b-5baf-948c-e57aaf541f0c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "f5633bb3-1f27-5873-a693-6e510e48656c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "5d4e31de-eee5-5712-bbb5-98e1fc138694": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "dd8e4d11-323b-550b-8157-27aedd01f332": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "6b5f1d24-65a5-5eb8-b0c4-baca0d752ebe": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "08617075-da82-505f-9ccf-3f80b6fe5a5a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "57396951-297d-5fd7-b2ff-1c5871c192d8": {
+      "supports": [
+        "knee_anchor"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "725a2249-21b9-507d-b73b-87fbac14f26c": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "c7a85fd8-3872-5ae1-8ffe-db41985a238c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "c1da1faa-e511-59eb-b855-cd8944438ca2": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "29dd8b9f-761c-558a-8a6d-d2cbb47c5c78": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "9a8282bd-ef3f-5e2f-b601-5e767acb0e80": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "5e7b5c41-45d5-52d8-b6bc-7b85084ca449": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7ae307c9-c36d-50a4-9716-f2e1e24a5677": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "55914ae9-485f-5b96-ba0e-e83c01c46c4a": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "8d85eab5-eb12-53c0-a86a-11e7efe24a1f": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "f28a553b-a1bf-5481-afa3-f4b266e60e0a": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "758cc223-6dc7-5fb0-9077-d94adbdcbeaf": {
+      "supports": [
+        "bench",
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "b627ba13-b02a-532c-8be7-1d761c314d4b": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "384c5fcf-3884-517d-a019-413b34d15c82": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "484fd607-dbb7-5082-976f-61e9c0039fab": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "dae31a5c-60de-5650-83e0-caca26353162": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "1d17a4e2-484a-523d-8dbf-05a8273d7c36": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "c998af5c-0f8a-5718-8775-bc4dbe92229e": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "bb0d1c8e-409f-5247-9a3e-3995483e76bb": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "3f8b0fdd-91d8-5265-807e-8b379b66d4f3": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "ce093ef5-9e9e-549f-9dc9-200be7a1ddfd": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "547f67e5-c060-5cf8-bd7c-45bf35b61865": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "ae1befc3-050d-58b3-826b-67d228412357": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "cd7a1cd3-bbcc-54b8-ae9e-c7f9af2e9589": {
+      "supports": [],
+      "connections": [
+        "ankle_cuff"
+      ],
+      "hand_loads": "none"
+    },
+    "d33715ad-ab18-5908-b99a-18b02cc6899b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "584ea4fd-7280-5244-b9a6-f6c724ba4f69": {
+      "supports": [],
+      "connections": [
+        "ankle_cuff"
+      ],
+      "hand_loads": "none"
+    },
+    "77294622-2187-5665-9bbd-0a31964f3853": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "a562d790-c9fc-5ddc-9564-64c23493c8a6": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "91e7121c-480d-5a3f-866e-59453af15be3": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1ec39806-5627-539e-b6f9-5de49317db18": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "07818f3f-cc38-5fcb-a8ab-d7a7b2badc35": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "bba828d7-1141-5d98-85f9-503db94b0be8": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "498e9d82-c16a-5bec-8e09-159755b7209d": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "19bd2f11-22c1-57ea-b125-9aa8115cab85": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "0397a07c-3be0-5654-98ed-b528e26ddfc6": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "4de69f5c-2e0e-58f3-aed0-b32a4b6ca4f3": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "943520db-d8a7-5a0f-b845-2c53c156bc88": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "a2c97720-16e4-59c2-a27b-a1524e17cc0b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "58a9db3d-8835-5f03-b675-355e3c886df1": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "6ad10885-acc7-566a-bfc2-526cb38468d2": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "cc6c364b-d87f-52d1-87e3-73147883654f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "c9340178-3df2-52d1-b25e-8ee148563e48": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "b3c5a8a3-beb9-5b05-a2b5-28bb2334d348": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "d80e9cc5-5212-519c-abd0-ec30438dee95": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "09eaf0bf-c483-5edd-9375-188b3057c849": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "0a908a2d-e631-54b5-b661-64bac015f33d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "d1b2d89f-7be4-5a86-ab73-6735619ce32e": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "bba70eb4-9f94-592b-ad84-6d201bb5ab91": {
+      "supports": [
+        "knee_anchor"
+      ],
+      "connections": [],
+      "hand_loads": "unknown"
+    },
+    "81f1fd01-c571-5d9f-8725-1e5ce3e7cd66": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "162f9b21-5388-50e2-9d25-6bde6c4922d2": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "38d266c9-08e6-52a8-abbb-6de8b940bbae": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "caada25f-d44a-5763-9615-2daef34fa1d3": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "96ffd569-ffc0-5064-a4f6-4e7b072e9866": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "8ecc5ba6-e4b2-56e6-9baf-ae8b3a380966": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "c5331b90-fa58-5f36-a9ec-d1224c15f67c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "5df4537d-0aa6-5ef6-bc59-daa5a8730166": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "3c58a9e4-a2e0-58f0-b55a-f0fa38278b9e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "5d990c9c-98c2-5e4e-afab-3e25b0dfa433": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1643f628-341d-5ad6-931f-94e487ab8c0c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "360a7ef4-9c5b-562b-add1-ab7210ce362f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "867f6485-d05e-5595-9994-8b31bc1d553f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "b425705c-3d31-55c9-a2ca-89e47e863ebb": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "52386785-5ba0-50eb-b152-359ccb5640c4": {
+      "supports": [
+        "platform"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "4bcf4128-d809-5a6a-85b0-de8fd3ece3ce": {
+      "supports": [
+        "bench",
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "a45a13db-fffa-5a9b-a23e-fd92ba656c2c": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e3d02ab1-c906-5adf-8554-9df33affdc57": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "6a2d3651-299a-582f-ad29-f89f5b489d76": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "78400017-08aa-57aa-9e71-1bf7412a7505": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "747ed59b-484d-5906-858f-05ae381692b0": {
+      "supports": [
+        "knee_anchor"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "25f6affb-e83b-5475-9ec3-ca2a508c7820": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e574836e-cfb6-50e8-8c92-8755aced1a6d": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "718da3fc-ed21-5af1-868c-f9efaccc91a0": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "fca28668-18ff-568e-9ba1-d4d2d7cdd754": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "984eacb6-ad15-5805-8dd7-ce8e7cc20fe6": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "618b7f4f-a16b-5a02-9582-40f3527201c7": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "32346f39-6b66-563c-8487-baa9d0136da4": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "311e1c6c-5119-5e67-ad8d-d5338db4b28e": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "70f5c0d4-4079-56dd-9f85-3544a998da25": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "94d7b8fb-92eb-5277-b6db-1f2fdd3981a7": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "3325b93b-35ad-5512-9102-32c6356fdcbe": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "dadf1303-48f0-50c1-9a02-2e15573f6d6b": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "7414928d-17a7-5dd5-a3fe-b75cfdec7111": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "9baacf87-573e-5976-9075-d20a3ab51822": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "43842faa-7b5c-54a2-9c23-534b768166ab": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "514fd936-b231-52ef-bcb4-62820f4ebf26": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "18def645-d2b3-5ece-bfc5-8419eb11f558": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "2ac68461-e2cc-5d54-9895-8bda8432ecb4": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "c9428bfa-53ad-5341-9f0d-eb4056344b14": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "f7303772-151d-5372-9172-4914e6aeebb3": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "6f0029ec-459f-5003-974c-1f54014dabbe": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "f0c97422-a136-5dce-bcf1-f85c7f957bec": {
+      "supports": [],
+      "connections": [
+        "foot_fixture"
+      ],
+      "hand_loads": "none"
+    },
+    "349d2987-ee33-5913-a90b-2f4f488251c5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "7c3aa7dc-4acf-528e-8a5a-889851e3bbd6": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "b32442f7-0c47-5ce4-a0bf-fa7516a7f614": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "d23965b8-4a85-5660-aec8-b91ccce471e5": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "0cbe5c3e-1763-5f85-a03e-dbcdedf91874": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "6f50df91-70c4-5d43-8f73-d8c2f847baab": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "d494ae26-39cc-532d-a1dd-f611291e3b76": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "ea2335d2-1c89-51a0-b0fb-912dfd26e854": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "5f246da9-a7a7-52f9-886b-78b17b45129e": {
+      "supports": [
+        "rack"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "8a38a21f-31fc-537f-be4e-b72820f6e328": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "2fe52946-de2a-515b-8306-a1b841315516": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "09d4aba5-97b3-52ef-9c20-50d199483f3d": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "40c3af75-1b8d-5cec-90a0-b5e57d7b620f": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "3db26d8e-adb6-5735-b32f-be4bf76bc096": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "784e9d9e-6bb5-5976-84c5-1cbbba70cee4": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "00a53c28-3935-5be4-8355-d9fe7d626776": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "b1dd4186-5d8a-590c-a59f-d4adbcf57613": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "cffe452a-4472-529e-aeac-b31f15803d15": {
+      "supports": [
+        "bench"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "51fb6f07-ef28-5102-888d-efc330d52ddf": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "84d4f511-b632-5de0-b2a2-385b76c2afed": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "26be7013-bd90-5610-9554-536a4e8c7835": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "057c32d9-41a4-52a6-88ca-023dcfd2e92f": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e5d97233-f547-528a-969d-d36fa6337779": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "b0d2ef6d-1ffd-5dd2-8cdb-e621773ed022": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "f3d56d24-879c-5a8a-a82d-4259a846c2bc": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "f061261f-c4db-5bef-9e89-39951d2f63a9": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "b20bbabf-d872-581b-967a-be014c340ca5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "059852c0-febc-54d3-b685-e9ffc354d4fd": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "d3c88ee0-a953-5a00-a117-e503cbffee41": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "ff7595d3-b3e1-50af-9140-79a5c627600d": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "f9145e39-7abf-59c2-ae13-380a6f7e5b23": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "dc0e726f-69ba-5d78-86c5-c850de09f107": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "74e16e4a-250b-586f-9980-2b0a4a493d0d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e9ea4691-853b-5a0a-a1c1-7ed0416e4d6b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "6b532f83-888d-569c-a37f-51eace2eb552": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "a7f6d407-8b4c-5ea5-a1da-6efafb1fa21e": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "5abe988a-01aa-5cdb-b54d-56682817d2b1": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "377944b2-0834-5c7d-adb0-ffb12e98fbe5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "ece70ccf-bbf7-523e-b767-b64ef10f8561": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "7887bdad-8a6d-5fe0-8daf-a21903027b0d": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e94baec2-2b4e-5d2f-995f-8f555712dc85": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "b2a127bf-95da-5fec-8a3f-66c23b2a6c58": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "bb48f050-763c-5310-a338-88445df53353": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "168add5f-ca6a-5742-b00a-e04303affe05": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "pair"
+    },
+    "989a21b9-9b9c-5f49-9563-b9febf843bc8": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "a76ffe96-49f3-58d9-a019-3816a627dc76": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "04194a48-ddc4-58b2-9873-59cae1cb5fac": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "81768b2b-191b-5a59-8489-9839819ae7f2": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "8750ac87-684f-5e62-9788-e798e783c5fa": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "4786d1e5-4ebe-5746-ab42-35fd2f62871e": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "82f0a6b9-d370-5bda-a5d7-fb9b02ed4e57": {
+      "supports": [
+        "rings"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "56a4c54d-4cc1-5120-a4e9-914cbe23ad8b": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "unknown"
+    },
+    "580e3d31-a869-543d-a8fd-66390acd6b72": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "ff320158-d4c8-5a18-83d4-cb214f56dac2": {
+      "supports": [
+        "bar"
+      ],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "e24f111e-5278-5da2-88fe-518f44ea63e5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "96409aa2-38fa-52aa-a297-f89b8a2ba503": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "c262a35b-8ce2-50dd-8ed0-d0c6d7526b8c": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "537aabde-32bb-59aa-81b9-beb8692bd768": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "84f52603-8510-5053-98d9-058506e655ba": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "a7d54c6a-9226-5a38-a29b-84b842d14992": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "40b6b2be-cf14-5d01-9af1-b660437cc131": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "b7985a81-a228-5a13-a5a9-580d6c16ac00": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "single"
+    },
+    "1636e641-e680-5898-adb2-a8cefe9519f5": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "666aa15c-70f4-5204-9ca7-927a932502b8": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    },
+    "0ccabc77-284e-5765-8778-6c496bd12ac7": {
+      "supports": [],
+      "connections": [],
+      "hand_loads": "none"
+    }
+  },
+  "initial": {
+    "26fb282e-f91b-5e01-9a35-38656576097f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fedad881-86d9-59a8-b93c-08f30f24fd5e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "534a6a89-522c-5c76-a7c6-dcc42e745ccd": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a3c473f2-d0cc-56b1-81a7-173e32b0dbed": {
+      "issue": "none",
+      "reason": ""
+    },
+    "f0861ff6-c6c8-589a-beaf-4f5336f4befb": {
+      "issue": "none",
+      "reason": ""
+    },
+    "54c3e839-bb5c-54b8-a151-3acec2dd1419": {
+      "issue": "none",
+      "reason": ""
+    },
+    "81b9bf9f-ba5c-5a56-b5cf-ace2c5b61664": {
+      "issue": "none",
+      "reason": ""
+    },
+    "3c366a30-29b9-5b1d-86d6-3bc55935584a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c8baf644-ce29-5dc2-ba9b-9cc234de9638": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e0c6fc86-c4a4-5c9f-86e8-2171cf9168df": {
+      "issue": "target",
+      "reason": "Clean and press are Olympic-style multi-joint lifts; front deltoids are a prime mover in the press, but quadriceps/glutes drive the clean, so listing only those three as primary targets neglects major prime movers (e.g., trapezius, hamstrings) though it is partially plausible."
+    },
+    "78e6f74d-d531-5f67-a72c-e2e2b961bd61": {
+      "issue": "none",
+      "reason": "Clean-and-push-press uses quads/glutes to drive the clean and front delts to press; listed muscles plausibly fit the combined lift."
+    },
+    "fd79e2cb-f802-504a-8bef-2bcf00220b80": {
+      "issue": "none",
+      "reason": ""
+    },
+    "50a009cb-7d3d-5846-ab2b-65d6e7559cf0": {
+      "issue": "joint",
+      "reason": "Cuban press is a shoulder rotation (external rotation) drill; rear delts are prime movers of horizontal abduction, not the defining external-rotation phase."
+    },
+    "bee658cf-bfbd-5e54-982f-df4b21d4ca1d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2649a061-2969-5722-b6c7-428c4283e08b": {
+      "issue": "target",
+      "reason": "Curtsy lunge is a multi-joint lower-body lift; primary targets should include quads and glutes, not only back gluteal, and front quadriceps alone omits the trailing-leg contribution."
+    },
+    "cf6bb2d0-512b-5263-aa89-d1e667dff597": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2a9929df-11d5-56e8-860e-b4b7c13f64c7": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8aded436-084f-58bd-9562-152dfc555fe7": {
+      "issue": "none",
+      "reason": ""
+    },
+    "7652f436-a9b7-56c2-aa87-35522862509e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "af217e72-a5bb-5778-8859-0cdc62715bc3": {
+      "issue": "none",
+      "reason": ""
+    },
+    "57dacaf8-a2b4-59cf-98be-74044bf49ad4": {
+      "issue": "none",
+      "reason": ""
+    },
+    "7dd91414-c838-5750-b2f2-909665497ad5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "70ae5c6f-6f53-5ee6-9574-400d761215d5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "f81fe880-37cb-59bd-ad8e-42130833e0a4": {
+      "issue": "none",
+      "reason": ""
+    },
+    "46054dfb-ed13-59bf-820a-7761a28254c4": {
+      "issue": "none",
+      "reason": ""
+    },
+    "da2e181b-65b7-57a3-b165-bee530f7aa21": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c64529ca-ef3c-5840-9605-6c4d4e0e9cf2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "0e8446c2-702e-53b8-b4c6-ed00e79dc60b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5a0d4699-1092-51f2-8c58-78f3631ef013": {
+      "issue": "none",
+      "reason": ""
+    },
+    "982454ff-cb94-5e8d-8439-a1fb5b0de45f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a4a8dc45-7ddb-5044-9834-e25fc60507c4": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fc597804-3e3b-52b2-ae05-e57561f2dace": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8f873535-6d23-578a-9d30-48ac9a8c95ab": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fd073c98-77f2-5742-9465-b40ec99ea091": {
+      "issue": "none",
+      "reason": ""
+    },
+    "60e4a589-55a5-5b07-8ffa-671a1d31a179": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b9a5c835-5d6b-5f1f-8ced-bf2d917e1243": {
+      "issue": "target",
+      "reason": "Adductors are not primary movers in a lateral lunge; the lead-leg quadriceps and gluteal muscles drive it, while adductors act more as stabilizers or at most synergists."
+    },
+    "e4cf3214-2237-56cc-95d0-da6462926c31": {
+      "issue": "none",
+      "reason": ""
+    },
+    "64cb0cd6-2a55-557a-b796-e543a5c948b5": {
+      "issue": "target",
+      "reason": "A muscle snatch is a hip- and knee-extension power movement; the gluteals and quadriceps are primary movers, while anterior deltoids and upper trapezius contribute to the pull."
+    },
+    "5e1d2e5c-9327-5e04-8081-6c08ab9c077b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "38e9762d-c652-5516-a367-19bfb144dab7": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8b6b9813-39b1-5c86-89bf-22ab6828556e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "10faac8f-0167-593c-8913-2e12fe2da47e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b2f12a8f-8799-534b-9482-fd4c676a9c95": {
+      "issue": "none",
+      "reason": ""
+    },
+    "43876a73-3e7e-5455-babe-3067ae11ca86": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fe8ead7b-e066-5eae-a4df-0351e7ea06e5": {
+      "issue": "target",
+      "reason": "Pin press is a bench press variant: pressing from pins is driven by anterior deltoid and triceps brachii, with pectoralis major only assisting; listing chest as primary understates the actual prime movers."
+    },
+    "358d82b8-4e8f-5b83-b530-7306cb777ab9": {
+      "issue": "target",
+      "reason": "Pin squat is a paused partial/full squat driven by quadriceps, gluteus maximus, and adductors; listing only quadriceps and gluteal as primary is plausible for a squat variant."
+    },
+    "83c58701-05fa-5032-b5f0-a7a1baed5795": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8f31eae6-fc64-5053-8309-fb3705328a93": {
+      "issue": "target",
+      "reason": "Power jerk drives the bar overhead with the legs and hips, then completes with the arms; anterior deltoid is dominant in the press phase but quadriceps and gluteals are prime movers of the drive."
+    },
+    "b1145530-c764-5737-a31e-e56cf2b5bcf5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4715a4fb-e090-5ae5-873a-ff8d8ebb9ed2": {
+      "issue": "target",
+      "reason": "Push jerk is a dip-drive-and-press; quadriceps and gluteals are prime movers of the dip/drive, while anterior deltoid completes the overhead lockout. Listing only deltoid omits the primary leg drive."
+    },
+    "aff6b598-8cbb-50b0-8f58-753127fdab32": {
+      "issue": "target",
+      "reason": "Push press uses a leg dip and drive to initiate the bar; quadriceps and gluteals are prime movers, with anterior deltoid finishing the press. Listing only deltoid omits the primary drive."
+    },
+    "0d8ca964-2d34-56cc-b09e-be9cade5bc01": {
+      "issue": "none",
+      "reason": ""
+    },
+    "52c487b3-34fa-5675-a3a9-f73227943b77": {
+      "issue": "none",
+      "reason": ""
+    },
+    "534976b5-b042-5a7b-a681-08da3dc5141e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a46af5f6-6d02-5f61-891b-3c5f537c5af1": {
+      "issue": "none",
+      "reason": ""
+    },
+    "7f72c48a-428c-58a2-8b78-2e8a2abcdd6f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "92066e74-7fdf-5029-8ac2-bc0ee3dc8fcd": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b835ca46-4798-526d-8eba-0e37db05b331": {
+      "issue": "none",
+      "reason": ""
+    },
+    "683216a5-72dd-5200-9fb9-8e0ece4b969d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "67966f57-c663-56e2-a9a9-2f5cd75f1373": {
+      "issue": "none",
+      "reason": "Seated calf raise isolates back calves; plausible with barbell or load"
+    },
+    "f14a8f8e-6c8b-5903-ae75-b865fa7801e1": {
+      "issue": "none",
+      "reason": "Barbell seated overhead press targets front deltoids as a prime mover; setup and tracking are plausible."
+    },
+    "abe44ca3-21ff-56dd-942b-139c67b2c5be": {
+      "issue": "none",
+      "reason": ""
+    },
+    "70d87820-e8cc-5fa9-9c69-28ab029837a7": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e8041aa3-73c2-54a7-89c4-da8857bb9b9e": {
+      "issue": "none",
+      "reason": "Barbell single-leg RDL is a hip-hinge movement; hamstrings and gluteals are plausible primary movers, with weight as external load."
+    },
+    "a86b8a15-b4ed-533f-9036-6f806311ce5e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "f1734c39-602e-5a88-ad32-21121b6eed53": {
+      "issue": "target",
+      "reason": "Snatch is a whole-body lift driven by hip/knee extension; FRONT_DELTOIDS only stabilize the overhead catch and are not a primary mover."
+    },
+    "e2d6753c-2fbd-5245-8bd2-0f4eb2dba1a4": {
+      "issue": "target",
+      "reason": "Snatch balance is a squat catch and overhead stabilization; FRONT_DELTOIDS and glutes are not primary movers, and the elbows drive under the bar."
+    },
+    "808f75b8-a151-5375-b2e9-2e8e033ff37e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8de65d30-61ff-558d-8a89-08590e9228b9": {
+      "issue": "none",
+      "reason": ""
+    },
+    "03bbefa2-d3b2-5df8-9192-a702d88bce0a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "04c6f3a2-889b-578b-838c-975fc50b0bbb": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1117d95d-0276-529e-9c15-9dca0bb2fae6": {
+      "issue": "none",
+      "reason": ""
+    },
+    "67835175-3600-5dc0-a85c-1a7ad443d0ae": {
+      "issue": "target",
+      "reason": "Split jerk is driven by triceps and shoulder elevation; front deltoids contribute but front quadriceps receive little direct load in the split position."
+    },
+    "2ca16fa1-b7c7-55be-abca-e7f7f3bfcd8c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "bc095e45-b949-57d3-aa8d-b3235a575ff1": {
+      "issue": "none",
+      "reason": "Barbell held on back while plantarflexing the ankles under body weight; matches standing calf raise and gastrocnemius/soleus target."
+    },
+    "6751fdec-484c-5c66-95ce-2c235ce4ba81": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4addccff-6ca2-5935-9f04-d765ff244382": {
+      "issue": "none",
+      "reason": "Front squat to overhead press plausibly uses quads, glutes, and front deltoids as prime movers."
+    },
+    "20198133-9208-5570-8e86-c827e35d00a2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1fbeb08c-ef65-5450-80c0-71e43558d9f6": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d6a74ef4-770a-5e71-a269-cbc22f5da357": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c7111b08-8cf4-5876-8030-abb30d98bf67": {
+      "issue": "target",
+      "reason": "Seated floor Z press: anterior deltoids assist, but the description names no prime-mover configuration; with no setup or cues given, FRONT_DELTOIDS alone is not the primary driver."
+    },
+    "2bb302c0-e9ef-589f-945d-18c55b417ddf": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ad90ab2d-7398-5847-bd88-c19c5285d487": {
+      "issue": "none",
+      "reason": "Zercher squat is a knee-dominant squat; listed primary quadriceps and gluteal targets are plausible."
+    },
+    "5937ccd9-1942-59ad-96c2-fffe5ea36c51": {
+      "issue": "none",
+      "reason": "Bench dip plausibly uses body weight with triceps as prime movers; the supplied record is sparse but not contradictory."
+    },
+    "6fcc0a8d-5c26-5556-a339-ff5b87912529": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9cadcbaf-2d08-580c-9565-9921d6a06755": {
+      "issue": "none",
+      "reason": ""
+    },
+    "814a0b34-8e91-5454-83f8-8e3bb241f38f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "bf51f89b-9609-5a8f-aeee-e06cec02dcb3": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5439cf6d-9be2-5060-ab24-1390f94a695d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "57bafc41-58e6-5fc9-a074-c8ac6ae69bd2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "09ed4802-10fe-5d3c-b2b7-0448a5aac565": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fe87940d-089b-522a-a1a7-f79adea03b9c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "32f167d3-76f5-587d-b55b-4ba2aa162bc9": {
+      "issue": "target",
+      "reason": "Cable deadlift primaries omit the hip extensors? Glutes/hamstrings are listed, but erector spinae and quadriceps are also primary movers in a deadlift."
+    },
+    "bfb826b3-c59e-5aac-879c-2918734129aa": {
+      "issue": "target",
+      "reason": "External rotation of the glenohumeral joint is driven primarily by infraspinatus/teres minor, not the back deltoids; the posterior deltoid assists only minimally."
+    },
+    "df1b766b-fe5a-5634-bd4b-1d0d53add35f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "637c4dbd-fab9-557c-a415-fc2b7e0d9c9e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "dc19b076-d1af-5460-bd97-398169b53a27": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e9ddc214-30ac-5e2c-b07a-ad27a0fb5052": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d5bb3246-c631-5621-bf3a-6aadaa5062b6": {
+      "issue": "target",
+      "reason": "Internal rotation is produced by subscapularis and other rotator cuff/pectoral muscles; the front deltoid is not a prime mover for this rotation."
+    },
+    "d3157f53-4f3e-5de8-b6bf-dbccd94a7351": {
+      "issue": "target",
+      "reason": "Lateral raise abduction is driven by the lateral/middle deltoid (with supraspinatus); the front deltoid is only an assistor, so the listed primary target is wrong."
+    },
+    "75d3bbc7-229a-5be3-8956-ddc51f7d6579": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2cac2731-f061-59d5-97d2-c224f42cc82a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "77bc82df-b9ca-52d4-bbda-b8a89546d47e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "165f064b-61e7-587f-9286-e3127aae27b0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2179c054-cabf-580e-90a3-c733b4f75d6a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "584adadc-82b6-5b51-b204-f8e5e0d32778": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e53f08fa-8cc6-5624-ae57-69c959f20e7c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9ee2a83e-29f6-57b3-b209-c6f6fa593ba8": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d565fbff-203e-57a6-95e7-fc6f62c5d14d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "88e3c35e-e5a8-58af-b472-27e35af3664e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4ddc8697-d025-57c2-8f15-e80a212e9d32": {
+      "issue": "none",
+      "reason": "Cable shrug with weight tracking and trapezius as primary is plausible; scapular elevation matches the named movement."
+    },
+    "937447b5-36bc-5ad3-886a-4218d652339c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4d03df37-d993-5eed-94bc-a3c50507a424": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b234d100-b85d-5f27-b563-1d06649baaf2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "08ff7158-4c63-5792-bd83-fbe52c5888fd": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b33e4a08-7d98-5664-a1ce-1860cd034d55": {
+      "issue": "none",
+      "reason": ""
+    },
+    "31506c43-b43e-522c-9c38-197950d8bce5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a8050a6e-9593-5db6-a605-59422698c115": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d2c20f36-35c5-5b89-9277-e3005b2ac9d8": {
+      "issue": "target",
+      "reason": "Chin-up is a compound pull; because the elbows flex with the shoulders extended, latissimus dorsi and biceps brachii are prime movers, while upper back is only a regional/coarse tag."
+    },
+    "2d021c5d-ddb3-5e2c-9a0d-07a595e903bd": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e86edda9-9d73-5d94-a654-90eb108a9dd5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "336e1e9f-e6fd-5ec2-b9cf-afe06b7957b0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a782884c-2643-50fb-a29a-700854c9befd": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e0255620-1647-51d1-9590-1bcc98dc6c78": {
+      "issue": "none",
+      "reason": ""
+    },
+    "dd461d5b-03a6-5983-88ef-6c96ba88cd7b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "0c3ae710-bc65-5991-81b7-4b263d81f7a1": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4e964bfa-f386-5f87-a01a-0027ccbb90d0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9d6bcd5d-220f-561d-b6a5-acb6392b88a5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "13b2c961-2497-5448-9ec7-b3a393e39295": {
+      "issue": "target",
+      "reason": "A dumbbell clean and press is driven by the hips and legs in the clean plus anterior deltoids and triceps in the press; the listed front deltoids fit, but quadriceps and gluteals are secondary assistors, not primary targets."
+    },
+    "18cc2042-8e1b-5acc-b1c9-91e0a8063274": {
+      "issue": "none",
+      "reason": ""
+    },
+    "91ccd337-e0f6-53b9-9f0c-c41a52f2232d": {
+      "issue": "resistance",
+      "reason": "The dumbbell devil's press is a burpee-like push-up with overhead press; its quads and glutes are not prime movers, and listed primary muscles misidentify the movement as a lower-leg/hip lift rather than a shoulder/chest press."
+    },
+    "2e374fc8-e125-5798-a4cd-ec07be61c8ee": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e748a3ed-02ae-5bd5-8a44-85f8be69f68c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a7936950-c4b6-59e8-8edd-6da52b48e428": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4415d75f-eafd-5d21-ba7b-39a9566214c1": {
+      "issue": "none",
+      "reason": ""
+    },
+    "be992ac3-c4f8-5c08-91e7-c25a40bc1166": {
+      "issue": "none",
+      "reason": ""
+    },
+    "0e537a6c-f9c0-5792-902a-af3910db82db": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9cafddd7-44e7-5b13-8c94-89296ba91380": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b274514e-57ce-5f60-a985-38676af68e42": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a644522f-05be-5030-bb74-737690fcd7b5": {
+      "issue": "target",
+      "reason": "Halo is a circumduction of the arm around the head; deltoids act as prime movers but anterior/posterior deltoid both as primary is a stretch as front deltoid is primary only through part of the arc, not a clear defining primary pair."
+    },
+    "7d17ea69-484c-5e1a-8951-7628051f028a": {
+      "issue": "target",
+      "reason": "Hammer curl uses neutral grip, making brachialis and brachioradialis primary elbow flexors; biceps is still active but brachioradialis/forearm is the defining primary, not biceps as a primary."
+    },
+    "8a8d2a8c-cd02-58d7-8b43-244eefded4bc": {
+      "issue": "target",
+      "reason": "High pull's primary movers are glutes/hamstrings/traps and posterior deltoid for the pull and shrug; front deltoid is not a primary mover in a high pull."
+    },
+    "e3a0c231-ab95-5e4f-a3bf-fdbec2f347d1": {
+      "issue": "none",
+      "reason": ""
+    },
+    "50f35bfb-8723-58dc-9ed2-c4edc180d935": {
+      "issue": "target",
+      "reason": "The primary hip extensor in a hip thrust is the gluteus maximus, not BACK_GLUTEAL, which denotes the gluteus medius/minimus hip abductors."
+    },
+    "b33ba61a-0435-5fb7-9533-e1201068bb5e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2fc73dcd-2b09-5fad-b474-9814087b0870": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b95b909b-21e6-5407-b9be-6f0ce8d5c306": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2fe1ff29-a880-5095-9fa9-c8fa8785f482": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d2b583c5-0e3c-5ca8-a990-84b74d2196cc": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c20d698e-c80c-5139-a684-4cf79a622cca": {
+      "issue": "none",
+      "reason": ""
+    },
+    "531463a1-bb50-5265-8eda-13fbf9a1b7e2": {
+      "issue": "target",
+      "reason": "Lateral raise is driven by the lateral deltoid, not the front deltoids; FRONT_DELTOIDS is not the primary target."
+    },
+    "7dda82af-7cd5-533c-902b-6e63de252165": {
+      "issue": "target",
+      "reason": "Single-dumbbell lateral raise: the lateral/middle deltoid is the prime mover for shoulder abduction, not the front deltoid (which mainly flexes the shoulder)."
+    },
+    "06811b61-a5b9-5b91-bc0e-b87beee7bb0f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fdd120b5-3489-5f3c-9ac9-b63c200d7815": {
+      "issue": "none",
+      "reason": ""
+    },
+    "986f895f-a1a8-52a5-9ab3-bb31f2b8ea96": {
+      "issue": "none",
+      "reason": ""
+    },
+    "10da4ac0-20c5-5ba0-87a9-0c545c421741": {
+      "issue": "support",
+      "reason": "Mountain climbers are bodyweight; holding dumbbells in a plank is support not resistance. The countdown tracking is plausible; the front-abs prime is defensible as hip flexion under trunk support."
+    },
+    "ee90b4b6-5531-5ee6-85a4-944d205f42d5": {
+      "issue": "target",
+      "reason": "Overhead carry: holding dumbbells overhead is an isometric shoulder-flexion/stability task where front deltoids act as stabilizers, not prime movers. Tracking by count is plausible."
+    },
+    "4c2a8ef5-2ffd-5140-a384-58016c830edc": {
+      "issue": "none",
+      "reason": ""
+    },
+    "7d4e6cbd-e29f-52ad-a5cd-ccf4abc56bab": {
+      "issue": "none",
+      "reason": ""
+    },
+    "aea27563-40b8-5946-a446-0f36f0a1886c": {
+      "issue": "none",
+      "reason": "Plausible: pullover loads lats/upper back and chest with shoulder extension; listed muscles are reasonable primaries."
+    },
+    "7fe25ed7-008f-5f29-a1e2-3db840b94f8e": {
+      "issue": "none",
+      "reason": "Push press is driven by front deltoids and triceps with lower-body assist; front deltoids are a plausible primary."
+    },
+    "e931e6e8-0978-5789-a514-986091ef43c4": {
+      "issue": "none",
+      "reason": "Bodyweight push-up primarily targets front chest, with triceps/anterior deltoid assistance."
+    },
+    "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45": {
+      "issue": "none",
+      "reason": "Rear delt fly primarily targets rear deltoids; upper back stabilizes."
+    },
+    "0762af4b-5056-5db5-89ea-a5e40dde5a66": {
+      "issue": "none",
+      "reason": "Renegade row primarily works upper back/lats with anti-rotation bracing; listed primary is plausible."
+    },
+    "6c874a29-86d1-503f-9838-03f9d948c55d": {
+      "issue": "none",
+      "reason": "Reverse curl targets brachialis/biceps and forearm extensors; front biceps and forearm tags are fair."
+    },
+    "30028e26-d420-5570-a10c-256aa23b8716": {
+      "issue": "none",
+      "reason": "Reverse lunge with dumbbell pair loads quads and glutes; listed primaries are plausible."
+    },
+    "66782fef-f90c-5c60-bdb7-2e4cf3d560ee": {
+      "issue": "none",
+      "reason": "Single-dumbbell reverse lunge still loads quads and glutes; asymmetric carry adds stability demand, not a contradiction."
+    },
+    "4e740eee-e8e6-5344-9fa6-38b3a2b29155": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ab406af0-5c55-5ddf-b34c-b70641f14cfe": {
+      "issue": "none",
+      "reason": ""
+    },
+    "32ed6e2b-c8ec-58d0-9da4-9151ee36e41b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9cb10c6d-5cb3-57db-8827-da88dc045273": {
+      "issue": "none",
+      "reason": ""
+    },
+    "37ddf88a-4c65-5b2a-a803-798708c959d8": {
+      "issue": "none",
+      "reason": ""
+    },
+    "24d37cb4-efe6-5799-ba3c-448e912553b7": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b62e3191-3414-5a99-a3c9-0c6a3b2a5392": {
+      "issue": "none",
+      "reason": ""
+    },
+    "764d65ea-b4d4-50da-a196-008c7db63c35": {
+      "issue": "none",
+      "reason": ""
+    },
+    "db613e3b-34ed-542a-95ff-e300c32537ad": {
+      "issue": "target",
+      "reason": "Dumbbell side bend loads lateral trunk flexion; prime movers are the lateral obliques and quadratus lumborum, not the front obliques."
+    },
+    "6ba8ae0b-025c-591b-aecc-7364ed26ccb6": {
+      "issue": "none",
+      "reason": ""
+    },
+    "15adb343-aff4-5801-8a96-8c4d1389fed3": {
+      "issue": "none",
+      "reason": ""
+    },
+    "340466f9-d34f-5569-88e7-3e4937720ae5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b51e754e-0e45-5824-ab7c-0c4cf0d20f89": {
+      "issue": "none",
+      "reason": ""
+    },
+    "157228f2-7049-572b-8573-42fee404a7ef": {
+      "issue": "none",
+      "reason": ""
+    },
+    "856a78ee-11fe-5cf9-9a4d-3fc876a1387c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5d210094-5f6e-5f1d-875b-2d5dcc3ad5de": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5f1e525c-f8c6-50ff-97d2-166e2d197950": {
+      "issue": "none",
+      "reason": ""
+    },
+    "f9014c9c-c64c-5e08-9d45-64b256ac7c55": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9d01bf14-838c-5a7b-80c4-4672f51d0a67": {
+      "issue": "target",
+      "reason": "Dumbbell swing is a hip-hinge swing primarily driven by gluteals/hamstrings; listing only these omits erector spinae/core but is plausible. No strong contradiction."
+    },
+    "67f6c263-9973-5499-8416-90f125e97d4c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ebe9756f-ea9a-59b8-ae2f-a05845ed3d8b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5572534a-56c3-5251-8ab8-cd6c8e4f8623": {
+      "issue": "target",
+      "reason": "Turkish get-up is a multi-stage lift where the holding shoulder/trunk and glute/quad drive the get-up; listing abs, obliques, gluteal and quad as primary is coarse but plausible. No clear contradiction."
+    },
+    "46992051-5f20-586f-a78c-095df7771f0a": {
+      "issue": "target",
+      "reason": "Upright row primarily targets lateral deltoids and upper traps; front deltoids are secondary, but coarse regional tags make this plausible."
+    },
+    "d77aeba6-9f11-51bc-8f9d-604bbd6f254c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a828a476-fae1-5e5f-bb9f-6d025c864138": {
+      "issue": "target",
+      "reason": "A dumbbell windmill's primary mover is the hip/oblique complex controlling hip hinge with rotation; FRONT_OBLIQUES is a plausible prime mover, but the issue is that lateral oblique work, not frontal, is involved, so FRONT_OBLIQUES is a mis-tag."
+    },
+    "8e0ccbd0-29c1-58f1-9c0d-06245950ebea": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4d7bedd5-1184-53c3-a6cc-7613a3bcf5f6": {
+      "issue": "none",
+      "reason": ""
+    },
+    "531cbbfe-21fa-57c0-b971-c97e2b19b136": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fe47b733-4c24-5fe7-b797-7b93791045fc": {
+      "issue": "none",
+      "reason": ""
+    },
+    "289e451b-a5aa-519e-a782-be502b2f5101": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8bf3078f-5b44-5d78-961c-78ef366d98a0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fe9e9058-1f23-5f30-ba95-ac668ec150df": {
+      "issue": "none",
+      "reason": ""
+    },
+    "0f11b762-2199-5242-ba0d-04c507e43e05": {
+      "issue": "none",
+      "reason": ""
+    },
+    "94d6ab79-6097-55b5-8f48-1d0a2648c54f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "58022468-8fef-53a5-a39a-c64229dc82f1": {
+      "issue": "none",
+      "reason": ""
+    },
+    "be31afb0-0ae9-59db-a31a-2bbc22af9f22": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b091f6d9-c3f3-55b9-9b38-94d87d581de7": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c43df18d-b03e-5c4c-8554-c720c7b2ae19": {
+      "issue": "none",
+      "reason": ""
+    },
+    "52bdefb2-9475-5d2a-a8c4-06f6aaf2d73a": {
+      "issue": "target",
+      "reason": "Pull-ups are prime-driven by lats and elbow flexors; upper-back muscles assist, so listing BACK_UPPER_BACK as the sole primary is an imprecise/incorrect target."
+    },
+    "be4939af-ca29-5c9a-8dc9-40f77033520e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a77df5bf-07e6-5188-b21c-5a480a896e41": {
+      "issue": "none",
+      "reason": ""
+    },
+    "634a28b6-3dc4-597e-a106-53b13169ca11": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9125f57c-5e44-5871-a221-bd6e50a8dde0": {
+      "issue": "target",
+      "reason": "Primary tag lists chest, but the dip chain is dominated by triceps with anterior deltoid and pectoralis assistance; chest is not the sole primary mover."
+    },
+    "c4e750ab-a122-5c33-9bba-71a8754a149e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "41338ddc-31c1-53b1-aeb4-18a23535bc5b": {
+      "issue": "tracking",
+      "reason": "Ring L-sit is a static hold; COUNTDOWN tracking implies a timed hold metric, not body-weight movement or incremental load."
+    },
+    "70936155-740f-5a29-a2f7-947fbcca0b96": {
+      "issue": "none",
+      "reason": ""
+    },
+    "007c5e26-81f8-51cf-b780-797f6e3474a2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8b1df2da-d45d-5e13-b6a6-3e38c0da18b9": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6b51acee-ec09-5454-b732-9d32bd39edec": {
+      "issue": "none",
+      "reason": ""
+    },
+    "bdc1ea76-5bb8-5893-be21-b2ce7882bd69": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2f1ac689-20c6-5fb0-bbf8-c31b478b7466": {
+      "issue": "none",
+      "reason": ""
+    },
+    "befde5a9-fd06-53f6-900d-d77df37df640": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d32a65ef-fb6e-5c0b-b3af-43b476bdebc8": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1b3796f1-8f63-5320-bfd3-4e766af3494e": {
+      "issue": "target",
+      "reason": "A dumbbell clean is a hip-driven explosive pull, so glutes and quads are prime movers; however, the listed primary muscles omit the hip extensors' main synergist and the upper-body pull that drives the second pull. But the primary list is incomplete rather than contradictory, so this is plausible."
+    },
+    "f9de7d2b-126c-538c-9f92-ae5678e8d54d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8de092d3-b561-5728-9d0f-08dabb7a2717": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e1c8214d-f159-5af6-a7b0-e4032f3d399d": {
+      "issue": "target",
+      "reason": "External rotation is driven by the infraspinatus/teres minor, not the posterior deltoid; back deltoids only assist and stabilize the arm."
+    },
+    "62fb6931-d994-5cae-960b-f474a32db44a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "60da38a7-a6de-5251-b67c-2ef9b4b953ac": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d730a08f-9577-500d-82c4-8d0eb10b2816": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8bd033bf-f14e-5362-825b-aebe2d292361": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2da3b634-6cff-5fb3-a0ee-e31abc16713b": {
+      "issue": "tracking",
+      "reason": "A carry is timed by duration or distance; COUNTDOWN does not measure the loaded carry despite the overhead position."
+    },
+    "b22c10c9-3f50-5383-b5d8-2b332a464629": {
+      "issue": "none",
+      "reason": ""
+    },
+    "11197b45-e8b9-5fbc-9ba0-b289d4e96e0b": {
+      "issue": "support",
+      "reason": "The plank stance and anti-rotation bracing are primary demands; the row's prime mover is the lat/upper-back musculature, and support is not the limiting factor described."
+    },
+    "d60ab520-e3f6-5dd1-a987-f5ae4a008d67": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9366e34d-1d16-5a83-b5d9-5fb224cb8918": {
+      "issue": "none",
+      "reason": ""
+    },
+    "42a5208f-3282-5d2f-88a2-aa139d797c81": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2692280b-4775-5d6e-abf9-fec2a637f023": {
+      "issue": "none",
+      "reason": ""
+    },
+    "7c24d917-a22b-5aa2-afdc-4d2073bde66b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "47a90a3e-aa5d-5639-ad5b-f7598c2a9c6d": {
+      "issue": "target",
+      "reason": "The glutes and quads are secondary; the dumbbell snatch is driven primarily by the hips and posterior chain. Listing gluteal and quadriceps as the sole prime movers overstates knee extension."
+    },
+    "12969f0f-8a6f-561e-bfe6-f1a907f1261c": {
+      "issue": "tracking",
+      "reason": "A loaded carry is tracked by distance/time or load, not a countdown. The obliques and lower back work isometrically as stabilizers, not repeated prime-mover action."
+    },
+    "3872c112-40cb-56da-aa4c-5230e7b47a0f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4047b7b1-e031-58f9-b9fb-5be7a9392585": {
+      "issue": "target",
+      "reason": "Upright row primarily targets side deltoids and upper trapezius, not front deltoids and back trapezius as listed."
+    },
+    "1e0256e0-595a-55fe-8f6c-6710b148ffb5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1f3cc8d5-95e8-5677-b3fb-9b9f3e8ba115": {
+      "issue": "none",
+      "reason": ""
+    },
+    "f2511f53-05ea-579d-bc75-bda7cfa0f88f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "25b279b7-b30e-50cc-a187-fd7cce26d4b7": {
+      "issue": "none",
+      "reason": ""
+    },
+    "904fc6ff-ebac-5ee6-bdfb-dd5e9835aea2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "907dcd5b-55b6-5a95-908d-798898b5921e": {
+      "issue": "target",
+      "reason": "Recovery spin is low-intensity cardio; quads are not a primary target demanding emphasis."
+    },
+    "4ad69343-0ca1-50d9-99f5-432146fabec1": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4676f156-7ccb-5789-b7f9-f928f5887286": {
+      "issue": "none",
+      "reason": ""
+    },
+    "bde32edb-c6c7-595a-8ade-a1c9e9c19501": {
+      "issue": "none",
+      "reason": ""
+    },
+    "73b752ed-7909-5b40-be5c-3f6d185ff8e2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "0de20bb3-5bb8-5cd0-8c76-809c0ef6e517": {
+      "issue": "none",
+      "reason": ""
+    },
+    "eb8fdb4d-6824-521c-8f92-34f49048c596": {
+      "issue": "none",
+      "reason": ""
+    },
+    "69577504-c708-596e-a222-b87d9714179a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "79a06851-1887-58c1-9c72-763af936d4fb": {
+      "issue": "none",
+      "reason": ""
+    },
+    "3b30a8e1-7108-591c-8f60-0198eecc9dae": {
+      "issue": "none",
+      "reason": ""
+    },
+    "83c84000-170d-5d4b-8f99-98a41b24589d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "33116b66-4239-5618-95fe-416c77711c7a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e6f75beb-edb8-52c4-b4fd-b4f8e21f57fc": {
+      "issue": "none",
+      "reason": ""
+    },
+    "cd59a507-f19c-5761-9278-ed87343d8f13": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c3e3e44c-16f0-5006-ac49-a9b844ddca8b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8f57b65f-a7ad-54e2-ab10-f890e9f255a9": {
+      "issue": "none",
+      "reason": ""
+    },
+    "639106b5-2bc2-583d-828a-8dfc3a05dd49": {
+      "issue": "none",
+      "reason": ""
+    },
+    "89966416-f4f6-5989-a5a3-9af9a80511b8": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6a4d7a08-e919-57fb-b667-142e53796c7b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1098977b-2328-5264-a940-acde467b98e6": {
+      "issue": "target",
+      "reason": "Dead hang is primarily grip/forearm endurance, but the forearms act isometrically to hold the body; FRONT_FOREARM is a stabilizer rather than the primary mover of a hang."
+    },
+    "90530cb6-f563-5fc4-85a1-72698227d698": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c1167331-c7bb-5fc2-b316-f687d1b3e4df": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9489aa9b-7690-53f8-b99c-afb25a125567": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5cc0671e-4120-5a91-a322-b5304fbd1dde": {
+      "issue": "none",
+      "reason": ""
+    },
+    "75bb80c8-c082-5cf9-b5c6-9eb3ddb41405": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a167dced-8ff0-5ee5-b761-69435b5c46c1": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2c26efde-a99a-59af-baec-c9f039076284": {
+      "issue": "none",
+      "reason": ""
+    },
+    "46b322a6-cee1-55eb-90ca-2df679f72999": {
+      "issue": "none",
+      "reason": ""
+    },
+    "068549d6-f13e-5d6f-a417-61ab22a63a95": {
+      "issue": "none",
+      "reason": ""
+    },
+    "49491a87-2ac4-5999-bd9f-cd8c2bcaacbb": {
+      "issue": "none",
+      "reason": ""
+    },
+    "17050041-91ae-501b-b77d-f59528ea125d": {
+      "issue": "tracking",
+      "reason": "A plank is isometric; COUNTDOWN tracking implies a timed hold, not reps, and no rep count is defined."
+    },
+    "11b82203-8248-54ce-9886-75b504e4d642": {
+      "issue": "none",
+      "reason": ""
+    },
+    "bf15d39d-b0fd-57ea-833d-15e9d1760fee": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4482feb8-e9bb-564f-904f-eeb55b7d7620": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d8e43666-f0a8-5d0b-9e84-4ad184329066": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a14a75ce-7d15-5b4c-82fb-9333e20b4c25": {
+      "issue": "none",
+      "reason": ""
+    },
+    "56869f24-01af-5958-8761-43a31946ac43": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6d3b7a10-2e0a-5690-b9d4-c305779ec37a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e6e1de47-2fcf-5aae-b4a8-3868f3837d12": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d6d0880a-e172-57c5-9985-d559b5628227": {
+      "issue": "none",
+      "reason": ""
+    },
+    "93c00236-010b-520b-a665-67a975ceb7cf": {
+      "issue": "none",
+      "reason": ""
+    },
+    "231f2f9d-163f-5a00-a192-33f361cec811": {
+      "issue": "none",
+      "reason": ""
+    },
+    "35440cec-c1b4-54dd-8a86-c312845049c7": {
+      "issue": "none",
+      "reason": ""
+    },
+    "56c2788d-9ab2-594f-8efb-7dbcee29e79b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "67246631-23b2-509b-a91c-7f27619f9187": {
+      "issue": "none",
+      "reason": ""
+    },
+    "28a178b7-85d1-5e4b-80d6-c61d825cd7e0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6626752a-b1fb-5f7b-b25c-9c9946478422": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ce6c7ca3-60a5-5eef-ba98-d65236636755": {
+      "issue": "target",
+      "reason": "A loaded carry's primary challenge is bracing/isometric trunk and grip, not quadriceps and glutes as prime movers; those are stabilizers during walking, not primary targets."
+    },
+    "9c1f5236-b385-5d76-bc2d-2acf2b6bef5c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6403d724-af03-5dbc-b4bb-b9eb7327a551": {
+      "issue": "none",
+      "reason": ""
+    },
+    "3d8bfe48-c61c-541d-9eff-f6593ae6fed3": {
+      "issue": "target",
+      "reason": "A front rack carry is primarily a loaded walk: the stance leg (gluteals/quads) supports and propels the load isometrically/eccentrically, but it is not a squat-pattern mover, and 'COUNTUP' with no load/reps cue leaves the primary targets mis-specified."
+    },
+    "ef5a9cdf-a996-5cab-acdd-a05b7cbf8a7e": {
+      "issue": "demand",
+      "reason": "An incline curl on a bench biases the long head of the biceps at a stretch angle, but the movement is still elbow flexion with the shoulder fixed; naming only FRONT_BICEPS is plausible, so the strongest issue is the unstated 'incline' angle rather than a joint contradiction."
+    },
+    "1b714dbe-a5ee-5dba-9db0-e31dcec032d0": {
+      "issue": "joint",
+      "reason": "A JM press is a hybrid close-grip bench/skull-crusher: the elbows extend while the shoulders horizontally adduct, so the triceps are prime movers but the exercise also loads the elbow joint at extreme flexion \u2014 the triceps label is defensible, so no stronger contradiction is present."
+    },
+    "0f218584-d636-5f61-ab53-11b431168a07": {
+      "issue": "tracking",
+      "reason": "Jump squats are tracked by body mass/height or jump distance, not by 'WEIGHT' on a barbell; a barbell jump squat with added load is unusual, and 'WEIGHT' tracking conflicts with the ballistic, body-weight-driven nature of the jump."
+    },
+    "bbfa2f54-30ad-5d40-812f-4e820235dd10": {
+      "issue": "target",
+      "reason": "A muscle clean is a high-pull-to-rack with triple extension; the prime movers are the hip extensors and knee extensors plus the ankle plantarflexors, while the trapezius assists scapular elevation \u2014 it is not a primary target, and no squat depth phase is present."
+    },
+    "46a45ecc-613e-5478-b262-1c509a2672a0": {
+      "issue": "target",
+      "reason": "Like the front rack carry, a Zercher carry is a loaded walk; the quads and gluteals act as stance-leg stabilizers/propulsors, but the exercise is not a squat-pattern lift, and 'COUNTUP' without a distance/load cue does not define a resistance."
+    },
+    "88cb51ab-a284-5a5a-9da3-3f6123af6915": {
+      "issue": "resistance",
+      "reason": "A Zercher deadlift's prime movers are the hip and knee extensors and the trunk/erector spinae; the bar is held in the elbow crook, so the biceps and forearm flexors resist elbow extension \u2014 the quadriceps/gluteal label is plausible but the elbow-flexor demand is omitted."
+    },
+    "28fff280-7902-5af3-8f4f-469629f7c781": {
+      "issue": "target",
+      "reason": "A box jump from a bench is a plyometric jump: the prime movers are the hip and knee extensors concentrically and eccentrically, but 'BODY_WEIGHT' tracking with 'FRONT_QUADRICEPS'/'BACK_GLUTEAL' omits the calf plantarflexors and the landing absorption, so the target list is incomplete rather than contradictory."
+    },
+    "142ea25a-8af6-557d-aadd-36b6b00c3b11": {
+      "issue": "demand",
+      "reason": "A calf raise works GASTROCNEMIUS/SOLEUS (ankle plantarflexors), not BACK_CALVES identified as the calf region; bodyweight alone may be insufficient but the mismatch is the specified primary target."
+    },
+    "f4ab8c21-18b9-52d2-bb66-3392737d122a": {
+      "issue": "none",
+      "reason": "Bench hip thrust with body weight; hip extension makes gluteals a plausible primary mover and BODY_WEIGHT fits body mass moving."
+    },
+    "488768be-3324-5fb0-bd5b-9d8ad3da9075": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5568b4f4-f106-55f2-b740-4e0ea53bd259": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e00dcbc5-fa8d-5be0-b4e9-b28ea6008c3e": {
+      "issue": "none",
+      "reason": "Rear foot elevated split squat with cable resistance; front quad and rear-leg glute as prime movers is plausible, and weight as tracking is conventional."
+    },
+    "27be0533-2ffa-5345-aeaa-2e5f9b055ae5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ebf44215-642a-5639-ac00-326dfeb1de2e": {
+      "issue": "resistance",
+      "reason": "Cable Good Morning loads torso/hip extension, not body mass as in barbell good morning; BACK_HAMSTRING and GLUTEAL are plausible prime movers, but the resistance tag should be CABLE, not WEIGHT."
+    },
+    "7b17e75a-5a47-548c-980f-1ca7b37e8d12": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e28706e5-1a04-547d-b1b2-1c24e586fcf7": {
+      "issue": "target",
+      "reason": "Cable resistance adds horizontal/backward demand and bracing; front quadriceps and back gluteal are not both primary in a single lunge phase."
+    },
+    "e1bd2d62-0b93-5cf8-b543-c8d9e66c5563": {
+      "issue": "none",
+      "reason": "Seated cable calf raise resists plantarflexion; soleus is a primary target, and BACK_CALVES is a plausible coarse tag."
+    },
+    "c6496b3e-1c0b-578c-a0df-4e648edc3143": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e72706a3-32f5-5d4a-b8f3-2e9e10a7c18d": {
+      "issue": "none",
+      "reason": "Cable resistance at shoulder level matches a serratus punch; front-chest tag is an acceptable coarse region for the intended anterior shoulder/scapular protraction."
+    },
+    "c67a3618-5dfc-50e2-bbc7-6248404624d7": {
+      "issue": "none",
+      "reason": "Single-arm cable pulldown plausibly targets upper back; cable weight tracks the motion and no contradiction is evident."
+    },
+    "a947e7bf-6a35-58b0-93f9-4aa877409c1a": {
+      "issue": "none",
+      "reason": "Single-arm overhead cable triceps extension with load tracked by weight; triceps is the prime mover and the setup is plausible."
+    },
+    "1695c2f5-980a-565b-b205-6b29d177bec5": {
+      "issue": "none",
+      "reason": "Cable single-arm pushdown: elbow extension against cable resistance, triceps as prime mover; plausible as described."
+    },
+    "e419d825-c44e-5c79-b4b0-030d97c074f0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "adecd194-d589-5862-a672-fe2b4962f380": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e6cd7ef6-c60a-5fdd-8eba-fe7379315a3f": {
+      "issue": "tracking",
+      "reason": "Y-raise relies on cable resistance, not weighted load progression; 'WEIGHT' implies external weight despite lack of loading specification."
+    },
+    "5c21980e-f822-53ff-bb5f-078ecfa22db5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e1814b05-95ae-5edb-8003-9dd18262e4aa": {
+      "issue": "none",
+      "reason": ""
+    },
+    "47ff5547-68f8-5ab7-8752-bd2016023652": {
+      "issue": "target",
+      "reason": "Dumbbell clean is a full-body power lift; specifying back glutes, hamstrings, quads, calves, and traps omits the primary hip/knee extensors while labeling secondary/trunk stabilizers as primary."
+    },
+    "98f82ec2-b2a3-5e11-bf12-02c2dd0950dc": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8bba575e-f5eb-5305-9412-fece3625e6dc": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b972d40d-7585-5cbb-b8d5-8fc9eeec7781": {
+      "issue": "demand",
+      "reason": "Jump squat requires explosive triple extension; body-weight tracking is appropriate but listing only quads/glutes omits calves and hip flexors as key contributors."
+    },
+    "a61a5109-1885-51e7-aea3-e9ef24f081e1": {
+      "issue": "target",
+      "reason": "Lying leg raise primarily targets hip flexors, with abs as stabilizer; listing only front abs misidentifies the prime mover."
+    },
+    "be1ea5da-3e31-5e23-951b-5c980242fc89": {
+      "issue": "target",
+      "reason": "Dumbbells overhead during squat train the deltoids as stabilizers during shoulder flexion, not as prime movers; the front deltoids are not a primary mover in an overhead squat."
+    },
+    "38777e98-044c-5146-aeb9-57fa95d29f41": {
+      "issue": "support",
+      "reason": "A true pistol squat is performed on one leg; a dumbbell counterbalance is optional, but the exercise requires single-leg support, so the primary quads/glutes alongside pistol is plausible only if unloaded balance is assumed."
+    },
+    "c006118f-e7f7-531f-83ab-5eae867e4f71": {
+      "issue": "resistance",
+      "reason": "In a plank drag, the limbs move the dumbbell laterally rather than the trunk moving against it; the drag is an anti-rotation/stabilization drill, not a primary front-abs/obliques mover in the conventional sense."
+    },
+    "14347905-f135-53e9-975d-552a8531a65d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9c46b216-5ccc-5e0d-9bb0-11f59243bb2c": {
+      "issue": "resistance",
+      "reason": "A dumbbell sit-up uses the dumbbell as resistance, but body weight is the driver; the front abs are the prime mover, so tracking BODY_WEIGHT with a dumbbell is inconsistent with the weighted curl/raise pattern."
+    },
+    "14da1412-bb91-51c1-86de-869e6f1c9df4": {
+      "issue": "none",
+      "reason": ""
+    },
+    "11327f7f-21d2-5848-a87c-ab24236d5dec": {
+      "issue": "joint",
+      "reason": "A squeeze press is a horizontal adduction exercise with dumbbells pressed together; the chest is the mover, so FRONT_CHEST is plausible, though the initial joint/positioning is adduction, not shoulder flexion."
+    },
+    "f348ef92-28fe-5328-8e22-bf3f47bd87a9": {
+      "issue": "none",
+      "reason": ""
+    },
+    "53b38b5a-2a42-58a4-b695-f4ebaa372044": {
+      "issue": "none",
+      "reason": "Dumbbell Tate Press targets triceps; weight is tracked and unnamed fields need no checking."
+    },
+    "c9611158-b932-5558-86bf-368f3255e65a": {
+      "issue": "none",
+      "reason": "Dumbbell woodchop is a torso rotation/resistance exercise; front obliques assist rotary trunk control as a coarse tag, and no explicit contradiction in the record."
+    },
+    "1b18c51f-5e90-5959-a815-84e0ade7d814": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2669697f-c6c7-508b-97ed-e2d74e827270": {
+      "issue": "support",
+      "reason": "The front lever's scapular depressors and lats resist body extension; the rectus abdominis and upper back are stabilizers, not the primary anti-extension movers, so the listed primary muscles misstate the support demand."
+    },
+    "a749816b-9e4d-555d-927e-fbd32ae8a35f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e167b521-232a-5830-94b7-0ad4c53cd2f3": {
+      "issue": "none",
+      "reason": ""
+    },
+    "eefb5d10-3605-54e2-880e-d244ad9377aa": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8f0b85ad-6348-5340-ad0d-7228051c3d13": {
+      "issue": "target",
+      "reason": "Back lever is primarily an anterior-chain/isometric core and hip-extension hold; glutes and lower-back erectors are not the main prime movers, and upper back is secondary."
+    },
+    "7050aafd-72e0-5154-92de-7abc1e3c22c8": {
+      "issue": "none",
+      "reason": "Front lever primes lats/upper back and abs as anti-extension trunk stabilizers; plausible."
+    },
+    "9bd8dbe3-e6ce-5da2-9509-a6624793c39c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fe132342-ef34-5356-9ef5-16f151d28b7f": {
+      "issue": "support",
+      "reason": "Ring handstand push-up on rings requires shoulder/scapular stabilizing work, but only front deltoids are listed as primary; the shoulder girdle and triceps contribute meaningfully, so the single-muscle claim is underspecified."
+    },
+    "46bb748d-d4c5-5bec-88bb-8057a657d525": {
+      "issue": "support",
+      "reason": "A ring plank is supported on unstable rings, so the rings\u2014not the abs\u2014are the support; torso stability is the challenge, but abs as sole primary tag is coarse rather than a clear contradiction."
+    },
+    "0a4c67c8-6664-5e3f-8340-dfc1f4ea9d97": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fff3d78d-80c3-51c3-909c-67904784770f": {
+      "issue": "none",
+      "reason": "Ab wheel rollout loads body weight through the anterior core; abs and obliques are plausible prime movers, and single-arm variation is a fair variant."
+    },
+    "e3771aa2-03cb-5d2c-89b3-ad7b9ca8fe21": {
+      "issue": "tracking",
+      "reason": "Single-arm dumbbell Arnold press loads a hand-held weight, but the entry's tracking demands limb-positioning rather than incremental load, so the weight/reps progression does not track the resistance."
+    },
+    "9871e792-def6-5695-be6f-d8276812ba44": {
+      "issue": "none",
+      "reason": "Single-arm dumbbell bent-over row: setup and naming fit; upper-back/back is a plausible primary target with external load tracked on the moving dumbbell."
+    },
+    "3e3f387f-8b86-5c3f-84dd-2feb7bccada7": {
+      "issue": "none",
+      "reason": "Bottoms-up carry demands upright forearm and grip stabilization, making front forearm a plausible primary target for the counting carry."
+    },
+    "c2952541-01e6-5339-8992-499de6bd6a7e": {
+      "issue": "target",
+      "reason": "Primary list omits the triceps for the overhead press effort; front trapezius and glutes are secondary/assisting here."
+    },
+    "0942accb-125c-5919-862c-f8370c20d36d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1cd50db4-efa6-5eaa-90f5-6650de9c70ed": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "cf6a821e-75c2-514f-bd8a-2439c8b654f4": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d38a8c84-7082-5229-9ada-6b166bf22984": {
+      "issue": "none",
+      "reason": "Single-arm dumbbell overhead squat plausibly loads front quads and glutes with shoulder stabilization from front deltoids; tracking weight is acceptable."
+    },
+    "4f385fa6-a8b2-506a-a27a-f7ff1bc65393": {
+      "issue": "none",
+      "reason": "Stationary dumbbell is moved by elbow flexion/scapular retraction; upper back and trapezius act as prime movers, chest-supported setup plausible."
+    },
+    "99959aa5-7762-53dd-ad32-df214a4ba781": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8c05bcde-24ca-5770-a639-8d17a9e74b55": {
+      "issue": "none",
+      "reason": ""
+    },
+    "842664a1-6351-554b-9688-9de4be9a1e05": {
+      "issue": "target",
+      "reason": "Woodchop is primarily a rotational core exercise driven by internal/external obliques and abdominal wall; the front obliques alone do not capture the listed target, and no rotation plane is specified."
+    },
+    "3b5e4e2f-1839-5440-8585-98cf5fc1d03b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "0babb053-cdf5-579f-8dfd-09fd096bb627": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8a3297c5-0f11-5f9f-97ec-dd0592f054df": {
+      "issue": "none",
+      "reason": ""
+    },
+    "7e630beb-03d3-55e1-a49c-2dc72861fe0a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "141d1417-b307-5a6d-b6db-d16d8084a2d0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2dec23a2-9ea2-521a-b46c-bb0f1d44475c": {
+      "issue": "none",
+      "reason": "Standing dumbbell overhead press plausibly loads the front deltoids as primary movers in shoulder flexion/abduction."
+    },
+    "ad3a5344-3349-512e-ad14-516e4b5fa0dc": {
+      "issue": "none",
+      "reason": "Standing dumbbell overhead triceps extension does load the triceps through elbow extension; naming triceps alone as primary is consistent with the exercise."
+    },
+    "b14cfa77-ad6a-53c2-8917-927e768cf8ee": {
+      "issue": "none",
+      "reason": "Stationary cycle intervals plausibly load the quadriceps; countdown tracking is consistent with timed intervals."
+    },
+    "fd51bb03-6713-55c5-8fb3-7db24b232295": {
+      "issue": "none",
+      "reason": "Bear crawl with weighted vest plausibly loads anterior deltoids and trunk as primary movers/stabilizers."
+    },
+    "f1e65608-2d40-58c4-b999-06a00c423057": {
+      "issue": "none",
+      "reason": "Weighted vest box squat uses body weight plus carried load and can target quads and glutes; box squat variation is plausible."
+    },
+    "fd8d3dce-307b-5baf-948c-e57aaf541f0c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5d4e31de-eee5-5712-bbb5-98e1fc138694": {
+      "issue": "none",
+      "reason": ""
+    },
+    "dd8e4d11-323b-550b-8157-27aedd01f332": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6b5f1d24-65a5-5eb8-b0c4-baca0d752ebe": {
+      "issue": "none",
+      "reason": ""
+    },
+    "08617075-da82-505f-9ccf-3f80b6fe5a5a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "57396951-297d-5fd7-b2ff-1c5871c192d8": {
+      "issue": "none",
+      "reason": ""
+    },
+    "725a2249-21b9-507d-b73b-87fbac14f26c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c7a85fd8-3872-5ae1-8ffe-db41985a238c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c1da1faa-e511-59eb-b855-cd8944438ca2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "29dd8b9f-761c-558a-8a6d-d2cbb47c5c78": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9a8282bd-ef3f-5e2f-b601-5e767acb0e80": {
+      "issue": "target",
+      "reason": "The defining movement is anti-rotation trunk control; obliques resist rather than prime the circle. Listing FRONT_OBLIQUES as primary overstates their role."
+    },
+    "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5e7b5c41-45d5-52d8-b6bc-7b85084ca449": {
+      "issue": "target",
+      "reason": "Shoulder abduction is driven primarily by the lateral deltoid, not the front deltoid; FRONT_DELTOIDS contradicts the stated frontal-plane abduction."
+    },
+    "7ae307c9-c36d-50a4-9716-f2e1e24a5677": {
+      "issue": "none",
+      "reason": ""
+    },
+    "55914ae9-485f-5b96-ba0e-e83c01c46c4a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8d85eab5-eb12-53c0-a86a-11e7efe24a1f": {
+      "issue": "support",
+      "reason": "A seated good morning requires a bench or seat to sit on, but support is unspecified and preparation is absent; the setup cannot be performed from the given position."
+    },
+    "f28a553b-a1bf-5481-afa3-f4b266e60e0a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b627ba13-b02a-532c-8be7-1d761c314d4b": {
+      "issue": "support",
+      "reason": "Bench dragon flag setup has you grip behind the head to create an anchor, but on a standard bench there is nothing solid to grip; support is claimed without a viable anchor."
+    },
+    "384c5fcf-3884-517d-a019-413b34d15c82": {
+      "issue": "none",
+      "reason": ""
+    },
+    "484fd607-dbb7-5082-976f-61e9c0039fab": {
+      "issue": "none",
+      "reason": ""
+    },
+    "dae31a5c-60de-5650-83e0-caca26353162": {
+      "issue": "support",
+      "reason": "Descent is controlled toward a bench behind the user, but no contact with or load transfer to the bench is specified; commanding it is inconsistent with bodyweight tracking."
+    },
+    "1d17a4e2-484a-523d-8dbf-05a8273d7c36": {
+      "issue": "identity",
+      "reason": "Setup says bench/elevated, but the cue requires supporting on hands and heels; a bench reverse plank is supported by the bench/forearms, not hands and heels."
+    },
+    "c998af5c-0f8a-5718-8775-bc4dbe92229e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "bb0d1c8e-409f-5247-9a3e-3995483e76bb": {
+      "issue": "none",
+      "reason": "Side plank on a bench is a plausible isometric frontal-plane core exercise; front obliques are a primary target and the cues match the setup."
+    },
+    "3f8b0fdd-91d8-5265-807e-8b379b66d4f3": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ce093ef5-9e9e-549f-9dc9-200be7a1ddfd": {
+      "issue": "none",
+      "reason": ""
+    },
+    "547f67e5-c060-5cf8-bd7c-45bf35b61865": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ae1befc3-050d-58b3-826b-67d228412357": {
+      "issue": "none",
+      "reason": ""
+    },
+    "cd7a1cd3-bbcc-54b8-ae9e-c7f9af2e9589": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d33715ad-ab18-5908-b99a-18b02cc6899b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "584ea4fd-7280-5244-b9a6-f6c724ba4f69": {
+      "issue": "none",
+      "reason": ""
+    },
+    "77294622-2187-5665-9bbd-0a31964f3853": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a562d790-c9fc-5ddc-9564-64c23493c8a6": {
+      "issue": "none",
+      "reason": ""
+    },
+    "91e7121c-480d-5a3f-866e-59453af15be3": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1ec39806-5627-539e-b6f9-5de49317db18": {
+      "issue": "none",
+      "reason": ""
+    },
+    "07818f3f-cc38-5fcb-a8ab-d7a7b2badc35": {
+      "issue": "none",
+      "reason": ""
+    },
+    "bba828d7-1141-5d98-85f9-503db94b0be8": {
+      "issue": "none",
+      "reason": ""
+    },
+    "498e9d82-c16a-5bec-8e09-159755b7209d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "19bd2f11-22c1-57ea-b125-9aa8115cab85": {
+      "issue": "none",
+      "reason": ""
+    },
+    "0397a07c-3be0-5654-98ed-b528e26ddfc6": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4de69f5c-2e0e-58f3-aed0-b32a4b6ca4f3": {
+      "issue": "none",
+      "reason": ""
+    },
+    "943520db-d8a7-5a0f-b845-2c53c156bc88": {
+      "issue": "identity",
+      "reason": "Cuban press involves external rotation and overhead press. Back trapezius (middle/lower trapezius) is not a primary mover; external rotators and press muscles are, so primary targets conflict with the movement."
+    },
+    "a2c97720-16e4-59c2-a27b-a1524e17cc0b": {
+      "issue": "resistance",
+      "reason": "The dumbbells are held overhead and raised/lowered by the shoulders; they add no meaningful resistance to the floor-supported anti-extension/anti-rotation core task. Bodyweight alone drives the listed abs and obliques."
+    },
+    "6ad10885-acc7-566a-bfc2-526cb38468d2": {
+      "issue": "support",
+      "reason": "Dumbbell is held behind the knee rather than by the hand, so it is not resisted by grip; the setup implies the weight is pinched against the leg, which is not a stable way to load hip extension."
+    },
+    "cc6c364b-d87f-52d1-87e3-73147883654f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c9340178-3df2-52d1-b25e-8ee148563e48": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b3c5a8a3-beb9-5b05-a2b5-28bb2334d348": {
+      "issue": "none",
+      "reason": "Dumbbell hack squat validly loads the frontline quads with hip/knee flexion while standing and holding dumbbells behind the legs."
+    },
+    "d80e9cc5-5212-519c-abd0-ec30438dee95": {
+      "issue": "none",
+      "reason": ""
+    },
+    "09eaf0bf-c483-5edd-9375-188b3057c849": {
+      "issue": "identity",
+      "reason": "A Jefferson squat is a front-loaded/hip-hinged squat; labeling BACK_GLUTEAL and BACK_ADDUCTORS as prime movers alongside quads is defensible, but the listed focus misses the large glute/adductor contribution. Mislabeling is weak."
+    },
+    "0a908a2d-e631-54b5-b661-64bac015f33d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d1b2d89f-7be4-5a86-ab73-6735619ce32e": {
+      "issue": "resistance",
+      "reason": "A dumbbell held between the feet is a foot-held external load; the hamstring knee flexion is the target and remains plausible, but the cue says hold between feet while lying prone on a flat bench\u2014physically awkward yet coherent."
+    },
+    "bba70eb4-9f94-592b-ad84-6d201bb5ab91": {
+      "issue": "support",
+      "reason": "A Nordic hamstring curl requires the ankles to be anchored and the body pivoting from the knees; 'kneeling_supported' with no ankle anchor or partner described leaves the eccentric hamstring action unsupported by the stated setup."
+    },
+    "81f1fd01-c571-5d9f-8725-1e5ce3e7cd66": {
+      "issue": "tracking",
+      "reason": "The dumbbell is dragged across the floor while the body remains a plank; this is not BODY_WEIGHT progression counted as body mass moving, and the external load is the resistance, so WEIGHT would fit better."
+    },
+    "162f9b21-5388-50e2-9d25-6bde6c4922d2": {
+      "issue": "target",
+      "reason": "Push jerk prime movers include the hips/glutes and calves for the dip-drive; listing only front delts and quads omits the major hip extensors that generate the drive."
+    },
+    "38d266c9-08e6-52a8-abbb-6de8b940bbae": {
+      "issue": "joint",
+      "reason": "Reverse hyperextension is hip extension driven by glutes/hamstrings; the cue 'lift legs by squeezing glutes' with flat bench support is coherent, though the primary hamstring role is secondary to gluteal hip extension."
+    },
+    "caada25f-d44a-5763-9615-2daef34fa1d3": {
+      "issue": "identity",
+      "reason": "Seated leg extension cannot lift a dumbbell by extending the knee alone without external resistance attached to the shin; a hand-held dumbbell would not resist extension."
+    },
+    "96ffd569-ffc0-5064-a4f6-4e7b072e9866": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8ecc5ba6-e4b2-56e6-9baf-ae8b3a380966": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c5331b90-fa58-5f36-a9ec-d1224c15f67c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5df4537d-0aa6-5ef6-bc59-daa5a8730166": {
+      "issue": "none",
+      "reason": ""
+    },
+    "3c58a9e4-a2e0-58f0-b55a-f0fa38278b9e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5d990c9c-98c2-5e4e-afab-3e25b0dfa433": {
+      "issue": "identity",
+      "reason": "A V-up is bodyweight trunk and hip flexion; mentioning a swinging dumbbell contradicts the BODY_WEIGHT tracking and no listed load."
+    },
+    "1643f628-341d-5ad6-931f-94e487ab8c0c": {
+      "issue": "resistance",
+      "reason": "A wall sit is an isometric hold with bodyweight resisted by wall friction and floor support; COUNTUP timing alone does not explain external loading or tracked work."
+    },
+    "360a7ef4-9c5b-562b-add1-ab7210ce362f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b425705c-3d31-55c9-a2ca-89e47e863ebb": {
+      "issue": "none",
+      "reason": ""
+    },
+    "52386785-5ba0-50eb-b152-359ccb5640c4": {
+      "issue": "none",
+      "reason": "Ab wheel rollout with feet elevated is a plausible bodyweight sagittal trunk-extension-resisted exercise, primarily targeting the rectus abdominis via anti-extension bracing; cues and demands are consistent."
+    },
+    "4bcf4128-d809-5a6a-85b0-de8fd3ece3ce": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a45a13db-fffa-5a9b-a23e-fd92ba656c2c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e3d02ab1-c906-5adf-8554-9df33affdc57": {
+      "issue": "none",
+      "reason": ""
+    },
+    "747ed59b-484d-5906-858f-05ae381692b0": {
+      "issue": "none",
+      "reason": "Plausible: reverse Nordic curl is knee extension with extended hips; front quads listed as primary, body weight as resistance."
+    },
+    "25f6affb-e83b-5475-9ec3-ca2a508c7820": {
+      "issue": "resistance",
+      "reason": "Rings free to travel horizontally with no leg brace; curling them toward shoulders mainly pulls the body toward the rings (bodyweight row), not loads the biceps as an isolated elbow-flexion lift."
+    },
+    "e574836e-cfb6-50e8-8c92-8755aced1a6d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "718da3fc-ed21-5af1-868c-f9efaccc91a0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "fca28668-18ff-568e-9ba1-d4d2d7cdd754": {
+      "issue": "demand",
+      "reason": "Hips-extended supine ring curl requires sustained hip/trunk support; with hamstrings also flexing knees, bridge demands may exceed stated isolative hamstring focus."
+    },
+    "618b7f4f-a16b-5a02-9582-40f3527201c7": {
+      "issue": "demand",
+      "reason": "An iron cross is a straight-arm isometric hold; the body is suspended and upright with no vertical movement, so it does not involve pressing rings down, and the abduction/adduction demand is maximal rather than a bracing trunk task."
+    },
+    "32346f39-6b66-563c-8487-baa9d0136da4": {
+      "issue": "none",
+      "reason": ""
+    },
+    "311e1c6c-5119-5e67-ad8d-d5338db4b28e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "70f5c0d4-4079-56dd-9f85-3544a998da25": {
+      "issue": "target",
+      "reason": "Active shoulder extension in the roll-through is driven by lats/teres major and rear delts; upper back and chest are not prime movers, and chest is lengthened rather than a primary target."
+    },
+    "94d7b8fb-92eb-5277-b6db-1f2fdd3981a7": {
+      "issue": "target",
+      "reason": "Suspended pike flexion is produced mainly by hip flexors (iliopsoas, rectus femoris); the abs assist spinal flexion but are not the sole prime mover."
+    },
+    "3325b93b-35ad-5512-9102-32c6356fdcbe": {
+      "issue": "target",
+      "reason": "The single-arm deadlift hinge is driven by glutes and hamstrings. The quadriceps act only as knee-extensor control and stabilizing shin position, not as a primary mover."
+    },
+    "dadf1303-48f0-50c1-9a02-2e15573f6d6b": {
+      "issue": "target",
+      "reason": "Prone Y raise is primarily lower/middle trapezius and rear deltoid work. BACK_DELTOIDS and BACK_TRAPEZIUS are plausible, though scapular elevation control may make the trapezius tag broad."
+    },
+    "7414928d-17a7-5dd5-a3fe-b75cfdec7111": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9baacf87-573e-5976-9075-d20a3ab51822": {
+      "issue": "none",
+      "reason": ""
+    },
+    "2ac68461-e2cc-5d54-9895-8bda8432ecb4": {
+      "issue": "identity",
+      "reason": "Held at chest, the dumbbell adds grip/stability demand but not prime resistance; the lift is bodyweight, so tracking WEIGHT misrepresents load, and front quads/back gluteal are not consistent prime movers across alternating landings."
+    },
+    "c9428bfa-53ad-5341-9f0d-eb4056344b14": {
+      "issue": "support",
+      "reason": "The calf raise uses foot-on-bench edge support, not a bench-supported body position; 'support: bench/preparation: elevated' misstates the setup as bench support."
+    },
+    "f7303772-151d-5372-9172-4914e6aeebb3": {
+      "issue": "none",
+      "reason": ""
+    },
+    "f0c97422-a136-5dce-bcf1-f85c7f957bec": {
+      "issue": "none",
+      "reason": ""
+    },
+    "349d2987-ee33-5913-a90b-2f4f488251c5": {
+      "issue": "demand",
+      "reason": "Hover pedaling against the spin bike's flywheel resistance overloads the anti-extension trunk brace, and 'keeping the trunk still' contradicts the alternating hip flexion/extension needed to pedal while hovering."
+    },
+    "7c3aa7dc-4acf-528e-8a5a-889851e3bbd6": {
+      "issue": "support",
+      "reason": "Setup has the rider release both hands from the bars while seated, but the cue requires no hands yet demands unsupported trunk control on a dynamic machine; balance/stabilization is not provided as stated."
+    },
+    "b32442f7-0c47-5ce4-a0bf-fa7516a7f614": {
+      "issue": "resistance",
+      "reason": "Reverse pedaling is resisted by the bike's drivetrain/flywheel rather than a rewinding countdown; COUNTDOWN tracking does not match the continuous cyclic resistance."
+    },
+    "d23965b8-4a85-5660-aec8-b91ccce471e5": {
+      "issue": "none",
+      "reason": "Supported unilateral Cossack squat shifts load over one leg with rack assistance; listed quads, glute, and adductors plausibly contribute as prime movers, with trunk stabilizers."
+    },
+    "0cbe5c3e-1763-5f85-a03e-dbcdedf91874": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6f50df91-70c4-5d43-8f73-d8c2f847baab": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d494ae26-39cc-532d-a1dd-f611291e3b76": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ea2335d2-1c89-51a0-b0fb-912dfd26e854": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8a38a21f-31fc-537f-be4e-b72820f6e328": {
+      "issue": "tracking",
+      "reason": "BODY_WEIGHT plus weighted vest can challenge bracing, but weighted vest load is stationary above the moving body rather than tracking COM as added resistance; primary target FRONT_ABS is plausible."
+    },
+    "2fe52946-de2a-515b-8306-a1b841315516": {
+      "issue": "none",
+      "reason": ""
+    },
+    "09d4aba5-97b3-52ef-9c20-50d199483f3d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "3db26d8e-adb6-5735-b32f-be4bf76bc096": {
+      "issue": "none",
+      "reason": ""
+    },
+    "784e9d9e-6bb5-5976-84c5-1cbbba70cee4": {
+      "issue": "none",
+      "reason": ""
+    },
+    "00a53c28-3935-5be4-8355-d9fe7d626776": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b1dd4186-5d8a-590c-a59f-d4adbcf57613": {
+      "issue": "target",
+      "reason": "Heel taps are predominantly knee flexion from hamstrings, but they're a locomotion drill and cannot track CONCOUNTDOWN as a countable discrete rep like the brief implies."
+    },
+    "cffe452a-4472-529e-aeac-b31f15803d15": {
+      "issue": "tracking",
+      "reason": "Isometric Copenhagen plank is held for time, so COUNTDOWN should be duration, not reps; also adductors act as the isometric side, consistent with focus."
+    },
+    "51fb6f07-ef28-5102-888d-efc330d52ddf": {
+      "issue": "none",
+      "reason": "Cossack squat loads the bending-leg quad/adductor and both glutes plausibly."
+    },
+    "84d4f511-b632-5de0-b2a2-385b76c2afed": {
+      "issue": "target",
+      "reason": "Triceps are the primary elbow extensor and can be worked in the crab position, but glutes are the mover; both listed, so issue is weak\u2014still triceps as primary is overstated."
+    },
+    "26be7013-bd90-5610-9554-536a4e8c7835": {
+      "issue": "none",
+      "reason": "Crunch is spinal flexion with rectus abdominis as prime mover; vest adds resistance."
+    },
+    "057c32d9-41a4-52a6-88ca-023dcfd2e92f": {
+      "issue": "none",
+      "reason": "Curtsy lunge loads front quads and rear-leg glute; plausible."
+    },
+    "e5d97233-f547-528a-969d-d36fa6337779": {
+      "issue": "none",
+      "reason": "Dead bug is anti-extension core stability, consistent with abs focus."
+    },
+    "b0d2ef6d-1ffd-5dd2-8cdb-e621773ed022": {
+      "issue": "none",
+      "reason": "Hip extension with flexed knee targets glutes; stabilizers listed plausibly."
+    },
+    "f3d56d24-879c-5a8a-a82d-4259a846c2bc": {
+      "issue": "target",
+      "reason": "Duck walking in a partial squat is driven mainly by hip and knee extensors (glutes and quads), not the gluteal/quad groups alone; the listed primary muscles are plausible, so no strong contradiction."
+    },
+    "f061261f-c4db-5bef-9e89-39951d2f63a9": {
+      "issue": "tracking",
+      "reason": "A flexed-arm hang is an isometric hold counted by duration, not COUNTDOWN; tracking should reflect sustained time rather than a rep countdown."
+    },
+    "b20bbabf-d872-581b-967a-be014c340ca5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "059852c0-febc-54d3-b685-e9ffc354d4fd": {
+      "issue": "tracking",
+      "reason": "Flutter kicks are alternating repetitions or a timed hold, but COUNTDOWN tracking does not match the alternating movement described."
+    },
+    "d3c88ee0-a953-5a00-a117-e503cbffee41": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ff7595d3-b3e1-50af-9140-79a5c627600d": {
+      "issue": "tracking",
+      "reason": "A hanging L-sit is an isometric hold measured by duration; COUNTDOWN does not fit the held position."
+    },
+    "f9145e39-7abf-59c2-ae13-380a6f7e5b23": {
+      "issue": "none",
+      "reason": ""
+    },
+    "dc0e726f-69ba-5d78-86c5-c850de09f107": {
+      "issue": "target",
+      "reason": "High knees are driven primarily by hip flexors (iliopsoas) and knee extensors, not the calves; calves stabilize ankle plantarflexion but are not the prime mover."
+    },
+    "74e16e4a-250b-586f-9980-2b0a4a493d0d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e9ea4691-853b-5a0a-a1c1-7ed0416e4d6b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6b532f83-888d-569c-a37f-51eace2eb552": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5abe988a-01aa-5cdb-b54d-56682817d2b1": {
+      "issue": "none",
+      "reason": ""
+    },
+    "377944b2-0834-5c7d-adb0-ffb12e98fbe5": {
+      "issue": "none",
+      "reason": "Weighted vest applies to body mass, so BODY_WEIGHT tracking and FRONT_CHEST primary target are plausible; trunk stabilizers and plyometric support cues fit."
+    },
+    "7887bdad-8a6d-5fe0-8daf-a21903027b0d": {
+      "issue": "none",
+      "reason": "Reverse plank with secured vest plausibly loads glutes and hamstrings via hip extension and isometric trunk hold; floor support and cues are consistent."
+    },
+    "e94baec2-2b4e-5d2f-995f-8f555712dc85": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b2a127bf-95da-5fec-8a3f-66c23b2a6c58": {
+      "issue": "none",
+      "reason": ""
+    },
+    "bb48f050-763c-5310-a338-88445df53353": {
+      "issue": "none",
+      "reason": ""
+    },
+    "168add5f-ca6a-5742-b00a-e04303affe05": {
+      "issue": "none",
+      "reason": ""
+    },
+    "989a21b9-9b9c-5f49-9563-b9febf843bc8": {
+      "issue": "joint",
+      "reason": "Front lever is isometric shoulder extension with scapular depression as described, but the setup cue only hangs with arms straight and body aligned, omitting the hip-flexion/lift phase needed to raise the body to horizontal."
+    },
+    "a76ffe96-49f3-58d9-a019-3816a627dc76": {
+      "issue": "support",
+      "reason": "Heels are in rings while lying supine; lifting hips and curling heels toward glutes requires the rings to be anchored or have foot support, but no ring mounting/anchoring is specified, leaving the setup unsupported."
+    },
+    "04194a48-ddc4-58b2-9873-59cae1cb5fac": {
+      "issue": "none",
+      "reason": ""
+    },
+    "81768b2b-191b-5a59-8489-9839819ae7f2": {
+      "issue": "support",
+      "reason": "Feet in rings with forearms on floor is a plank variant, but the setup omits how the rings are anchored to support the feet; a free-hanging ring cannot bear bodyweight without a fixed anchor."
+    },
+    "8750ac87-684f-5e62-9788-e798e783c5fa": {
+      "issue": "none",
+      "reason": ""
+    },
+    "4786d1e5-4ebe-5746-ab42-35fd2f62871e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "82f0a6b9-d370-5bda-a5d7-fb9b02ed4e57": {
+      "issue": "none",
+      "reason": ""
+    },
+    "56a4c54d-4cc1-5120-a4e9-914cbe23ad8b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "580e3d31-a869-543d-a8fd-66390acd6b72": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ff320158-d4c8-5a18-83d4-cb214f56dac2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e24f111e-5278-5da2-88fe-518f44ea63e5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "96409aa2-38fa-52aa-a297-f89b8a2ba503": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c262a35b-8ce2-50dd-8ed0-d0c6d7526b8c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "84f52603-8510-5053-98d9-058506e655ba": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a7d54c6a-9226-5a38-a29b-84b842d14992": {
+      "issue": "none",
+      "reason": "Weighted vest adds body mass to a sissy squat; sagittal knee-dominant pattern with unsupported balance and axial loading is plausible."
+    },
+    "40b6b2be-cf14-5d01-9af1-b660437cc131": {
+      "issue": "target",
+      "reason": "Skater jump is a frontal-plane lateral bound: prime movers are hip abductors/abductors and frontal-plane stabilizers, not sagittal-plane quads and glutes from knee/hip extension."
+    },
+    "1636e641-e680-5898-adb2-a8cefe9519f5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "666aa15c-70f4-5204-9ca7-927a932502b8": {
+      "issue": "none",
+      "reason": "Weighted vest load increases body-weight v-up demand; trunk/hip flexion targets front abs and hip flexors plausibly."
+    }
+  },
+  "independent": {
+    "e0c6fc86-c4a4-5c9f-86e8-2171cf9168df": {
+      "issue": "none",
+      "reason": ""
+    },
+    "54050f8d-8f8a-5a57-853b-dbf96ffcbb6c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "50a009cb-7d3d-5846-ab2b-65d6e7559cf0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "64cb0cd6-2a55-557a-b796-e543a5c948b5": {
+      "issue": "none",
+      "reason": ""
+    },
+    "8f31eae6-fc64-5053-8309-fb3705328a93": {
+      "issue": "none",
+      "reason": ""
+    },
+    "aff6b598-8cbb-50b0-8f58-753127fdab32": {
+      "issue": "none",
+      "reason": ""
+    },
+    "7fcb25e1-8c43-5fb3-b9ac-58c9b77c79a9": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e2d6753c-2fbd-5245-8bd2-0f4eb2dba1a4": {
+      "issue": "identity",
+      "reason": "The Snatch Balance is an overhead squat; it is not a front-quadriceps/glute/delt isolation and typically uses a [FRONT_DELTOIDS, FRONT_QUADRICEPS, BACK_GLUTEAL] synergy, not an identity conflict with WEIGHT tracking. If the name is intended as a standard Snatch Balance, the primary list should include shoulder/overhead stabilizers; otherwise rename the exercise."
+    },
+    "67835175-3600-5dc0-a85c-1a7ad443d0ae": {
+      "issue": "none",
+      "reason": ""
+    },
+    "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1aced67d-66ed-5ecf-af3d-1e6a3fd5139d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c7111b08-8cf4-5876-8030-abb30d98bf67": {
+      "issue": "support",
+      "reason": "Barbell Z Press is performed seated on the floor; no bench/seat support is specified, but field gives none. Not a definite inconsistency\u2014valid interpretation exists."
+    },
+    "bfb826b3-c59e-5aac-879c-2918734129aa": {
+      "issue": "joint",
+      "reason": "Cable external rotation at the shoulder primarily targets the infraspinatus/teres minor, not BACK_DELTOIDS."
+    },
+    "d5bb3246-c631-5621-bf3a-6aadaa5062b6": {
+      "issue": "tracking",
+      "reason": "WEIGHT tracking conflicts with cable resistance; cable exercises are tracked by resistance setting, not weight plates."
+    },
+    "fda9551b-e9c2-5b35-83f6-37ca26d6d216": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d2c20f36-35c5-5b89-9277-e3005b2ac9d8": {
+      "issue": "none",
+      "reason": ""
+    },
+    "13b2c961-2497-5448-9ec7-b3a393e39295": {
+      "issue": "none",
+      "reason": ""
+    },
+    "91ccd337-e0f6-53b9-9f0c-c41a52f2232d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "10da4ac0-20c5-5ba0-87a9-0c545c421741": {
+      "issue": "none",
+      "reason": ""
+    },
+    "46992051-5f20-586f-a78c-095df7771f0a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "52bdefb2-9475-5d2a-a8c4-06f6aaf2d73a": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9125f57c-5e44-5871-a221-bd6e50a8dde0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "41338ddc-31c1-53b1-aeb4-18a23535bc5b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1b3796f1-8f63-5320-bfd3-4e766af3494e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "11197b45-e8b9-5fbc-9ba0-b289d4e96e0b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "47a90a3e-aa5d-5639-ad5b-f7598c2a9c6d": {
+      "issue": "none",
+      "reason": ""
+    },
+    "12969f0f-8a6f-561e-bfe6-f1a907f1261c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "907dcd5b-55b6-5a95-908d-798898b5921e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ce6c7ca3-60a5-5eef-ba98-d65236636755": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1b714dbe-a5ee-5dba-9db0-e31dcec032d0": {
+      "issue": "none",
+      "reason": ""
+    },
+    "0f218584-d636-5f61-ab53-11b431168a07": {
+      "issue": "none",
+      "reason": ""
+    },
+    "88cb51ab-a284-5a5a-9da3-3f6123af6915": {
+      "issue": "none",
+      "reason": ""
+    },
+    "28fff280-7902-5af3-8f4f-469629f7c781": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d296522f-9705-549c-bc02-05a934cee3ac": {
+      "issue": "none",
+      "reason": ""
+    },
+    "d13fddf5-25bc-5a25-8593-9958bec47615": {
+      "issue": "joint",
+      "reason": "Lat pulldown targets lats/upper back but primary says BACK_UPPER_BACK only; missing shoulder/lat joint role inconsistency."
+    },
+    "8ead94a9-8eae-5319-a3ac-050e1a6c0210": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e6cd7ef6-c60a-5fdd-8eba-fe7379315a3f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "47ff5547-68f8-5ab7-8752-bd2016023652": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b972d40d-7585-5cbb-b8d5-8fc9eeec7781": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9c46b216-5ccc-5e0d-9bb0-11f59243bb2c": {
+      "issue": "tracking",
+      "reason": "Dumbbell Sit-Up lists BODY_WEIGHT tracking, but the name specifies an external dumbbell load; tracking mode conflicts with the exercise identity/resistance."
+    },
+    "8f0b85ad-6348-5340-ad0d-7228051c3d13": {
+      "issue": "identity",
+      "reason": "Name says 'Back Lever' (horizontal body hold, posterior-chain isometric), but tracking COUNTUP and primary BACK upper/lower/gluteal suggest a rep-based posterior exercise; identity and tracking/primary do not fit."
+    },
+    "fe132342-ef34-5356-9ef5-16f151d28b7f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ffa48bc8-d443-5aba-82e2-aac98de81bff": {
+      "issue": "none",
+      "reason": ""
+    },
+    "e3771aa2-03cb-5d2c-89b3-ad7b9ca8fe21": {
+      "issue": "resistance",
+      "reason": "Arnold press is a valid shoulder press variation; tracking WEIGHT and FRONT_DELTOIDS fit. No internal inconsistency."
+    },
+    "c2952541-01e6-5339-8992-499de6bd6a7e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "92732e8f-c15a-5175-a63e-ee2d2a8aec69": {
+      "issue": "none",
+      "reason": ""
+    },
+    "842664a1-6351-554b-9688-9de4be9a1e05": {
+      "issue": "none",
+      "reason": ""
+    },
+    "9a8282bd-ef3f-5e2f-b601-5e767acb0e80": {
+      "issue": "none",
+      "reason": ""
+    },
+    "5e7b5c41-45d5-52d8-b6bc-7b85084ca449": {
+      "issue": "target",
+      "reason": "Shoulder abduction in the frontal plane (barbell lateral raise) is driven primarily by the lateral deltoid; front deltoids are not the primary mover, so primary=FRONT_DELTOIDS conflicts with the described jointAction/family."
+    },
+    "8d85eab5-eb12-53c0-a86a-11e7efe24a1f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "758cc223-6dc7-5fb0-9077-d94adbdcbeaf": {
+      "issue": "none",
+      "reason": ""
+    },
+    "dae31a5c-60de-5650-83e0-caca26353162": {
+      "issue": "none",
+      "reason": ""
+    },
+    "1d17a4e2-484a-523d-8dbf-05a8273d7c36": {
+      "issue": "support",
+      "reason": "Support says bench, but execution cue describes hands/heels floor support and 'elevated' preparation; no bench contact is specified or consistent with the reverse plank mechanics."
+    },
+    "943520db-d8a7-5a0f-b845-2c53c156bc88": {
+      "issue": "none",
+      "reason": ""
+    },
+    "58a9db3d-8835-5f03-b675-355e3c886df1": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6ad10885-acc7-566a-bfc2-526cb38468d2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "09eaf0bf-c483-5edd-9375-188b3057c849": {
+      "issue": "none",
+      "reason": ""
+    },
+    "bba70eb4-9f94-592b-ad84-6d201bb5ab91": {
+      "issue": "resistance",
+      "reason": "Dumbbell resistance conflicts with Nordic hamstring curl mechanics: movement is eccentric bodyweight knee-extension control with anchored ankles, not a dumbbell-loaded exercise."
+    },
+    "81f1fd01-c571-5d9f-8725-1e5ce3e7cd66": {
+      "issue": "tracking",
+      "reason": "Tracking is BODY_WEIGHT but the exercise requires dragging a dumbbell (external resistance), inconsistent with bodyweight-only tracking."
+    },
+    "162f9b21-5388-50e2-9d25-6bde6c4922d2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "38d266c9-08e6-52a8-abbb-6de8b940bbae": {
+      "issue": "none",
+      "reason": ""
+    },
+    "caada25f-d44a-5763-9615-2daef34fa1d3": {
+      "issue": "support",
+      "reason": "seated leg extension with upright bench and dumbbell at the shins lacks a defined resistance contact; the hip/lip/flap support ambiguity can't fit a load that lifts via knee extension."
+    },
+    "1643f628-341d-5ad6-931f-94e487ab8c0c": {
+      "issue": "none",
+      "reason": ""
+    },
+    "867f6485-d05e-5595-9994-8b31bc1d553f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6a2d3651-299a-582f-ad29-f89f5b489d76": {
+      "issue": "none",
+      "reason": ""
+    },
+    "78400017-08aa-57aa-9e71-1bf7412a7505": {
+      "issue": "none",
+      "reason": ""
+    },
+    "25f6affb-e83b-5475-9ec3-ca2a508c7820": {
+      "issue": "resistance",
+      "reason": "Tracking is BODY_WEIGHT, but the setup/execution describe a ring curl using adjustable rings, where resistance is not the exerciser's body weight; the load source (rings/support) conflicts with the body-weight tracking mode."
+    },
+    "984eacb6-ad15-5805-8dd7-ce8e7cc20fe6": {
+      "issue": "none",
+      "reason": ""
+    },
+    "618b7f4f-a16b-5a02-9582-40f3527201c7": {
+      "issue": "none",
+      "reason": ""
+    },
+    "70f5c0d4-4079-56dd-9f85-3544a998da25": {
+      "issue": "none",
+      "reason": ""
+    },
+    "3325b93b-35ad-5512-9102-32c6356fdcbe": {
+      "issue": "none",
+      "reason": ""
+    },
+    "dadf1303-48f0-50c1-9a02-2e15573f6d6b": {
+      "issue": "none",
+      "reason": ""
+    },
+    "43842faa-7b5c-54a2-9c23-534b768166ab": {
+      "issue": "none",
+      "reason": ""
+    },
+    "18def645-d2b3-5ece-bfc5-8419eb11f558": {
+      "issue": "resistance",
+      "reason": "Named Single-Dumbbell Dead Bug and setup says hold dumbbell overhead, but tracking is BODY_WEIGHT, implying no external load resistance."
+    },
+    "2ac68461-e2cc-5d54-9895-8bda8432ecb4": {
+      "issue": "none",
+      "reason": ""
+    },
+    "c9428bfa-53ad-5341-9f0d-eb4056344b14": {
+      "issue": "none",
+      "reason": ""
+    },
+    "6f0029ec-459f-5003-974c-1f54014dabbe": {
+      "issue": "none",
+      "reason": ""
+    },
+    "7c3aa7dc-4acf-528e-8a5a-889851e3bbd6": {
+      "issue": "support",
+      "reason": "Setup releases hands from bars and execution adds alternating arm reach on a bike, making 'machine' support conflict with 'unsupported_trunk' demand."
+    },
+    "5f246da9-a7a7-52f9-886b-78b17b45129e": {
+      "issue": "none",
+      "reason": ""
+    },
+    "40c3af75-1b8d-5cec-90a0-b5e57d7b620f": {
+      "issue": "none",
+      "reason": ""
+    },
+    "b1dd4186-5d8a-590c-a59f-d4adbcf57613": {
+      "issue": "none",
+      "reason": ""
+    },
+    "84d4f511-b632-5de0-b2a2-385b76c2afed": {
+      "issue": "identity",
+      "reason": "Name says 'crab walk' with lifted hips, but primary triceps/gluteal and cue 'shoulder extension support' conflict with floor-contact crab-walk posture; also 'hands behind hips' while supporting contradicts the described hand-foot locomotion."
+    },
+    "f3d56d24-879c-5a8a-a82d-4259a846c2bc": {
+      "issue": "tracking",
+      "reason": "Weighted vest load is external resistance, but tracking is BODY_WEIGHT; set to EXTERNAL or counted load. Other fields fit a loaded locomotion/squat duck walk."
+    },
+    "f061261f-c4db-5bef-9e89-39951d2f63a9": {
+      "issue": "none",
+      "reason": ""
+    },
+    "059852c0-febc-54d3-b685-e9ffc354d4fd": {
+      "issue": "none",
+      "reason": ""
+    },
+    "ff7595d3-b3e1-50af-9140-79a5c627600d": {
+      "issue": "support",
+      "reason": "Hanging L-sit is suspended with no ground contact, so support 'suspended' is directionally inconsistent with a weighted-vest load; suspended body cannot be supported against gravity while adding downward load."
+    },
+    "ece70ccf-bbf7-523e-b767-b64ef10f8561": {
+      "issue": "none",
+      "reason": ""
+    },
+    "989a21b9-9b9c-5f49-9563-b9febf843bc8": {
+      "issue": "none",
+      "reason": ""
+    },
+    "a76ffe96-49f3-58d9-a019-3816a627dc76": {
+      "issue": "tracking",
+      "reason": "Weighted Vest Ring Hamstring Curl uses external load (weight vest) and suspension rings, so tracking must be external/resistance-based, not BODY_WEIGHT; all other fields fit."
+    },
+    "81768b2b-191b-5a59-8489-9839819ae7f2": {
+      "issue": "none",
+      "reason": ""
+    },
+    "537aabde-32bb-59aa-81b9-beb8692bd768": {
+      "issue": "joint",
+      "reason": "Side-lying hip adduction lifts the bottom leg toward the ceiling; this is hip abduction, not adduction, so jointAction and executionCue conflict."
+    },
+    "40b6b2be-cf14-5d01-9af1-b660437cc131": {
+      "issue": "tracking",
+      "reason": "Tracking is BODY_WEIGHT but exercise is a Weighted Vest movement requiring added external load, so it should be weighted."
+    },
+    "b7985a81-a228-5a13-a5a9-580d6c16ac00": {
+      "issue": "tracking",
+      "reason": "Tracking BODY_WEIGHT is incompatible with a weighted vest, which supplies external load; the movement is resistance-loaded rather than body-weight."
+    },
+    "0ccabc77-284e-5765-8778-6c496bd12ac7": {
+      "issue": "resistance",
+      "reason": "tracking BODY_WEIGHT conflicts with weighted vest: external load makes it not bodyweight-only, though the field likely means no external load beyond the vest."
+    }
+  }
+}

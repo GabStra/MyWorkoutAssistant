@@ -1,0 +1,47 @@
+{
+  "ff1f7478-febc-53db-bdcb-f591f24a8807": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "a1d60b0f-9371-5ca2-a2c8-a1017a23f97c": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "eb20735e-25a7-5c2c-9d49-2070e549efd7": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "48c8ba61-b351-56ac-8967-b450ecfa2f44": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "7934705b-a96b-5242-8175-bb132504beb0": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "676470c4-625d-5618-b7be-9c49178e47b1": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "0ea4403d-e89a-5c3a-8d8f-919e70427c8e": {
+    "setupCue": "Load-side/stance conflict: setup grips the handle in the left hand while kneeling on the left knee, but the plan specifies load on the opposite side to the half-kneeling base.",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "bf5243b5-7585-59a4-b608-96c2d2b3496c": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  },
+  "f4ac0c8f-ffa1-5da7-82ec-b68683c49701": {
+    "setupCue": "ok",
+    "executionCue": "ok",
+    "jointAction": "ok"
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "P0": {
+    "position": "standing",
+    "contact": "handle",
+    "anchor": "down",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          { "joint": "hip", "motion": "flex", "plane": "sagittal" },
+          { "joint": "knee", "motion": "flex", "plane": "sagittal" }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          { "joint": "hip", "motion": "extend", "plane": "sagittal" },
+          { "joint": "knee", "motion": "extend", "plane": "sagittal" }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P1": {
+    "position": "standing",
+    "contact": "handle",
+    "anchor": "low",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "moving",
+      "start": "below",
+      "end": "below",
+      "startShape": "straight",
+      "endShape": "bent",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          { "joint": "hip", "motion": "flex", "plane": "sagittal" },
+          { "joint": "knee", "motion": "flex", "plane": "sagittal" }
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          { "joint": "hip", "motion": "extend", "plane": "sagittal" },
+          { "joint": "knee", "motion": "extend", "plane": "sagittal" }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P2": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "back",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "fixed",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "unknown",
+      "endReach": "unknown",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "forward",
+        "actions": [
+          { "joint": "shoulder", "motion": "adduct", "plane": "transverse" }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "back",
+        "actions": [
+          { "joint": "shoulder", "motion": "abduct", "plane": "transverse" }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P3": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "forward",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "fixed",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "bent",
+      "endShape": "bent",
+      "startReach": "far",
+      "endReach": "near",
+      "displacement": "unknown"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "back",
+        "actions": [
+          { "joint": "scapula", "motion": "retract", "plane": "transverse" }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "forward",
+        "actions": [
+          { "joint": "scapula", "motion": "protract", "plane": "transverse" }
+        ]
+      }
+    ],
+    "conflict": "The pulley is in front while the load is drawn back, but a seated pull moving the hands back toward the body is an elbow-flexion movement; straight arms cannot produce that hand travel."
+  },
+  "P4": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "down",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_flat"],
+    "geometry": {
+      "proximal": "above",
+      "pivot": "fixed",
+      "start": "above",
+      "end": "unknown",
+      "startShape": "bent",
+      "endShape": "straight",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "actions": [
+          { "joint": "elbow", "motion": "extend", "plane": "sagittal" }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "actions": [
+          { "joint": "elbow", "motion": "flex", "plane": "sagittal" }
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P5": {
+    "position": "seated",
+    "contact": "rope",
+    "anchor": "back",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": ["bench_incline"],
+    "geometry": {
+      "proximal": "unknown",
+      "pivot": "fixed",
+      "start": "unknown",
+      "end": "unknown",
+      "startShape": "bent",
+      "endShape": "straight",
+      "startReach": "near",
+      "endReach": "far",
+      "displacement": "up"
+    },
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "forward",
+        "actions": [
+          { "joint": "elbow", "motion": "extend", "plane": "sagittal" },
+          { "joint": "shoulder", "motion": "flex", "plane": "sagittal" }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "back",
+        "actions": [
+          { "joint": "elbow", "motion": "flex", "plane": "sagittal" },
+          { "joint": "shoulder", "motion": "extend", "plane": "sagittal" }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "M0": {
+    "family": "Hip hinge with shrug",
+    "patterns": ["hinge", "isolation"],
+    "planes": ["sagittal", "frontal"],
+    "laterality": "bilateral",
+    "focus": ["glutes", "traps"],
+    "stabilizers": ["back", "lowerBack"],
+    "jointAction": "Hip extension followed by scapula elevation.",
+    "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+    "executionCue": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+    "commonMistake": "Rounding the lower back during the hinge or using the arms to lift instead of shrugging with the shoulders.",
+    "progression": ["load", "range_of_motion", "reps"]
+  },
+  "M1": {
+    "family": "Horizontal press",
+    "patterns": ["horizontal_press"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["chest"],
+    "stabilizers": ["shoulders", "triceps", "abs", "obliques"],
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your left hand at chest level and the pulley behind you.",
+    "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "commonMistake": "Rotating the torso or letting the shoulder roll forward instead of keeping the ribs down and shoulder set.",
+    "progression": ["load", "reps", "range_of_motion", "leverage"]
+  },
+  "M2": {
+    "family": "Vertical press",
+    "patterns": ["vertical_press"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["chest", "triceps", "abs"],
+    "jointAction": "Shoulder flexion and elbow extension.",
+    "setupCue": "Sit on an inclined bench gripping the cable rope with both hands at shoulder level and the pulley low.",
+    "executionCue": "Press overhead, moving the load up, then return with control.",
+    "commonMistake": "Arching the lower back off the bench or pressing behind the neck instead of in front of the face.",
+    "progression": ["load", "reps", "range_of_motion"]
+  },
+  "M3": {
+    "family": "Rear delt isolation",
+    "patterns": ["isolation"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["shoulders"],
+    "stabilizers": ["back", "traps"],
+    "jointAction": "Shoulder horizontal abduction.",
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley in front.",
+    "executionCue": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+    "commonMistake": "Shrugging the shoulder or bending the elbow to pull with the arm instead of keeping the elbow fixed.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

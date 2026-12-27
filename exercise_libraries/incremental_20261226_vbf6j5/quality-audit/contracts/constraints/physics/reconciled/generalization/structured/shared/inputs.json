@@ -1,0 +1,8 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "samples": {
+    "constraints": 35,
+    "fresh": 17
+  },
+  "digest": "7b0824f4184f7797d71a278c4f8673499c0028806e46e56ed6a8ce48d3a96c1b"
+}
