@@ -1,4 +1,4 @@
-package com.gabstra.myworkoutassistant.screens
+package com.gabstra.myworkoutassistant.shared.workout.recap
 
 /**
  * What the single primary action on the workout-completion screen currently does.
@@ -8,7 +8,7 @@ package com.gabstra.myworkoutassistant.screens
  * before the completion row is confirmed in durable storage and the completion push has
  * settled, and it must never leave the screen while either condition is still in doubt.
  */
-internal enum class WorkoutCompletionPrimaryAction {
+enum class WorkoutCompletionPrimaryAction {
     /** Completion is not durably confirmed yet; the action is a non-interactive status. */
     Saving,
 
@@ -31,7 +31,7 @@ internal enum class WorkoutCompletionPrimaryAction {
     Done,
 }
 
-internal data class WorkoutCompletionActionState(
+data class WorkoutCompletionActionState(
     val action: WorkoutCompletionPrimaryAction,
     val enabled: Boolean,
 )
@@ -42,12 +42,12 @@ internal data class WorkoutCompletionActionState(
  * - the completion push coroutine returned (`pushSettled`), so it cannot later capture
  *   mutable workout state that belongs to a new session.
  */
-internal fun workoutCompletionExitIsSafe(
+fun workoutCompletionExitIsSafe(
     persistenceVerified: Boolean,
     pushSettled: Boolean,
 ): Boolean = persistenceVerified && pushSettled
 
-internal fun resolveWorkoutCompletionPrimaryAction(
+fun resolveWorkoutCompletionPrimaryAction(
     persistenceSettledAndVerified: Boolean,
     retrySaveAvailable: Boolean,
     recapAvailable: Boolean,

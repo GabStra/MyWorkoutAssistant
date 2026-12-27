@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.shared.viewmodels
 
+import com.gabstra.myworkoutassistant.shared.workout.history.CompletedSetCorrection
+import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
+import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.workout.progression.calculateDurationProgression
 
 import android.content.Context
@@ -569,6 +572,13 @@ open class WorkoutViewModel(
     private val _activeSupersetTimer = MutableStateFlow<SupersetTimerInfo?>(null)
     val activeSupersetTimer: StateFlow<SupersetTimerInfo?> = _activeSupersetTimer.asStateFlow()
 
+    private var supersetCueHook: (() -> Unit)? = null
+
+    /** Haptics are UI-scoped, so the screen that owns them wires the cap/round cue here. */
+    fun setSupersetCueHook(hook: (() -> Unit)?) {
+        supersetCueHook = hook
+    }
+
     private val supersetCapCallbacks = WorkoutTimerService.TimerCallbacks(
         onTimerEnd = {
             val supersetId = activeSupersetTimerId ?: return@TimerCallbacks
@@ -661,6 +671,7 @@ open class WorkoutViewModel(
      * cannot reorder work already done.
      */
     fun setSupersetStartMember(supersetId: UUID, memberIndex: Int) {
+        stopActiveTimerForCurrentState()
         val superset = getSupersetById(supersetId) ?: return
         if (superset.cadenceMode != SupersetCadenceMode.MEMBER) return
         val memberCount = superset.exercises.size
@@ -675,6 +686,7 @@ open class WorkoutViewModel(
      * has a logged set.
      */
     fun setSupersetRotationOrder(supersetId: UUID, order: List<Int>) {
+        stopActiveTimerForCurrentState()
         val machine = stateMachine ?: return
         val superset = getSupersetById(supersetId) ?: return
         if (superset.cadenceMode != SupersetCadenceMode.MEMBER) return
@@ -740,6 +752,7 @@ open class WorkoutViewModel(
      * block is the last component.
      */
     open fun onSupersetCapExpired(supersetId: UUID) {
+        supersetCueHook?.invoke()
         advancePastSuperset(supersetId)
     }
 
@@ -748,6 +761,7 @@ open class WorkoutViewModel(
      * no further round exists, leave the block. Skipped sets stay unexecuted.
      */
     open fun onSupersetRoundBoundary(supersetId: UUID) {
+        supersetCueHook?.invoke()
         val machine = stateMachine ?: return
         if (getSupersetById(supersetId)?.cadenceMode == SupersetCadenceMode.MEMBER) {
             onSupersetSlotBoundary(machine, supersetId)
@@ -1446,6 +1460,7 @@ open class WorkoutViewModel(
             }
             _calibrationContext.value = calibrationContextFromState(machine)
             syncSupersetTimers()
+            if (activateSession) persistPhoneSessionPosition()
         } else {
             _calibrationContext.value = null
         }
@@ -1969,6 +1984,53 @@ open class WorkoutViewModel(
         }
 
         return updatedRecord
+    }
+
+    /**
+     * The phone has no checkpoint layer, so the workout record is what makes a left or killed
+     * session resumable. Wear maintains its own record and is skipped here.
+     */
+    private fun persistPhoneSessionPosition() {
+        if (activeSessionOwnerDevice() != SessionOwnerDevice.PHONE) return
+        val historyId = currentWorkoutHistory?.takeIf { !it.isDone }?.id ?: return
+        val workoutId = selectedWorkout.value.id
+        val state = _workoutState.value
+        val position: Pair<UUID, UInt> = when (state) {
+            is WorkoutState.Set -> state.exerciseId to state.setIndex
+            is WorkoutState.CalibrationLoadSelection -> state.exerciseId to state.setIndex
+            is WorkoutState.CalibrationRIRSelection -> state.exerciseId to state.setIndex
+            is WorkoutState.AutoRegulationRIRSelection -> state.exerciseId to state.setIndex
+            is WorkoutState.Rest -> _workoutRecord?.let { (state.exerciseId ?: it.exerciseId) to it.setIndex }
+                ?: return
+            else -> return
+        }
+        launchIO {
+            workoutRecordMutex.withLock {
+                // A queued write must not leak into a session that replaced this one.
+                if (currentWorkoutHistory?.id != historyId) return@withLock
+                val updated = workoutRecordService.upsertWorkoutRecord(
+                    existingRecord = _workoutRecord?.takeIf { it.workoutHistoryId == historyId },
+                    workoutId = workoutId,
+                    workoutHistoryId = historyId,
+                    exerciseId = position.first,
+                    setIndex = position.second,
+                    ownerDevice = SessionOwnerDevice.PHONE,
+                    lastActiveSyncAt = LocalDateTime.now(),
+                    lastKnownSessionState = state::class.simpleName,
+                ) ?: return@withLock
+                withContext(dispatchers.main) {
+                    _workoutRecord = updated
+                    _hasWorkoutRecord.value = true
+                    _workoutResumeInfo.value = WorkoutResumeInfo(
+                        exerciseName = exercisesById[position.first]?.name,
+                        setLabel = resolveWorkoutResumeSetLabel(exercisesById[position.first]?.sets, position.second),
+                        startedAt = currentWorkoutHistory?.knownStartTimeOrNull(),
+                        sessionStatus = WorkoutSessionStatus.IN_PROGRESS_ON_PHONE,
+                        lastActiveSyncAt = updated.lastActiveSyncAt,
+                    )
+                }
+            }
+        }
     }
 
     fun deleteWorkoutRecord() {
@@ -2502,6 +2564,13 @@ open class WorkoutViewModel(
         //.filter { it.set !is RestSet } // uncomment to exclude rest sets
     }
 
+
+    /** Correct a set of the just-completed session on the device that owns its history. */
+    suspend fun correctFinishedSet(context: Context, row: SetHistory, data: SetData): List<SetHistory> =
+        withContext(NonCancellable + dispatchers.main) {
+            require(CompletedSetCorrection.canEdit(row))
+            persistCompletedSetCorrection(AppDatabase.getDatabase(context.applicationContext), row, data) { _, _ -> }
+        }
 
     fun recordedSetForEdit(state: WorkoutState.Set): SetHistory? {
         val active = workoutState.value
@@ -3108,8 +3177,24 @@ open class WorkoutViewModel(
         })
     }
 
-    protected open fun persistStructuredSessionCalories(historyId: UUID, totalKcal: Double) {}
-    protected open fun loadStructuredSessionCalories(historyId: UUID): Double? = null
+    private var structuredCaloriesPrefs: android.content.SharedPreferences? = null
+
+    /** Keeps the session estimate across process death; the watch overrides with its own store. */
+    fun initStructuredSessionCalorieStore(context: Context) {
+        structuredCaloriesPrefs = context.applicationContext
+            .getSharedPreferences("structured_session_calories", Context.MODE_PRIVATE)
+    }
+
+    protected open fun persistStructuredSessionCalories(historyId: UUID, totalKcal: Double) {
+        structuredCaloriesPrefs?.edit()?.putString("historyId", historyId.toString())
+            ?.putLong("totalBits", totalKcal.toRawBits())?.apply()
+    }
+
+    protected open fun loadStructuredSessionCalories(historyId: UUID): Double? {
+        val prefs = structuredCaloriesPrefs ?: return null
+        if (prefs.getString("historyId", null) != historyId.toString() || !prefs.contains("totalBits")) return null
+        return Double.fromBits(prefs.getLong("totalBits", 0L)).takeIf { it.isFinite() && it >= 0.0 }
+    }
 
     private fun restoreStructuredSessionCalories(historyId: UUID) {
         val restored = loadStructuredSessionCalories(historyId)
@@ -3729,6 +3814,8 @@ open class WorkoutViewModel(
                     )
                     withContext(dispatchers.main) {
                         currentWorkoutHistory = workoutHistoryForThisPush
+                        // The first push creates the history row the resume record points at.
+                        persistPhoneSessionPosition()
                     }
                 }
             }
@@ -4513,6 +4600,12 @@ open class WorkoutViewModel(
     }
 
     open fun goToNextState() {
+        stopActiveTimerForCurrentState()
+        advanceToNextState()
+        restartCurrentRestStateForManualNavigation()
+    }
+
+    private fun advanceToNextState() {
         val machine = stateMachine ?: return
         if (_workoutState.value is WorkoutState.Preparing) {
             updateStateFlowsFromMachine()
@@ -4801,6 +4894,12 @@ open class WorkoutViewModel(
      * and go directly to the previous Set or other non-Rest state.
      */
     fun goToPreviousNonRestState() {
+        stopActiveTimerForCurrentState()
+        returnToPreviousNonRestState()
+        restartCurrentRestStateForManualNavigation()
+    }
+
+    private fun returnToPreviousNonRestState() {
         val machine = stateMachine ?: return
         if (machine.isAtStart) return
 
@@ -5091,6 +5190,12 @@ open class WorkoutViewModel(
      * past the calibration flow.
      */
     fun goToPreviousSet() {
+        stopActiveTimerForCurrentState()
+        returnToPreviousSet()
+        restartCurrentRestStateForManualNavigation()
+    }
+
+    private fun returnToPreviousSet() {
         val machine = stateMachine ?: return
         if (machine.isAtStart) return
 
@@ -5125,6 +5230,43 @@ open class WorkoutViewModel(
         } ?: return
 
         revisitState(machine, targetIndex)
+    }
+
+    private fun stopActiveTimerForCurrentState() {
+        when (val currentState = _workoutState.value) {
+            is WorkoutState.Set -> {
+                if (currentState.set is TimedDurationSet || currentState.set is EnduranceSet) {
+                    workoutTimerService.unregisterTimer(currentState.set.id)
+                    currentState.startTime = null
+                }
+            }
+
+            is WorkoutState.Rest -> {
+                workoutTimerService.unregisterTimer(currentState.set.id)
+                currentState.startTime = null
+            }
+
+            else -> Unit
+        }
+    }
+
+    /** A rest reached by navigating runs from its full duration again. */
+    private fun restartCurrentRestStateForManualNavigation() {
+        val currentState = _workoutState.value as? WorkoutState.Rest ?: return
+        val originalSetData = currentState.currentSetData as? RestSetData ?: return
+        val start = originalSetData.startTimer.coerceAtLeast(0)
+        val setData = originalSetData.copy(
+            startTimer = start,
+            endTimer = originalSetData.endTimer.coerceIn(0, start)
+        )
+        if (setData != originalSetData) {
+            currentState.currentSetData = setData
+        }
+        if (setData.endTimer == setData.startTimer && currentState.startTime == null) return
+
+        workoutTimerService.unregisterTimer(currentState.set.id)
+        currentState.currentSetData = setData.copy(endTimer = setData.startTimer)
+        currentState.startTime = null
     }
 
     fun goToNextExercise() {
@@ -5189,6 +5331,7 @@ open class WorkoutViewModel(
         context: Context? = null,
         onEnd: suspend () -> Unit = {}
     ) {
+        stopActiveTimerForCurrentState()
         val machineSnapshot = stateMachine ?: return
         val finishPlan = buildFinishEarlyPlan(machineSnapshot)
 
@@ -5265,6 +5408,7 @@ open class WorkoutViewModel(
         context: Context? = null,
         onEnd: suspend () -> Unit = {}
     ) {
+        stopActiveTimerForCurrentState()
         val machineSnapshot = stateMachine ?: return
         val skipPlan = buildExerciseSkipPlan(machineSnapshot) ?: return
 
@@ -5330,6 +5474,7 @@ open class WorkoutViewModel(
                 } else {
                     stateMachine = updatedMachine.withCurrentIndex(skipPlan.nextSetIndex)
                     updateStateFlowsFromMachine()
+                    restartCurrentRestStateForManualNavigation()
                 }
 
                 pushAndStoreWorkoutData(

@@ -1,6 +1,11 @@
 package com.gabstra.myworkoutassistant.workout
 
 
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import android.annotation.SuppressLint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -60,7 +65,41 @@ private val MobileMaxPlateWidth = 20.dp
 
 @SuppressLint("DefaultLocale")
 @Composable
-fun PagePlates(updatedState: WorkoutState.Set, equipment: WeightLoadedEquipment?) {
+fun PagePlates(
+    updatedState: WorkoutState.Set,
+    equipment: WeightLoadedEquipment?,
+    viewModel: WorkoutViewModel? = null,
+) {
+    // Same loaded-plate alternatives the watch offers for the set being performed.
+    val configurations = remember(updatedState.plateChangeResult, equipment) {
+        viewModel?.getLoadedPlateRouteOptionsForCurrentSet()?.map { it.startingPlates }.orEmpty()
+    }
+    var showPicker by remember(updatedState.set.id) { mutableStateOf(false) }
+    if (showPicker) {
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text(stringResource(R.string.workout_plates_already_loaded)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    configurations.forEach { plates ->
+                        OutlinedButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                showPicker = false
+                                viewModel?.selectLoadedPlateConfiguration(plates)
+                            },
+                        ) {
+                            Text(
+                                if (plates.isEmpty()) stringResource(R.string.workout_plates_empty_bar)
+                                else plates.joinToString(" + ") { formatWeight(it) }
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+        )
+    }
     Column(
         modifier = Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -73,6 +112,11 @@ fun PagePlates(updatedState: WorkoutState.Set, equipment: WeightLoadedEquipment?
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center
         )
+        if (configurations.size > 1) {
+            TextButton(onClick = { showPicker = true }) {
+                Text(stringResource(R.string.workout_plates_already_loaded))
+            }
+        }
         Spacer(modifier = Modifier.height(5.dp))
 
         if (equipment == null || equipment !is Barbell || updatedState.plateChangeResult == null) {
@@ -151,7 +195,7 @@ fun PagePlates(updatedState: WorkoutState.Set, equipment: WeightLoadedEquipment?
                 maxLogicalThickness = maxLogicalThickness,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(190.dp)
+                    .height(300.dp)
                     .padding(horizontal = 12.dp),
             )
 

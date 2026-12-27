@@ -1,6 +1,9 @@
 package com.gabstra.myworkoutassistant.workout
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,16 +13,10 @@ import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -47,10 +44,9 @@ import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
-private data class MobileProgressionInfo(
+internal data class MobileProgressionInfo(
     val exerciseName: String,
     val versusLastSession: Ternary?
 )
@@ -116,66 +112,67 @@ private fun compareProgression(
     return compareSetListsForProgressionLifecycle(current, baseline, config)
 }
 
-@Composable
-fun WorkoutProgressionSummary(
+internal suspend fun calculateMobileProgression(
     viewModel: WorkoutViewModel,
-    modifier: Modifier = Modifier,
-    onCalculated: (Boolean) -> Unit = {}
-) {
-    var progressionInfo by remember { mutableStateOf<List<MobileProgressionInfo>?>(null) }
-
-    LaunchedEffect(viewModel) {
-        viewModel.completionPushCompleted.first { it }
-        progressionInfo = withContext(Dispatchers.IO) {
-            val executedHistories = viewModel.executedSetsHistory
-            val executedExerciseIds = executedHistories.mapNotNull { it.exerciseId }.toSet()
-            val exercises = viewModel.selectedWorkout.value.workoutComponents.flatMap { component ->
-                when (component) {
-                    is Exercise -> listOf(component)
-                    is Superset -> component.exercises
-                    else -> emptyList()
-                }
-            }.filter { it.id in executedExerciseIds }
-
-            exercises.mapNotNull { exercise ->
-                if (exercise.exerciseType !in setOf(ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT)) {
-                    return@mapNotNull null
-                }
-                val progressionState = viewModel.exerciseProgressionByExerciseId[exercise.id]?.second
-                    ?: return@mapNotNull null
-                if (progressionState in setOf(ProgressionState.DELOAD, ProgressionState.FAILED)) {
-                    return@mapNotNull null
-                }
-                val currentSets = executedHistories
-                    .filter { it.exerciseId == exercise.id }
-                    .filterNot { it.isExcludedFromProgressionSummary() }
-                    .mapNotNull { it.toSimpleSetOrNull() }
-                val baseline = viewModel.getProgressionComparisonBaselineSets(exercise.id)
-                MobileProgressionInfo(
-                    exerciseName = exercise.name,
-                    versusLastSession = baseline?.let {
-                        compareProgression(currentSets, it, exercise, progressionState, viewModel)
-                    }
-                )
-            }
+): List<MobileProgressionInfo> = withContext(Dispatchers.IO) {
+    val executedHistories = viewModel.executedSetsHistory
+    val executedExerciseIds = executedHistories.mapNotNull { it.exerciseId }.toSet()
+    val exercises = viewModel.selectedWorkout.value.workoutComponents.flatMap { component ->
+        when (component) {
+            is Exercise -> listOf(component)
+            is Superset -> component.exercises
+            else -> emptyList()
         }
-        onCalculated(progressionInfo.isNullOrEmpty())
+    }.filter { it.id in executedExerciseIds }
+
+    exercises.mapNotNull { exercise ->
+        if (exercise.exerciseType !in setOf(ExerciseType.WEIGHT, ExerciseType.BODY_WEIGHT)) {
+            return@mapNotNull null
+        }
+        val progressionState = viewModel.exerciseProgressionByExerciseId[exercise.id]?.second
+            ?: return@mapNotNull null
+        if (progressionState in setOf(ProgressionState.DELOAD, ProgressionState.FAILED)) {
+            return@mapNotNull null
+        }
+        val currentSets = executedHistories
+            .filter { it.exerciseId == exercise.id }
+            .filterNot { it.isExcludedFromProgressionSummary() }
+            .mapNotNull { it.toSimpleSetOrNull() }
+        val baseline = viewModel.getProgressionComparisonBaselineSets(exercise.id)
+        MobileProgressionInfo(
+            exerciseName = exercise.name,
+            versusLastSession = baseline?.let {
+                compareProgression(currentSets, it, exercise, progressionState, viewModel)
+            }
+        )
     }
+}
 
-    if (progressionInfo?.isEmpty() == true) return
-
+/** The watch's comparison table: exercise name and how it went against the last session. */
+@Composable
+internal fun WorkoutProgressionSummary(
+    rows: List<MobileProgressionInfo>,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = stringResource(R.string.loc_progression),
-            style = MaterialTheme.typography.titleMedium
-        )
-        when (val rows = progressionInfo) {
-            null -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
-            else -> rows.forEach { info -> ProgressionSummaryRow(info) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Text(
+                text = stringResource(R.string.recap_exercise),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(2f),
+            )
+            Text(
+                text = stringResource(R.string.recap_vs_last),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
         }
+        rows.forEach { info -> ProgressionSummaryRow(info) }
     }
 }
 
@@ -199,14 +196,17 @@ private fun ProgressionSummaryRow(info: MobileProgressionInfo) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .border(1.dp, MaterialTheme.colorScheme.onBackground, RoundedCornerShape(50))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = info.exerciseName, modifier = Modifier.weight(1f))
+        Text(text = info.exerciseName, textAlign = TextAlign.Center, modifier = Modifier.weight(2f))
         if (iconAndColor == null) {
-            Text(text = "—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text = "—", textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             Icon(
+                modifier = Modifier.weight(1f),
                 imageVector = iconAndColor.first,
                 contentDescription = stringResource(
                     R.string.loc_exercise_status_cd,

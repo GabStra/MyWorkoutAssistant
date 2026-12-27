@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.HapticsViewModel
@@ -208,13 +209,42 @@ fun ExerciseDetail(
             customComponentWrapper = customComponentWrapper,
         )
 
-        is RunningSet -> RunningUnavailableScreen(
-            modifier = modifier,
-            exerciseTitle = { exerciseTitleComposable {} },
-            onSkip = { viewModel.skipCurrentExercise(context) { viewModel.lightScreenUp() } },
-        )
+        is RunningSet -> {
+            val prescription = viewModel.exercisesById[updatedState.exerciseId]?.runningPrescription
+            if (prescription != null) {
+                LaunchedEffect(updatedState) {
+                    if (updatedState.startTime == null) updatedState.startTime = LocalDateTime.now()
+                }
+                RunningSetScreen(
+                    viewModel = viewModel,
+                    hapticsViewModel = hapticsViewModel,
+                    modifier = modifier,
+                    state = updatedState,
+                    prescription = prescription,
+                    onComplete = { advanceAfterSetPersistence(persistNonFinal = false) },
+                    exerciseTitle = { exerciseTitleComposable {} },
+                )
+            } else {
+                // No goal to run against: keep the recorded skip.
+                RunningUnavailableScreen(
+                    modifier = modifier,
+                    exerciseTitle = { exerciseTitleComposable {} },
+                    onSkip = { viewModel.skipCurrentExercise(context) { viewModel.lightScreenUp() } },
+                )
+            }
+        }
 
-        is EnduranceSet -> EnduranceSetScreen(
+        is EnduranceSet -> if (viewModel.exercisesById[updatedState.exerciseId]?.runningPrescription != null) {
+            RunningSetScreen(
+                viewModel = viewModel,
+                hapticsViewModel = hapticsViewModel,
+                modifier = modifier,
+                state = updatedState,
+                prescription = viewModel.exercisesById[updatedState.exerciseId]!!.runningPrescription!!,
+                onComplete = { advanceAfterSetPersistence(persistNonFinal = false) },
+                exerciseTitle = { exerciseTitleComposable {} },
+            )
+        } else EnduranceSetScreen(
             viewModel = viewModel,
             hapticsViewModel = hapticsViewModel,
             modifier = modifier,
@@ -251,17 +281,14 @@ private fun ExerciseDoneButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                start = 100.dp,
-                end = 100.dp,
-                top = 32.dp,
-                bottom = 40.dp,
-            ),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         AppPrimaryButton(
-            modifier = Modifier.alpha(if (visible) 1f else 0f),
+            modifier = Modifier.fillMaxWidth().alpha(if (visible) 1f else 0f),
+            minHeight = WorkoutActionHeight,
+            textAlign = TextAlign.Center,
             text = stringResource(R.string.loc_done),
             enabled = visible,
             onClick = {

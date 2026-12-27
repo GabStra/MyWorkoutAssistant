@@ -153,6 +153,19 @@ fun PageExercises(
             Box(modifier = Modifier.weight(1f))
         }
 
+        PreviousSessionSets(
+            viewModel = viewModel,
+            exerciseIds = remember(selectedStepId, selectedExercise.id) {
+                selectedSupersetExercises?.map { it.id } ?: listOf(selectedExercise.id)
+            },
+        )
+        RecordedSetCorrections(
+            viewModel = viewModel,
+            exerciseIds = remember(selectedStepId, selectedExercise.id) {
+                selectedSupersetExercises?.map { it.id }?.toSet() ?: setOf(selectedExercise.id)
+            },
+        )
+
         if (exerciseOrSupersetIds.isNotEmpty()) {
             Row(
                 modifier = Modifier

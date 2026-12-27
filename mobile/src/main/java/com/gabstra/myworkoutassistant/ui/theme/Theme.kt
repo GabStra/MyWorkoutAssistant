@@ -75,6 +75,11 @@ fun MyWorkoutAssistantTheme(
         SideEffect {
             val window = (view.context as Activity).window
             WindowCompat.setDecorFitsSystemWindows(window, true)
+            // The app is always dark, so system bar icons must be light whatever the system theme is.
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = false
+                isAppearanceLightNavigationBars = false
+            }
         }
     }
 

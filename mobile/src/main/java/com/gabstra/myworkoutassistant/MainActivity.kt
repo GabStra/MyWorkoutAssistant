@@ -578,6 +578,7 @@ fun MyWorkoutAssistantNavHost(
         workoutViewModel.initWorkoutHistoryDao(context)
         workoutViewModel.initWorkoutScheduleDao(context)
         workoutViewModel.initWorkoutRecordDao(context)
+        workoutViewModel.initStructuredSessionCalorieStore(context)
         workoutViewModel.initExerciseInfoDao(context)
         workoutViewModel.initExerciseSessionProgressionDao(context)
         workoutViewModel.initWorkoutStoreRepository(workoutStoreRepository)

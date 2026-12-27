@@ -1,4 +1,4 @@
-package com.gabstra.myworkoutassistant.services
+package com.gabstra.myworkoutassistant.shared.running
 
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -18,7 +18,7 @@ private fun Double.degreesToRadians(): Double = this * (PI / 180.0)
  * [accuracyMeters] is the horizontal accuracy radius when the provider reports one
  * (`Location.hasAccuracy()`), otherwise `null` for "unknown".
  */
-internal data class GpsFix(
+data class GpsFix(
     val timestampMillis: Long,
     val latitudeDegrees: Double,
     val longitudeDegrees: Double,
@@ -26,7 +26,7 @@ internal data class GpsFix(
 )
 
 /** Why [FreeformGpsDistanceAccumulator.accept] did not count a fix. */
-internal enum class GpsFixRejectionReason {
+enum class GpsFixRejectionReason {
     /** Coordinates are non-finite or outside valid lat/lon ranges. */
     INVALID_COORDINATES,
 
@@ -54,7 +54,7 @@ internal enum class GpsFixRejectionReason {
 }
 
 /** Why an accepted fix advanced (or deliberately did not advance) the distance total. */
-internal enum class GpsFixAcceptance {
+enum class GpsFixAcceptance {
     /** First usable fix: it only established the anchor, no distance or time is counted. */
     SEEDED,
 
@@ -66,7 +66,7 @@ internal enum class GpsFixAcceptance {
 }
 
 /** Outcome of [FreeformGpsDistanceAccumulator.accept]. */
-internal sealed interface GpsFixResult {
+sealed interface GpsFixResult {
     /**
      * The fix was processed and the anchor advanced. [deltaMeters] is the newly
      * accumulated distance (0 for [GpsFixAcceptance.SEEDED] and
@@ -97,7 +97,7 @@ internal sealed interface GpsFixResult {
  * [lastProcessedTimestampMillis] lets a restored accumulator reject replayed or stale
  * fixes from before the checkpoint instead of double-counting them.
  */
-internal data class FreeformGpsDistanceCheckpoint(
+data class FreeformGpsDistanceCheckpoint(
     val distanceMeters: Double,
     val anchorFix: GpsFix?,
     val lastProcessedTimestampMillis: Long?,
@@ -155,7 +155,7 @@ internal data class FreeformGpsDistanceCheckpoint(
  * Instances are thread-safe (`accept`/`checkpoint`/`restore` are synchronized) because
  * callers may deliver fixes from a location callback on another thread.
  */
-internal class FreeformGpsDistanceAccumulator(
+class FreeformGpsDistanceAccumulator(
     val config: Config = Config(),
     checkpoint: FreeformGpsDistanceCheckpoint? = null,
 ) {

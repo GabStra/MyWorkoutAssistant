@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.e2e
 
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -36,7 +37,7 @@ import com.gabstra.myworkoutassistant.data.HapticsHelper
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.screens.FreeformRecordingStatusPage
-import com.gabstra.myworkoutassistant.screens.StructuredWorkoutRecap
+import com.gabstra.myworkoutassistant.shared.workout.recap.StructuredWorkoutRecap
 import com.gabstra.myworkoutassistant.screens.WorkoutCompleteScreenContent
 import com.gabstra.myworkoutassistant.services.FreeformHeartRateSourceState
 import com.gabstra.myworkoutassistant.services.FreeformHeartRateStatus

@@ -8,6 +8,8 @@ import com.gabstra.myworkoutassistant.shared.setdata.SetData
 import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
+import com.gabstra.myworkoutassistant.shared.sets.WeightedEffortSet
+import com.gabstra.myworkoutassistant.shared.sets.RunningSet
 import com.gabstra.myworkoutassistant.shared.sets.Set
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
@@ -113,6 +115,8 @@ object WorkoutRecoverySnapshotCodec {
         .registerTypeAdapter(TimedDurationSet::class.java, SetAdapter())
         .registerTypeAdapter(EnduranceSet::class.java, SetAdapter())
         .registerTypeAdapter(RestSet::class.java, SetAdapter())
+        .registerTypeAdapter(RunningSet::class.java, SetAdapter())
+        .registerTypeAdapter(WeightedEffortSet::class.java, SetAdapter())
         .registerTypeAdapter(Set::class.java, SetAdapter())
         .create()
     private val setDataConverter = SetDataTypeConverter()

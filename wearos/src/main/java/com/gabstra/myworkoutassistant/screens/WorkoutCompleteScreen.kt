@@ -1,5 +1,13 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workout.recap.StructuredWorkoutRecap
+import com.gabstra.myworkoutassistant.shared.workout.recap.buildStructuredWorkoutRecap
+import com.gabstra.myworkoutassistant.shared.workout.recap.formatRecapElapsedSeconds
+import com.gabstra.myworkoutassistant.shared.workout.recap.formatRecapDistanceValue
+import com.gabstra.myworkoutassistant.shared.workout.recap.recapAbbreviation
+import com.gabstra.myworkoutassistant.shared.workout.recap.WorkoutCompletionPrimaryAction
+import com.gabstra.myworkoutassistant.shared.workout.recap.workoutCompletionExitIsSafe
+import com.gabstra.myworkoutassistant.shared.workout.recap.resolveWorkoutCompletionPrimaryAction
 import androidx.activity.compose.BackHandler
 import com.gabstra.myworkoutassistant.data.findActivity
 import androidx.wear.compose.foundation.pager.rememberPagerState

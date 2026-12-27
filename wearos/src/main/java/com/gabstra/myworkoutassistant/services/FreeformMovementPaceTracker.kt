@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.services
 
+import com.gabstra.myworkoutassistant.shared.running.GpsFix
+import com.gabstra.myworkoutassistant.shared.running.GpsFixResult
+import com.gabstra.myworkoutassistant.shared.running.FreeformGpsDistanceAccumulator
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureMovementSource
 import kotlin.math.max
 import kotlin.math.min

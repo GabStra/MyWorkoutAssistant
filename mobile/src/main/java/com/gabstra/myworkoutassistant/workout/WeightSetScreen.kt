@@ -8,9 +8,11 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,7 +112,7 @@ fun WeightSetScreen(
     val isInEditMode = isRepsInEditMode || isWeightInEditMode
 
     val typography = MaterialTheme.typography
-    val itemStyle = remember(typography) { typography.displayLarge.copy(fontWeight = FontWeight.Bold) }
+    val itemStyle = workoutValueStyle()
 
     LaunchedEffect(currentSetData) {
         state.currentSetData = currentSetData
@@ -272,7 +274,7 @@ fun WeightSetScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ScalableText(
-                modifier = Modifier.height(68.dp),
+                modifier = Modifier.height(WorkoutValueHeight),
                 text = viewModel.exercisesById[state.exerciseId].formatReps(currentSetData.actualReps),
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -318,7 +320,7 @@ fun WeightSetScreen(
             val weightText = equipment!!.formatWeight(currentSetData.getWeight())
 
             ScalableText(
-                modifier = Modifier.height(68.dp),
+                modifier = Modifier.height(WorkoutValueHeight),
                 text = weightText,
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -336,12 +338,14 @@ fun WeightSetScreen(
         ){
             historicalSetData?.let { historical ->
                 Text(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    textAlign = TextAlign.Center,
                     text = stringResource(
                         R.string.loc_last_used,
                         equipment?.formatWeight(historical.actualWeight) ?: historical.actualWeight.toString(),
                         historical.actualReps
                     ),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -354,11 +358,13 @@ fun WeightSetScreen(
                 ),
             ) {
                 SetValueSection(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.loc_col_weight_kg),
                 ) {
                     WeightRow(style = itemStyle)
                 }
                 SetValueSection(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.loc_col_reps),
                 ) {
                     RepsRow(style = itemStyle)
@@ -417,6 +423,7 @@ fun WeightSetScreen(
                         ) {
                             if (isWeightInEditMode) {
                                 SetValueSection(
+                                    modifier = Modifier.weight(1f),
                                     label = stringResource(R.string.loc_col_weight_kg),
                                 ) {
                                     WeightRow(style = itemStyle)
@@ -424,6 +431,7 @@ fun WeightSetScreen(
                             }
                             if (isRepsInEditMode) {
                                 SetValueSection(
+                                    modifier = Modifier.weight(1f),
                                     label = stringResource(R.string.loc_col_reps),
                                 ) {
                                     RepsRow(style = itemStyle)
@@ -434,19 +442,22 @@ fun WeightSetScreen(
                 )
 
             } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
+                WorkoutFillColumn(modifier = Modifier.fillMaxSize()) {
                     exerciseTitleComposable()
-
-                    if (extraInfo != null) {
-                        //HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = 1.dp)
-                        extraInfo(state)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+    
+                        if (extraInfo != null) {
+                            //HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = 1.dp)
+                            extraInfo(state)
+                        }
+                        SetScreen(customModifier = Modifier)
+                        targetRepRange?.let { TargetRepRangeLabel(it) }
+                        ResolvedSetNotes(state.set, exercise)
                     }
-                    SetScreen(customModifier = Modifier)
-                    targetRepRange?.let { TargetRepRangeLabel(it) }
-                    ResolvedSetNotes(state.set, exercise)
+                    Spacer(modifier = Modifier.height(0.dp))
                 }
             }
         }

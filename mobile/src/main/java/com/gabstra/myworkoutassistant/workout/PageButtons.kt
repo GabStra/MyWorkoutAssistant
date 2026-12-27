@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +27,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,6 +43,7 @@ import com.gabstra.myworkoutassistant.HapticsViewModel
 import com.gabstra.myworkoutassistant.AlertSoundPreferences
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import com.gabstra.myworkoutassistant.shared.sets.WeightedEffortSet
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
@@ -47,6 +51,9 @@ import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import kotlin.math.roundToInt
+
+/** Deletes the unfinished session and leaves; the workout screen owns the navigation. */
+val LocalDiscardWorkout = staticCompositionLocalOf<() -> Unit> { {} }
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,6 +80,9 @@ fun PageButtons(
         }
     }
 
+    var caloriesEnabled by rememberSaveable {
+        mutableStateOf(CalorieDisplayPreferences.isEnabled(context))
+    }
     var showGoBackDialog by rememberSaveable { mutableStateOf(false) }
     var showSkipExerciseDialog by rememberSaveable { mutableStateOf(false) }
     var showFinishEarlyDialog by rememberSaveable { mutableStateOf(false) }
@@ -98,7 +108,24 @@ fun PageButtons(
         else -> stringResource(R.string.workout_can_dim_exercise)
     }
     val showNavigationSection = !isHistoryEmpty
-    val showExerciseSection = isMovementSet
+    val isCalibrationStep = currentWorkoutState is WorkoutState.CalibrationLoadSelection ||
+        currentWorkoutState is WorkoutState.CalibrationRIRSelection ||
+        currentWorkoutState is WorkoutState.AutoRegulationRIRSelection
+    val showExerciseSection = isMovementSet && !isCalibrationStep
+
+    // EMOM rotation: offered only while the block has not been started yet.
+    val supersetId = viewModel.getCurrentSupersetId()
+    val cadenceSuperset = supersetId?.let { id ->
+        viewModel.selectedWorkout.value.workoutComponents
+            .filterIsInstance<Superset>()
+            .firstOrNull { it.id == id }
+    }
+    val canChooseStartMember = cadenceSuperset != null && viewModel.canChooseSupersetStartMember()
+    val rotationOrder = cadenceSuperset?.let { viewModel.getSupersetRotationOrder(it.id) }.orEmpty()
+    var showStartWithDialog by rememberSaveable { mutableStateOf(false) }
+    var orderBuilder by remember(supersetId) { mutableStateOf<List<Int>?>(null) }
+    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+    val discardWorkout = LocalDiscardWorkout.current
 
     val state = rememberLazyListState()
 
@@ -162,11 +189,18 @@ fun PageButtons(
                 text = stringResource(R.string.workout_back),
                 onClick = {
                     hapticsViewModel.doGentleVibration()
-                    if (updatedState.isCalibrationSet) {
-                        viewModel.undo()
-                        viewModel.lightScreenUp()
-                    } else {
-                        showGoBackDialog = true
+                    val current = currentWorkoutState
+                    when {
+                        current is WorkoutState.CalibrationLoadSelection -> {
+                            viewModel.goToPreviousNonRestState()
+                            viewModel.lightScreenUp()
+                        }
+                        current is WorkoutState.CalibrationRIRSelection ||
+                            (current is WorkoutState.Set && current.isCalibrationSet) -> {
+                            viewModel.undo()
+                            viewModel.lightScreenUp()
+                        }
+                        else -> showGoBackDialog = true
                     }
                 },
                 style = AppButtonStyle.Tonal
@@ -184,7 +218,7 @@ fun PageButtons(
             }
         }
 
-        if (canChangeEquipment) {
+        if (canChangeEquipment && showExerciseSection) {
             item {
                 ButtonWithText(
                     text = stringResource(R.string.workout_change_equipment),
@@ -197,7 +231,7 @@ fun PageButtons(
             }
         }
 
-        if (isMovementSet && isLastSet) {
+        if (showExerciseSection && isLastSet) {
             item {
                 ButtonWithText(
                     text = stringResource(R.string.workout_add_rest_pause_set),
@@ -213,7 +247,7 @@ fun PageButtons(
             }
         }
 
-        if (isMovementSet) {
+        if (showExerciseSection) {
             item {
                 ButtonWithText(
                     text = stringResource(R.string.workout_add_set),
@@ -328,6 +362,38 @@ fun PageButtons(
         }
 
         item {
+            val toggleCalories = {
+                hapticsViewModel.doGentleVibration()
+                caloriesEnabled = !caloriesEnabled
+                CalorieDisplayPreferences.setEnabled(context, caloriesEnabled)
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+                onClick = toggleCalories,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.workout_calories_toggle),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Switch(checked = caloriesEnabled, onCheckedChange = { toggleCalories() })
+                }
+            }
+        }
+
+        item {
             val dimSliderTrackColor = lerp(
                 start = MaterialTheme.colorScheme.secondaryContainer,
                 stop = MaterialTheme.colorScheme.background,
@@ -417,6 +483,33 @@ fun PageButtons(
         item { Spacer(modifier = Modifier.height(10.dp)) }
         item { PageButtonsSectionHeader(stringResource(R.string.workout_section_session)) }
 
+        if (canChooseStartMember && cadenceSuperset != null) {
+            item {
+                val startName = cadenceSuperset.exercises
+                    .getOrNull(rotationOrder.firstOrNull() ?: 0)?.name.orEmpty()
+                ButtonWithText(
+                    text = stringResource(R.string.workout_start_with, startName),
+                    onClick = {
+                        hapticsViewModel.doGentleVibration()
+                        showStartWithDialog = true
+                    },
+                    style = AppButtonStyle.Tonal
+                )
+            }
+            if (cadenceSuperset.exercises.size > 2) {
+                item {
+                    ButtonWithText(
+                        text = stringResource(R.string.workout_set_order),
+                        onClick = {
+                            hapticsViewModel.doGentleVibration()
+                            orderBuilder = emptyList()
+                        },
+                        style = AppButtonStyle.Tonal
+                    )
+                }
+            }
+        }
+
         if (isActiveSetPage) {
             item {
                 ButtonWithText(
@@ -451,7 +544,95 @@ fun PageButtons(
                 style = AppButtonStyle.Tonal
             )
         }
+
+        item {
+            ButtonWithText(
+                text = stringResource(R.string.workout_discard),
+                onClick = {
+                    hapticsViewModel.doGentleVibration()
+                    showDiscardDialog = true
+                },
+                style = AppButtonStyle.Tonal
+            )
+        }
     }
+
+    val pickerOrder = orderBuilder
+    if (cadenceSuperset != null && (showStartWithDialog || pickerOrder != null)) {
+        fun closePicker() {
+            showStartWithDialog = false
+            orderBuilder = null
+        }
+        AlertDialog(
+            onDismissRequest = ::closePicker,
+            title = {
+                Text(
+                    if (pickerOrder == null) stringResource(R.string.workout_start_with_title)
+                    else stringResource(
+                        R.string.workout_order_of,
+                        pickerOrder.size + 1,
+                        cadenceSuperset.exercises.size,
+                    )
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    cadenceSuperset.exercises.forEachIndexed { index, member ->
+                        if (pickerOrder?.contains(index) != true) {
+                            ButtonWithText(
+                                text = member.name,
+                                onClick = {
+                                    hapticsViewModel.doGentleVibration()
+                                    val next = pickerOrder.orEmpty() + index
+                                    when {
+                                        pickerOrder == null -> {
+                                            viewModel.setSupersetStartMember(cadenceSuperset.id, index)
+                                            closePicker()
+                                        }
+                                        next.size >= cadenceSuperset.exercises.size -> {
+                                            viewModel.setSupersetRotationOrder(cadenceSuperset.id, next)
+                                            closePicker()
+                                        }
+                                        else -> orderBuilder = next
+                                    }
+                                },
+                                style = AppButtonStyle.Tonal
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+        )
+    }
+
+    CustomDialogYesOnLongPress(
+        show = showDiscardDialog,
+        title = stringResource(R.string.workout_discard),
+        message = stringResource(R.string.workout_discard_message),
+        handleYesClick = {
+            hapticsViewModel.doGentleVibration()
+            showDiscardDialog = false
+            stopCurrentTimer()
+            discardWorkout()
+        },
+        handleNoClick = {
+            showDiscardDialog = false
+            hapticsViewModel.doGentleVibration()
+        },
+        closeTimerInMillis = 5000,
+        handleOnAutomaticClose = { showDiscardDialog = false },
+        holdTimeInMillis = 1000,
+        onVisibilityChange = { isVisible ->
+            if (isVisible) {
+                pauseTimerForDialog()
+                viewModel.setDimming(false)
+            } else {
+                resumeTimerAfterDialog()
+                viewModel.reEvaluateDimmingForCurrentState()
+            }
+        }
+    )
 
     CustomDialogYesOnLongPress(
         show = showGoBackDialog,

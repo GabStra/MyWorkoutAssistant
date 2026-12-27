@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.workout.WorkoutProgressBar
 import com.gabstra.myworkoutassistant.composables.SeparatedText
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -39,6 +40,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +76,7 @@ import com.gabstra.myworkoutassistant.notifications.cancelActiveWorkoutNotificat
 import com.gabstra.myworkoutassistant.notifications.isAppInForeground
 import com.gabstra.myworkoutassistant.notifications.showActiveWorkoutNotification
 import com.gabstra.myworkoutassistant.notifications.showTimerCompletedNotification
+import com.gabstra.myworkoutassistant.running.PhoneRunTracker
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.workout.completion.CompletionPushState
 import com.gabstra.myworkoutassistant.shared.workout.completion.matchesSession
@@ -81,20 +85,25 @@ import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
 import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.SupersetCadenceMode
 import com.gabstra.myworkoutassistant.workout.CustomDialogYesOnLongPress
 import com.gabstra.myworkoutassistant.workout.CalibrationLoadScreen
+import com.gabstra.myworkoutassistant.workout.CalibrationPager
+import com.gabstra.myworkoutassistant.workout.LocalDiscardWorkout
 import com.gabstra.myworkoutassistant.workout.AutoRegulationRIRScreen
 import com.gabstra.myworkoutassistant.workout.CalibrationRIRScreen
 import com.gabstra.myworkoutassistant.workout.ExerciseScreen
 import com.gabstra.myworkoutassistant.workout.KeepOn
 import com.gabstra.myworkoutassistant.workout.HeartRateLinearChart
 import com.gabstra.myworkoutassistant.workout.WorkoutDisplayPreferences
+import com.gabstra.myworkoutassistant.workout.LifecycleObserver
 import com.gabstra.myworkoutassistant.workout.LoadingText
 import com.gabstra.myworkoutassistant.workout.RestScreen
 import com.gabstra.myworkoutassistant.workout.TimeViewer
 import com.gabstra.myworkoutassistant.workout.WorkoutCompleteScreen
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 private fun MobileRestTimerHeader(
@@ -163,6 +172,75 @@ private fun MobileSetTimerHeader(
         )
     }
 }
+
+@Composable
+private fun MobileSupersetTimerHeader(
+    timer: WorkoutViewModel.SupersetTimerInfo,
+    viewModel: WorkoutViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val timerUiState by viewModel.workoutTimerService
+        .timerUiState(timer.supersetId)
+        .collectAsState(initial = null)
+
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (timer.isCadence) {
+            Text(
+                text = stringResource(
+                    if (timer.cadenceMode == SupersetCadenceMode.MEMBER) R.string.workout_header_emom
+                    else R.string.workout_header_round,
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(8.dp))
+        }
+        Icon(
+            modifier = Modifier.size(20.dp),
+            imageVector = Icons.Filled.AccessTimeFilled,
+            contentDescription = stringResource(R.string.workout_superset_timer_cd),
+            tint = MaterialTheme.colorScheme.onBackground,
+        )
+        androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(8.dp))
+        TimeViewer(
+            seconds = (timerUiState?.displaySeconds ?: 0).coerceAtLeast(0),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+    }
+}
+
+/** The controls page works on a Set, so calibration steps describe the set they belong to. */
+private fun calibrationControlsSet(
+    exerciseId: java.util.UUID,
+    set: com.gabstra.myworkoutassistant.shared.sets.Set,
+    setIndex: UInt,
+    currentSetDataState: androidx.compose.runtime.MutableState<com.gabstra.myworkoutassistant.shared.setdata.SetData>,
+    equipmentId: java.util.UUID?,
+    currentBodyWeight: Double,
+    isAutoRegulation: Boolean = false,
+) = WorkoutState.Set(
+    exerciseId = exerciseId,
+    set = set,
+    setIndex = setIndex,
+    previousSetData = null,
+    currentSetDataState = currentSetDataState,
+    hasNoHistory = true,
+    startTime = null,
+    skipped = false,
+    currentBodyWeight = currentBodyWeight,
+    plateChangeResult = null,
+    streak = 0,
+    progressionState = null,
+    isWarmupSet = false,
+    equipmentId = equipmentId,
+    isCalibrationSet = !isAutoRegulation,
+    isAutoRegulationWorkSet = isAutoRegulation,
+)
 
 /** What the generic back/close affordances may do for the current workout state. */
 internal enum class WorkoutLeaveDecision {
@@ -302,13 +380,25 @@ fun WorkoutScreen(
     val isSessionHydrationInFlight by workoutViewModel.isSessionHydrationInFlightFlow.collectAsState()
     val polarHeartRateViewModel: PolarHeartRateViewModel = viewModel()
     val whoopHeartRateViewModel: WhoopHeartRateViewModel = viewModel()
-    val externalHeartRateController: ExternalHeartRateController? = when (selectedWorkout.heartRateSource) {
-        HeartRateSource.POLAR_BLE -> polarHeartRateViewModel
-        HeartRateSource.WHOOP_BLE -> whoopHeartRateViewModel
-        HeartRateSource.WATCH_SENSOR -> null
-    }
+    // Phone counterpart of the watch: every enabled strap connects and records at once. The
+    // workout's default source (or the first strap when the default is the watch) gates the start.
+    val externalControllersBySource: Map<HeartRateSource, ExternalHeartRateController> =
+        selectedWorkout.enabledHeartRateSources.mapNotNull { source ->
+            when (source) {
+                HeartRateSource.POLAR_BLE -> source to polarHeartRateViewModel
+                HeartRateSource.WHOOP_BLE -> source to whoopHeartRateViewModel
+                HeartRateSource.WATCH_SENSOR -> null
+            }
+        }.toMap()
+    val primaryHeartRateSource = selectedWorkout.heartRateSource.takeIf { it in externalControllersBySource }
+        ?: externalControllersBySource.keys.firstOrNull()
+    val externalHeartRateController = primaryHeartRateSource?.let { externalControllersBySource[it] }
+    val activeHeartRateSource by workoutViewModel.activeHeartRateSource.collectAsState()
+    val availableHeartRateSources by workoutViewModel.availableHeartRateSources.collectAsState()
+    val activeHeartRateController = externalControllersBySource[activeHeartRateSource]
+        ?: externalHeartRateController
     val externalHeartRate by (
-        externalHeartRateController?.heartRate?.collectAsState()
+        activeHeartRateController?.heartRate?.collectAsState()
             ?: remember { mutableStateOf<Int?>(null) }
         )
     val externalConnectionState by (
@@ -323,7 +413,7 @@ fun WorkoutScreen(
             permissions[Manifest.permission.BLUETOOTH_SCAN] == true &&
             permissions[Manifest.permission.BLUETOOTH_CONNECT] == true
         ) {
-            externalHeartRateController?.connect()
+            externalControllersBySource.values.forEach { it.connect() }
         }
     }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -361,20 +451,16 @@ fun WorkoutScreen(
         )
     }
 
-    LaunchedEffect(
-        selectedWorkout.id,
-        selectedWorkout.heartRateSource,
-        externalHeartRateController,
-        externalHeartRateSkipped,
-    ) {
-        val controller = externalHeartRateController ?: return@LaunchedEffect
-        if (externalHeartRateSkipped) return@LaunchedEffect
-        controller.initialize(
-            context = context,
-            config = workoutViewModel.getExternalHeartRateConfig(selectedWorkout.heartRateSource),
-        )
+    LaunchedEffect(selectedWorkout.id, externalControllersBySource.keys, externalHeartRateSkipped) {
+        if (externalControllersBySource.isEmpty() || externalHeartRateSkipped) return@LaunchedEffect
+        externalControllersBySource.forEach { (source, controller) ->
+            controller.initialize(
+                context = context,
+                config = workoutViewModel.getExternalHeartRateConfig(source),
+            )
+        }
         if (hasBluetoothPermission(context)) {
-            controller.connect()
+            externalControllersBySource.values.forEach { it.connect() }
         } else {
             bluetoothPermissionLauncher.launch(
                 arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT),
@@ -382,18 +468,46 @@ fun WorkoutScreen(
         }
     }
 
-    DisposableEffect(externalHeartRateController) {
-        onDispose { externalHeartRateController?.disconnect() }
+    DisposableEffect(externalControllersBySource.keys) {
+        val controllers = externalControllersBySource.values.toList()
+        onDispose { controllers.forEach { it.disconnect() } }
     }
 
-    LaunchedEffect(externalHeartRateController, externalHeartRateSkipped) {
-        val controller = externalHeartRateController ?: return@LaunchedEffect
+    LaunchedEffect(externalControllersBySource.keys, externalHeartRateSkipped) {
         if (externalHeartRateSkipped) return@LaunchedEffect
-        while (true) {
-            workoutViewModel.registerHeartBeat(controller.heartRate.value ?: 0)
-            delay(1000)
+        // The of-record source follows the workout config until the user switches it live.
+        primaryHeartRateSource?.let(workoutViewModel::setActiveHrSource)
+        externalControllersBySource.values.forEach { controller ->
+            launch {
+                controller.connectionState.collect { connection ->
+                    val streaming = connection is ExternalHeartRateConnectionState.Streaming
+                    workoutViewModel.setHrSourceAvailable(controller.source, streaming)
+                    // The phone has no wrist sensor to fall back to or switch to.
+                    if (streaming) {
+                        workoutViewModel.setHrSourceAvailable(HeartRateSource.WATCH_SENSOR, false)
+                    }
+                }
+            }
+            launch {
+                controller.samples.collect { sample ->
+                    workoutViewModel.registerHeartBeat(sample.bpm, sample.rrMs, source = controller.source)
+                }
+            }
         }
     }
+
+    DisposableEffect(workoutViewModel) {
+        workoutViewModel.setSupersetCueHook { hapticsViewModel.doHardVibrationTwiceWithBeep() }
+        onDispose { workoutViewModel.setSupersetCueHook(null) }
+    }
+
+    val lifecycleScope = rememberCoroutineScope()
+    LifecycleObserver(
+        onStopped = {
+            // Persist timer progress even if the process is killed while backgrounded.
+            lifecycleScope.launch { workoutViewModel.flushTimerState() }
+        },
+    )
 
     var showWorkoutInProgressDialog by remember { mutableStateOf(false) }
     val isCustomDialogOpen = screenState.isCustomDialogOpen
@@ -421,6 +535,28 @@ fun WorkoutScreen(
                 appViewModel.initScreenData(ScreenData.Workouts(0))
             }
             WorkoutLeaveDecision.BLOCK_UNTIL_COMPLETION_SAVED -> Unit
+        }
+    }
+
+    val heartRateChart: @Composable (Float?, Float?) -> Unit = { lowerBound, upperBound ->
+        if (externalHeartRateController != null && !externalHeartRateSkipped) {
+            HeartRateLinearChart(
+                heartRate = externalHeartRate ?: 0,
+                age = screenState.userAge,
+                measuredMaxHeartRate = screenState.measuredMaxHeartRate,
+                restingHeartRate = screenState.restingHeartRate,
+                lowerBoundMaxHRPercent = lowerBound,
+                upperBoundMaxHRPercent = upperBound,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = availableHeartRateSources.size > 1) {
+                        val next = (availableHeartRateSources.indexOf(activeHeartRateSource) + 1) %
+                            availableHeartRateSources.size
+                        workoutViewModel.setActiveHrSource(availableHeartRateSources[next])
+                        hapticsViewModel.doGentleVibration()
+                    }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
     }
 
@@ -458,6 +594,33 @@ fun WorkoutScreen(
             WorkoutDisplayPreferences.getDimmedScreenBrightness(context)
         )
     }
+    // Heart rate of a run is sampled here so it keeps accruing on other pages. A run left behind
+    // by skipping or finishing early is released.
+    val runState by PhoneRunTracker.state.collectAsState()
+    LaunchedEffect(runState.setId, runState.running, (workoutState as? WorkoutState.Set)?.set?.id) {
+        if (!runState.running) return@LaunchedEffect
+        if ((workoutState as? WorkoutState.Set)?.set?.id != runState.setId) {
+            PhoneRunTracker.stop(context)
+            return@LaunchedEffect
+        }
+        while (true) {
+            PhoneRunTracker.addHeartRate(workoutViewModel.latestHeartRateBpm.value)
+            delay(1000)
+        }
+    }
+    val discardWorkout: () -> Unit = {
+        PhoneRunTracker.stop(context)
+        // Freeze timers so a pending rest or set end cannot save the discarded session again.
+        workoutViewModel.pauseWorkout()
+        workoutViewModel.discardIncompleteWorkout()
+        clearWorkoutInProgressState(
+            preferences = context.getSharedPreferences("workout_state", Context.MODE_PRIVATE),
+            cancelNotification = { cancelActiveWorkoutNotification(context) },
+        )
+        appViewModel.goBack()
+        appViewModel.triggerUpdate()
+    }
+    CompositionLocalProvider(LocalDiscardWorkout provides discardWorkout) {
     KeepOn(
         appViewModel = workoutViewModel,
         enableDimming = enableDimming,
@@ -489,6 +652,7 @@ fun WorkoutScreen(
                             tint = MaterialTheme.colorScheme.onBackground,
                         )
                     }
+                    val timer = workoutViewModel.activeSupersetTimer.collectAsState().value
                     val restState = workoutState as? WorkoutState.Rest
                     val setState = workoutState as? WorkoutState.Set
                     val isTimedSet = setState?.currentSetData?.let { setData ->
@@ -504,6 +668,12 @@ fun WorkoutScreen(
                         MobileSetTimerHeader(
                             modifier = Modifier.weight(1f),
                             state = setState,
+                            viewModel = workoutViewModel,
+                        )
+                    } else if (timer != null && (restState != null || setState != null)) {
+                        MobileSupersetTimerHeader(
+                            modifier = Modifier.weight(1f),
+                            timer = timer,
                             viewModel = workoutViewModel,
                         )
                     } else {
@@ -537,6 +707,13 @@ fun WorkoutScreen(
                     }
                     Box(modifier = Modifier.size(52.dp))
                 }
+            if (workoutState is WorkoutState.Set || workoutState is WorkoutState.Rest ||
+                workoutState is WorkoutState.CalibrationLoadSelection ||
+                workoutState is WorkoutState.CalibrationRIRSelection ||
+                workoutState is WorkoutState.AutoRegulationRIRSelection
+            ) {
+                WorkoutProgressBar(viewModel = workoutViewModel, state = workoutState)
+            }
             if (cyclingActive) {
                 val power = cyclingReading
                 val target = (workoutState as? WorkoutState.Set)?.exerciseId
@@ -621,25 +798,61 @@ fun WorkoutScreen(
             ) { (_, animatedWorkoutState) ->
                 when (val state = animatedWorkoutState) {
                     is WorkoutState.CalibrationLoadSelection -> {
-                        CalibrationLoadScreen(
+                        CalibrationPager(
+                            setState = remember(state) {
+                                calibrationControlsSet(
+                                    state.exerciseId, state.calibrationSet, state.setIndex, state.currentSetDataState,
+                                    state.equipmentId, state.currentBodyWeight,
+                                )
+                            },
                             viewModel = workoutViewModel,
                             hapticsViewModel = hapticsViewModel,
-                            state = state
-                        )
+                            onLeaveWorkout = requestLeave,
+                        ) {
+                            CalibrationLoadScreen(
+                                viewModel = workoutViewModel,
+                                hapticsViewModel = hapticsViewModel,
+                                state = state
+                            )
+                        }
                     }
                     is WorkoutState.CalibrationRIRSelection -> {
-                        CalibrationRIRScreen(
+                        CalibrationPager(
+                            setState = remember(state) {
+                                calibrationControlsSet(
+                                    state.exerciseId, state.calibrationSet, state.setIndex, state.currentSetDataState,
+                                    state.equipmentId, state.currentBodyWeight,
+                                )
+                            },
                             viewModel = workoutViewModel,
                             hapticsViewModel = hapticsViewModel,
-                            state = state
-                        )
+                            onLeaveWorkout = requestLeave,
+                        ) {
+                            CalibrationRIRScreen(
+                                viewModel = workoutViewModel,
+                                hapticsViewModel = hapticsViewModel,
+                                state = state
+                            )
+                        }
                     }
                     is WorkoutState.AutoRegulationRIRSelection -> {
-                        AutoRegulationRIRScreen(
+                        CalibrationPager(
+                            setState = remember(state) {
+                                calibrationControlsSet(
+                                    state.exerciseId, state.workSet, state.setIndex, state.currentSetDataState,
+                                    state.equipmentId, state.currentBodyWeight, isAutoRegulation = true,
+                                )
+                            },
                             viewModel = workoutViewModel,
                             hapticsViewModel = hapticsViewModel,
-                            state = state
-                        )
+                            onLeaveWorkout = requestLeave,
+                        ) {
+                            AutoRegulationRIRScreen(
+                                viewModel = workoutViewModel,
+                                hapticsViewModel = hapticsViewModel,
+                                state = state
+                            )
+                        }
                     }
                     is WorkoutState.Preparing -> {
                         var currentMillis by remember { mutableIntStateOf(0) }
@@ -728,7 +941,7 @@ fun WorkoutScreen(
                                     Text(
                                         text = stringResource(
                                             R.string.workout_getting_source_ready,
-                                            selectedWorkout.heartRateSource.localizedLabel(context),
+                                            externalHeartRateController.source.localizedLabel(context),
                                         ),
                                         style = MaterialTheme.typography.titleLarge,
                                         textAlign = TextAlign.Center,
@@ -752,7 +965,7 @@ fun WorkoutScreen(
                                         Button(
                                             onClick = {
                                                 externalHeartRateSkipped = true
-                                                externalHeartRateController.disconnect()
+                                                externalControllersBySource.values.forEach { it.disconnect() }
                                                 hapticsViewModel.doGentleVibration()
                                             },
                                         ) {
@@ -770,19 +983,7 @@ fun WorkoutScreen(
                             hapticsViewModel,
                             state,
                             hearthRateChart = {
-                                if (externalHeartRateController != null && !externalHeartRateSkipped) {
-                                    HeartRateLinearChart(
-                                        heartRate = externalHeartRate ?: 0,
-                                        age = screenState.userAge,
-                                        measuredMaxHeartRate = screenState.measuredMaxHeartRate,
-                                        restingHeartRate = screenState.restingHeartRate,
-                                        lowerBoundMaxHRPercent = state.lowerBoundMaxHRPercent,
-                                        upperBoundMaxHRPercent = state.upperBoundMaxHRPercent,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                                    )
-                                }
+                                heartRateChart(state.lowerBoundMaxHRPercent, state.upperBoundMaxHRPercent)
                             },
                             onLeaveWorkout = {
                                 showWorkoutInProgressDialog = true
@@ -800,7 +1001,7 @@ fun WorkoutScreen(
                             workoutViewModel,
                             hapticsViewModel,
                             state,
-                            { },
+                            { heartRateChart(null, null) },
                             onTimerEnd = {
                                 // Rotating EMOM hold rest: the cadence boundary advances.
                                 if (!state.isCadenceHold) {
@@ -850,6 +1051,7 @@ fun WorkoutScreen(
             }
             }
         }
+    }
         CustomDialogYesOnLongPress(
             show = showWorkoutInProgressDialog,
             title = stringResource(R.string.workout_in_progress),
@@ -868,6 +1070,7 @@ fun WorkoutScreen(
                     cancelNotification = { cancelActiveWorkoutNotification(context) },
                 )
 
+                PhoneRunTracker.stop(context)
                 appViewModel.goBack()
                 appViewModel.triggerUpdate()
 

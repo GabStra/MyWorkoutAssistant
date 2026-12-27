@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.workout
 
+import com.gabstra.myworkoutassistant.composables.AppPrimaryButton
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -148,13 +150,6 @@ fun CalibrationLoadScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text(
-            text = stringResource(R.string.loc_col_weight_kg),
-            style = setHeaderStyle,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
         ControlButtonsVertical(
             modifier = Modifier.weight(1f),
             onMinusTap = ::onMinus,
@@ -162,12 +157,18 @@ fun CalibrationLoadScreen(
             onPlusTap = ::onPlus,
             onPlusLongPress = ::onPlus
         ) {
-            ScalableText(
-                modifier = Modifier.fillMaxWidth(),
-                text = weightText,
-                style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold),
-                textAlign = TextAlign.Center
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.loc_col_weight_kg),
+                    style = setHeaderStyle,
+                )
+                ScalableText(
+                    modifier = Modifier.fillMaxWidth().height(WorkoutValueHeight),
+                    text = weightText,
+                    style = workoutValueStyle(),
+                    textAlign = TextAlign.Center
+                )
+            }
         }
 
         Text(
@@ -178,9 +179,11 @@ fun CalibrationLoadScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        ButtonWithText(
+        AppPrimaryButton(
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = WorkoutActionHeight,
+            textAlign = TextAlign.Center,
             text = stringResource(R.string.loc_calibration_confirm_load),
-            style = AppButtonStyle.Filled,
             onClick = {
                 touch()
                 showConfirmDialog = true
@@ -270,13 +273,6 @@ fun CalibrationRIRScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text(
-            text = "RIR",
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
         ControlButtonsVertical(
             modifier = Modifier.weight(1f),
             onMinusTap = ::onMinus,
@@ -284,12 +280,18 @@ fun CalibrationRIRScreen(
             onPlusTap = ::onPlus,
             onPlusLongPress = ::onPlus
         ) {
-            ScalableText(
-                modifier = Modifier.fillMaxWidth(),
-                text = rirText,
-                style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold),
-                textAlign = TextAlign.Center
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "RIR",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                ScalableText(
+                    modifier = Modifier.fillMaxWidth().height(WorkoutValueHeight),
+                    text = rirText,
+                    style = workoutValueStyle(),
+                    textAlign = TextAlign.Center
+                )
+            }
         }
 
         Text(
@@ -300,9 +302,11 @@ fun CalibrationRIRScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        ButtonWithText(
+        AppPrimaryButton(
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = WorkoutActionHeight,
+            textAlign = TextAlign.Center,
             text = stringResource(R.string.loc_calibration_confirm_rir),
-            style = AppButtonStyle.Filled,
             onClick = { showConfirmDialog = true }
         )
     }
@@ -384,13 +388,6 @@ fun AutoRegulationRIRScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Text(
-            text = stringResource(R.string.loc_rir_auto_regulation),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-
         ControlButtonsVertical(
             modifier = Modifier.weight(1f),
             onMinusTap = ::onMinus,
@@ -398,12 +395,18 @@ fun AutoRegulationRIRScreen(
             onPlusTap = ::onPlus,
             onPlusLongPress = ::onPlus
         ) {
-            ScalableText(
-                modifier = Modifier.fillMaxWidth(),
-                text = rirText,
-                style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold),
-                textAlign = TextAlign.Center
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(R.string.loc_rir_auto_regulation),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                ScalableText(
+                    modifier = Modifier.fillMaxWidth().height(WorkoutValueHeight),
+                    text = rirText,
+                    style = workoutValueStyle(),
+                    textAlign = TextAlign.Center
+                )
+            }
         }
 
         Text(
@@ -414,9 +417,11 @@ fun AutoRegulationRIRScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        ButtonWithText(
+        AppPrimaryButton(
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = WorkoutActionHeight,
+            textAlign = TextAlign.Center,
             text = stringResource(R.string.loc_calibration_confirm_rir),
-            style = AppButtonStyle.Filled,
             onClick = { showConfirmDialog = true }
         )
     }

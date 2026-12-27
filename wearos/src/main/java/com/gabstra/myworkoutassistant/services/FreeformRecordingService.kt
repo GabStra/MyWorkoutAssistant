@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.services
 
+import com.gabstra.myworkoutassistant.shared.running.GpsFix
+import com.gabstra.myworkoutassistant.shared.running.GpsFixResult
+import com.gabstra.myworkoutassistant.shared.running.FreeformGpsDistanceAccumulator
 import android.Manifest
 import android.app.Service
 import android.content.Context

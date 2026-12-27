@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.e2e
 
+
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -42,7 +43,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
-import com.gabstra.myworkoutassistant.screens.StructuredWorkoutRecap
+import com.gabstra.myworkoutassistant.shared.workout.recap.StructuredWorkoutRecap
 import com.gabstra.myworkoutassistant.screens.WorkoutCompleteScreenContent
 import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
 import kotlin.math.abs

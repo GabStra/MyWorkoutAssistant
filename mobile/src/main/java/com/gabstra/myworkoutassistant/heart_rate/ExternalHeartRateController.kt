@@ -30,7 +30,10 @@ import com.gabstra.myworkoutassistant.shared.PolarHeartRateConfig
 import com.gabstra.myworkoutassistant.shared.WhoopHeartRateConfig
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 sealed interface ExternalHeartRateConnectionState {
@@ -40,14 +43,31 @@ sealed interface ExternalHeartRateConnectionState {
     data class Error(val message: String) : ExternalHeartRateConnectionState
 }
 
+data class ExternalHeartRateSample(val bpm: Int, val rrMs: List<Int> = emptyList())
+
 interface ExternalHeartRateController {
     val source: HeartRateSource
     val connectionState: StateFlow<ExternalHeartRateConnectionState>
     val heartRate: StateFlow<Int?>
+    /** Every notification, including repeated values, with its beat-to-beat intervals. */
+    val samples: SharedFlow<ExternalHeartRateSample>
 
     fun initialize(context: Context, config: ExternalHeartRateConfig?)
     fun connect()
     fun disconnect()
+}
+
+/** RR intervals of a Heart Rate Measurement (0x2A37) value, converted from 1/1024 s to ms. */
+internal fun parseRrIntervalsMs(value: ByteArray): List<Int> {
+    if (value.isEmpty()) return emptyList()
+    val flags = value[0].toInt()
+    if (flags and 0x10 == 0) return emptyList()
+    var offset = 1 + if (flags and 0x01 != 0) 2 else 1
+    if (flags and 0x08 != 0) offset += 2
+    return (offset until value.size - 1 step 2).map { index ->
+        val raw = (value[index].toInt() and 0xff) or ((value[index + 1].toInt() and 0xff) shl 8)
+        raw * 1000 / 1024
+    }
 }
 
 abstract class StandardBleHeartRateViewModel(
@@ -59,6 +79,9 @@ abstract class StandardBleHeartRateViewModel(
 
     private val mutableHeartRate = MutableStateFlow<Int?>(null)
     override val heartRate = mutableHeartRate.asStateFlow()
+
+    private val mutableSamples = MutableSharedFlow<ExternalHeartRateSample>(extraBufferCapacity = 16)
+    override val samples = mutableSamples.asSharedFlow()
 
     private var applicationContext: Context? = null
     private var config: ExternalHeartRateConfig? = null
@@ -225,7 +248,10 @@ abstract class StandardBleHeartRateViewModel(
             } else {
                 value[1].toInt() and 0xff
             }
-            if (bpm > 0) mutableHeartRate.value = bpm
+            if (bpm > 0) {
+                mutableHeartRate.value = bpm
+                mutableSamples.tryEmit(ExternalHeartRateSample(bpm, parseRrIntervalsMs(value)))
+            }
         }
     }
 

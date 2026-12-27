@@ -1,4 +1,4 @@
-package com.gabstra.myworkoutassistant.screens
+package com.gabstra.myworkoutassistant.shared.workout.recap
 
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.getEffectiveMaxHeartRate
@@ -106,7 +106,7 @@ fun formatRecapDistance(meters: Double, unit: DistanceUnit, locale: Locale = Loc
     return "${formatRecapDistanceValue(meters, unit, locale)} ${unit.recapAbbreviation()}"
 }
 
-internal fun formatRecapDistanceValue(meters: Double, unit: DistanceUnit, locale: Locale = Locale.getDefault()): String =
+fun formatRecapDistanceValue(meters: Double, unit: DistanceUnit, locale: Locale = Locale.getDefault()): String =
     String.format(locale, "%.2f", meters / unit.metersPerUnit())
 
 private fun DistanceUnit.metersPerUnit(): Double = when (this) {
@@ -114,7 +114,7 @@ private fun DistanceUnit.metersPerUnit(): Double = when (this) {
     DistanceUnit.MILES -> 1_609.344
 }
 
-internal fun DistanceUnit.recapAbbreviation(): String = when (this) {
+fun DistanceUnit.recapAbbreviation(): String = when (this) {
     DistanceUnit.KILOMETERS -> "km"
     DistanceUnit.MILES -> "mi"
 }

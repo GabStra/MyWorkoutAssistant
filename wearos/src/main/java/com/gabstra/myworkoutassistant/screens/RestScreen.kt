@@ -375,7 +375,7 @@ private fun RestTimerBlock(
                 Text(
                     text = stringResource(R.string.page_exercises_up_next),
                     style = timerHeaderStyle,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Spacer(modifier = Modifier.height(2.5.dp))
                 ExerciseNameText(

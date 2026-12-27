@@ -1,5 +1,9 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workout.recap.buildStructuredWorkoutRecap
+import com.gabstra.myworkoutassistant.shared.workout.recap.formatRecapElapsedSeconds
+import com.gabstra.myworkoutassistant.shared.workout.recap.formatRecapDistance
+import com.gabstra.myworkoutassistant.shared.workout.recap.formatRecapDistanceValue
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
 import com.gabstra.myworkoutassistant.shared.running.RunningResult

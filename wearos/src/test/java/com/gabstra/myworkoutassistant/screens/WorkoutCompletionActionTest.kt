@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.workout.recap.WorkoutCompletionPrimaryAction
+import com.gabstra.myworkoutassistant.shared.workout.recap.workoutCompletionExitIsSafe
+import com.gabstra.myworkoutassistant.shared.workout.recap.resolveWorkoutCompletionPrimaryAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -249,7 +249,7 @@ private fun mobileProgressRowAccentColor(
         MobileProgressState.CURRENT -> when {
             rowIndex == currentRowIndex -> MaterialTheme.colorScheme.primary
             rowIndex < currentRowIndex -> completedColor
-            else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+            else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
         }
         // Wear maps surfaceContainerHigh to MediumGray. Mobile intentionally uses a
         // darker value for that token globally, so use the shared Wear row color here.

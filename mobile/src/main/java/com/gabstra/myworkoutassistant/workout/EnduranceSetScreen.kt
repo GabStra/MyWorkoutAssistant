@@ -45,6 +45,8 @@ import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightedEffortSet
 import com.gabstra.myworkoutassistant.shared.sets.timedDurationMillisAfterDelta
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
+import com.gabstra.myworkoutassistant.shared.workout.timer.canResumeRunningEnduranceTimer
+import com.gabstra.myworkoutassistant.shared.workout.timer.elapsedMillisForEnduranceTimer
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
 import kotlinx.coroutines.Job
@@ -98,7 +100,9 @@ fun EnduranceSetScreen (
     var countdownValue by remember(setId) { mutableIntStateOf(3) }
 
     var showStartButton by remember(setId) {
-        mutableStateOf(!autoStart && state.startTime == null && !state.hasBeenExecuted)
+        val recoverable = (state.currentSetData as? EnduranceSetData)
+            ?.canResumeRunningEnduranceTimer(autoStop) == true
+        mutableStateOf(!autoStart && state.startTime == null && !state.hasBeenExecuted && !recoverable)
     }
     var showRepeatButton by remember(setId) { mutableStateOf(state.hasBeenExecuted) }
 
@@ -122,7 +126,7 @@ fun EnduranceSetScreen (
     val updateInteractionTime = { lastInteractionTime = SystemClock.elapsedRealtime() }
 
     val typography = MaterialTheme.typography
-    val itemStyle = remember(typography) { typography.displayLarge.copy(fontWeight = FontWeight.Bold) }
+    val itemStyle = workoutValueStyle()
 
     LaunchedEffect(isTimerInEditMode) {
         while (isTimerInEditMode) {
@@ -200,6 +204,11 @@ fun EnduranceSetScreen (
         val setData = state.currentSetData as? EnduranceSetData
         val displayMillis = setData?.endTimer ?: initialMillis
         val overLimit = setData != null && displayMillis >= setData.startTimer && !autoStop
+        if (!showStartButton && !showRepeatButton) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                LiveCaloriesLine(viewModel, displayMillis)
+            }
+        }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -256,6 +265,7 @@ fun EnduranceSetScreen (
     }
 
     fun startTimer() {
+        viewModel.resetLiveCalorieAccumulator()
         // Ensure startTime is set
         if (state.startTime == null) {
             state.startTime = LocalDateTime.now()
@@ -299,6 +309,16 @@ fun EnduranceSetScreen (
             return@LaunchedEffect
         }
 
+        val recovered = state.currentSetData as? EnduranceSetData
+        if (recovered?.canResumeRunningEnduranceTimer(autoStop) == true) {
+            val elapsedMillis = recovered.elapsedMillisForEnduranceTimer().toLong()
+            state.startTime = LocalDateTime.now().minusNanos(elapsedMillis * 1_000_000L)
+            showStartButton = false
+            showRepeatButton = false
+            if (!isPaused && !viewModel.workoutTimerService.isTimerRegistered(setId)) startTimer()
+            return@LaunchedEffect
+        }
+
         if (autoStart && !isPaused) {
             delay(500)
 
@@ -329,7 +349,7 @@ fun EnduranceSetScreen (
                 ) {
                     Text(
                         text = stringResource(R.string.loc_timer),
-                        style = setHeaderStyle,
+                        style = MaterialTheme.typography.titleLarge,
                         textAlign = TextAlign.Center,
                     )
                     if (isTimerInEditMode) {
@@ -340,7 +360,7 @@ fun EnduranceSetScreen (
                 }
                 if (showStartButton || showRepeatButton) {
                     IconButton(
-                        modifier = Modifier.size(70.dp),
+                        modifier = Modifier.size(120.dp),
                         onClick = {
                             scope.launch {
                                 if (showRepeatButton) {
@@ -362,7 +382,7 @@ fun EnduranceSetScreen (
                         colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.secondary),
                     ) {
                         Icon(
-                            modifier = Modifier.size(35.dp),
+                            modifier = Modifier.size(64.dp),
                             imageVector = Icons.Default.PlayArrow,
                             contentDescription = stringResource(
                                 if (showRepeatButton) R.string.loc_repeat_set_cd
@@ -373,7 +393,7 @@ fun EnduranceSetScreen (
                     }
                 }else{
                     IconButton(
-                        modifier = Modifier.size(70.dp).alpha(if(viewModel.workoutTimerService.isTimerRegistered(setId)) 1f else 0f),
+                        modifier = Modifier.size(120.dp).alpha(if(viewModel.workoutTimerService.isTimerRegistered(setId)) 1f else 0f),
                         onClick = {
                             hapticsViewModel.doGentleVibration()
                             viewModel.workoutTimerService.unregisterTimer(setId)
@@ -382,7 +402,7 @@ fun EnduranceSetScreen (
                         colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.error),
                     ) {
                         Icon(
-                            modifier = Modifier.size(35.dp),
+                            modifier = Modifier.size(64.dp),
                             imageVector = Icons.Default.Stop,
                             contentDescription = stringResource(R.string.loc_stop_cd),
                             tint = MaterialTheme.colorScheme.onBackground
@@ -429,27 +449,34 @@ fun EnduranceSetScreen (
                     }
                 )
             } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    exerciseTitleComposable()
-                    TimedSetExecutionLoadLabel(
-                        equipment = equipment,
-                        selectedWeight = currentSet.actualWeight,
-                        editable = !autoStart && state.startTime == null && !state.hasBeenExecuted,
-                        onWeightSelected = { selectedWeight ->
-                            currentSet = currentSet.copy(actualWeight = selectedWeight)
-                            state.currentSetData = currentSet
-                        },
-                    )
-                    ResolvedSetNotes(state.set, exercise)
-                    if (extraInfo != null) {
-                        //HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = 1.dp)
-                        extraInfo(state)
+                WorkoutFillColumn(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        exerciseTitleComposable()
+                        TimedSetExecutionLoadLabel(
+                            equipment = equipment,
+                            selectedWeight = currentSet.actualWeight,
+                            editable = !autoStart && state.startTime == null && !state.hasBeenExecuted,
+                            onWeightSelected = { selectedWeight ->
+                                currentSet = currentSet.copy(actualWeight = selectedWeight)
+                                state.currentSetData = currentSet
+                            },
+                        )
+                        ResolvedSetNotes(state.set, exercise)
                     }
-                    SetScreen(customModifier = Modifier)
-                    heartRateChart()
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        if (extraInfo != null) {
+                            //HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = 1.dp)
+                            extraInfo(state)
+                        }
+                        SetScreen(customModifier = Modifier)
+                    }
+                    Column { heartRateChart() }
                 }
             }
         }

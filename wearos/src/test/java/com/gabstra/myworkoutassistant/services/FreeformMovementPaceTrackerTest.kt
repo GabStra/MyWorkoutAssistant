@@ -1,5 +1,10 @@
 package com.gabstra.myworkoutassistant.services
 
+import com.gabstra.myworkoutassistant.shared.running.GpsFix
+import com.gabstra.myworkoutassistant.shared.running.GpsFixRejectionReason
+import com.gabstra.myworkoutassistant.shared.running.GpsFixAcceptance
+import com.gabstra.myworkoutassistant.shared.running.GpsFixResult
+import com.gabstra.myworkoutassistant.shared.running.FreeformGpsDistanceAccumulator
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureMovementSource
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureRunSummary
 import org.junit.Assert.assertEquals

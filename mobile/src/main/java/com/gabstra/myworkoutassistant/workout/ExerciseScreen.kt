@@ -112,7 +112,7 @@ fun ExerciseScreen(
         !exercise.muscleGroups.isNullOrEmpty() || !exercise.secondaryMuscleGroups.isNullOrEmpty()
     }
 
-    val pageTypes = remember(showPlatesPage, hasMuscleInfo) {
+    val pageTypes = remember(showPlatesPage, hasMuscleInfo, showMovementPage) {
         mutableListOf<PageType>().apply {
             add(PageType.BUTTONS)
             add(PageType.INFO)
@@ -120,6 +120,7 @@ fun ExerciseScreen(
             add(PageType.EXERCISE_DETAIL)
             if (hasMuscleInfo) add(PageType.MUSCLES)
             add(PageType.EXERCISES)
+            if (showMovementPage) add(PageType.MOVEMENT)
         }
     }
 
@@ -216,7 +217,15 @@ fun ExerciseScreen(
         }
         val counterKind = displayCounterKindForSetState(state)
         val hasWarmupSets = viewModel.hasWarmupSetsForExercise(state.exerciseId)
+        val activeSupersetTimer by viewModel.activeSupersetTimer.collectAsState()
+        val supersetRound = viewModel.getCurrentSupersetRound()?.let { currentRound ->
+            val totalRounds = activeSupersetTimer
+                ?.takeIf { it.supersetId == viewModel.getCurrentSupersetId() }
+                ?.totalRounds
+            if (totalRounds != null) "$currentRound/$totalRounds" else "$currentRound"
+        }
         val activeExerciseContext = buildActiveExerciseContextLabel(
+            supersetRound = supersetRound,
             setCounter = viewModel.getSetCounterForExercise(state.exerciseId, state),
             setCounterKind = counterKind,
             hasWarmupSets = hasWarmupSets,
@@ -295,6 +304,7 @@ fun ExerciseScreen(
             when (pageType) {
                 PageType.INFO -> ExerciseSessionInfoPage(
                     exerciseName = animatedExercise.name,
+                    sessionLabel = activeExerciseContext,
                     equipmentName = equipment?.name,
                     accessoryNames = accessoryNames,
                     shortCue = animatedExercise.shortCue,
@@ -304,7 +314,7 @@ fun ExerciseScreen(
                     plateauReason = viewModel.plateauReasonByExerciseId[state.exerciseId]
                 )
 
-                PageType.PLATES -> PagePlates(state, equipment)
+                PageType.PLATES -> PagePlates(state, equipment, viewModel)
                 PageType.EXERCISE_DETAIL -> ExerciseDetail(
                     modifier = Modifier
                         .fillMaxSize()
@@ -315,18 +325,6 @@ fun ExerciseScreen(
                     onEditModeEnabled = { allowHorizontalScrolling = false },
                     onTimerDisabled = { },
                     onTimerEnabled = { },
-                    extraInfo = if (showMovementPage) {
-                        { _ ->
-                            ExerciseMovementPreviewPage(
-                                exercise = animatedExercise,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(180.dp),
-                            )
-                        }
-                    } else {
-                        null
-                    },
                     exerciseTitleComposable = exerciseTitleComposable,
                     targetRepRange = targetRepRange.takeUnless { state.isWarmupSet },
                     hapticsViewModel = hapticsViewModel,
@@ -355,7 +353,10 @@ fun ExerciseScreen(
                     progressionLabel = null,
                     plateauReason = null
                 )
-                PageType.MOVEMENT -> Unit
+                PageType.MOVEMENT -> ExerciseMovementPreviewPage(
+                    exercise = animatedExercise,
+                    modifier = Modifier.fillMaxSize(),
+                )
                 PageType.BUTTONS -> PageButtons(
                     updatedState = state,
                     viewModel = viewModel,
@@ -553,6 +554,7 @@ private fun ProgressionState.localizedLabel(context: android.content.Context): S
 @Composable
 private fun ExerciseSessionInfoPage(
     exerciseName: String,
+    sessionLabel: String? = null,
     equipmentName: String?,
     accessoryNames: List<String>,
     shortCue: String?,
@@ -572,6 +574,7 @@ private fun ExerciseSessionInfoPage(
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
         ExerciseInfoSection(stringResource(R.string.loc_exercise), listOf(exerciseName))
+        sessionLabel?.let { ExerciseInfoSection(stringResource(R.string.loc_session_section), listOf(it)) }
         targetRepRange?.let { ExerciseInfoSection(stringResource(R.string.loc_target_reps), listOf(it)) }
         progressionLabel?.let { ExerciseInfoSection(stringResource(R.string.loc_progression), listOf(it)) }
         plateauReasonText?.let { ExerciseInfoSection(stringResource(R.string.loc_plateau), listOf(it)) }

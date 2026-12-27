@@ -17,7 +17,9 @@ import com.polar.sdk.api.model.PolarDeviceInfo
 import com.polar.sdk.api.model.PolarHealthThermometerData
 import java.util.UUID
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -30,6 +32,9 @@ class PolarHeartRateViewModel : ViewModel(), ExternalHeartRateController {
 
     private val mutableHeartRate = MutableStateFlow<Int?>(null)
     override val heartRate = mutableHeartRate.asStateFlow()
+
+    private val mutableSamples = MutableSharedFlow<ExternalHeartRateSample>(extraBufferCapacity = 16)
+    override val samples = mutableSamples.asSharedFlow()
 
     private var applicationContext: Context? = null
     private var polarConfig: PolarHeartRateConfig? = null
@@ -196,6 +201,10 @@ class PolarHeartRateViewModel : ViewModel(), ExternalHeartRateController {
             try {
                 api.startHrStreaming(deviceId).collect { hrData ->
                     if (!isCurrentApi(generation)) return@collect
+                    hrData.samples.forEach { sample ->
+                        val bpm = if (sample.correctedHr > 0) sample.correctedHr else sample.hr
+                        if (bpm > 0) mutableSamples.tryEmit(ExternalHeartRateSample(bpm, sample.rrsMs))
+                    }
                     val validSamples = hrData.samples.mapNotNull { sample ->
                         val beatsPerMinute = if (sample.correctedHr > 0) sample.correctedHr else sample.hr
                         beatsPerMinute.takeIf { it > 0 }

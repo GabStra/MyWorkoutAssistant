@@ -2088,114 +2088,45 @@ open class AppViewModel : WorkoutViewModel() {
     }
 
     override fun goToNextState() {
-        stopActiveTimerForCurrentState()
         super.goToNextState()
-        restartCurrentRestStateForManualNavigation()
         reEvaluateDimmingForCurrentState()
         syncWearActiveStateAfterTransition()
     }
 
-    // Superset container timer cues (cap expiry, round boundary); WorkoutScreen wires
-    // this to haptics because HapticsViewModel is UI-scoped.
-    private var supersetCueHook: (() -> Unit)? = null
-
-    fun setSupersetCueHook(hook: (() -> Unit)?) {
-        supersetCueHook = hook
-    }
-
-    override fun onSupersetCapExpired(supersetId: UUID) {
-        supersetCueHook?.invoke()
-        super.onSupersetCapExpired(supersetId)
-    }
-
-    override fun onSupersetRoundBoundary(supersetId: UUID) {
-        supersetCueHook?.invoke()
-        super.onSupersetRoundBoundary(supersetId)
-    }
-
-    /**
-     * Wear-specific navigation entrypoint that ensures active timer services are not left running
-     * when navigating backward to a previous set.
-     */
     fun goToPreviousSetWear() {
-        stopActiveTimerForCurrentState()
         goToPreviousSet()
-        restartCurrentRestStateForManualNavigation()
         reEvaluateDimmingForCurrentState()
     }
 
     /** Wear entrypoint: choose the rotation start of a MEMBER-cadence EMOM block. */
     fun setSupersetStartMemberWear(supersetId: UUID, memberIndex: Int) {
-        stopActiveTimerForCurrentState()
         setSupersetStartMember(supersetId, memberIndex)
         reEvaluateDimmingForCurrentState()
     }
 
     /** Wear entrypoint: set the full member order of a MEMBER-cadence EMOM block. */
     fun setSupersetRotationOrderWear(supersetId: UUID, order: List<Int>) {
-        stopActiveTimerForCurrentState()
         setSupersetRotationOrder(supersetId, order)
         reEvaluateDimmingForCurrentState()
     }
 
-    /**
-     * Wear-specific navigation entrypoint that ensures active timer services are not left running
-     * when navigating backward across non-rest states.
-     */
     fun goToPreviousNonRestStateWear() {
-        stopActiveTimerForCurrentState()
         goToPreviousNonRestState()
-        restartCurrentRestStateForManualNavigation()
         reEvaluateDimmingForCurrentState()
     }
 
     fun skipCurrentExerciseWear(context: Context? = null, onEnd: suspend () -> Unit = {}) {
-        stopActiveTimerForCurrentState()
         skipCurrentExercise(context) {
-            restartCurrentRestStateForManualNavigation()
             reEvaluateDimmingForCurrentState()
             onEnd()
         }
     }
 
     fun finishWorkoutEarlyWear(context: Context? = null, onEnd: suspend () -> Unit = {}) {
-        stopActiveTimerForCurrentState()
         finishWorkoutEarly(context) {
             reEvaluateDimmingForCurrentState()
             onEnd()
         }
-    }
-
-    private fun stopActiveTimerForCurrentState() {
-        when (val currentState = workoutState.value) {
-            is WorkoutState.Set -> {
-                if (currentState.set is TimedDurationSet || currentState.set is EnduranceSet) {
-                    workoutTimerService.unregisterTimer(currentState.set.id)
-                    currentState.startTime = null
-                }
-            }
-
-            is WorkoutState.Rest -> {
-                workoutTimerService.unregisterTimer(currentState.set.id)
-                currentState.startTime = null
-            }
-
-            else -> Unit
-        }
-    }
-
-    private fun restartCurrentRestStateForManualNavigation() {
-        val currentState = workoutState.value as? WorkoutState.Rest ?: return
-        val originalSetData = currentState.currentSetData as? RestSetData ?: return
-        val setData = normalizeRestTimerBounds(originalSetData)
-        if (setData != originalSetData) {
-            currentState.currentSetData = setData
-        }
-        if (setData.endTimer == setData.startTimer && currentState.startTime == null) return
-
-        workoutTimerService.unregisterTimer(currentState.set.id)
-        currentState.currentSetData = setData.copy(endTimer = setData.startTimer)
-        currentState.startTime = null
     }
 
     /**

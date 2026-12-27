@@ -1,6 +1,8 @@
 package com.gabstra.myworkoutassistant.workout
 
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -54,6 +56,7 @@ import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
 import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -245,6 +248,10 @@ private fun RestTimerBlock(
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
@@ -254,13 +261,21 @@ private fun RestTimerBlock(
                     )
                     textComposable(
                         seconds = currentSeconds,
-                        style = MaterialTheme.typography.displayLarge.copy(fontWeight = W700)
+                        style = workoutValueStyle()
                     )
+                    val restHrvRmssdMs by viewModel.restHrvRmssdMs
+                    restHrvRmssdMs?.let { hrvMs ->
+                        Text(
+                            text = stringResource(R.string.workout_rest_hrv_value, hrvMs.roundToInt()),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(20.dp))
                     Text(
                         text = stringResource(R.string.loc_up_next),
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
                         text = nextExerciseName,
@@ -279,21 +294,18 @@ private fun RestTimerBlock(
                             setState = nextSetState,
                         )
                     }
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(24.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        AppPrimaryButton(
-                            text = stringResource(R.string.workout_skip),
-                            onClick = {
-                                hapticsViewModel.doGentleVibration()
-                                viewModel.openCustomDialog()
-                                viewModel.lightScreenUp()
-                            }
-                        )
-                    }
+                }
+                    AppPrimaryButton(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        text = stringResource(R.string.workout_skip),
+                        minHeight = WorkoutActionHeight,
+                        textAlign = TextAlign.Center,
+                        onClick = {
+                            hapticsViewModel.doGentleVibration()
+                            viewModel.openCustomDialog()
+                            viewModel.lightScreenUp()
+                        }
+                    )
                 }
             }
         }
@@ -429,8 +441,9 @@ fun RestScreen(
         onDispose { onRestTimerPageVisibilityChanged(true) }
     }
 
+    Column(modifier = Modifier.fillMaxSize()) {
     CustomHorizontalPager(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxWidth().weight(1f),
         pagerState = pagerState,
         pageLabel = { index -> pageTypes[index].restPageLabel(context) },
     ) { pageIndex ->
@@ -489,6 +502,8 @@ fun RestScreen(
                 PageType.INFO -> {}
                 PageType.MOVEMENT -> {}
             }
+    }
+    hearthRateChart()
     }
 
     CustomDialogYesOnLongPress(

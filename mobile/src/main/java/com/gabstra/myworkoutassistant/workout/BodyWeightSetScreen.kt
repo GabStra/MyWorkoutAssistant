@@ -8,9 +8,11 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -111,7 +113,7 @@ fun BodyWeightSetScreen(
     val isInEditMode = isRepsInEditMode || isWeightInEditMode
 
     val typography = MaterialTheme.typography
-    val itemStyle = remember(typography) { typography.displayLarge.copy(fontWeight = FontWeight.Bold) }
+    val itemStyle = workoutValueStyle()
 
     LaunchedEffect(currentSetData) {
         state.currentSetData = currentSetData
@@ -258,7 +260,7 @@ fun BodyWeightSetScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ScalableText(
-                modifier = Modifier.height(68.dp),
+                modifier = Modifier.height(WorkoutValueHeight),
                 text = viewModel.exercisesById[state.exerciseId].formatReps(currentSetData.actualReps),
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -304,7 +306,7 @@ fun BodyWeightSetScreen(
             val weightText = if(currentSetData.additionalWeight != 0.0) equipment!!.formatWeight(currentSetData.additionalWeight) else "-"
 
             ScalableText(
-                modifier = Modifier.height(68.dp),
+                modifier = Modifier.height(WorkoutValueHeight),
                 text = weightText,
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -333,12 +335,14 @@ fun BodyWeightSetScreen(
             ) {
                 if(shouldShowWeights) {
                     SetValueSection(
+                        modifier = Modifier.weight(1f),
                         label = stringResource(R.string.loc_col_weight_kg),
                     ) {
                         WeightRow(style = itemStyle)
                     }
                 }
                 SetValueSection(
+                    modifier = Modifier.weight(1f),
                     label = stringResource(R.string.loc_col_reps),
                 ) {
                     RepsRow(style = itemStyle)
@@ -397,6 +401,7 @@ fun BodyWeightSetScreen(
                         ) {
                             if (isWeightInEditMode) {
                                 SetValueSection(
+                                    modifier = Modifier.weight(1f),
                                     label = stringResource(R.string.loc_col_weight_kg),
                                 ) {
                                     WeightRow(style = itemStyle)
@@ -404,6 +409,7 @@ fun BodyWeightSetScreen(
                             }
                             if (isRepsInEditMode) {
                                 SetValueSection(
+                                    modifier = Modifier.weight(1f),
                                     label = stringResource(R.string.loc_col_reps),
                                 ) {
                                     RepsRow(style = itemStyle)
@@ -414,48 +420,51 @@ fun BodyWeightSetScreen(
                 )
 
             }else{
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
+                WorkoutFillColumn(modifier = Modifier.fillMaxSize()) {
                     exerciseTitleComposable()
-                    if (extraInfo != null) {
-                        //HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = 1.dp)
-                        extraInfo(state)
-                    }
-                    (state.historicalSetData as? BodyWeightSetData)?.let { historical ->
-                        val bodyWeightLabel = stringResource(R.string.loc_body_weight_short)
-                        val historicalText = when {
-                            historical.relativeBodyWeightInKg == 0.0 && historical.additionalWeight == 0.0 ->
-                                stringResource(R.string.loc_last_time_reps, historical.actualReps)
-                            historical.relativeBodyWeightInKg == 0.0 ->
-                                stringResource(
-                                    R.string.loc_last_used_load_reps,
-                                    "+ ${equipment?.formatWeight(historical.additionalWeight) ?: historical.additionalWeight}",
-                                    historical.actualReps,
-                                )
-                            historical.additionalWeight == 0.0 ->
-                                stringResource(
-                                    R.string.loc_last_used_without_load,
-                                    bodyWeightLabel,
-                                    historical.actualReps,
-                                )
-                            else ->
-                                stringResource(
-                                    R.string.loc_last_used_load_reps,
-                                    "$bodyWeightLabel + ${equipment?.formatWeight(historical.additionalWeight) ?: historical.additionalWeight}",
-                                    historical.actualReps,
-                                )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (extraInfo != null) {
+                            //HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = 1.dp)
+                            extraInfo(state)
                         }
-                        Text(
-                            text = historicalText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        (state.historicalSetData as? BodyWeightSetData)?.let { historical ->
+                            val bodyWeightLabel = stringResource(R.string.loc_body_weight_short)
+                            val historicalText = when {
+                                historical.relativeBodyWeightInKg == 0.0 && historical.additionalWeight == 0.0 ->
+                                    stringResource(R.string.loc_last_time_reps, historical.actualReps)
+                                historical.relativeBodyWeightInKg == 0.0 ->
+                                    stringResource(
+                                        R.string.loc_last_used_load_reps,
+                                        "+ ${equipment?.formatWeight(historical.additionalWeight) ?: historical.additionalWeight}",
+                                        historical.actualReps,
+                                    )
+                                historical.additionalWeight == 0.0 ->
+                                    stringResource(
+                                        R.string.loc_last_used_without_load,
+                                        bodyWeightLabel,
+                                        historical.actualReps,
+                                    )
+                                else ->
+                                    stringResource(
+                                        R.string.loc_last_used_load_reps,
+                                        "$bodyWeightLabel + ${equipment?.formatWeight(historical.additionalWeight) ?: historical.additionalWeight}",
+                                        historical.actualReps,
+                                    )
+                            }
+                            Text(
+                                text = historicalText,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        SetScreen(customModifier = Modifier)
+                        targetRepRange?.let { TargetRepRangeLabel(it) }
+                        ResolvedSetNotes(state.set, exercise)
                     }
-                    SetScreen(customModifier = Modifier)
-                    targetRepRange?.let { TargetRepRangeLabel(it) }
-                    ResolvedSetNotes(state.set, exercise)
+                    Spacer(modifier = Modifier.height(0.dp))
                 }
             }
         }
