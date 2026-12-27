@@ -376,9 +376,9 @@ if ($IsLinux -and $LlamaCppBackend -eq "gpu" -and -not $SkipVisionRanking -and
 
 . (Join-Path $PSScriptRoot "motion_validation_policy.ps1")
 $SelectionValidationPolicyVersion = Get-MotionSelectionValidationPolicyVersion
-$SourceSelectionPolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'SOURCE_SELECTION_POLICY_VERSION'
-$ExactSourcePhaseValidationPolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION'
-$SourceSelectionClearancePolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'SOURCE_SELECTION_CLEARANCE_POLICY_VERSION'
+$SourceSelectionPolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'SOURCE_SELECTION_POLICY_VERSION' -Module 'source_validation/source_metrics.py'
+$ExactSourcePhaseValidationPolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION' -Module 'contracts/phase_receipt.py'
+$SourceSelectionClearancePolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'SOURCE_SELECTION_CLEARANCE_POLICY_VERSION' -Module 'source_validation/source_metrics.py'
 $RetainedSelectedRevalidationVersion = Get-MotionRetainedSelectedRevalidationVersion
 $StagedWaveAmbiguousRecoveryExitCode = 76
 $StagedWaveAmbiguousRecoveryStatus = "ambiguous_recovery"

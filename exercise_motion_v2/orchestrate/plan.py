@@ -695,6 +695,7 @@ def command(a: argparse.Namespace) -> int:
 
     with lock:
         try:
+            _write(a.out_dir / STATUS, rows)  # the per-exercise fallback reads it, even when nothing runs
             if not a.retained_only:
                 # One server for the whole batch; a fully resumed plan starts none it does not need.
                 # A phased batch starts and stops the server itself, on the reconstruction card: only asked for, and

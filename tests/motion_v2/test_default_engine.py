@@ -90,6 +90,8 @@ def test_a_drafted_barbell_definition_keeps_hands_on_the_bar_and_drops_self_cont
     exercise, reply = good_morning()
     contacts = definition.build_contract(exercise, reply)["motionContext"]["exerciseDefinition"]["contacts"]
     assert [(c["part"], c["on"]) for c in contacts if c["part"] != "foot"] == [("hand", "bar")]
+    lying = {**reply, "startPosition": "lying_on_back", "endPosition": "lying_on_back", "barPosition": "front_rack"}
+    assert definition.build_contract(exercise, lying)["barPosition"] == "in_hands"
     with pytest.raises(definition.DefinitionError, match="must be a sentence"):
         definition.build_contract(exercise, {**reply, "validStartState": "seated_hinged"})
 

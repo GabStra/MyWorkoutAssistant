@@ -188,9 +188,7 @@ def draft_prompt(exercise: Mapping) -> str:
             "feet stay planted throughout. contacts lists every place where the body touches something that matters: "
             "which part, one or both, on what (onBodyPart only when on is 'body', else 'none'), whether it bears "
             "weight, grips or only touches, and whether that lasts throughout or only part of a repetition. List "
-            "different targets of the same part separately; include what the hands hold and, on a bench or seat, where "
-            "the feet are. Equipment such as a bar is its own target, not the body. Never say left or right. "
-            "completionMode 'return_to_start' when a repetition ends where it began, "
+            "different targets of the same part separately. Never say left or right. completionMode 'return_to_start' when a repetition ends where it began, "
             "'stable_hold' for a static hold such as an isometric position.\n"
             "startPosition/endPosition are the body position at the start and end of the demonstration; for a "
             "hold both are the held position, not how it is entered. The seated positions are only for a body whose "
@@ -278,6 +276,8 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False, pair: bool = Fa
         if reply.get("barPosition") not in BAR_POSITIONS:
             raise DefinitionError(f"barPosition must be one of {BAR_POSITIONS}, got {reply.get('barPosition')!r}")
         out["barPosition"] = reply["barPosition"]
+        if out["barPosition"] != "other" and {start, end} & {"lying_on_back", "lying_inclined"}:
+            out["barPosition"] = "in_hands"  # a lying body cannot carry the bar on its shoulders
     for key, allowed in CABLE_CHOICES.items() if cable else ():
         if key == "cableHandle" and key not in reply:  # definitions approved before it was asked
             continue
