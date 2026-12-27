@@ -181,7 +181,7 @@ def _pattern_joint_support(pattern, row_indices, *, joints, count, width,
             ancestor = parents[ancestor]
         cols = (np.arange(count)[:, None] * width
                 + np.fromiter(sorted(slot_set), dtype=int)[None, :]).ravel()
-        rows_nz = np.unique(csc[:, cols].indices)
+        rows_nz = csc[:, cols].indices
         full = np.zeros(pattern.shape[0], dtype=bool)
         full[rows_nz] = True
         masks[:, j] = full[row_indices]
