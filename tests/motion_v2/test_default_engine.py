@@ -96,6 +96,20 @@ def test_a_drafted_barbell_definition_keeps_hands_on_the_bar_and_drops_self_cont
         definition.build_contract(exercise, {**reply, "validStartState": "seated_hinged"})
 
 
+def test_lying_knees_are_only_prescribed_when_the_feet_are_stated():
+    exercise, reply = good_morning()
+    lying = {**reply, "startPosition": "lying_on_back", "endPosition": "lying_on_back"}
+
+    def knees(contacts):
+        contract = definition.build_contract(exercise, {**lying, "contacts": contacts})
+        return contract["startPoseConstraints"]["kneeState"], contract["endPoseConstraints"]["kneeState"]
+
+    foot = {"part": "foot", "count": "both", "on": "floor", "onBodyPart": "none", "role": "bears", "when": "throughout"}
+    assert knees([]) == ("any", "any")
+    assert knees([foot]) == ("flexed", "flexed")
+    assert knees([{**foot, "on": "bench_or_box"}]) == ("extended", "extended")
+
+
 def test_a_plans_movement_definition_replaces_the_model_draft_unless_invalid(tmp_path, monkeypatch, capsys):
     exercise, reply = good_morning()
     plan = {"equipments": [exercise["primaryEquipment"]],

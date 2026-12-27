@@ -328,6 +328,10 @@ def _apply_position(choice: dict, start: str, end: str) -> None:
         for key, position in (("startPoseConstraints", start), ("endPoseConstraints", end)):
             if position in SEATED_OR_SUPINE:
                 choice[key]["kneeState"] = "flexed"
+    elif not feet:  # nothing says where the feet are, so a seated or lying body's knees are not prescribed
+        for key, position in (("startPoseConstraints", start), ("endPoseConstraints", end)):
+            if position in SEATED_OR_SUPINE:
+                choice[key]["kneeState"] = "any"
     if not {start, end} <= set(FEET_PLANTABLE):
         choice["stance"] = "unconstrained"
     if choice["groundContactMode"] == "none" and "hanging" not in (start, end):
