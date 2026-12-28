@@ -5,7 +5,7 @@ import numpy as np
 
 from .bend_repair import CHAINS
 from .foot_mirror import TURNOUT_DEG, _turnout
-from .head import MAX_HEAD_TO_TORSO, MAX_HEAD_TURN_RATE
+from .head import MAX_HEAD_TURN_RATE, head_cone
 from .skeleton import bones, index_of
 from .spine_fold import CHAIN, _kinks
 
@@ -21,12 +21,12 @@ def _degrees(a, b):
 def head_implausibility(points, names, times) -> float:
     """Mean degrees per frame the neck->head vector leaves its cone or turns faster than a head can."""
     idx = index_of(names)
-    base = idx.get("spine3", idx.get("spine2"))
-    if base is None or not {"head", "neck"} <= idx.keys():
+    cone = head_cone(points, idx)
+    if cone is None:
         return 0.0
-    neck = points[:, idx["neck"]]
-    offset = points[:, idx["head"]] - neck
-    outside = np.maximum(_degrees(offset, neck - points[:, base]) - np.degrees(MAX_HEAD_TO_TORSO), 0.0)
+    axes, half_angle = cone
+    offset = points[:, idx["head"]] - points[:, idx["neck"]]
+    outside = np.maximum(_degrees(offset, axes) - np.degrees(half_angle), 0.0)
     fast = np.maximum(_degrees(offset[1:], offset[:-1])
                       - np.degrees(MAX_HEAD_TURN_RATE) * np.maximum(np.diff(times), 1e-6), 0.0)
     return float(outside.mean() + (fast.mean() if len(fast) else 0.0))
