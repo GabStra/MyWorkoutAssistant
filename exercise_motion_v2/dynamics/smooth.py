@@ -1,7 +1,7 @@
 """Periodic smooth motion fit: cyclic cubic B-splines of bounded joint angles fitted to the saved evidence.
 
 One generator for every movement. Inputs are a ``FitInput`` (see ``evidence.py``); nothing is read from disk."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -131,6 +131,29 @@ def standing_on_both(J,both_down):
         angle=np.degrees(np.arccos(np.clip((u*v).sum(1)/np.linalg.norm(u,axis=1)/np.linalg.norm(v,axis=1),-1,1)))
         straight.append(np.clip((angle-140)/20,0,1))
     return both_down*np.minimum(*straight)
+
+
+def level_evidence(inp: FitInput) -> FitInput:
+    """``inp`` with the reconstruction and its camera rolled together so a sagittal trunk is level.
+
+    A movement declared sagittal has its shoulders and hips level, and every later stage holds them so. A steady tilt
+    of the rebuilt left-right is therefore the estimated world's, not the body's: it is taken out of the world itself,
+    camera included, so the images read as before. Taken out of the body alone, the limbs had to bend and reach to
+    stay where the detections are."""
+    if inp.candidate.pose.execution.torso != 'sagittal':
+        return inp
+    across = np.median(body_lateral(inp.target, NAMES), 0)
+    across = across / np.linalg.norm(across)
+    if abs(across[1]) >= .5:         # not a roll: this left-right is not meant to be horizontal
+        return inp
+    flat = across * [1., 0., 1.]
+    axis = np.cross(across, flat / np.linalg.norm(flat))
+    size = np.linalg.norm(axis)
+    if size < 1e-6:
+        return inp
+    turn = Rot.from_rotvec(axis / size * np.arcsin(min(size, 1.))).as_matrix()
+    about = np.median(inp.target[:, I('pelvis')], 0)
+    return replace(inp, target=(inp.target - about) @ turn.T + about, camera=inp.camera @ turn.T)
 
 
 def seen_elbow_bend(inp):
