@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Mapping, Sequence
 
 import numpy as np
+from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation
 
 from .geometry import joint_index, require_finite
@@ -508,6 +509,52 @@ def box_penetration(body: DrawnBody, pads: Sequence[BoxPad]) -> tuple[dict, dict
     return depth, overlap
 
 
+def _cylinder_surface(start, end, radius) -> np.ndarray:
+    """Points over the side and both end faces of a solid cylinder, at most SAMPLE_SPACING_M apart."""
+    length = _norm(end - start)
+    axis = (end - start) / length
+    side = _unit(_cross(axis, UP), (1., 0., 0.))
+    angles = np.linspace(0, 2 * np.pi, max(12, int(np.ceil(2 * np.pi * radius / SAMPLE_SPACING_M))), endpoint=False)
+    rim = np.cos(angles)[:, None] * side + np.sin(angles)[:, None] * _cross(axis, side)
+    along = np.linspace(0, length, max(2, int(np.ceil(length / SAMPLE_SPACING_M)) + 1))
+    radii = np.linspace(0, radius, int(np.ceil(radius / SAMPLE_SPACING_M)) + 1)
+    wall = start + along[:, None, None] * axis + radius * rim
+    faces = [(tip + radii[:, None, None] * rim) for tip in (start, end)]
+    return np.concatenate([x.reshape(-1, 3) for x in (wall, *faces)])
+
+
+def head_penetration(payload: Mapping, body: DrawnBody) -> float:
+    """Deepest any drawn bar, handle, plate or weight reaches inside the drawn head, in metres.
+
+    The head is the mesh the watch draws, crown included; it is convex. ``body``: of the same payload.
+    """
+    scene = (payload.get("equipmentConstraints") or {}).get("scene") or {}
+    cylinders = []  # (surface points (N,3) per frame, as a function of the frame)
+    for obj in scene.get("objects", ()):
+        if obj.get("worn") or obj.get("barbellRack"):  # clothing; the rack has its own clearance
+            continue
+        center, rotation = _posed(obj, len(body))
+        for piece in obj["parts"]:
+            start, end = np.array(piece["start"], float), np.array(piece["end"], float)
+            if piece["shape"] != "box" and _norm(end - start) > 1e-6:
+                local = _cylinder_surface(start, end, piece["radius"])
+                middle = (start + end) / 2
+                cylinders.append((local, center, rotation, middle, np.linalg.norm(local - middle, axis=1).max()))
+    deepest, flip = 0., _flip(payload)
+    for t in range(len(body) if cylinders else 0):
+        head = body.frame(t)["head"][0]
+        planes = ConvexHull(head).equations
+        middle_head = head.mean(0)
+        reach = np.linalg.norm(head - middle_head, axis=1).max()
+        for local, center, rotation, middle, extent in cylinders:
+            if np.linalg.norm((center[t] + rotation[t] @ middle) * flip - middle_head) > reach + extent:
+                continue
+            points = (center[t] + local @ rotation[t].T) * flip
+            inside = -(points @ planes[:, :3].T + planes[:, 3]).max(axis=1)
+            deepest = max(deepest, float(inside.max()))
+    return deepest
+
+
 def _posed(obj, frames: int):
     """Per-frame translation (T,3) and rotation (T,3,3) of a scene object."""
     poses = obj["poses"] if len(obj["poses"]) == frames else obj["poses"] * frames
@@ -546,12 +593,17 @@ def _scene(payload, frames: int, flip: np.ndarray) -> tuple[list[BoxPad], list[F
     return pads, fists
 
 
-def load_movement(payload: Mapping) -> tuple[DrawnBody, float | None, list[BoxPad]]:
-    """(drawn body, renderFloorY, drawn pads) of a decoded ``wearPreviewSkeleton`` payload."""
+def _flip(payload: Mapping) -> np.ndarray:
+    """Signs taking a payload's coordinates into the drawn body's, which has Y up."""
     normalization = (payload.get("bakedPreviewConfiguration") or {}).get("wearCoordinateNormalization") or {}
     rotated = bool(normalization.get("sceneInversionRemoved")) and \
         str(normalization.get("transform", "")).lower() == "rotate_x_pi"
-    flip = np.array([1., -1., -1.]) if rotated else np.ones(3)
+    return np.array([1., -1., -1.]) if rotated else np.ones(3)
+
+
+def load_movement(payload: Mapping) -> tuple[DrawnBody, float | None, list[BoxPad]]:
+    """(drawn body, renderFloorY, drawn pads) of a decoded ``wearPreviewSkeleton`` payload."""
+    flip = _flip(payload)
     frames = payload["frames"]
     names = tuple(frames[0]["joints"])
     points = np.array([[f["joints"][n] for n in names] for f in frames], float) * flip
@@ -563,4 +615,4 @@ def load_movement(payload: Mapping) -> tuple[DrawnBody, float | None, list[BoxPa
     floor = payload.get("renderFloorY")
     body = DrawnBody(points, names, payload["nativeFootGeometry"]["sides"], bone_sides, shoe_sides,
                      bool((payload.get("loop") or {}).get("enabled")), tuple(fists))
-    return body, None if floor is None else float(floor) * (-1. if rotated else 1.), pads
+    return body, None if floor is None else float(floor) * flip[1], pads

@@ -22,6 +22,7 @@ from ..physics.grip_held import obstacle_gaps, select_held
 from ..physics.hold import hold_bar
 from ..physics.support import LIMB_PENETRATION_LIMIT_M, PENETRATION_LIMIT_M
 from .bench import floor_contacts, spread_feet, stability
+from .floor import fit_floor
 from .humanoid import GROUP_OF_JOINT
 from .quality import PAD_GAP_M, posture
 from .replay import record
@@ -83,6 +84,12 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         candidate.meta["render"], list(pose.joint_names), candidate.fit.joints, equipment=pose.equipment,
         bar_position=pose.bar_position, ground_contact=clip.ground_contact,
         stands=any(c.surface == "floor" for c in candidate.fit.contacts), load_kg=clip.load_kg, bar_kg=clip.bar_kg)
+    # before anything is simulated: a declared support the floor misses would be left hanging, and the body falls
+    floor = inp.floor
+    if not set(pose.equipment) & {"PULLUP_BAR", "BIKE"}:  # there the floor is the machine's: nothing stands on it
+        floor = fit_floor(smooth["joints"], names, clip.contacts, inp.floor,
+                          {joint: pose.observed_contact[joint] for joint in pose.stepping})
+    spec["floor_y"] += floor - inp.floor
     spec["idle_legs"] = smooth["info"]["idle_legs"]
     spec["stepping"] = pose.stepping
     if pose.stepping and clip.lateral_step:
@@ -106,7 +113,7 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     def simulate(reference):
         scene = copy.deepcopy(spec)  # the run writes into its scene, so each run starts from the same one
         args = (reference, candidate.fit.joints, list(pose.joint_names), inp.times, scene, inp.contacts,
-                turn, inp.floor, bearing_limbs(candidate))
+                turn, floor, bearing_limbs(candidate))
         recorded = record(args, cycles)
         out = run_balance(*args, cycles=cycles)
         out["scene"], out["recorded"] = scene, recorded
@@ -131,7 +138,7 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     if bar is not None:  # a bar carried on the back is not tied to the hands, so nothing else keeps them on it
         out["metrics"]["palms_off_bar_cm"] = round(100 * palms_off_bar(joints, tuple(pose.joint_names), bar), 1)
     anchors = {side: np.asarray(a) for side, a in out["equipment"]["anchors"].items()}
-    return Motion(joints, held, out["foot_sides"], out["pads"], smooth["joints"], inp.floor, out["metrics"],
+    return Motion(joints, held, out["foot_sides"], out["pads"], smooth["joints"], floor, out["metrics"],
                   smooth["info"], anchors, tuple(out["equipment"]["fixed"]), wraps, recorded, turn, out["cable_bar"],
                   out["bench_loads"])
 
