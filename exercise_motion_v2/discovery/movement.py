@@ -1,6 +1,7 @@
 """What the person in the selected cut moves and how they stand, measured from its 2D track: a definition drafted
 from text cannot know it. Completion mode is not measured: the track did not decide it reliably. Left/right
-coordination is judged only where the track plainly contradicts a mirrored claim.
+coordination is judged only where the track plainly contradicts a mirrored claim. A body pivoting about its knees
+with its hips held straight is measured too: a drafted sentence may claim a hip bend there.
 """
 from __future__ import annotations
 
@@ -43,6 +44,12 @@ CAMERA_WIDTH = 480     # pixels; enough to follow the background
 OUT_OF_STEP = -0.8
 SIDES_APART_DEG = 20.0
 MIRRORABLE = {"arms": "upper_limb", "legs": "lower_limb"}
+# Knee to shoulder, shortest over longest, keeps its length only while the hips stay straight. The detector's hip
+# point cannot say it (it rides on the buttocks and reads a straight body lying flat as bent by 46). On the cached
+# clips a straight pivot reads 0.90 and hip hinges, crunches, squats and pedalling 0.37 to 0.68.
+RIGID_LINE = 0.85
+PIVOT_ACTION = ("Lower the body forward from the knees and return, keeping knees, hips and shoulders in one straight "
+                "line; the hips do not bend.")
 
 
 def _sweep(degrees: np.ndarray) -> float:
@@ -342,10 +349,59 @@ def _check_mirrored(contract: dict, frames: Sequence[dict], aspect: float) -> di
     return out
 
 
+def pivots_about_knees(frames: Sequence[dict], aspect: float) -> float | None:
+    """The knee-to-shoulder length ratio when, on every side seen, that line turns about the knee by ``MOVES_DEG``
+    or more, the knee opens or closes as much, and the line keeps its length; else ``None``."""
+    seen = _seen(frames, aspect)
+    if len(seen) < 8 or (track := _posture(frames, aspect)) is None or track["shoulders"] > FRONTAL_SHOULDERS:
+        return None  # towards the camera a length says nothing
+    ratios = []
+    for side in ("left", "right"):
+        names = [f"{side}_{part}" for part in ("shoulder", "knee", "ankle")]
+        at = [j for j, _ in seen if all(n in j for n in names)]
+        if len(at) < max(8, SEEN_SHARE * len(seen)):
+            continue
+        points = np.array([[j[n][:2] for n in names] for j in at]) * (aspect, 1.0)
+        line, shank = points[:, 0] - points[:, 1], points[:, 2] - points[:, 1]
+        length = np.linalg.norm(line, axis=1)
+        ratio = float(np.percentile(length, 5) / max(np.percentile(length, 95), 1e-9))
+        if ratio < RIGID_LINE or min(_sweep(_direction(line)), _sweep(_bend(-line, shank))) < MOVES_DEG:
+            return None
+        ratios.append(ratio)
+    return round(min(ratios), 2) if ratios else None
+
+
+def _check_body_line(contract: dict, frames: Sequence[dict], aspect: float) -> dict:
+    """``contract`` declaring the line a knee pivot keeps. Unless the plan or a person gave the movement's sentence
+    (``actionGiven``), a drafted contract takes the measured sentence, and its hips no longer count as moving."""
+    context = contract.get("motionContext") or {}
+    definition = context.get("exerciseDefinition") or {}
+    if definition.get("bodyLine") or (ratio := pivots_about_knees(frames, aspect)) is None:
+        return contract
+    drafted = bool(contract.get("poseDrafted")) and not contract.get("actionGiven")
+    found = {"when": "throughout", "claim": "bodyLine", "declared": "not stated", "shown": "knees_to_shoulders",
+             "measured": ratio, "corrected": drafted}
+    out = {**contract, "postureCheck": [*(contract.get("postureCheck") or []), found]}
+    if not drafted:
+        return out
+    definition = {**definition, "bodyLine": "knees_to_shoulders", "definingAction": PIVOT_ACTION}
+    out.update(bodyLine="knees_to_shoulders", definingAction=PIVOT_ACTION,
+               motionContext={**context, "exerciseDefinition": definition})
+    spec = dict(out.get("observableMotionSpec") or {})
+    for holder in (out, spec):
+        for key in ("primaryMovingRegions", "referenceRegions", "mustBeVisibleRegions"):
+            if key in holder:
+                holder[key] = [region for region in holder[key] if region != "hips"]
+    if spec:
+        out["observableMotionSpec"] = spec
+    return out
+
+
 def check_posture(contract: dict, frames: Sequence[dict], aspect: float) -> dict:
-    """``contract`` against what the cut shows: its start and end posture, and limbs said to move alike. A drafted
+    """``contract`` against what the cut shows: its start and end posture, limbs said to move alike, and a body held
+    straight from the knees. A drafted
     claim is corrected; a given one is left as it is. Either way ``postureCheck`` lists each disagreement."""
-    contract = _check_mirrored(contract, frames, aspect)
+    contract = _check_body_line(_check_mirrored(contract, frames, aspect), frames, aspect)
     track = _posture(frames, aspect)
     if track is None:
         return contract

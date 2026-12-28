@@ -21,7 +21,8 @@ from .definitions import JsonModel, critiqued, draft_contract
 
 # Fields of an approved plan definition that a draft may not replace.
 PLAN_FIELDS = ("definingAction", "completionMode", "variantQualifiers", "bilateralExecution", "barPosition",
-               "contacts", "motionView", "cableFrom", "cableHeight", "cableHandle", "grip")
+               "contacts", "motionView", "cableFrom", "cableHeight", "cableHandle", "grip",
+               "bodyLine")
 
 
 def with_plan_definition(contract: dict, planned: dict) -> dict:
@@ -36,6 +37,8 @@ def with_plan_definition(contract: dict, planned: dict) -> dict:
             contract[key] = kept[key]
     if "bilateralExecution" in kept:  # the video may not correct what the plan states (movement.check_posture)
         contract["executionGiven"] = True
+    if "definingAction" in kept:  # nor the plan's own sentence
+        contract["actionGiven"] = True
     contract["requiresReturnToStart"] = contract["completionMode"] == "return_to_start"
     observable = contract["observableMotionSpec"]
     observable["requiresReturnToStart"] = contract["requiresReturnToStart"]
@@ -70,7 +73,8 @@ def _contract(plan: dict, item: dict, a: argparse.Namespace) -> dict:
     if path.is_file():
         cached = json.loads(path.read_text(encoding="utf-8"))
         # contracts cached before the mark existed; the file name pins the plan's definition
-        return {**cached, "executionGiven": True} if "bilateralExecution" in planned else cached
+        marks = {"executionGiven": "bilateralExecution", "actionGiven": "definingAction"}
+        return {**cached, **{mark: True for mark, key in marks.items() if key in planned}}
     proposed = None
     if given is not None:
         try:
@@ -85,6 +89,8 @@ def _contract(plan: dict, item: dict, a: argparse.Namespace) -> dict:
         else:
             draft = critiqued(proposed, client)
     draft = with_plan_definition(draft, planned)
+    if given is not None and proposed is not None:  # the generator stated it, not this drafter
+        draft["actionGiven"] = True
     review = definition.review_document(exercise, draft)
     contract = definition.approve(review, definition.review_digest(review), datetime.now(timezone.utc).isoformat())
     path.parent.mkdir(parents=True, exist_ok=True)
