@@ -43,6 +43,7 @@ WAIT_S, POLL_S = 300.0, 5.0
 RETRY_WAITS_S = (0.0, 60.0)  # before each further attempt of a job that ran out of memory
 LOCK_DIR = Path(tempfile.gettempdir())  # the same for every run on this machine
 LOCK_POLL_S = 0.2  # how soon another process's finished job is noticed
+_PROVEN: dict[tuple[str, int], int] = {}  # (owner, card) -> free MiB a job succeeded with despite its estimate
 _USED: set[int] = set()  # cards this process has run on, watched for others short of memory
 Result = TypeVar("Result")
 
@@ -186,9 +187,14 @@ def _start_watching() -> None:
 
 
 def make_room(owner: str, index: int, need_mib: int) -> None:
-    """Unload our models on ``index`` if needed and wait for the memory before another program loads there."""
-    with card((index,)):
-        _make_room(owner, index, need_mib)
+    """Unload our models on ``index`` if needed and wait for the memory before another program loads there,
+    at most ``WAIT_S`` and without holding the card meanwhile."""
+    deadline = time.monotonic() + WAIT_S
+    while True:
+        with card((index,)):
+            if _make_room(owner, index, need_mib) or time.monotonic() >= deadline:
+                return
+        _await_memory(index, POLL_S)
 
 
 def available_gib() -> float:
@@ -235,15 +241,20 @@ def free_mib(card: int) -> int | None:
         return None
 
 
-def _make_room(owner: str, card: int, need_mib: int) -> None:
-    free = free_mib(card)
-    if free is None or free >= need_mib:
-        return
+def _make_room(owner: str, card: int, need_mib: int) -> bool:
+    """Whether ``card`` has the memory, after unloading our other idle models there if it did not. Never waits."""
+    need_mib = min(need_mib, _PROVEN.get((owner, card), need_mib))
+    if _enough(card, need_mib):
+        return True
     release(card, keep=owner)
-    deadline = time.monotonic() + WAIT_S
-    with timed("memory_wait"), _wanted(card):  # another process holds the memory
-        while (free := free_mib(card)) is not None and free < need_mib and time.monotonic() < deadline:
-            time.sleep(POLL_S)
+    return _enough(card, need_mib)
+
+
+def _await_memory(card: int, seconds: float) -> None:
+    """Wait for another process to give memory back. The caller holds no card: that process may need this one
+    before it can free anything."""
+    with timed("memory_wait"), _wanted(card):
+        time.sleep(seconds)
 
 
 def is_out_of_memory(exc: BaseException) -> bool:
@@ -253,26 +264,34 @@ def is_out_of_memory(exc: BaseException) -> bool:
 
 def run_on_card(owner: str, job: Callable[[], Result], need_mib: int | Callable[[int], int]) -> Result:
     """``job`` alone on one of ``owner``'s cards with room made for it; after out of memory, unload everything
-    there and retry once. The job reads ``current_card()``. ``need_mib`` may depend on the card."""
+    there and retry. The job reads ``current_card()``. ``need_mib`` may depend on the card.
+
+    Short of memory, the card is given up while waiting and chosen again, so two processes cannot each hold the
+    card the other needs. After ``WAIT_S`` the job is attempted anyway."""
     need = need_mib if callable(need_mib) else lambda _: need_mib
-    with card(stage_cards(owner), need, owner) as index:
-        record(f"{owner}_card", index)
-        hidden = index not in visible_cards()  # no card for this process: the job runs without its memory
-        if not hidden:
-            _make_room(owner, index, need(index))
-        for wait_s in RETRY_WAITS_S:
-            try:
-                return job()
-            except Exception as exc:
-                if not is_out_of_memory(exc):
-                    raise
-                print(f"{owner} ran out of GPU memory; unloading and retrying", file=sys.stderr)
-            # outside the handler: its traceback would keep the failed tensors alive
-            release(index)
-            with _wanted(index):
-                time.sleep(wait_s)
-            _make_room(owner, index, need(index))
-        return job()
+    retries, deadline = list(RETRY_WAITS_S), time.monotonic() + WAIT_S
+    while True:
+        with card(stage_cards(owner), need, owner) as index:
+            record(f"{owner}_card", index)
+            hidden = index not in visible_cards()  # no card for this process: the job runs without its memory
+            room = hidden or _make_room(owner, index, need(index))
+            pause = POLL_S
+            if room or time.monotonic() >= deadline:
+                free = None if room else free_mib(index)
+                try:
+                    result = job()
+                    if free is not None:  # the estimate was high: the next such job does not wait for it
+                        _PROVEN[owner, index] = free
+                    return result
+                except Exception as exc:
+                    if not is_out_of_memory(exc) or not retries:
+                        raise
+                    print(f"{owner} ran out of GPU memory; unloading and retrying", file=sys.stderr)
+                # outside the handler: its traceback would keep the failed tensors alive
+                release(index)
+                pause = retries.pop(0)
+                deadline = time.monotonic() + pause + WAIT_S
+        _await_memory(index, pause)
 
 
 _TIMES_LOCK = threading.Lock()
