@@ -7,7 +7,7 @@ from scipy.spatial.transform import Rotation as Rot
 
 from ..contacts import runs_cyclic
 from .humanoid import FOOT_PITCH, GROUP_OF_JOINT, TWIST_LIMIT, frame, mquat
-from . import hands, statics
+from . import hands, statics, steps
 from .rig import frame_of, norm
 from .solver import proxsuite
 
@@ -296,6 +296,9 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                 mujoco.mj_jac(m, d, J2, None, p2, b2)
                 A.append(3 * (jac - J2))
                 b.append(3 * (p2 - p1))
+            for row, short, w in steps.reach_rows(M, d, f):
+                A.append(w * row[None])
+                b.append(np.atleast_1d(w * short))
             if com is not None:
                 mujoco.mj_jacSubtreeCom(m, d, jac, M.bid['pelvis'])
                 w = com_w
@@ -585,55 +588,7 @@ def support_polygon(pts):
     return H[:, :2], -H[:, 2]
 
 
-STEP_KEEP = .5
-SWING_CLEARANCE_M = .04  # how high a stepping foot passes over the floor at mid swing, at least
-SWING_PIN = 2.  # weight of that height in the pose solve; a planted point's is 4
-# the swing knee bends at least this much at mid swing: a straight leg cannot lift its own foot or move it in a line
-SWING_KNEE, SWING_KNEE_WEIGHT = np.radians(45), 1.
-
-
-def bend_swing_knees(M, on, angles, weight):
-    """(angles, weight) of the posture with each stepping leg's knee bent while its foot is in the air."""
-    angles, weight = angles.copy(), np.repeat(np.atleast_2d(weight), len(angles), axis=0)
-    for foot in sorted(getattr(M, 'stepping', ())):
-        ids = [i for i, pt in enumerate(M.points) if pt[1] == foot and pt[0].split('_')[1] in ('heel', 'toe')]
-        side = foot.removesuffix('_foot')
-        k = next(k for k, (n, *_) in enumerate(M.dofs) if n.startswith(side) and n.endswith('knee_flex'))
-        for run in runs_cyclic(~on[:, ids].any(1)):
-            if len(run) == len(angles):
-                continue
-            share = np.sin(np.pi * (np.arange(len(run)) + 1) / (len(run) + 1))
-            angles[run, M.hq[k]] = np.maximum(angles[run, M.hq[k]], SWING_KNEE * share)
-            weight[run, k] = np.maximum(weight[run, k], SWING_KNEE_WEIGHT * share)
-    return angles, weight
-
-
-def swing_pins(M, P, on, pins):
-    """per frame: pins that carry a stepping foot over the floor from where it lifted to where it lands. The path
-    across the floor, the foot's turn and both instants are the input's, joined onto the two places it stands; only too
-    low a pass is raised."""
-    out = [[] for _ in range(len(P))]
-    nrm = M.surface(P, M.pt_r)[1]
-    for foot in sorted(getattr(M, 'stepping', ())):  # a set's order changes with the process: fix it
-        ids = [i for i, pt in enumerate(M.points) if pt[1] == foot and pt[0].split('_')[1] in ('heel', 'toe')]
-        for run in runs_cyclic(~on[:, ids].any(1)):
-            if len(run) == len(P):
-                continue
-            tau = (np.arange(len(run)) + 1) / (len(run) + 1)
-            blend = tau * tau * (3 - 2 * tau)
-            # how far the input's path starts and ends from where the foot stands, per point
-            ends = [(run[0] - 1) % len(P), (run[-1] + 1) % len(P)]
-            off = [np.zeros((len(M.points), 3)), np.zeros((len(M.points), 3))]
-            for k, t in enumerate(ends):
-                for i, x, *_ in pins[t]:
-                    off[k][i] = x - P[t, i]
-            rise = SWING_CLEARANCE_M * np.sin(np.pi * tau) ** 2
-            for t, height, share in zip(run, rise, blend):
-                path = P[t, ids] + (1 - share) * off[0][ids] + share * off[1][ids]
-                # the whole sole by the same amount: its turn is kept
-                lift = max(height - M.surface(path, M.pt_r[ids], ids)[0].min(), 0.)
-                out[t] += [(i, x + nrm[t, i] * lift, SWING_PIN, None) for i, x in zip(ids, path)]
-    return out
+STEP_KEEP = .5  # on one foot, the share of the way from its middle to its edge the balance point may not use
 
 
 def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
@@ -650,6 +605,10 @@ def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
     pulls = [] if J is None else [(F[idx], rr[idx]) for F, rr in cable_forces(M, J)]
     rows, ub = [], []
     stepping = getattr(M, 'stepping', ())
+    if stepping:
+        for row, bound in steps.return_rows(M, c[:, [0, 2]], P[idx], on[idx]):
+            rows.append(row)
+            ub.append(bound)
     for k, t in enumerate(idx):
         ids = np.flatnonzero(on[t])
         if not len(ids):
@@ -715,6 +674,7 @@ def cable_forces(M, J):
 
 
 def build_reference(M, targets, fps, declared, axes=None):
+    M.reach = None
     M.free_joints, M.free_legs, M.flat_legs = set(), set(), set()
     Q = ik(M, targets, axes=axes)
     Q = smooth_q(M, Q, max(.05 * fps, .5))
@@ -780,17 +740,19 @@ def build_reference(M, targets, fps, declared, axes=None):
     pins = pins_from(M, P, on, nrm)
     _, Jg, _ = fk(M, Qg)
     targets = {j: Jg[j] for j in targets}
+    if getattr(M, 'stepping', ()):
+        M.reach = steps.around_steps(M, on, fps)
     posture = (Qg, weight, ball_weight)
     if getattr(M, 'stepping', ()):
-        swing = swing_pins(M, P, on, pins)
+        swing = steps.swing_pins(M, P, on, pins)
         pins = [a + b for a, b in zip(pins, swing)]
-        posture = (*bend_swing_knees(M, on, Qg, weight), ball_weight)
+        posture = (*steps.bend_swing_knees(M, on, Qg, weight), ball_weight)
     Qc = ik(M, targets, pins=pins, axes=axes, q0=Qg[0], posture=posture)
     Qc = smooth_q(M, Qc, max(.05 * fps, .5))
     P, J, C = fk(M, Qc)
     pins = pins_from(M, P, on, M.surface(P, M.pt_r)[1])
     if getattr(M, 'stepping', ()):
-        pins = [a + b for a, b in zip(pins, swing_pins(M, P, on, pins))]
+        pins = [a + b for a, b in zip(pins, steps.swing_pins(M, P, on, pins))]
     held_down = (M.surface(P, M.pt_r)[1][..., 1][on] < 0).any()  # a pad that holds from above
     if M.grips and not on.any():  # hanging: a body at rest under a pivot has its weight straight below it
         com = C.copy()
@@ -828,7 +790,12 @@ def build_reference(M, targets, fps, declared, axes=None):
     touch = np.full(len(M.points), .01)
     if M.padded:  # a pad under the trunk is laid against the body: what is still above it there does not rest on it
         touch[back] = .002
+    # a stepping foot lifts when the input says, which the balance plan was made for: the smoothed pose already leaves
+    # the floor a frame or two earlier, and dropping the support there takes away the push that carries the weight over
+    stepping = [i for foot in sorted(getattr(M, 'stepping', ())) for i in steps.sole(M, foot)]
+    planned = on[:, stepping].copy()
     on &= g2 < touch
+    on[:, stepping] = planned
     info['ref_contact_gap_cm_p95'] = round(float(np.percentile(np.abs(g2[on]), 95)) * 100, 2) if on.any() else None
     info['ref_worst_penetration_cm'] = round(float(-g2.min()) * 100, 1)
     return dict(Q=Qf, P=Pf, J=Jf, com=Cf, on=on, info=info, contacts=sorted({M.points[i][0] for i in np.flatnonzero(on.any(0))}),
