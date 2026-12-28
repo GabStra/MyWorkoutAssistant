@@ -4,6 +4,12 @@ Updated 2026-12-28 · **V2 is the default generator; `MWA_MOTION_ENGINE=legacy` 
 
 Current status for every session. Details, what stays on legacy and what is open are in [replacement.md](replacement.md). History is in the [roadmap](../exercise_motion_roadmap.md) and [pair receipt](technique_evidence.json).
 
+## 12-exercise plan run (2026-12-28, afternoon)
+
+- Master `4786e37a2` (local): one run of the 12-exercise plan, cached work reused, published 12 of 12 (607 s). Output copied to `build/exercise_motion/full-run-20261228`. Lunge source is `-ggTGE8A-6w.mp4` 0.0-3.2 (`build/exercise_motion/lunge-sources`).
+- `tests/motion_v2`: 609 passed; the `test_boundaries` failure above remains. `:mobile` and `:wearos` `compileDebugKotlin` succeed. No device playback.
+- Still frames show defects the checks and video review let through, being worked on: lunge skewed start stance (mainly `dynamics/smooth.py`) and chest twist on the return (balance retry in the reference); Nordic curl hip bend; cable crunch hands leaving the head; spin bike feet off the pedals.
+
 ## Default switch (2026-12-28)
 
 - Both launchers and the adapter use v2 by default. generate-plan drafts and approves missing definitions, or takes a plan's `movementDefinition`, and writes the progress files and incremental package.
