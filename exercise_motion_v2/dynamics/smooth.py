@@ -55,9 +55,9 @@ class FitInput:
 KNOT_S=.25; STILL_MPS=.05; STILL_S=.5; STILL_M=.04
 PLANTED_M=.002          # how closely a standing foot keeps the place it was planted at
 SPREAD_M=.01            # how closely a resting left and right support stay as far apart as seen: angle priors are guesses
-S2D, S3D_SEEN, S3D_UNSEEN, SJERK = .03, (.10,.10,.25), (.05,.05,.15), 4.0
-# smoothness is an assumption; the angles' third difference is scaled with it (ANGLE_JERK)
-ANGLE_JERK = .25
+S2D, S3D_SEEN, S3D_UNSEEN, SJERK = .03, (.10,.10,.25), (.05,.05,.15), 40.0
+# smoothness is an assumption: SJERK only takes out noise; the angles' third difference is scaled with it (ANGLE_JERK)
+ANGLE_JERK = 2.5
 # both smoothness penalties (position jerk, SJERK, and the angles' third difference) are widened together, stepwise,
 # while they flatten observed elbow/knee bend: either one alone still holds a turnaround back
 JERK_WIDENING, BEND_MOVING, RANGE_SLACK = (1, 2, 4, 10), np.radians(25), .05
