@@ -1,6 +1,10 @@
 """Periodic smooth motion fit: cyclic cubic B-splines of bounded joint angles fitted to the saved evidence.
 
-One generator for every movement. Inputs are a ``FitInput`` (see ``evidence.py``); nothing is read from disk."""
+One generator for every movement. Inputs are a ``FitInput`` (see ``evidence.py``); nothing is read from disk.
+
+Where sources disagree, the earlier one wins: what the approved definition states, then what the pictures show, then
+anatomy and physics, then assumptions about what is unseen (smoothness, angle priors, grips, holds). An assumption's
+weight is set so that it fills gaps and removes noise; it does not move a limb or a support away from where it is seen."""
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -50,7 +54,10 @@ class FitInput:
 
 KNOT_S=.25; STILL_MPS=.05; STILL_S=.5; STILL_M=.04
 PLANTED_M=.002          # how closely a standing foot keeps the place it was planted at
+SPREAD_M=.01            # how closely a resting left and right support stay as far apart as seen: angle priors are guesses
 S2D, S3D_SEEN, S3D_UNSEEN, SJERK = .03, (.10,.10,.25), (.05,.05,.15), 4.0
+# smoothness is an assumption; the angles' third difference is scaled with it (ANGLE_JERK)
+ANGLE_JERK = .25
 # both smoothness penalties (position jerk, SJERK, and the angles' third difference) are widened together, stepwise,
 # while they flatten observed elbow/knee bend: either one alone still holds a turnaround back
 JERK_WIDENING, BEND_MOVING, RANGE_SLACK = (1, 2, 4, 10), np.radians(25), .05
@@ -325,7 +332,7 @@ class Fit:
         D3=np.zeros((s.K,s.K))
         for i in range(s.K):
             for o,c in ((2,1),(1,-3),(0,3),(-1,-1)): D3[i,(i+o)%s.K]+=c
-        W3=sp.kron(sp.csr_matrix(D3),sp.diags(ang/(.25*s.jerk/SJERK)))@s.Mt       # widened with the jerk penalty (fit_motion)
+        W3=sp.kron(sp.csr_matrix(D3),sp.diags(ang/(ANGLE_JERK*s.jerk/SJERK)))@s.Mt       # widened with the jerk penalty (fit_motion)
         s.Az=sp.vstack([W0,W3]).tocsr(); s.bz=np.concatenate([np.tile(ang/.6/np.sqrt(4),s.K)*C0.ravel(),np.zeros(s.K*ND)])
         # hinge bend per frame, from the reconstruction
         cols=np.concatenate([np.arange(ND)[SL[n+j]] for n in ('left','right') for j in ('_elbow','_knee')])
@@ -428,6 +435,8 @@ class Fit:
         feet=[I('left_foot'),I('right_foot')]
         s.centre=x_ if (s.sel.pose.execution.legs=='mirrored' or s.idle) and all(j in s.spans and s.spans[j].all() for j in feet) else None
         s.place0=p0.reshape(-1)
+        rests={NAMES[j]:i for i,(j,m_) in enumerate(s.anchors) if m_.mean()>=.85 and not s.sel.pose.stepping}
+        s.pairs=[(i,rests['right'+n[4:]]) for n,i in rests.items() if n.startswith('left_') and 'right'+n[4:] in rests]
         held={NAMES[j] for j,m_ in s.spans.items() if m_.all()}
         grip={(a,b):d for a,b,d in s.dist}.get(('left_wrist','right_wrist'))
         if s.level or grip is not None: held|={'left_wrist','right_wrist'}        # an implement holds the hands
@@ -469,6 +478,11 @@ class Fit:
             flat=s.px[i] if s.px[i]<.05 else .05*np.sqrt(k)
             w3=np.sqrt(k)/np.array([flat,s.py[i],flat])
             add((places[i]-s.place0[3*i:3*i+3])*w3,[],[],[],np.arange(3),np.arange(3)+3*i,w3)
+        for i,j in s.pairs:     # where the pair is may follow the pictures; how it is spread stays as seen
+            w3=np.sqrt(min(s.anchors[i][1].sum(),s.anchors[j][1].sum()))/SPREAD_M
+            flat_=np.array([w3,0,w3])
+            add(((places[i]-places[j])-(s.place0[3*i:3*i+3]-s.place0[3*j:3*j+3]))*flat_,[],[],[],
+                np.tile(np.arange(3),2),np.concatenate([np.arange(3)+3*i,np.arange(3)+3*j]),np.concatenate([flat_,-flat_]))
         def numeric(Q,qi,fn):
             res=fn(Q); G=np.zeros((T,)+Q.shape[1:])
             if jac:
