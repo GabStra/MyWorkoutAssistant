@@ -30,6 +30,7 @@ from .quality import PAD_GAP_M, posture
 from .replay import record
 from .scene import spec_from_payload
 from .simulate import BAR_END_TOLERANCE_M, MAX_CYCLES, STEADY_M, run_balance, simulated_shaft
+from ..source.head import toward_face
 from .smooth import FitInput, fit_motion
 
 OWNER = "dynamics"
@@ -73,6 +74,7 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     pose, clip = candidate.pose, candidate.clip
     smooth = fit_motion(inp)
     names = tuple(pose.joint_names)
+    smooth["joints"] = head_to_face(inp, smooth["joints"], smooth["world_rotation"], names)
     if pose.body_line:  # this fit reads the detector again, hip keypoint included: the declared line holds here too
         smooth["joints"] = straight_from_knees(smooth["joints"], names)
     # the fit follows the pictures, whose estimated camera leaves the body a few degrees askew: it is squared to the
@@ -150,6 +152,22 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     return Motion(joints, held, out["foot_sides"], out["pads"], smooth["joints"], floor, out["metrics"],
                   smooth["info"], anchors, tuple(out["equipment"]["fixed"]), wraps, recorded, turn, out["cable_bar"],
                   out["bench_loads"], cupped=pose.hands_apart is not None)
+
+
+def head_to_face(inp: FitInput, joints: np.ndarray, world, names) -> np.ndarray:
+    """The smoothed ``joints`` (world = ``world`` @ input) with the head pointing where the camera saw the face."""
+    face = getattr(inp, "face", None)
+    if face is None:
+        return joints
+    at = lambda part: [names.index(f"{side}_{part}") for side in ("left", "right")]
+    seen = (face[:, 2] > .5) & (inp.w[:, at("shoulder") + at("hip")].min(1) > .3)
+    if seen.mean() < .5:
+        return joints
+    cos, sin = inp.image_transform[:2]
+    to_image = (np.array([[cos, -sin], [sin, cos]]) @ np.array([[1., 0, 0], [0, -1., 0]])
+                @ inp.camera @ np.asarray(world).T)
+    return toward_face(joints, names, inp.times, to_image, inp.u[:, at("shoulder")].mean(1),
+                       inp.u[:, at("hip")].mean(1), face[:, :2], seen)
 
 
 def clear_of_body(simulate, reference: np.ndarray, names, fps: float) -> tuple[np.ndarray, dict]:

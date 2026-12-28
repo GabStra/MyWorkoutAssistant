@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from exercise_motion_v2.dynamics.evidence import _head as _head_target
 from exercise_motion_v2.reconstruct.observe import _head
 from exercise_motion_v2.source.evidence import pose_from_record
+from exercise_motion_v2.source.head import toward_face
 from exercise_motion_v2.validate.source_agreement import Observation, _observed
 from exercise_motion_v2.validate.video_match import video_match
 
@@ -51,12 +51,15 @@ def test_a_head_tipped_off_the_seen_face_is_reported():
     assert not any("head" in gap for gap in gaps)
 
 
-def test_head_target_points_from_the_seen_shoulders_to_the_face_at_the_figure_reach():
-    names = ["left_shoulder", "right_shoulder", "head"]
-    joints = np.tile([[-0.2, 1.4, 0], [0.2, 1.4, 0], [0, 1.65, 0]], (3, 1, 1)).astype(float)
-    uv = np.tile([[0.3, 0.5], [0.5, 0.5], [0, 0]], (3, 1, 1)).astype(float)
-    weight = np.tile([0.9, 0.8, 0.0], (3, 1))
-    ears = np.tile([0.7, 0.5, 0.95], (3, 1))  # straight to the right of the seen shoulders
-    times = np.arange(3.0)
-    target, confidence = _head_target(times, ears, times, uv, weight, joints, names, np.eye(3), 2.0)
-    assert np.allclose(target, [0.4 + 0.5, 0.5]) and np.allclose(confidence, 0.8)
+def test_the_neck_turns_the_head_to_where_the_face_was_seen():
+    names = ["left_hip", "right_hip", "left_shoulder", "right_shoulder", "spine3", "neck", "head"]
+    frame = np.array([[-0.1, 0.9, 0], [0.1, 0.9, 0], [-0.2, 1.4, 0], [0.2, 1.4, 0], [0, 1.3, 0],
+                      [0, 1.45, 0], [0, 1.55, 0]], float)
+    points, times = np.repeat(frame[None], 5, 0), np.linspace(0, 1, 5)
+    to_image = np.array([[1.0, 0, 0], [0, -1.0, 0]])
+    shoulders, hips = np.tile([0.0, -1.4], (5, 1)), np.tile([0.0, -0.9], (5, 1))
+    face = np.tile([0.15 * np.sin(np.radians(12)), -1.4 - 0.15 * np.cos(np.radians(12))], (5, 1))
+    out = toward_face(points, names, times, to_image, shoulders, hips, face, np.ones(5, bool))
+    head = out[0, 6] - [0, 1.4, 0]
+    assert abs(np.degrees(np.arctan2(head[0], head[1])) - 12) < 1.5
+    assert np.isclose(np.linalg.norm(out[0, 6] - out[0, 5]), 0.1) and np.allclose(out[:, :6], points[:, :6])

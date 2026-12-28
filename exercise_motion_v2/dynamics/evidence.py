@@ -3,6 +3,8 @@
 Everything comes from the pipeline's own artifacts; the source stage supplies them (``stagefactory``)."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from .scene import BIKE_CLEARANCE_M, hanging_floor
@@ -10,6 +12,11 @@ from .smooth import FitInput
 
 _CORE = ("pelvis", "neck", "left_hip", "right_hip", "left_shoulder", "right_shoulder", "left_knee", "right_knee",
          "left_elbow", "right_elbow")
+
+
+@dataclass(frozen=True)
+class SeenFitInput(FitInput):
+    face: np.ndarray | None = None  # (T, 3) image point of the face and its confidence
 
 
 def fit_input(candidate, window, seen, detector_pose, camera, report) -> FitInput:
@@ -46,12 +53,6 @@ def fit_input(candidate, window, seen, detector_pose, camera, report) -> FitInpu
         uv[:, j] = np.nan_to_num(xy)
         weight[:, j] = np.where(ok, np.nan_to_num(confidence), 0)
 
-    if detector_pose.head is not None and "head" in names:  # the face is the only view of where the head points
-        head_uv, head_w = _head(detector_pose.times_s, detector_pose.head, seconds, uv, weight, np.asarray(candidate.fit.joints, float), names,
-                                camera.matrix @ turn.T, float(np.hypot(*camera.transform[:2])))
-        uv[:, names.index("head")] = head_uv
-        weight[:, names.index("head")] = np.where(np.arange(length) < observed, head_w, 0)
-
     spine_uv, spine_w = _spine(detector_pose, seconds, observed)
     grip = report.grip
     floor = float(report.floor_y)
@@ -61,7 +62,7 @@ def fit_input(candidate, window, seen, detector_pose, camera, report) -> FitInpu
         floor = (hanging_floor(joints, names) if "PULLUP_BAR" in pose.equipment
                  else float(joints[..., 1].min()) - BIKE_CLEARANCE_M)
         contacts = tuple(c for c in contacts if c[1] != "floor")
-    return FitInput(candidate=candidate, target=target, current=np.asarray(candidate.fit.joints, float),
+    return SeenFitInput(face=_face(detector_pose, seconds, observed), candidate=candidate, target=target, current=np.asarray(candidate.fit.joints, float),
                     floor=floor, times=np.asarray(pose.times_s, float), u=uv, w=weight,
                     camera=camera.matrix @ turn.T, image_transform=tuple(camera.transform),
                     spine_uv=spine_uv, spine_w=spine_w,
@@ -69,20 +70,18 @@ def fit_input(candidate, window, seen, detector_pose, camera, report) -> FitInpu
                     handles=tuple(grip.handles) if grip else (), equipment=tuple(pose.equipment), hold=bool(pose.hold))
 
 
-def _head(times: np.ndarray, ears: np.ndarray, seconds: np.ndarray, uv: np.ndarray, weight: np.ndarray, joints: np.ndarray, names,
-          to_camera: np.ndarray, scale: float) -> tuple[np.ndarray, np.ndarray]:
-    """Image target and confidence of the head: the direction from the seen shoulders to the seen face, at the figure's
-    own reach. A raw face point would tip the head by however far the figure's shoulders sit from the seen ones."""
-    seen_at = ears[:, 2] > 0
-    face = np.stack([np.interp(seconds, times[seen_at], ears[seen_at, a]) for a in (0, 1)], -1)
-    shoulders = [names.index(f"{side}_shoulder") for side in ("left", "right")]
-    middle = uv[:, shoulders].mean(1)
-    reach = scale * np.linalg.norm(((joints[:, names.index("head")] - joints[:, shoulders].mean(1))
-                                    @ to_camera.T)[:, :2], axis=-1)
-    along = face - middle
-    along /= np.maximum(np.linalg.norm(along, axis=-1, keepdims=True), 1e-9)
-    confidence = np.minimum(np.interp(seconds, times, ears[:, 2]), weight[:, shoulders].min(1))
-    return middle + reach[:, None] * along, confidence
+def _face(detector_pose, seconds: np.ndarray, observed: int) -> np.ndarray:
+    """(T, 3) image point of the face seen and its confidence on the candidate's exposures; zero where unseen. Not one
+    of the joints the smoothing fits: a few centimetres of image noise would turn a head by tens of degrees."""
+    face = np.zeros((len(seconds), 3))
+    head = detector_pose.head
+    if head is None:
+        return face
+    times, known = detector_pose.times_s, head[:, 2] > 0
+    for a in (0, 1):
+        face[:, a] = np.interp(seconds, times[known], head[known, a])
+    face[:, 2] = np.where(np.arange(len(seconds)) < observed, np.interp(seconds, times, head[:, 2]), 0)
+    return face
 
 
 def _spine(detector_pose, seconds: np.ndarray, observed: int) -> tuple[np.ndarray, np.ndarray]:

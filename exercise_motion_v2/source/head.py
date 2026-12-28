@@ -8,6 +8,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial.transform import Rotation
 
 from ..contacts import out_of_the_chest
 from .skeleton import index_of
@@ -33,13 +35,15 @@ def hand_at_head(points, idx) -> bool:
                for wrist in ("left_wrist", "right_wrist") if wrist in idx)
 
 
-def head_cone(points, idx):
-    """((T, 3) axis, half-angle) the neck->head vector belongs in on each frame, or None without an upper trunk."""
+def head_cone(points, idx, at_rest=False):
+    """((T, 3) axis, half-angle) the neck->head vector belongs in on each frame, or None without an upper trunk.
+
+    ``at_rest``: the neck's whole range around its rest posture, for a head placed on evidence."""
     base = idx.get("spine3", idx.get("spine2"))
     if base is None or not {"head", "neck"} <= idx.keys():
         return None
     up = _unit(points[:, idx["neck"]] - points[:, base])
-    if not ({"left_shoulder", "right_shoulder"} <= idx.keys() and hand_at_head(points, idx)):
+    if not ({"left_shoulder", "right_shoulder"} <= idx.keys() and (at_rest or hand_at_head(points, idx))):
         return up, MAX_HEAD_TO_TORSO
     ahead = out_of_the_chest(points[:, idx["right_shoulder"]] - points[:, idx["left_shoulder"]], up)
     ahead = _unit(ahead - np.sum(ahead * up, axis=-1, keepdims=True) * up)
@@ -93,4 +97,37 @@ def keep_head_plausible(points, names, times):
     out = points.copy()
     moved = np.any(offsets != seen, axis=-1)  # a plausible head keeps its exact coordinates
     out[moved, idx["head"]] = (neck + offsets)[moved]
+    return out
+
+
+def toward_face(points, names, times, to_image, shoulders_seen, hips_seen, face, seen):
+    """Points with the neck turned so the head points where the camera saw the face, measured from the trunk.
+
+    ``to_image``: (2, 3) world to image. ``shoulders_seen``, ``hips_seen``, ``face``: (T, 2) image points, trusted on
+    the ``seen`` frames. Only the turn about the view axis is taken from the picture: depth stays as fitted, the head
+    keeps its length, and the neck its anatomical range. Frames without a face take the turn of their neighbours.
+    """
+    idx = index_of(names)
+    if not seen.any() or "head" not in idx or "neck" not in idx:
+        return points
+    neck, head = points[:, idx["neck"]], points[:, idx["head"]]
+    middle, hips = (0.5 * (points[:, idx[f"left_{part}"]] + points[:, idx[f"right_{part}"]])
+                    for part in ("shoulder", "hip"))
+    view = _unit(np.cross(to_image[0], to_image[1]))
+    angle = lambda v: np.arctan2(v[..., 1], v[..., 0])
+    wanted = angle((middle - hips) @ to_image.T) + angle(face - shoulders_seen) - angle(shoulders_seen - hips_seen)
+    offset = head - neck
+    turns = np.radians(np.arange(-90.0, 90.5, 1.0))
+    along = (offset @ view)[:, None] * view
+    turned = (along + (offset - along) * np.cos(turns)[:, None, None]
+              + np.cross(view, offset) * np.sin(turns)[:, None, None])  # (turns, T, 3)
+    miss = angle((neck + turned - middle) @ to_image.T) - wanted
+    best = turns[np.argmin(np.abs(np.angle(np.exp(1j * miss))) + 1e-3 * np.abs(turns)[:, None], axis=0)]
+    span = times[-1] - times[0] + float(np.median(np.diff(times)))  # a loop: the seam's neighbours are each other
+    turn = np.interp(times, times[seen], best[seen], period=span)
+    turn = gaussian_filter1d(turn, 2.0, mode="wrap")
+    rotated = Rotation.from_rotvec(view * turn[:, None]).apply(offset)
+    cone = head_cone(points, idx, at_rest=True)
+    out = points.copy()
+    out[:, idx["head"]] = neck + (rotated if cone is None else into_cone(rotated, *cone))
     return out
