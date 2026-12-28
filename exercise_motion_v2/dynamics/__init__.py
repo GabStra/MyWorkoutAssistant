@@ -135,7 +135,7 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     wraps = wraps_handle(joints, tuple(pose.joint_names), spec["objects"], bar)
     if wraps:
         joints = wrap_hands(joints, tuple(pose.joint_names))
-    if bar is not None:  # a bar carried on the back is not tied to the hands, so nothing else keeps them on it
+    if bar is not None:  # measured on what is delivered, whether or not the simulation tied the hands to the bar
         out["metrics"]["palms_off_bar_cm"] = round(100 * palms_off_bar(joints, tuple(pose.joint_names), bar), 1)
     anchors = {side: np.asarray(a) for side, a in out["equipment"]["anchors"].items()}
     return Motion(joints, held, out["foot_sides"], out["pads"], smooth["joints"], floor, out["metrics"],
@@ -176,7 +176,7 @@ def palms_off_bar(joints: np.ndarray, names, bar: np.ndarray) -> float:
 
 def wraps_handle(joints: np.ndarray, names, objects, bar: np.ndarray | None = None) -> bool:
     """One handle declared in both hands, and the hands really there: apart, and on the ``bar`` (T,6: centre, axis)
-    where one was simulated (a bar carried on the back is not tied to them)."""
+    where one was simulated."""
     if not any(o["kind"] in WRAPPED and {"left_hand", "right_hand"} <= set(o["contacts"]) for o in objects):
         return False
     if bar is not None and palms_off_bar(joints, names, bar) > ON_BAR_M:
