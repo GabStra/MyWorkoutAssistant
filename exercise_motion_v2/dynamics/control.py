@@ -13,7 +13,6 @@ from .solver import proxsuite
 
 # Global gains and weights: identical for every movement.
 STEP_W_COM = 30.  # balance weight of a movement with steps, over that of one on planted feet
-STEP_W_TRUNK = 1.  # chest orientation weight of a movement with steps, over that of one on planted feet
 W_SWING_POS, W_SWING_ROT = 200., 20.  # a foot in the air goes where and how it is to land
 G = dict(f_post=2.5, f_com=1.5, f_task=2.5, w_com=(60., 20., 60.), w_L=.02, w_post=1.0, w_trunk=8., w_hand=6., w_head=2.,
          w_contact=2000., kd_contact=40., w_f=2e-5, w_tau=.3, kd_L=8., mu=.8, loop_w=2000., w_internal=5e-3, w_spine=25.)
@@ -230,8 +229,7 @@ class Controller:
         tb = M.bid['thorax']
         Jr = jac(d, d.xpos[tb], tb, rot=True)
         err = Rot.from_matrix(R['Rt'][i] @ d.xmat[tb].reshape(3, 3).T).as_rotvec()
-        steady = STEP_W_TRUNK if getattr(M, 'stepping', ()) else 1  # a swinging leg turns the body about the standing one
-        task(Jr, wt ** 2 * err - 2 * wt * (Jr @ v), 0 if hanging else G['w_trunk'] / 2 * steady)
+        task(Jr, wt ** 2 * err - 2 * wt * (Jr @ v), 0 if hanging else G['w_trunk'] / 2)
         if M.arm_plane is not None:
             error, rows = arm_symmetry_error(M, d)
             _, ahead = arm_symmetry_error(M, s)
