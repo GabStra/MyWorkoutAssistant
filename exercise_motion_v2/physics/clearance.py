@@ -18,6 +18,7 @@ from .body import lying
 from .drawn_body import (SIDES, DrawnBody, _surface_samples, box_penetration, floor_heights, head_penetration,
                          load_movement)
 from .native_foot import native_foot_payload
+from .pedals import pedal_checks
 from .support import PENETRATION_LIMIT_M, Pad
 from .torso import torso_shell
 
@@ -208,7 +209,7 @@ def fit_drawn_rack(payload):
 
 
 def drawn_checks(payload: Mapping) -> tuple[Check, ...]:
-    """The exported movement against its own floor, pads and rack, and its implements against its head."""
+    """The exported movement against its own floor, pads, pedals and rack, and its implements against its head."""
     body, floor_y, pads = load_movement(payload)
     floor = 0. if floor_y is None else max(float(-v.min()) for v in floor_heights(body, floor_y).values())
     _, overlap = box_penetration(body, pads) if pads else ({}, {})
@@ -220,7 +221,7 @@ def drawn_checks(payload: Mapping) -> tuple[Check, ...]:
         _, athlete, implement = rack_gaps(*pair, body)
         checks += tuple(Check(name, gap >= 0., gap, 0., OWNER) for name, gap in
                         (("rack_body_clearance_m", athlete), ("rack_bar_clearance_m", implement)))
-    return checks
+    return checks + pedal_checks(payload)
 
 
 # the drawn parts that rest, for each region a definition may require on a support

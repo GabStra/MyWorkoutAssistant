@@ -11,6 +11,7 @@ from ..implements import square_to_axis
 from ..motion_change import motion_change
 from ..physics.clearance import drawn_body
 from ..physics.drawn_body import _surface_samples
+from ..physics.pedals import PEDAL_TOP_M, PLATFORM_HALF_M, platform_parts
 from ..physics.torso import upper_back_correction
 from .quality import PAD_GAP_M
 from .control import simulate
@@ -144,7 +145,7 @@ def crank(o, J, ix, at, half):
     drift = angle - way * 2 * np.pi * turns * np.arange(len(angle)) / len(angle)
     start = float(np.angle(np.mean(np.exp(1j * drift))))
     o.update(center=centre.tolist(), radius=radius, turns=turns, resist_Nm=CRANK_RESIST_NM,
-             axle=(-way * across).tolist(), pedals={})
+             axle=(-way * across).tolist(), across=across.tolist(), pedals={})
     for limb, x in soles.items():
         a = start if limb == 'left_foot' else start + np.pi
         o['pedals'][limb] = (radius * (np.cos(a) * ahead + np.sin(a) * up)
@@ -205,7 +206,7 @@ def refit_crank(M, spec, J, ix):
             ahead = heading(J, ix)
 
             def sole(limb):
-                _, up, forward = M.limb_point(limb)  # body frame: x to the side, y up, z forward
+                _, up, forward = M.pedal_point(limb)  # body frame: x to the side, y up, z forward
                 return J[:, ix[limb.split('_')[0] + '_ankle']] + forward * ahead + up * np.array([0, 1., 0])
             crank(o, J, ix, sole, pedal_half_spacing(M, J, ix))
             # from here the feet are where the pedals go: the flywheel keeps the cadence even, and the sole stays level
@@ -213,7 +214,7 @@ def refit_crank(M, spec, J, ix):
             turned = Rot.from_rotvec(np.outer(2 * np.pi * o['turns'] * np.arange(len(J)) / len(J), axle))
             for limb, pedal in o['pedals'].items():
                 side = limb.split('_')[0]
-                _, up, forward = M.limb_point(limb)
+                _, up, forward = M.pedal_point(limb)
                 a, f = ix[side + '_ankle'], ix[side + '_foot']
                 foot = J[:, f] - J[:, a]
                 # the model's own leg, not the reconstruction's: its two legs need not be the same length
@@ -733,18 +734,29 @@ def resample(M, sim, T, fps):
 
 
 def drawn_crank(M, f, Q, rod, still):
-    """the flywheel and its stand, and the two crank arms with their pedals turned as simulated."""
+    """the flywheel and its stand, the two crank arms with their spindles, and a platform on each that lies the way
+    the foot on it does."""
     g = next(g for g in M.guides if g['name'] == f['name'])
     centre, axle = f['center'], f['axle']
     stand = [rod(-axle * .08, axle * .08, .02)]
     out = [dict(kind='RACK', contacts={}, parts=stand, poses=still(centre))]
-    for pedal in f['pedals'].values():
+    turned = Rot.from_rotvec(np.outer(Q[:, g['qadr']], axle))
+    foot_turns = []
+    for q in Q:
+        M.d.qpos[:] = q
+        mujoco.mj_kinematics(M.m, M.d)
+        foot_turns.append({limb: M.d.xmat[M.bid[limb.split('_')[0] + '_foot']].reshape(3, 3).copy() for limb in f['pedals']})
+    for limb, pedal in f['pedals'].items():
         side = axle * (pedal @ axle)
         arm = pedal - side
-        turned = Rot.from_rotvec(np.outer(Q[:, g['qadr']], axle))
-        parts = [rod(side * .7, side * .7 + arm, .014), rod(arm + side * .7, arm + side * 1.2, .022, 'grip')]
+        half = side / np.linalg.norm(side) * PLATFORM_HALF_M[0]
+        parts = [rod(side - half, side - half + arm, .014), rod(arm + side - half, arm + side + half, .012)]
         out.append(dict(kind='RACK', contacts={}, parts=parts,
                         poses=[dict(translation=centre.tolist(), quaternionXYZW=q.tolist()) for q in turned.as_quat()]))
+        quats = Rot.from_matrix([t[limb] for t in foot_turns]).as_quat()
+        out.append(dict(kind='RACK', contacts={}, parts=platform_parts(), restingFoot=limb.split('_')[0],
+                        axle=axle.tolist(), poses=[dict(translation=(centre + x).tolist(), quaternionXYZW=q.tolist())
+                                                   for x, q in zip(turned.apply(pedal), quats)]))
     return out
 
 
