@@ -1,6 +1,10 @@
+import multiprocessing
+import os
 import subprocess
 import sys
 import threading
+import time
+from pathlib import Path
 
 import pytest
 
@@ -217,3 +221,50 @@ def test_our_own_idle_models_give_way_before_a_job_moves_to_the_slower_card(monk
     card, held = resources._choose((0, 1), lambda card: 2000, "gvhmr")
     held.close()
     assert (card, released) == (0, [0])
+
+
+def _run_beside_the_other(folder: str, mine: int) -> None:
+    """A run whose model holds card ``mine`` until its job on the other card is done."""
+    folder, other = Path(folder), 1 - mine
+    resources.LOCK_DIR, resources.WAIT_S, resources.POLL_S, resources.LOCK_POLL_S = folder, 2.0, 0.05, 0.02
+    resources.RETRY_WAITS_S = (0.0,)
+    resources._installed = lambda: (0, 1)
+    resources.free_mib = lambda card: 500 if (folder / f"model-{card}").exists() else 9000
+    os.environ.pop("CUDA_VISIBLE_DEVICES", None)
+    os.environ["MWA_STAGE_CARDS"] = f"stage={other}"
+    (folder / f"model-{mine}").touch()
+    while not (folder / f"model-{other}").exists():
+        time.sleep(0.01)
+    started = time.monotonic()
+    for _ in range(3):  # detection asks once per batch: only the first may wait out the limit
+        resources.run_on_card("stage", lambda: None, 2000)
+    (folder / f"done-{mine}").write_text(str(time.monotonic() - started))
+    (folder / f"model-{mine}").unlink()
+
+
+def test_two_processes_holding_each_others_memory_do_not_deadlock(tmp_path):
+    context = multiprocessing.get_context("spawn")
+    runs = [context.Process(target=_run_beside_the_other, args=(str(tmp_path), card)) for card in (0, 1)]
+    for run in runs:
+        run.start()
+    try:
+        while not all((tmp_path / f"model-{card}").exists() for card in (0, 1)):
+            time.sleep(0.01)
+        time.sleep(0.5)  # both are now short of memory
+        free_at = []
+        deadline = time.monotonic() + 1.0
+        while time.monotonic() < deadline and len(free_at) < 2:  # neither sits on a card while it waits
+            for card in {0, 1} - set(free_at):
+                with open(tmp_path / f"mwa-gpu-card-{card}.lock", "a") as handle:
+                    if resources._try_flock(handle):
+                        free_at.append(card)
+            time.sleep(0.01)
+        for run in runs:
+            run.join(30)
+        assert sorted(free_at) == [0, 1]
+        assert [run.exitcode for run in runs] == [0, 0]
+        assert all(float((tmp_path / f"done-{card}").read_text()) < 5.0 for card in (0, 1))
+    finally:
+        for run in runs:
+            if run.is_alive():
+                run.kill()

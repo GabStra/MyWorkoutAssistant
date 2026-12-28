@@ -34,6 +34,8 @@ def with_plan_definition(contract: dict, planned: dict) -> dict:
     for key in ("definingAction", "completionMode", "bilateralExecution", "barPosition"):
         if key in kept:
             contract[key] = kept[key]
+    if "bilateralExecution" in kept:  # the video may not correct what the plan states (movement.check_posture)
+        contract["executionGiven"] = True
     contract["requiresReturnToStart"] = contract["completionMode"] == "return_to_start"
     observable = contract["observableMotionSpec"]
     observable["requiresReturnToStart"] = contract["requiresReturnToStart"]
@@ -66,7 +68,9 @@ def _contract(plan: dict, item: dict, a: argparse.Namespace) -> dict:
     stem = f"{definition.slug(item['name'])}-{digest([exercise, planned, given])[:12]}"
     path = a.out_dir / "definitions" / f"{stem}.contract.json"
     if path.is_file():
-        return json.loads(path.read_text(encoding="utf-8"))
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        # contracts cached before the mark existed; the file name pins the plan's definition
+        return {**cached, "executionGiven": True} if "bilateralExecution" in planned else cached
     proposed = None
     if given is not None:
         try:
