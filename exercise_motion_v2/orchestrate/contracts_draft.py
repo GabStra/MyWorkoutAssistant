@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import argparse
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from ..contracts import digest
 from ..discovery import definition
-from ..discovery.llama_server import serving
+from ..discovery.llama_server import PARALLEL, serving
 from ..discovery.model import ClientError
 from .definitions import JsonModel, critiqued, draft_contract
 
@@ -43,15 +44,19 @@ def with_plan_definition(contract: dict, planned: dict) -> dict:
 def draft_missing(plan: dict, definitions: list[dict], contracts: dict, a: argparse.Namespace) -> dict[str, str]:
     """Add the missing contracts to ``contracts`` (name -> bytes, contract); return id -> why one is absent."""
     errors: dict[str, str] = {}
-    for item in definitions:
-        if item["name"] in contracts:
-            continue
+
+    def draft(item: dict) -> None:
         try:
             contract = _contract(plan, item, a)
         except (definition.DefinitionError, ClientError, KeyError, ValueError) as exc:
             errors[item["id"]] = f"no definition could be drafted: {exc}"
-            continue
+            return
         contracts[item["name"]] = (json.dumps(contract, sort_keys=True).encode(), contract)
+
+    missing = [item for item in definitions if item["name"] not in contracts]
+    # one more than a server takes at once, so that the second server has work too
+    with ThreadPoolExecutor(PARALLEL + 1) as pool:
+        list(pool.map(draft, missing))
     return errors
 
 

@@ -26,13 +26,14 @@ from pathlib import Path
 from .. import resources
 from . import offload
 from ..discovery import movement
-from ..discovery.llama_server import LlamaCppClient, serving, slot as llama_slot
+from ..discovery.llama_server import LlamaCppClient, serving
 from ..discovery.reply import reply_schema
 from ..discovery.model import Budget, ClientError, Window
 from ..hold import stable_span
 from ..source import measured_complete, MAX_UNMEASURED_S, longest_shot, mirrored_parts, shots, MARGIN_S, load_evidence, load_raw_clip, repetition_span
 from .windows import MAX_ALTERNATIVES, alternatives
 from .emit import slugify
+from .placement import beside_model, first_card_server, model_server, peer_server
 from .legacy import BRIDGE_PACKAGE
 from .policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
 
@@ -46,18 +47,6 @@ THREE_FILE = "three.module.0.169.0.js"
 
 
 _BACKENDS = threading.Lock()
-
-
-class _Queued:
-    def __init__(self, client, url: str):
-        self.client, self.url = client, url
-
-    def shaped(self, schema: dict) -> "_Queued":
-        return _Queued(self.client.shaped(schema), self.url)
-
-    def ask(self, *args):
-        with llama_slot(self.url) as url:
-            return (self.client if url == self.url else self.client.at(url)).ask(*args)
 
 
 def default_three_module() -> Path:
@@ -154,7 +143,7 @@ def review_winner(output: Path, videos, contract: dict, three_module: Path, llam
         # eight phases: a loop of two turns is at rest on all four quarters
         render(json.loads(skeleton.read_text()), folder, Path(three_module), 8)
         review = review_output(skeleton, video, window, sorted(folder.glob("*.png")), contract,
-                               _Queued(client or vision_client("output", llama_url), llama_url))
+                               client or vision_client("output", llama_url))
         record = output / "review/output_review.json"
         save_review(record, review)
     except Exception as exc:  # fail closed: a review that could not run has not passed
@@ -316,8 +305,7 @@ def _ask_support(a, registration: Path, clip_video: Path, clock: Path) -> dict:
     duration = json.loads(clock.read_text())["frames"]
     window = Window(0.0, duration[-1]["sourceTimeSec"] - duration[0]["sourceTimeSec"])
     frames = edge.review_frames(clip_video, window)
-    with llama_slot(a.llama_url) as url:
-        return observe_support(url, frames, video_sha)
+    return observe_support(a.llama_url, frames, video_sha)
 
 
 def _attach_support(asked, registration: Path, raw_path: Path, clock: Path) -> str:
@@ -415,7 +403,7 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
         from .final_review import vision_client, review_source, save_review, whole_window
         with timed("source_review"):
             review = review_source(video, whole_window(video), _posture_checked(contract, registration),
-                                   _Queued(vision_client("source", a.llama_url), a.llama_url), registration,
+                                   vision_client("source", a.llama_url), registration,
                                    measured=measured)
         if measured:
             row["completeness"] = "measured"
@@ -711,10 +699,14 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
 
 
 def command(a: argparse.Namespace) -> int:
+    # a plan's child (``prepared_only``) uses the placement its batch made
+    placed, running = (False, "") if a.prepared_only else first_card_server(a)
+    a.placed = placed
     needs_model = not (a.prepared_only and a.defer_review or a.accept_no_visual_review and a.video)
     times = resources.collect_times()
     try:
-        with serving(a.llama_url) if needs_model else contextlib.nullcontext():
+        with peer_server(a, running) if placed else contextlib.nullcontext(), \
+                serving(a.llama_url) if needs_model and not placed else contextlib.nullcontext():
             return _generate(a)
     except ClientError as exc:
         print(f"vision model unavailable: {exc}", file=sys.stderr)
@@ -752,7 +744,7 @@ def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
     retried = fit_rejections(a.out_dir) > 0 and not a.prepared_only
     backends: dict = {}
     try:
-        contract, clips = prepare(a, backends)
+        contract, clips = _prepare_in_turns(a, backends) if getattr(a, "placed", False) else prepare(a, backends)
     except (OSError, ValueError, KeyError) as exc:
         print(f"usage/config error: {exc}", file=sys.stderr)
         return EXIT_USAGE, ""
@@ -762,7 +754,29 @@ def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
         _no_source(a.out_dir / STATE)
         return None if retried else EXIT_REJECTED, ""
     trials = _trials(a.out_dir / STATE, clips)
-    return _in_order(a, contract, trials) if trials else _fit(a, contract, clips)
+    # fitting needs no card, so the model is back on the first one for the output review
+    with model_server(a) if getattr(a, "placed", False) else contextlib.nullcontext():
+        return _in_order(a, contract, trials) if trials else _fit(a, contract, clips)
+
+
+def _prepare_in_turns(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
+    """``prepare`` with the model and the card stages taking turns on the first card."""
+    try:
+        for _ in range(MAX_ALTERNATIVES + 1):  # one round per extra window at most
+            a.phase = "ask"
+            close_backends(backends)
+            with model_server(a), resources.placed(detector=beside_model()):
+                contract, clips = prepare(a, backends)
+            close_backends(backends)
+            if not a.waiting:
+                break
+            a.phase = "compute"
+            contract, clips = prepare(a, backends)
+            if not a.pending:
+                break
+        return contract, clips
+    finally:
+        a.phase = None
 
 
 def _trials(path: Path, clips: list[dict]) -> list[tuple[str, dict]]:

@@ -40,21 +40,25 @@ SETTINGS = ["--jinja", "--parallel", str(PARALLEL), "--ctx-size", str(16384 * PA
             "--cont-batching"]
 LOAD_TIMEOUT_S = 300.0
 PEER_ENV = "MWA_LLAMA_PEER"  # url of the batch's second server; children inherit it
-PEER_TAIL_SLOTS = 2  # the slower peer takes only overflow, and few at once, while the first server is up
+# The slower peer takes only overflow while the first server is up, one at a time: on the P40 four at once were
+# 6% faster in total than one after another, and three times slower each.
+PEER_TAIL_SLOTS = 1
 USERS_WAIT_S = 3600.0  # how long a server's owner waits for other runs before stopping it anyway
 
 
 def chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schema: dict | None = None,
          name: str = "reply") -> str:
-    """One deterministic completion constrained to JSON, optionally to one schema. Raises ``ClientError``."""
-    body = _body(prompt, images, schema, name)
-    request = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", json.dumps(body).encode(),
-                                     {"Content-Type": "application/json"})
-    try:
-        with resources.timed("model_request"), urllib.request.urlopen(request, timeout=timeout_s) as response:
-            return json.load(response)["choices"][0]["message"]["content"]
-    except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError) as exc:
-        raise ClientError(str(exc)) from exc
+    """One deterministic completion constrained to JSON, optionally to one schema, from ``url`` or its peer
+    (``slot``). Raises ``ClientError``."""
+    data = json.dumps(_body(prompt, images, schema, name)).encode()
+    with slot(url) as server:
+        request = urllib.request.Request(server.rstrip("/") + "/v1/chat/completions", data,
+                                         {"Content-Type": "application/json"})
+        try:
+            with resources.timed("model_request"), urllib.request.urlopen(request, timeout=timeout_s) as response:
+                return json.load(response)["choices"][0]["message"]["content"]
+        except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError) as exc:
+            raise ClientError(str(exc)) from exc
 
 
 def _body(prompt: str, images: Sequence[bytes], schema: dict | None, name: str) -> dict:
@@ -89,7 +93,8 @@ def _complete(reply: str, schema: dict) -> bool:
 
 def cached_chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schema: dict, name: str) -> str:
     """``chat`` whose complete replies are reused by every run that sends the same request to the same model."""
-    served = _served(url)
+    peer = os.environ.get(PEER_ENV)
+    served = _served(url) or (_served(peer) if peer else None)  # the peer runs the same model and settings
     if served is None:
         return chat(url, prompt, images, timeout_s, schema, name)
     path = cache.entry("answers", "reply.json", served, _body(prompt, images, schema, name))

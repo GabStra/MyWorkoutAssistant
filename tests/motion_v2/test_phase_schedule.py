@@ -1,19 +1,20 @@
 import argparse
 import contextlib
+import io
 import threading
 
 import pytest
 
 from exercise_motion_v2 import resources
 from exercise_motion_v2.discovery import llama_server
-from exercise_motion_v2.orchestrate import plan, report
+from exercise_motion_v2.orchestrate import generate, placement, plan, report
 
 
 @pytest.mark.parametrize("peer", [False, True])
 def test_model_and_card_phases_never_overlap_and_a_failed_window_goes_round_again(tmp_path, monkeypatch, peer):
     events, serving = [], []
     monkeypatch.delenv(llama_server.PEER_ENV, raising=False)
-    monkeypatch.setattr(plan, "healthy", lambda url: False)
+    monkeypatch.setattr(placement, "healthy", lambda url: False)
 
     @contextlib.contextmanager
     def server(url, log=None, card=None):
@@ -53,7 +54,7 @@ def test_model_and_card_phases_never_overlap_and_a_failed_window_goes_round_agai
         events.append(f"review {definition['id']}")
         return {"status": "completed", "reason": ""}
 
-    monkeypatch.setattr(plan, "serving", server)
+    monkeypatch.setattr(placement, "serving", server)
     monkeypatch.setattr(resources, "make_room", lambda *args: None)
     monkeypatch.setattr(resources, "free_mib", lambda card: 500 if card == 0 else 20000 if peer else 12000)
     monkeypatch.setattr(plan.generate, "prepare", prepare)
@@ -135,13 +136,13 @@ def test_an_exercise_whose_preparation_ran_out_of_memory_is_not_fitted_from_olde
 ])
 def test_the_model_takes_the_first_card_when_it_fits(monkeypatch, capsys, free, running, port, expected):
     monkeypatch.delenv("MWA_LLAMA_PHASED", raising=False)
-    monkeypatch.setattr(plan, "healthy", lambda url: running)
-    monkeypatch.setattr(plan, "movable", lambda url: True)
-    monkeypatch.setattr(plan, "spare_url", lambda url: "http://127.0.0.1:10")
+    monkeypatch.setattr(placement, "healthy", lambda url: running)
+    monkeypatch.setattr(placement, "movable", lambda url: True)
+    monkeypatch.setattr(placement, "spare_url", lambda url: "http://127.0.0.1:10")
     monkeypatch.setattr(resources, "visible_cards", lambda: (0, 1))
     monkeypatch.setattr(resources, "free_mib", lambda card: free)
     a = argparse.Namespace(llama_url="http://127.0.0.1:8", accept_no_visual_review=False)
-    assert plan._first_card_server(a) == expected
+    assert placement.first_card_server(a) == expected
     assert a.llama_url.endswith(port) and "vision model:" in capsys.readouterr().out
 
 
@@ -154,3 +155,38 @@ def test_times_from_other_threads_count_for_the_exercise_and_reach_the_summary(t
     assert times == {"model_request": 3.0}
     row = {"status": "completed", "timings": times}
     assert report.entries([{"id": "one", "name": "one"}], {"one": row}, tmp_path)[0]["timings"] == times
+
+
+def test_every_request_goes_through_both_servers_and_a_standalone_run_takes_turns(monkeypatch, tmp_path):
+    peer, main, seen = "http://127.0.0.1:8", "http://127.0.0.1:7", []
+
+    class Reply(io.BytesIO):
+        pass
+
+    monkeypatch.setenv(llama_server.PEER_ENV, peer)
+    monkeypatch.setattr(llama_server, "healthy", lambda url: url == peer)
+    monkeypatch.setattr(llama_server.urllib.request, "urlopen", lambda request, timeout: (
+        seen.append(request.full_url), Reply(b'{"choices": [{"message": {"content": "{}"}}]}'))[1])
+    with llama_server.drained(main):  # the first server's card is computing
+        assert llama_server.chat(main, "question", [], 1.0) == "{}"
+    assert seen == [peer + "/v1/chat/completions"]
+
+    events = []
+
+    @contextlib.contextmanager
+    def server(a):
+        events.append("server")
+        yield
+        events.append("stopped")
+
+    def prepare(a, backends):
+        events.append(a.phase)
+        a.waiting, a.pending = a.phase == "ask", a.phase == "compute" and events.count("compute") == 1
+        return {}, []
+
+    monkeypatch.setattr(generate, "model_server", server)
+    monkeypatch.setattr(generate, "beside_model", lambda: (1,))
+    monkeypatch.setattr(generate, "prepare", prepare)
+    a = argparse.Namespace(out_dir=tmp_path)
+    generate._prepare_in_turns(a, {})
+    assert events == ["server", "ask", "stopped", "compute"] * 2 and a.phase is None
