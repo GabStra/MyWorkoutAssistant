@@ -2,6 +2,7 @@
 from .discovery import configuration
 from .inventory_cache import _digest
 from .movement_contract import _facts
+from .plan_metadata import working_actions
 
 
 def _setup(row, items):
@@ -65,8 +66,9 @@ def prepare(rows, existing, items, report, *sources):
             for hold in source.get('reviewQueue', ()):
                 row = hold['definition']
                 _merge(history, _setup(row, items), [_entry(row, source, r) for r in hold['reasons']])
-    if plans := retained_plans(existing, sources, physical_out=report.setdefault('physicalPlans', {})):
-        report['retainedMovementPlans'] = plans
+    if 'retainedMovementPlans' not in report:
+        report['retainedMovementPlans'] = retained_plans(
+            existing, sources, physical_out=report.setdefault('physicalPlans', {}))
     historical_peers = {p for entries in history.values() for entry in entries for p in entry['peers']}
     report['retainedPeers'] = sorted(historical_peers.intersection(r['id'] for r in existing))
     report['revisitedSetups'] = {r['id']: setup for r in rows if (setup := _setup(r, items)) in history}
@@ -77,6 +79,20 @@ def _resolved(entry, row, report, candidates):
     facts = _facts(row)
     current = _evidence(row)
     old = entry['evidence']
+    reason = entry['reason']
+    identity = report.get('physicalIdentities', {}).get(key) or {}
+    plan = report.get('movementPlans', {}).get(key, {})
+    # Discrepancies owned by current metadata or independent readings resolve when
+    # current verified evidence no longer reports that discrepancy.
+    if reason.startswith('Primary and secondary share anatomical roles:'):
+        from .movement_identity import role_overlap
+        return not role_overlap(row)
+    if reason == 'Declared bench support but observed floor support':
+        from .movement_identity import discrepancies
+        return bool(identity) and 'support' not in discrepancies(row, plan, identity)
+    if reason.startswith('Primary muscles described only as stabilizers:'):
+        from .movement_identity import discrepancies
+        return bool(identity) and 'primary' not in discrepancies(row, plan, identity)
     if not entry['fields']:
         return False
     field, = entry['fields']
@@ -90,28 +106,26 @@ def _resolved(entry, row, report, candidates):
             if (pair.get('first') or {}).get('verdict') == 'different' or (peer in candidates and same(pair)):
                 relevant.discard(peer)
         return bool(entry['peers']) and not relevant
+    if field == 'laterality':
+        from .movement_identity import discrepancies
+        return bool(identity) and 'laterality' not in discrepancies(row, plan, identity)
+    if field == 'cycle':
+        cycle = report.get('movementCycles', {}).get(key, {})
+        return bool(cycle.get('transitions') and not any(cycle.get(k) for k in ('missing', 'review', 'conflicts')))
     if current == old:
         return False
     if field in current:
         return bool(facts.get(field) and current[field] != old[field]
                     and report.get('cueReviews', {}).get(key, {}).get(field) == 'ok')
-    if field == 'cycle':
-        cycle = report.get('movementCycles', {}).get(key, {})
-        return bool(cycle.get('transitions') and not any(cycle.get(k) for k in ('missing', 'review', 'conflicts')))
     if field == 'instructions':
         return (any(current[k] != old[k] for k in ('setupCue', 'executionCue'))
                 and all(report.get('cueReviews', {}).get(key, {}).get(k) == 'ok' for k in ('setupCue', 'executionCue'))
                 and bool(report.get('movementCycles', {}).get(key, {}).get('transitions')))
-    identity = report.get('physicalIdentities', {}).get(key) or {}
-    movement = report.get('movementPlans', {}).get(key, {}).get('movement', {})
-    if field == 'laterality':
-        from .movement_identity import working_identity
-        observed = working_identity(row, identity).get('laterality')
-        return bool(observed and observed == facts.get('laterality') == movement.get('laterality'))
+    movement = plan.get('movement', {})
     if field == 'actions':
-        joints = set(entry['reason'].partition(': ')[2].split(', '))
+        joints = set(reason.partition(': ')[2].split(', '))
         observed = {j for j, a in identity.get('actions', ()) if a != 'stabilization'}
-        planned = {j for j, a in movement.get('actions', ()) if a != 'stabilization'}
+        planned = {j for j, a in working_actions(movement) if a != 'stabilization'}
         return bool(observed & planned) and (joints & planned) <= observed
     return field == 'identity' and bool(identity.get('actions'))
 

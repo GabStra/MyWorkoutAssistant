@@ -1,0 +1,1163 @@
+[
+  {
+    "n": 1,
+    "name": "Weighted Vest Reverse Lunge",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand tall in the weighted vest with feet about hip-width and one foot ready to step back.",
+    "execution": "Step back and lower until both knees bend, keeping torso upright, then drive through the front foot to stand.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 2,
+    "name": "Cable Pallof Press",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand side-on to the cable stack and hold one handle with both hands at chest height. Step away until the cable is taut.",
+    "execution": "",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ],
+    "verdict": "incomplete",
+    "reason": "Execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 3,
+    "name": "Barbell Reverse Lunge",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with a barbell across your upper back, using a squat rack to unrack it. Grip the bar securely and brace your trunk before stepping back.",
+    "execution": "Step one foot back and lower until the front knee is over the foot, then drive through the front foot to return upright.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 4,
+    "name": "Single-Leg Two-Handed Dumbbell Calf Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand on one leg holding one dumbbell with both hands.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES",
+      "FRONT_CALVES"
+    ],
+    "verdict": "uncertain",
+    "reason": "Holding one dumbbell with both hands leaves no free hand for balance during a single-leg calf raise, and execution refers to 'heels' and 'feet' in the plural. / Execution refers to plural 'heels' and 'feet' despite being single-leg, and holding the dumbbell with both hands leaves no free hand for balance on one leg.",
+    "target": ""
+  },
+  {
+    "n": 5,
+    "name": "Seated Dumbbell Biceps Curl",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding two dumbbells with both hands.",
+    "execution": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_BICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 6,
+    "name": "Barbell Clean",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, grip the bar just outside the thighs with a pronated grip, and brace the trunk.",
+    "execution": "Extend hips and knees to lift the bar, then pull it upward and catch it at the shoulders with elbows forward; return it to the floor by reversing the movement.",
+    "primary": [
+      "BACK_CALVES",
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "uncertain",
+    "reason": "Setup describes standing upright gripping the bar at the thighs (hang position), whereas execution describes returning it to the floor.",
+    "target": ""
+  },
+  {
+    "n": 7,
+    "name": "Bench Dip",
+    "equipment": [
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Sit at the edge of the bench, grip the edge beside your hips, and extend your legs forward.",
+    "execution": "Lower and raise your body by bending and extending the elbows while keeping your back close to the bench.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 8,
+    "name": "Bent-Over Single-Dumbbell Scapular Retraction",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding one dumbbell with both hands with arms reaching forward.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "uncertain",
+    "reason": "Phrasing 'arms reaching forward' while hinged forward is ambiguous between hanging straight down versus reaching ahead of the body. / 'Arms reaching forward' while hinged over is ambiguous as to whether arms hang vertically under the shoulders or reach out ahead of the torso.",
+    "target": ""
+  },
+  {
+    "n": 9,
+    "name": "Dumbbell Farmer's Walk",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall holding two dumbbells, one in each hand at your sides. Keep your path clear.",
+    "execution": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+    "primary": [
+      "BACK_TRAPEZIUS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 10,
+    "name": "Barbell Power Clean",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand over a floor barbell with feet flat, grip it just outside the legs, and set a neutral trunk with shoulders slightly ahead of the bar.",
+    "execution": "Drive through the hips and knees to extend, pull the bar close and catch it at the shoulders with elbows forward, then lower to the floor and reset each rep.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 11,
+    "name": "Dumbbell Bulgarian Split Squat",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing away from bench, rear foot on bench, dumbbells at sides.",
+    "execution": "Lower until front thigh parallels floor, then drive through front foot.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "name": "Single-Arm Dumbbell Farmer's Carry",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall holding one dumbbell in one hand at your side. Keep your path clear.",
+    "execution": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 13,
+    "name": "Barbell Overhead Press",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set bar on rack at upper chest height; grip with both hands wider than shoulders, wrists neutral.",
+    "execution": "Press bar overhead with both hands, extending elbows; brace trunk and keep ribs down.",
+    "primary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 14,
+    "name": "Two-Handed Dumbbell Bent-Over Row",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding one dumbbell with both hands with arms reaching forward.",
+    "execution": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "uncertain",
+    "reason": "Phrasing 'arms reaching forward' while hinged forward is ambiguous between arms hanging straight down versus reaching out ahead. / 'Arms reaching forward' while hinged over is ambiguous as to whether arms hang vertically under the shoulders or reach out ahead of the torso.",
+    "target": ""
+  },
+  {
+    "n": 15,
+    "name": "Kneeling Barbell Front Raise",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel holding one barbell with both hands.",
+    "execution": "Raise your arms in front of you, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "uncertain",
+    "reason": "Does not specify tall kneeling vs. sitting on heels, starting bar position, or target raise height, and plate-to-floor clearance can be tight while kneeling. / Kneeling posture (tall kneeling vs. seated on heels), starting bar position, and raise height are unspecified, creating potential thigh/floor clearance ambiguity.",
+    "target": ""
+  },
+  {
+    "n": 16,
+    "name": "Ab Wheel Rollout",
+    "equipment": [
+      "Ab Wheel"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Kneel with hands gripping the ab wheel handles, shoulders stacked over wrists, and trunk braced.",
+    "execution": "Roll the wheel forward while maintaining a neutral spine and anti-extension brace, then pull back to kneeling.",
+    "primary": [
+      "FRONT_ABS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 17,
+    "name": "Dumbbell Rear Delt Fly",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "BACK_DELTOIDS"
+    ],
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 18,
+    "name": "Dumbbell Hip Thrust",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on the floor with upper back against a flat bench, knees bent, and place a dumbbell across the hips while gripping it with both hands.",
+    "execution": "Drive the hips upward by extending them until the body forms a straight line from shoulders to knees, then lower under control for each repetition.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ],
+    "verdict": "issue",
+    "reason": "Equipment specifies Dumbbell Pair, but the setup explicitly uses a single dumbbell held across the hips with both hands. / Equipment specifies Dumbbell Pair, but the setup uses a single dumbbell held across the hips with both hands.",
+    "target": ""
+  },
+  {
+    "n": 19,
+    "name": "Seated Single-Arm Dumbbell Curl",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one dumbbell with one hand.",
+    "execution": "Bend your elbow with your upper arm still, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_BICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 20,
+    "name": "Single-Dumbbell Lateral Lunge",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell, feet set for a lateral lunge.",
+    "execution": "Step sideways into a lunge, sit hips back, then drive back to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "uncertain",
+    "reason": "Does not specify how or where the single dumbbell is held (e.g., goblet position at chest vs. in one hand at the side).",
+    "target": ""
+  },
+  {
+    "n": 21,
+    "name": "Incline Barbell Bench Press",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set bench incline, lie supine with shoulders on bench, grip bar with both hands, unrack from rack.",
+    "execution": "Lower bar to chest with controlled elbow flexion, then press up through shoulder horizontal adduction and elbow extension.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "name": "Barbell Floor Press",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on the floor, grip the barbell with both hands, and position elbows bent with upper arms resting on the floor.",
+    "execution": "Press the barbell upward until arms are extended, then lower it under control until upper arms contact the floor.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "uncertain",
+    "reason": "No squat rack is included or mentioned for safely loading or unracking the barbell into the floor press start position. / No squat rack is listed, so getting a loaded barbell into the floor press starting position is awkward unless using large-diameter plates to roll it into place.",
+    "target": ""
+  },
+  {
+    "n": 23,
+    "name": "Single-Dumbbell Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, hold one dumbbell at your side.",
+    "execution": "Hinge at hips, lower dumbbell along leg, drive hips forward to stand.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "name": "Single-Arm Dumbbell Split Squat to Overhead Press",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot holding one dumbbell with one hand at shoulder height.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 25,
+    "name": "Dumbbell Bent-Over Row",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand hinged forward with flat back, holding a dumbbell in each hand with palms facing each other. Let arms hang.",
+    "execution": "Pull both dumbbells toward your waist, driving elbows back and squeezing shoulder blades together.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 26,
+    "name": "Single-Arm Dumbbell Squat to Overhead Press",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand at shoulder height.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 27,
+    "name": "Hanging Hamstring Hold",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Hang from the pull-up bar with both hands with your heels drawn back.",
+    "execution": "Keep your knees bent and your thighs still. Keep your torso steady.",
+    "primary": [
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "uncertain",
+    "reason": "Unloaded hanging knee flexion provides minimal hamstring resistance and does not specify the target knee flexion angle or leg position. / Hanging vertically with bent knees loads grip far more than hamstrings (which only support lower-leg weight), and knee-flexion angle is not specified.",
+    "target": ""
+  },
+  {
+    "n": 28,
+    "name": "Bent-Over Barbell Scapular Retraction",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding one barbell with both hands with arms reaching forward.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "uncertain",
+    "reason": "Phrasing 'arms reaching forward' while hinged forward is ambiguous between arms hanging straight down versus reaching out ahead. / 'Arms reaching forward' while hinged over is ambiguous as to whether arms hang vertically under the shoulders or reach out ahead of the torso.",
+    "target": ""
+  },
+  {
+    "n": 29,
+    "name": "Dumbbell Deadlift",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width and hold a dumbbell in each hand at your sides",
+    "execution": "Push hips back to lower dumbbells along shins, then drive hips forward to stand tall",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 30,
+    "name": "Single-Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding a single dumbbell at one side with a firm grip; brace the trunk and soften the knees.",
+    "execution": "Hinge at the hips to lower the dumbbell, then drive the hips forward to extend and return to standing with control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 31,
+    "name": "Weighted Vest Walking",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall wearing a secured weight vest with a clear path ahead.",
+    "execution": "Walk forward with steady alternating steps while keeping your trunk upright.",
+    "primary": [
+      "BACK_CALVES",
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 32,
+    "name": "Barbell Split Squat",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Rest barbell on rack at shoulders; step back into staggered stance with rear foot supported.",
+    "execution": "Descend under control, then drive through both legs to stand; keep torso braced.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "uncertain",
+    "reason": "Setup says 'Rest barbell on rack at shoulders' without explicitly unracking it onto the back, and 'rear foot supported' is ambiguous. / Setup says to rest the barbell on the rack without explicitly unracking it onto the shoulders/upper back, and 'rear foot supported' is ambiguous without a bench.",
+    "target": ""
+  },
+  {
+    "n": 33,
+    "name": "Weighted Vest Ring Dip",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Suspend rings, wear vest snugly, grip rings with both hands and support body with arms extended and feet off floor.",
+    "execution": "Lower until upper arms near torso, then press rings down and together to full support, keeping trunk braced throughout.",
+    "primary": [
+      "BACK_TRICEPS",
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 34,
+    "name": "Incline Bench Dumbbell Shrug",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands.",
+    "execution": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS"
+    ],
+    "verdict": "uncertain",
+    "reason": "Sitting reclined on an inclined bench misaligns shoulder elevation ('toward your ears') with vertical gravity unless the bench is nearly upright, and bench orientation/angle is not specified.",
+    "target": ""
+  },
+  {
+    "n": 35,
+    "name": "Incline Bench Dumbbell Lateral Raise",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands.",
+    "execution": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 36,
+    "name": "Hanging Hip Flexion Hold",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Hang from the pull-up bar with both hands with your thighs raised in front.",
+    "execution": "Keep your hips flexed and your legs still. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ],
+    "verdict": "uncertain",
+    "reason": "Does not specify whether the knees should be bent or straight while holding the thighs raised.",
+    "target": ""
+  },
+  {
+    "n": 37,
+    "name": "Incline Bench Dumbbell Front Raise",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands.",
+    "execution": "Raise your arms in front of you, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 38,
+    "name": "Bent-Over Dumbbell Scapular Retraction",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding two dumbbells with both hands with arms reaching forward.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "uncertain",
+    "reason": "Phrasing 'arms reaching forward' while hinged forward is ambiguous between hanging straight down toward the floor versus reaching out ahead of the body. / 'Arms reaching forward' while hinged over is ambiguous as to whether arms hang vertically under the shoulders or reach out ahead of the torso.",
+    "target": ""
+  },
+  {
+    "n": 39,
+    "name": "Single-Arm Dumbbell Squat to Shrug",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand at thigh level.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 40,
+    "name": "Prone Dumbbell Scapular Retraction",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on a flat bench holding two dumbbells with both hands with arms reaching forward.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "issue",
+    "reason": "A standard flat adjustable bench lacks floor clearance for straight arms holding dumbbells to hang underneath, and 'arms reaching forward' is ambiguous. / A standard flat adjustable bench typically lacks floor clearance for straight hanging arms holding dumbbells, and 'arms reaching forward' is ambiguous.",
+    "target": ""
+  },
+  {
+    "n": 41,
+    "name": "Barbell Hip Thrust",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Position shoulders on bench with feet planted, barbell across hips, then brace before lifting.",
+    "execution": "Drive through the feet to extend the hips until the torso is roughly parallel to the floor, then lower under control. Reset each repetition.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 42,
+    "name": "Barbell Bench Press",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on the flat bench under the racked barbell, feet planted, and grip the bar slightly wider than shoulder width.",
+    "execution": "Unrack the bar, lower it under control to mid-chest, then press up until arms extend while keeping shoulders set.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 43,
+    "name": "Kneeling Dumbbell Overhead Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel holding two dumbbells with both hands at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 44,
+    "name": "Ring Chin-Up",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from rings with an overhand grip, arms straight, body still.",
+    "execution": "Pull your chest to the rings by driving elbows down, then lower to a straight hang.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "issue",
+    "reason": "Title specifies Ring Chin-Up, but setup specifies an overhand grip (pull-up grip) instead of an underhand/supinated grip. / Title says Ring Chin-Up, but setup specifies an overhand grip (which defines a pull-up rather than a chin-up).",
+    "target": ""
+  },
+  {
+    "n": 45,
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing away from the bench; rest one foot on it and hold one dumbbell in the opposite hand.",
+    "execution": "Descend under control by bending both knees, then drive through the front foot to extend the hip and knee.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 46,
+    "name": "Weighted Vest Romanian Deadlift",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand wearing a weight vest.",
+    "execution": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 47,
+    "name": "Barbell Stiff-Legged Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, grip barbell just outside thighs, brace trunk, and keep bar close to legs.",
+    "execution": "Hinge at hips, lower bar along legs with flat back, then drive hips forward to stand.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 48,
+    "name": "Seated Single-Arm Dumbbell Lateral Raise",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one dumbbell with one hand.",
+    "execution": "Raise your arm out to the side with a soft elbow, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 49,
+    "name": "Cable Straight Arm Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Facing high pulley, hinge forward, grip rope two-handed, arms straight, brace core.",
+    "execution": "Pull rope down in arc with straight arms; squeeze back, return controlled.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 50,
+    "name": "Dumbbell Split Squat",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand split stance holding a dumbbell in each hand at sides, torso upright, feet staggered.",
+    "execution": "Lower back knee toward floor, then drive through front foot to extend hip and knee.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 51,
+    "name": "Floor Dumbbell Scapular Protraction",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on the floor holding two dumbbells with both hands with arms extended in front of your chest.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 52,
+    "name": "Dumbbell Turkish Get-Up",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on the floor, grip one dumbbell in one hand and press it overhead. Bend the same-side knee and plant that foot; extend the free arm out for support.",
+    "execution": "",
+    "primary": [
+      "FRONT_ABS",
+      "FRONT_DELTOIDS",
+      "FRONT_OBLIQUES",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "incomplete",
+    "reason": "Execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 53,
+    "name": "Hanging Leg Raise",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Grip the pull-up station handles and hang with arms extended and legs together, maintaining a stable shoulder position.",
+    "execution": "Curl the pelvis to raise the legs toward the bar, then lower with control to the starting hang for each repetition.",
+    "primary": [
+      "FRONT_ABS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 54,
+    "name": "Single-Dumbbell Split Squat to Shrug",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot holding one dumbbell with one hand at thigh level.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 55,
+    "name": "Hanging Ring Bent-Knee Hold",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Hang from rings with both hands with your thighs raised in front.",
+    "execution": "Keep your hips flexed and your legs still. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 56,
+    "name": "Barbell Pendlay Row",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge at hips to a flat-back torso, grip the bar just outside the legs, one hand on each side, bar off the floor.",
+    "execution": "Pull the bar explosively to the upper abdomen with elbows driving back, then lower under control to the floor.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "issue",
+    "reason": "Setup states 'bar off the floor', which contradicts both a Pendlay row (dead-stop from the floor) and the execution ('lower under control to the floor'). / Setup states 'bar off the floor', which contradicts a Pendlay row (which starts from the floor) and conflicts with the execution lowering it to the floor.",
+    "target": ""
+  },
+  {
+    "n": 57,
+    "name": "Weighted Vest Ring Row",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 58,
+    "name": "Ring Row",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Grip the rings with both hands, lean back with arms straight and body rigid, heels on the floor.",
+    "execution": "Pull your chest to the rings by driving elbows back and squeezing shoulder blades together, then lower with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 59,
+    "name": "Single-Arm Dumbbell Floor Fly",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on the floor holding one dumbbell with one hand.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 60,
+    "name": "Dumbbell Squat to Curl",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand at thigh level.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_BICEPS",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 61,
+    "name": "Dumbbell Push Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 62,
+    "name": "Seated Single-Arm Incline Dumbbell Lateral Raise",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding one dumbbell with one hand.",
+    "execution": "Raise your arm out to the side with a soft elbow, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 63,
+    "name": "Single-Dumbbell Split Squat",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a staggered stance holding a dumbbell in one hand at your side; feet remain fixed, torso upright.",
+    "execution": "Lower the back knee toward the floor by flexing the front hip and knee; drive through the front foot to extend hip and knee and return to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 64,
+    "name": "Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding a dumbbell in each hand at your sides, feet planted, with a soft knee bend and an upright trunk.",
+    "execution": "Hinge by sending the hips back while keeping the dumbbells close and the trunk neutral, then drive the hips forward to return upright.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 65,
+    "name": "Dumbbell Split Squat to Shrug",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at thigh level.",
+    "execution": "Bend both knees, then push through your front foot to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 66,
+    "name": "Dumbbell Floor Fly",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on the floor holding two dumbbells with both hands.",
+    "execution": "Bring your arms together over your chest with soft elbows, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 67,
+    "name": "Weighted Vest Split Squat",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot wearing a weight vest.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 68,
+    "name": "Single-Arm Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench with one dumbbell, both feet planted. Extend the arm over the chest and secure the grip.",
+    "execution": "Lower the dumbbell with control until the elbow is roughly level with the torso, then press back to the starting position while keeping the trunk braced.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  }
+]

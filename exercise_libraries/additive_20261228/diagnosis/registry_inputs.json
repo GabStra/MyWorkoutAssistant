@@ -1,0 +1,7 @@
+{
+  "../blind_additive_20261228/checkpoint.coverage.json": "240a0bf908128a34ad7e7048f65612e2668bb762f2b9538858deab933fc91dc0",
+  "../blind_additive_20261228/planning.json": "7e0f8154a609b492fd97adfd3dc0e65d20941138378ed539eb0868b4ec264730",
+  "../blind_additive_20261228/audited.json": "5637087540133a528f73c33468353213385f3a0f5525a1528743abd3bf7674c2",
+  "diagnosis/benchmark.json": "d8f610d11b2d685d2406e2e1f86162494ed02c41dfed5ae36963659d1fb91142",
+  "diagnosis/registry_checks.json": "3236f0090d64ec857d334e1060f12be9f2c5865848b5ae366ff34f9cd73fc36f"
+}

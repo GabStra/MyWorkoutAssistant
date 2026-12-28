@@ -5,8 +5,8 @@ from collections import deque
 
 from workout_generator_pkg.library_profiles import CHOICES, validate_inference, validate_profile
 from . import carry, kinematics, phase_kinematics, rotation
-from .plan_cues import MOTION, compile_cues, expected_load_side, oriented_action
-from .plan_metadata import PLANES, validate_action
+from .plan_cues import compile_cues, expected_load_side, oriented_action
+from .plan_metadata import PLANES, stage_action, validate_action
 from .plan_extensions import PULLEY_ENDPOINTS, extra_plans, extension_errors, validate_extension
 from .mechanical_novelty import (RECONSIDER, SUPPORT_REVIEW, TaskIndex, recover_held, aliases,
                                  compiled_task, prioritize, screen, uncovered)
@@ -68,16 +68,9 @@ def _require(condition, reason):
         raise ValueError(reason)
 
 
-_ACTIONS = dict(MOTION, rotate='rotation', depress='depression', hold='stabilization')
-
-
 def _validate_stage(stage):
-    joint, motion, plane = stage['joint'], stage['motion'], stage['plane']
-    action = _ACTIONS.get(motion, motion)
-    if joint == 'ankle' and motion in ('flex', 'extend'):
-        action = 'dorsiflexion' if motion == 'flex' else 'plantarflexion'
-    if plane == 'transverse' and motion in ('abduct', 'adduct'):
-        action = 'horizontal_' + action
+    joint, plane = stage['joint'], stage['plane']
+    action = stage_action(stage)
     validate_action(joint, action)
     if action in PLANES and PLANES[action] != 'static':
         _require(PLANES[action] == plane, f'Invalid plane for {joint} {action}')
@@ -806,7 +799,7 @@ def _cover(eligible, represented, limit):
     return chosen
 
 
-def _prefetch(groups, name_group, submit):
+def _prefetch(groups, name_group, submit, window=6):
     """Bound speculative work per scope and consume results in original order."""
     if submit is None:
         yield from map(name_group, groups)
@@ -815,7 +808,7 @@ def _prefetch(groups, name_group, submit):
     try:
         for group in groups:
             pending.append(submit(name_group, group))
-            if len(pending) == 3:
+            if len(pending) == window:
                 yield pending.popleft().result()
         while pending:
             yield pending.popleft().result()
@@ -845,13 +838,14 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
     def ask(prompt, data, expected):
         return _ask(invoke, prompt, data, expected, disputed=prompt.startswith((RECONSIDER, SUPPORT_REVIEW)))
 
-    plans = uncovered(plans, primary, supports, [*retained, *existing], history, ask, receipt)
+    index = None if request else recovery_index
+    plans = uncovered(plans, primary, supports, [*retained, *existing], history, ask, receipt, index=index)
     coverage = receipt['mechanicalCoverage'][-1]
     scoped_history = [item for item in history if item['equipmentId'] == (primary and primary['id'])]
     scoped_history.extend(item for item in coverage['covered'] if item['source'] != 'history')
     prior_plans = [item['plan'] for item in scoped_history]
     page = prioritize(plans, prior_plans, coverage, previous=receipt['mechanicalCoverage'][:-1],
-                      supports=supports)
+                      supports=supports, index=index, primary=primary)
     options = {f'C{i}': plan for i, plan in enumerate(page)}
     if not options:
         receipt.setdefault('selections', []).append(dict(offered=0, selected=[]))
@@ -994,11 +988,13 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
             coverage.setdefault('attempts', []).append(keys)
             yield from review_groups(batch)
 
-    for review, recovery in batches():
-        rigid = bool(primary and PHYSICS[primary['type']][1] == 'rigid')
-        kind = primary['type'] if primary else None
+    rigid = bool(primary and PHYSICS[primary['type']][1] == 'rigid')
+    kind = primary['type'] if primary else None
+    from .plan_claims import assess_claims
+
+    def evaluate_group(item):
+        review, recovery = item
         entries = {k: dict(v, rigid=rigid, primaryType=kind) for k, v in review.items()}
-        from .plan_claims import assess_claims
         assessments = assess_claims(invoke, entries) if evidence_review and joint_model and orientation_model else {}
         pending = {k: entry for k, entry in entries.items() if k not in assessments}
         if pending:
@@ -1006,6 +1002,9 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
                                    phase_model=_phase_reader(joint_model, orientation_model))
             assessments.update(assess_phases(invoke, pending, observed, joint_model=joint_model,
                                             orientation_model=orientation_model, evidence_review=evidence_review))
+        return review, recovery, entries, assessments
+
+    for review, recovery, entries, assessments in _prefetch(batches(), evaluate_group, submit):
         for key in entries:
             assessment = assessments[key]
             entry = review[key]

@@ -1,0 +1,50 @@
+[
+  {
+    "n": 33,
+    "verdict": "incomplete",
+    "reason": "Start/hold position is materially ambiguous: it does not specify whether the knees are bent (tuck hold) or legs are straight (L-hang) or the target hip-flexion height.",
+    "target": ""
+  },
+  {
+    "n": 64,
+    "verdict": "issue",
+    "reason": "Orientation contradiction: setup specifies standing side-on to the cable, whereas execution says to keep the torso square to the anchor (which implies facing the pulley rather than staying perpendicular to it).",
+    "target": ""
+  },
+  {
+    "n": 68,
+    "verdict": "issue",
+    "reason": "No Squat Rack is listed in equipment (despite being available), making unracking and racking a barbell while seated on an incline bench impractical; the setup also omits the bench angle needed to distinguish a near-vertical overhead press from an incline press.",
+    "target": ""
+  },
+  {
+    "n": 71,
+    "verdict": "incomplete",
+    "reason": "Title specifies half-kneeling, but setup only says to kneel without describing the half-kneeling stance (one knee down, opposite foot planted) or specifying pulley height.",
+    "target": ""
+  },
+  {
+    "n": 76,
+    "verdict": "incomplete",
+    "reason": "Does not specify where or how to hold the single dumbbell (e.g., goblet hold at the chest vs hanging in one hand), creating material ambiguity in start position, balance, and clearance.",
+    "target": ""
+  },
+  {
+    "n": 81,
+    "verdict": "issue",
+    "reason": "Material clearance issue: while seated on a flat bench, a barbell hits the thighs well before full elbow extension, preventing a normal bottom position, yet the instructions neither state a thigh-resting start position nor account for the partial range of motion.",
+    "target": ""
+  },
+  {
+    "n": 96,
+    "verdict": "incomplete",
+    "reason": "Start-position omission/mismatch: setup says to stand and grip the bar just outside the thighs without stating that the bar starts on the floor with hips and knees flexed, which conflicts with extending hips and knees to lift the bar and returning it to the floor.",
+    "target": ""
+  },
+  {
+    "n": 125,
+    "verdict": "issue",
+    "reason": "Start-position and mechanics issue: sitting reclined on an inclined bench causes the backrest and torso angle to interfere with shrugging toward the ears vertically against gravity, and the setup omits bench angle, arm placement (hanging at sides), and whether it is back-supported or chest-supported.",
+    "target": ""
+  }
+]

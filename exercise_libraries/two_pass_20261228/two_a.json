@@ -1,0 +1,254 @@
+[
+  {
+    "n": 1001,
+    "verdict": "issue",
+    "reason": "Start position and clearance are unclear and impractical: sitting reclined on an incline bench does not specify where the barbell is held, and a barbell cannot hang freely past the thighs and bench (incline bench shrugs are normally performed prone/chest-supported or with dumbbells).",
+    "target": ""
+  },
+  {
+    "n": 1002,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1003,
+    "verdict": "uncertain",
+    "reason": "Holding a single dumbbell 'at the chest with one hand' is awkward and ambiguous compared to a two-handed goblet hold or single-arm shoulder rack, and does not specify which side holds the weight relative to the front leg.",
+    "target": ""
+  },
+  {
+    "n": 1004,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1005,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1006,
+    "verdict": "issue",
+    "reason": "Clearance issue: a barbell held in front of the thighs interferes with the thighs and knees during a squat, unlike dumbbells held at the sides.",
+    "target": ""
+  },
+  {
+    "n": 1007,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1008,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1009,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1010,
+    "verdict": "issue",
+    "reason": "Cable clearance issue: with a single pulley directly behind you and both hands gripping a rope in front of your chest, the cable path runs into your back or neck unless routed awkwardly over one shoulder.",
+    "target": ""
+  },
+  {
+    "n": 1011,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1012,
+    "verdict": "issue",
+    "reason": "Impractical cable clearance: a single pulley behind an inclined bench cannot route a rope to both hands at chest level without the inclined backrest and torso blocking the cable path.",
+    "target": ""
+  },
+  {
+    "n": 1013,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1014,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1015,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1016,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1017,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1018,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1019,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1020,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1021,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1022,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1023,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1024,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1025,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1026,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1027,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1028,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1029,
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are completely missing.",
+    "target": ""
+  },
+  {
+    "n": 1030,
+    "verdict": "issue",
+    "reason": "Start position omits body orientation relative to the pulley (you must stand sideways/perpendicular to the cable to resist trunk rotation), and using one hand rather than both hands is unusual without specifying which side.",
+    "target": ""
+  },
+  {
+    "n": 1031,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1032,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1033,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1034,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1035,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1036,
+    "verdict": "issue",
+    "reason": "Hinging forward only 'slightly' leaves the torso too upright to load the rear deltoids against gravity during a dumbbell rear delt fly; a deep hip hinge is needed.",
+    "target": ""
+  },
+  {
+    "n": 1037,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1038,
+    "verdict": "issue",
+    "reason": "Start position and clearance issue: arms should hang vertically beneath the shoulders rather than 'reaching forward', and a standard flat bench typically lacks floor clearance for dumbbells with straight arms.",
+    "target": ""
+  },
+  {
+    "n": 1039,
+    "verdict": "issue",
+    "reason": "Start position and clearance issue: arms should hang beneath the shoulders rather than 'reaching forward', and a standard flat bench typically lacks floor clearance for full arm extension with dumbbells (an incline or elevated bench is normally required).",
+    "target": "BACK_LOWER_BACK is implausible as a primary muscle for a chest-supported prone bench row, since the bench supports the torso and unloads the lower back."
+  },
+  {
+    "n": 1040,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1041,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1042,
+    "verdict": "issue",
+    "reason": "Equipment lists 'Dumbbell Pair', but setup and execution instruct using only a single dumbbell ('a dumbbell' / 'the dumbbell').",
+    "target": ""
+  }
+]

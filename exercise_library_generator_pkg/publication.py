@@ -4,7 +4,7 @@ import json
 from workout_generator_pkg.exercise_naming import setup_name_key
 from . import movement_identity
 from .movement_keys import physical_setup
-from .movement_cycle import protocol
+from .plan_metadata import physical_key, prescription, working_actions
 from .movement_contract import _facts
 
 
@@ -12,11 +12,11 @@ def _identity(row, items, plan):
     """Only complete solver programs or literally identical instructions stand alone."""
     facts = _facts(row)
     setup = physical_setup(row, items)
-    if plan.get('source') == 'solver' and plan.get('movement'):
-        return setup, 'solver', json.dumps({k: plan[k] for k in ('movement', 'equipment', 'prescription')}, sort_keys=True)
+    if plan.get('source') == 'solver':
+        return (setup, 'solver', key) if (key := physical_key(plan)) else None
     cues = tuple(' '.join(facts.get(k, '').casefold().split()) for k in ('setupCue', 'executionCue'))
     if all(cues):
-        return setup, cues, facts.get('laterality'), facts.get('bench'), json.dumps(plan.get('prescription'), sort_keys=True)
+        return setup, cues, facts.get('laterality'), facts.get('bench'), json.dumps(prescription(plan), sort_keys=True)
 
 
 def _corroborated(row, peer, items, plans, reviews):
@@ -31,8 +31,12 @@ def _corroborated(row, peer, items, plans, reviews):
             return False
     a, b = (plans.get(r['id'], {}) for r in (row, peer))
     if a and b:
-        if a['prescription'] != b['prescription']:
+        dose = prescription(a)
+        if not dose or dose != prescription(b):
             return False
+        if a.get('source') == b.get('source') == 'solver':
+            key = physical_key(a)
+            return key is not None and key == physical_key(b)
         for key in ('contact', 'bearing', 'anchor', 'gripHands', 'supportHands'):
             if a['equipment'].get(key) != b['equipment'].get(key):
                 return False
@@ -41,7 +45,7 @@ def _corroborated(row, peer, items, plans, reviews):
             return False
         # A missing or extra stabilizer does not change the working action.
         def drivers(movement):
-            return [pair for pair in movement.get('actions', ()) if pair[1] != 'stabilization']
+            return [pair for pair in working_actions(movement) if pair[1] != 'stabilization']
         return bool(drivers(x)) and drivers(x) == drivers(y)
     x, y = _facts(row), _facts(peer)
     return (row.get('exerciseType') in ('BODY_WEIGHT', 'WEIGHT')
@@ -57,8 +61,7 @@ def _one_hand_key(row, items, plan, report):
     kind = items.get(row.get('equipmentId'), {}).get('type')
     label = setup_name_key(row['name'], kind)
     words = (' ' + label + ' ').replace(' single arm ', ' ').replace(' one arm ', ' ')
-    intent = plan.get('prescription', {}).get('intent')
-    mode = protocol(plan.get('movement') or {'pattern': None}, intent) if intent else None
+    mode = (prescription(plan) or {}).get('intent')
     return physical_setup(row, items), words.strip(), row['exerciseType'], mode
 
 
@@ -67,7 +70,7 @@ def _priority(row, plans, reviews, identities):
     key = row['id']
     movement = plans.get(key, {}).get('movement', {})
     observed = identities.get(key, {})
-    expected = {(j, a) for j, a in movement.get('actions', ()) if a != 'stabilization'}
+    expected = {(j, a) for j, a in working_actions(movement) if a != 'stabilization'}
     actual = {tuple(pair) for pair in observed.get('actions', ())}
     return (bool(reviews.get(key, {}).get('duplicateOf')),
             len(expected - actual), -len(expected & actual), key)
@@ -105,7 +108,7 @@ def decisions(rows, existing, items, report, *, pending=None):
                 continue
             if row['exerciseType'] != kept[other]['exerciseType']:
                 continue
-            left, right = (plans.get(i, {}).get('prescription') for i in (k, other))
+            left, right = (prescription(plans.get(i, {})) for i in (k, other))
             if left != right:
                 if not left or not right:
                     uncertain.setdefault(k, []).append(other)
@@ -172,6 +175,8 @@ def screen(rows, existing, items, report, traces=None, *, verify=None):
     if 'spatialReadings' in report:
         from . import spatial
         for row in rows:
+            if row['id'] in report.get('physicalPlans', {}) and row['id'] not in report['spatialReadings']:
+                continue
             if not report['spatialReadings'].get(row['id']):
                 pending.setdefault(row['id'], []).append('Missing independent spatial reading')
             elif reasons := spatial.review(row, items, report):

@@ -1,0 +1,176 @@
+[
+  {
+    "n": 1,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing barbell push press using knee dip and hip/leg drive differs in posture and movement path from strict floor-seated Barbell Z Press (-12) and Kneeling Barbell Overhead Press (-46)."
+  },
+  {
+    "n": 2,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell back-loaded reverse lunge differs in equipment and loading from Dumbbell Reverse Lunge (-122) and Single-Dumbbell Reverse Lunge (-142), and differs in support and stepping path from rear-foot-elevated Barbell Skater Squat (27)."
+  },
+  {
+    "n": 3,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Explosive quarter-depth barbell jump squat has a ballistic plyometric movement path distinct from standard Barbell Back Squat (-2)."
+  },
+  {
+    "n": 4,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Incline barbell bench press with standard grip differs in bench angle and grip from flat Barbell Close-Grip Bench Press (-4), and differs in equipment from Incline Dumbbell Bench Press (-43)."
+  },
+  {
+    "n": 5,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Single-leg barbell Romanian deadlift differs in stance laterality from bilateral Barbell Romanian Deadlift (-111) and differs in equipment from Single-Leg Dumbbell Romanian Deadlift (-86)."
+  },
+  {
+    "n": 6,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell back-loaded step-up onto a bench differs in equipment and load placement from Dumbbell Step-Up (11), with no step-up peers in the comparison set."
+  },
+  {
+    "n": 7,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated forearm-supported dumbbell wrist curl differs in support and bench setup from Standing Dumbbell Palms-Up Wrist Curl (-91), in equipment from Seated Barbell Wrist Curl (-55), and in movement direction from Dumbbell Reverse Wrist Curl (9)."
+  },
+  {
+    "n": 8,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral dumbbell farmer carry differs in equipment and load symmetry from unilateral Dumbbell Suitcase Carry (13) and Barbell Zercher Carry (26), with no carry peers in the comparison set."
+  },
+  {
+    "n": 9,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated bilateral forearm-supported dumbbell reverse wrist curl differs in support from standing (-92) and kneeling (-125) Dumbbell Wrist Extension, in laterality/equipment from Seated Single-Arm Dumbbell Reverse Wrist Curl (-60), and in equipment from Seated Barbell Reverse Wrist Curl (-54)."
+  },
+  {
+    "n": 10,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Prone incline dumbbell Y raise elevates arms overhead in a Y line with thumbs up, differing in movement path and humeral rotation from horizontal chest-height Incline Bench Dumbbell Rear Delt Fly (-41)."
+  },
+  {
+    "n": 11,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Dumbbell-pair step-up onto a bench differs in equipment and hand-held load placement from Barbell Step-Up (6), with no step-up peers in the comparison set."
+  },
+  {
+    "n": 12,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral-stance two-handed single-dumbbell far-reach RDL differs in grip/laterality and reach path from Single-Arm Dumbbell Romanian Deadlift (-73) and Single-Leg Dumbbell Romanian Deadlift (-86)."
+  },
+  {
+    "n": 13,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unilateral single-dumbbell suitcase carry differs in equipment and anti-lateral-flexion demand from bilateral Dumbbell Farmer Carry (8), and is a walking carry rather than stationary Dumbbell Side Bend (-34)."
+  },
+  {
+    "n": 14,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Single-leg calf raise holding one dumbbell contralaterally differs in equipment and unilateral load distribution from Dumbbell Pair Single-Leg Dumbbell Calf Raise (-85) and differs in stance from two-legged Standing Dumbbell Calf Raise (-89)."
+  },
+  {
+    "n": 15,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Goblet-held stationary wide-stance dumbbell Cossack squat differs in equipment, load placement, and lateral depth/path from Dumbbell Lateral Lunge (-26) and vertical Goblet Squat (-127)."
+  },
+  {
+    "n": 16,
+    "peer": -61,
+    "verdict": "uncertain",
+    "reason": "Uses the same Spin Bike, seated posture, and pedaling movement as Seated Spin Bike Cycling (-61), differing only in COUNTDOWN vs COUNTUP tracking and a high-cadence/light-resistance intensity cue, making overlap borderline."
+  },
+  {
+    "n": 17,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing out-of-saddle heavy climb hold on the spin bike differs in posture/support, load resistance, and COUNTDOWN tracking from Seated Spin Bike Cycling (-61) and Seated Spin Bike High Cadence Hold (16)."
+  },
+  {
+    "n": 18,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Adds alternating overhead arm reaches while pedaling on the spin bike, creating a distinct upper-body movement path compared to Seated Spin Bike Cycling (-61)."
+  },
+  {
+    "n": 19,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated ring row performed sitting on the bench facing the rings differs in body support and mechanics from Elevated Ring Row (-126), where the body is suspended with heels elevated on the bench."
+  },
+  {
+    "n": 20,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bodyweight incline bench dip with hands on the bench and feet on the floor differs in equipment and support from suspended Ring Dip (-133), with no other bench dip peers."
+  },
+  {
+    "n": 21,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bodyweight straight-arm ring pull-down uses locked-elbow shoulder extension on rings, differing in equipment/tracking from cable straight-arm pulldowns (-38, -65) and in movement path from bent-arm Ring Pull-Up (-135)."
+  },
+  {
+    "n": 22,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Dynamic kneeling barbell rollout differs in equipment, tracking type (WEIGHT vs COUNTDOWN), and dynamic rolling movement from isometric Ab Wheel Plank (-1) and Weighted Vest Ab Wheel Plank (-100)."
+  },
+  {
+    "n": 23,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Chest-supported prone incline barbell row differs in torso support and bench equipment from freestanding Barbell Bent-Over Row (-3), and differs in equipment from Dumbbell Incline Row (-25)."
+  },
+  {
+    "n": 24,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell floor press differs in equipment from Dumbbell Floor Press (-18) and Single-Arm Dumbbell Floor Press (-137), and differs in support, range of motion, and grip from Barbell Close-Grip Bench Press (-4)."
+  },
+  {
+    "n": 25,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat-bench barbell bent-arm pullover differs in equipment from Dumbbell Pullover (-29) and differs in shoulder-arc movement path from elbow-extension Barbell Skull Crusher (-113)."
+  },
+  {
+    "n": 26,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell Zercher carry cradled in the elbow crooks differs in equipment and anterior load carriage from Dumbbell Farmer Carry (8) and Dumbbell Suitcase Carry (13), with no Zercher or carry peers in the comparison set."
+  },
+  {
+    "n": 27,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell back-loaded rear-foot-elevated split squat differs in equipment, load, and tracking type (WEIGHT vs BODY_WEIGHT) from bodyweight Bulgarian Split Squat (-114), and differs in rear-foot elevation support from Barbell Reverse Lunge (2)."
+  },
+  {
+    "n": 28,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Floor push-up gripping a single hex dumbbell differs in equipment, close-grip hand placement, and tracking from Weighted Vest Push-Up (-103), Ring Push-Up (-49), and Incline Push-Up (-130)."
+  },
+  {
+    "n": 29,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Isometric bent-elbow chin-up hold tracked by COUNTDOWN differs in static hold execution and tracking type from dynamic full-range Chin-Up (-15)."
+  }
+]

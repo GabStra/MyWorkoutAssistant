@@ -81,13 +81,18 @@ assert len(retained_plans(base, [sidecar])) == len(base) == 145
 assert all(sidecar['physicalPlans'][k] == s['physicalPlans'][k]
            for s in sources for k in s['physicalPlans'] if k in sidecar['physicalPlans'])
 
-results = dict(
-    additive=benchmark(read('planning.json')['exerciseDefinitions'], d, audit, base, sources),
-    plansOnly=benchmark(read('planning.json')['exerciseDefinitions'], d, audit, base,
-                        [dict(sidecar, rejectionHistory={})]),
-    withoutArchives=benchmark(read('planning.json')['exerciseDefinitions'], d, audit, base),
-    cold=benchmark(read(cold+'final/planning.json')['exerciseDefinitions'], sources[0], prior['cold']),
-    replay=benchmark(read(old+'evidence/updated_rows.json'), read(old+'evidence/updated_report.json'), prior['replay']))
-for key, value in results.items():
-    print(key, {k:v for k,v in value.items() if k != 'changes'})
-(out/'benchmark.json').write_text(json.dumps(results,indent=2)+'\n')
+def replay_all():
+    return dict(
+        additive=benchmark(read('planning.json')['exerciseDefinitions'], d, audit, base, sources),
+        plansOnly=benchmark(read('planning.json')['exerciseDefinitions'], d, audit, base,
+                            [dict(sidecar, rejectionHistory={})]),
+        withoutArchives=benchmark(read('planning.json')['exerciseDefinitions'], d, audit, base),
+        cold=benchmark(read(cold+'final/planning.json')['exerciseDefinitions'], sources[0], prior['cold']),
+        replay=benchmark(read(old+'evidence/updated_rows.json'), read(old+'evidence/updated_report.json'), prior['replay']))
+
+
+if __name__ == '__main__':
+    results = replay_all()
+    for key, value in results.items():
+        print(key, {k:v for k,v in value.items() if k != 'changes'})
+    (out/'benchmark.json').write_text(json.dumps(results,indent=2)+'\n')

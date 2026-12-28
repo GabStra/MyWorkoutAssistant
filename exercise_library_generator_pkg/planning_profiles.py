@@ -115,11 +115,15 @@ def _response(call, client, system, data, slots):
         shape = 'Return a JSON object of requested fields directly, without a slot wrapper.'
     messages = [{'role': 'system', 'content': system + '\n' + shape},
                 {'role': 'user', 'content': json.dumps(data, ensure_ascii=False)}]
-    for attempt in range(3):
+    for attempt in range(4):
         caller = getattr(call, 'disputed', call) if attempt else call
         raw = caller(client, messages, 'Reviewing exercise planning metadata', show_loading=False)
         try:
             result = json.loads(raw or '{}', object_pairs_hook=unique)
+            # Unwrap an echoed top-level "movements" container from the user payload.
+            if (isinstance(result, dict) and result.keys() == {'movements'}
+                    and isinstance(result['movements'], dict)):
+                result = result['movements']
             # Accept a legacy keyed reply, but never guess the owner of another slot.
             if single:
                 key = next(iter(slots))
@@ -180,7 +184,7 @@ def _response(call, client, system, data, slots):
                         slots[key]['planError'] = str(exc)
             return result
         except ValueError as error:
-            if attempt == 2:
+            if attempt == 3:
                 raise
             messages[0]['content'] = (
                 f'{system}\nPrevious response rejected ({error}). Use each key exactly once. {shape}'

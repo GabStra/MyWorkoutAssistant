@@ -1,0 +1,115 @@
+[
+  {
+    "n": 33,
+    "name": "Hanging Hip Flexion Hold",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Hang from the pull-up bar with both hands with your thighs raised in front.",
+    "execution": "Keep your hips flexed and your legs still. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 64,
+    "name": "Cable Pallof Press",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand side-on to the cable with feet planted, hold one handle at chest height with both hands, and step away to create tension.",
+    "execution": "Press the handle straight out from the chest, pause, then return it under control while keeping the torso square to the anchor.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 68,
+    "name": "Incline Bench Barbell Overhead Press",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding one barbell with both hands at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 71,
+    "name": "Half-Kneeling Single-Arm Cable Scapular Retraction",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load back, then reverse without swinging your arm.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 76,
+    "name": "Single-Dumbbell Lateral Lunge",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell, feet set for a lateral lunge.",
+    "execution": "Step sideways into a lunge, sit hips back, then drive back to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 81,
+    "name": "Seated Barbell Curl",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one barbell with both hands.",
+    "execution": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 96,
+    "name": "Barbell Clean",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, grip the bar just outside the thighs with a pronated grip, and brace the trunk.",
+    "execution": "Extend hips and knees to lift the bar, then pull it upward and catch it at the shoulders with elbows forward; return it to the floor by reversing the movement.",
+    "primary": [
+      "BACK_CALVES",
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 125,
+    "name": "Incline Bench Dumbbell Shrug",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands.",
+    "execution": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS"
+    ]
+  }
+]

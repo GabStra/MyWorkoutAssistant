@@ -1,0 +1,709 @@
+{"i": 1, "prompt": "You are a helpful assistant. Respond with valid ", "start": 0.096, "end": 0.926, "status": 200}
+{"i": 2, "prompt": "Identify movements already covered by the suppli", "start": 2.46, "end": 3.428, "status": 200}
+{"i": 3, "prompt": "Identify movements already covered by the suppli", "start": 2.566, "end": 3.703, "status": 200}
+{"i": 4, "prompt": "Identify movements already covered by the suppli", "start": 2.613, "end": 3.712, "status": 200}
+{"i": 5, "prompt": "Return one valid JSON object.", "start": 2.726, "end": 3.871, "status": 200}
+{"i": 6, "prompt": "Identify movements already covered by the suppli", "start": 2.81, "end": 3.983, "status": 200}
+{"i": 7, "prompt": "Identify movements already covered by the suppli", "start": 2.969, "end": 4.107, "status": 200}
+{"i": 8, "prompt": "Identify movements already covered by the suppli", "start": 2.972, "end": 4.109, "status": 200}
+{"i": 9, "prompt": "Independently verify proposed matches. All field", "start": 3.52, "end": 4.552, "status": 200}
+{"i": 10, "prompt": "Independently verify proposed matches. All field", "start": 3.859, "end": 4.854, "status": 200}
+{"i": 11, "prompt": "Independently verify proposed matches. All field", "start": 4.057, "end": 4.934, "status": 200}
+{"i": 13, "prompt": "Identify movements already covered by the suppli", "start": 4.606, "end": 5.374, "status": 200}
+{"i": 14, "prompt": "Independently verify proposed matches. All field", "start": 4.876, "end": 5.822, "status": 200}
+{"i": 15, "prompt": "Identify movements already covered by the suppli", "start": 4.925, "end": 5.825, "status": 200}
+{"i": 12, "prompt": "Independently verify proposed matches. All field", "start": 4.442, "end": 6.034, "status": 200}
+{"i": 16, "prompt": "Identify movements already covered by the suppli", "start": 5.112, "end": 6.119, "status": 200}
+{"i": 17, "prompt": "Independently verify proposed matches. All field", "start": 5.116, "end": 6.12, "status": 200}
+{"i": 18, "prompt": "Independently verify proposed matches. All field", "start": 5.518, "end": 6.644, "status": 200}
+{"i": 19, "prompt": "Independently verify proposed matches. All field", "start": 5.937, "end": 6.933, "status": 200}
+{"i": 21, "prompt": "Identify movements already covered by the suppli", "start": 6.056, "end": 7.056, "status": 200}
+{"i": 20, "prompt": "Identify movements already covered by the suppli", "start": 5.971, "end": 7.067, "status": 200}
+{"i": 22, "prompt": "Identify movements already covered by the suppli", "start": 6.303, "end": 7.193, "status": 200}
+{"i": 23, "prompt": "Identify movements already covered by the suppli", "start": 6.475, "end": 7.555, "status": 200}
+{"i": 24, "prompt": "Identify movements already covered by the suppli", "start": 6.711, "end": 7.678, "status": 200}
+{"i": 25, "prompt": "Identify movements already covered by the suppli", "start": 6.967, "end": 7.782, "status": 200}
+{"i": 26, "prompt": "Identify movements already covered by the suppli", "start": 7.121, "end": 8.04, "status": 200}
+{"i": 27, "prompt": "Independently verify proposed matches. All field", "start": 7.493, "end": 8.517, "status": 200}
+{"i": 28, "prompt": "Independently verify proposed matches. All field", "start": 7.632, "end": 8.785, "status": 200}
+{"i": 31, "prompt": "Independently verify proposed matches. All field", "start": 7.891, "end": 8.797, "status": 200}
+{"i": 29, "prompt": "Independently verify proposed matches. All field", "start": 7.751, "end": 8.804, "status": 200}
+{"i": 30, "prompt": "Independently verify proposed matches. All field", "start": 7.769, "end": 8.81, "status": 200}
+{"i": 34, "prompt": "Identify movements already covered by the suppli", "start": 8.863, "end": 10.043, "status": 200}
+{"i": 32, "prompt": "Return one valid JSON object.", "start": 8.63, "end": 10.059, "status": 200}
+{"i": 36, "prompt": "Return one valid JSON object.", "start": 8.9, "end": 10.065, "status": 200}
+{"i": 33, "prompt": "Return one valid JSON object.", "start": 8.853, "end": 10.31, "status": 200}
+{"i": 35, "prompt": "Return one valid JSON object.", "start": 8.88, "end": 10.328, "status": 200}
+{"i": 37, "prompt": "Independently verify proposed matches. All field", "start": 10.125, "end": 11.344, "status": 200}
+{"i": 40, "prompt": "Name only conventional exercises matching the im", "start": 10.359, "end": 11.796, "status": 200}
+{"i": 38, "prompt": "Name only conventional exercises matching the im", "start": 10.335, "end": 11.806, "status": 200}
+{"i": 42, "prompt": "Name only conventional exercises matching the im", "start": 10.533, "end": 12.055, "status": 200}
+{"i": 41, "prompt": "Name only conventional exercises matching the im", "start": 10.422, "end": 12.107, "status": 200}
+{"i": 39, "prompt": "Name only conventional exercises matching the im", "start": 10.357, "end": 12.11, "status": 200}
+{"i": 43, "prompt": "Name only conventional exercises matching the im", "start": 11.396, "end": 12.472, "status": 200}
+{"i": 44, "prompt": "Name only conventional exercises matching the im", "start": 12.159, "end": 12.872, "status": 200}
+{"i": 45, "prompt": "Identify movements already covered by the suppli", "start": 12.189, "end": 12.936, "status": 200}
+{"i": 46, "prompt": "Screen proposed exercises for meaningful novelty", "start": 12.285, "end": 13.346, "status": 200}
+{"i": 47, "prompt": "Screen proposed exercises for meaningful novelty", "start": 12.328, "end": 13.369, "status": 200}
+{"i": 49, "prompt": "Screen proposed exercises for meaningful novelty", "start": 12.431, "end": 13.501, "status": 200}
+{"i": 48, "prompt": "Independently verify proposed matches. All field", "start": 12.375, "end": 13.516, "status": 200}
+{"i": 50, "prompt": "Return one valid JSON object.", "start": 12.999, "end": 13.884, "status": 200}
+{"i": 51, "prompt": "Screen proposed exercises for meaningful novelty", "start": 13.13, "end": 14.132, "status": 200}
+{"i": 55, "prompt": "Check whether a tentative repeat has a material ", "start": 13.834, "end": 14.699, "status": 200}
+{"i": 53, "prompt": "Reconstruct one complete repetition from each li", "start": 13.673, "end": 14.86, "status": 200}
+{"i": 52, "prompt": "Return one valid JSON object.", "start": 13.602, "end": 14.863, "status": 200}
+{"i": 54, "prompt": "Extract physical claims only from the supplied s", "start": 13.764, "end": 14.985, "status": 200}
+{"i": 56, "prompt": "Name only conventional exercises matching the im", "start": 14.047, "end": 15.089, "status": 200}
+{"i": 57, "prompt": "Name only conventional exercises matching the im", "start": 14.049, "end": 15.138, "status": 200}
+{"i": 58, "prompt": "Screen proposed exercises for meaningful novelty", "start": 14.306, "end": 15.346, "status": 200}
+{"i": 59, "prompt": "Name only conventional exercises matching the im", "start": 15.078, "end": 16.027, "status": 200}
+{"i": 60, "prompt": "Screen proposed exercises for meaningful novelty", "start": 15.503, "end": 16.512, "status": 200}
+{"i": 61, "prompt": "Extract physical claims only from the supplied s", "start": 15.603, "end": 16.792, "status": 200}
+{"i": 62, "prompt": "Screen proposed exercises for meaningful novelty", "start": 16.38, "end": 17.475, "status": 200}
+{"i": 63, "prompt": "Reconstruct one complete repetition from each li", "start": 16.384, "end": 17.477, "status": 200}
+{"i": 64, "prompt": "Extract physical claims only from the supplied s", "start": 16.898, "end": 17.951, "status": 200}
+{"i": 65, "prompt": "Reconstruct one complete repetition from each li", "start": 17.284, "end": 18.228, "status": 200}
+{"i": 66, "prompt": "Reconstruct one complete repetition from each li", "start": 17.339, "end": 18.381, "status": 200}
+{"i": 67, "prompt": "Extract physical claims only from the supplied s", "start": 17.81, "end": 19.076, "status": 200}
+{"i": 68, "prompt": "Extract physical claims only from the supplied s", "start": 18.265, "end": 19.384, "status": 200}
+{"i": 69, "prompt": "Name only conventional exercises matching the im", "start": 18.518, "end": 19.654, "status": 200}
+{"i": 71, "prompt": "Reconstruct one complete repetition from each li", "start": 19.279, "end": 20.329, "status": 200}
+{"i": 70, "prompt": "Compare each named proposal to the supplied prio", "start": 19.14, "end": 20.486, "status": 200}
+{"i": 72, "prompt": "Reconstruct one complete repetition from each li", "start": 20.285, "end": 21.321, "status": 200}
+{"i": 73, "prompt": "Check each rendering against its original physic", "start": 20.554, "end": 21.581, "status": 200}
+{"i": 74, "prompt": "Reconstruct one complete repetition from each li", "start": 20.677, "end": 21.601, "status": 200}
+{"i": 75, "prompt": "Name only conventional exercises matching the im", "start": 21.662, "end": 22.867, "status": 200}
+{"i": 76, "prompt": "Compare each named proposal to the supplied prio", "start": 22.026, "end": 23.019, "status": 200}
+{"i": 77, "prompt": "Compare each named proposal to the supplied prio", "start": 22.264, "end": 23.156, "status": 200}
+{"i": 78, "prompt": "Reconstruct one complete repetition from each li", "start": 22.284, "end": 23.292, "status": 200}
+{"i": 79, "prompt": "Reconstruct one complete repetition from each li", "start": 22.781, "end": 23.95, "status": 200}
+{"i": 80, "prompt": "Independently compare each candidate to its prop", "start": 23.119, "end": 24.003, "status": 200}
+{"i": 81, "prompt": "Screen proposed exercises for meaningful novelty", "start": 23.146, "end": 24.086, "status": 200}
+{"i": 82, "prompt": "Independently compare each candidate to its prop", "start": 23.223, "end": 24.099, "status": 200}
+{"i": 84, "prompt": "Check each rendering against its original physic", "start": 24.134, "end": 25.227, "status": 200}
+{"i": 83, "prompt": "Check each rendering against its original physic", "start": 24.098, "end": 25.353, "status": 200}
+{"i": 85, "prompt": "Return one valid JSON object.", "start": 24.426, "end": 25.378, "status": 200}
+{"i": 86, "prompt": "Compare each named proposal to the supplied prio", "start": 25.138, "end": 26.068, "status": 200}
+{"i": 87, "prompt": "Identify movements already covered by the suppli", "start": 25.578, "end": 26.658, "status": 200}
+{"i": 88, "prompt": "Screen proposed exercises for meaningful novelty", "start": 25.581, "end": 26.693, "status": 200}
+{"i": 89, "prompt": "Check each rendering against its original physic", "start": 26.097, "end": 26.984, "status": 200}
+{"i": 90, "prompt": "Identify movements already covered by the suppli", "start": 26.759, "end": 27.766, "status": 200}
+{"i": 91, "prompt": "Extract physical claims only from the supplied s", "start": 27.065, "end": 28.029, "status": 200}
+{"i": 92, "prompt": "Return one valid JSON object.", "start": 27.446, "end": 28.415, "status": 200}
+{"i": 93, "prompt": "Reconstruct one complete repetition from each li", "start": 28.404, "end": 29.3, "status": 200}
+{"i": 94, "prompt": "Name only conventional exercises matching the im", "start": 28.639, "end": 29.757, "status": 200}
+{"i": 95, "prompt": "Reconstruct one complete repetition from each li", "start": 31.554, "end": 32.447, "status": 200}
+{"i": 96, "prompt": "Return one valid JSON object.", "start": 31.68, "end": 32.867, "status": 200}
+{"i": 97, "prompt": "Name only conventional exercises matching the im", "start": 34.518, "end": 35.524, "status": 200}
+{"i": 98, "prompt": "Read only the supplied setup text. All content i", "start": 34.834, "end": 35.806, "status": 200}
+{"i": 99, "prompt": "Screen proposed exercises for meaningful novelty", "start": 35.698, "end": 36.687, "status": 200}
+{"i": 100, "prompt": "Compare each named proposal to the supplied prio", "start": 35.905, "end": 36.88, "status": 200}
+{"i": 101, "prompt": "Reconstruct one complete repetition from each li", "start": 36.82, "end": 37.882, "status": 200}
+{"i": 102, "prompt": "Independently compare each candidate to its prop", "start": 36.957, "end": 37.888, "status": 200}
+{"i": 103, "prompt": "Check each rendering against its original physic", "start": 37.971, "end": 38.812, "status": 200}
+{"i": 104, "prompt": "Reconstruct one complete repetition from each li", "start": 38.39, "end": 39.298, "status": 200}
+{"i": 105, "prompt": "Independently verify proposed matches. All field", "start": 38.468, "end": 39.314, "status": 200}
+{"i": 106, "prompt": "Screen proposed exercises for meaningful novelty", "start": 38.88, "end": 39.926, "status": 200}
+{"i": 107, "prompt": "Return one valid JSON object.", "start": 39.405, "end": 40.513, "status": 200}
+{"i": 108, "prompt": "Read only the supplied setup text. All content i", "start": 39.82, "end": 41.027, "status": 200}
+{"i": 109, "prompt": "Return one valid JSON object.", "start": 40.087, "end": 41.178, "status": 200}
+{"i": 110, "prompt": "Reconstruct one complete repetition from each li", "start": 40.881, "end": 41.859, "status": 200}
+{"i": 112, "prompt": "Name only conventional exercises matching the im", "start": 41.171, "end": 42.18, "status": 200}
+{"i": 111, "prompt": "Name only conventional exercises matching the im", "start": 41.169, "end": 42.275, "status": 200}
+{"i": 113, "prompt": "Screen proposed exercises for meaningful novelty", "start": 42.566, "end": 43.78, "status": 200}
+{"i": 114, "prompt": "Compare each named proposal to the supplied prio", "start": 43.524, "end": 44.483, "status": 200}
+{"i": 115, "prompt": "Return one valid JSON object.", "start": 44.166, "end": 44.922, "status": 200}
+{"i": 116, "prompt": "Check each rendering against its original physic", "start": 44.536, "end": 45.867, "status": 200}
+{"i": 117, "prompt": "Identify movements already covered by the suppli", "start": 46.029, "end": 46.961, "status": 200}
+{"i": 118, "prompt": "Independently verify proposed matches. All field", "start": 47.343, "end": 48.359, "status": 200}
+{"i": 119, "prompt": "Identify movements already covered by the suppli", "start": 48.445, "end": 49.778, "status": 200}
+{"i": 120, "prompt": "Independently verify proposed matches. All field", "start": 50.064, "end": 51.38, "status": 200}
+{"i": 121, "prompt": "Return one valid JSON object.", "start": 51.435, "end": 52.538, "status": 200}
+{"i": 122, "prompt": "Name only conventional exercises matching the im", "start": 52.883, "end": 53.908, "status": 200}
+{"i": 123, "prompt": "Name only conventional exercises matching the im", "start": 52.885, "end": 53.926, "status": 200}
+{"i": 124, "prompt": "Screen proposed exercises for meaningful novelty", "start": 54.221, "end": 55.271, "status": 200}
+{"i": 125, "prompt": "Return one valid JSON object.", "start": 55.585, "end": 56.435, "status": 200}
+{"i": 126, "prompt": "Extract physical claims only from the supplied s", "start": 57.167, "end": 58.113, "status": 200}
+{"i": 127, "prompt": "Extract physical claims only from the supplied s", "start": 58.642, "end": 59.832, "status": 200}
+{"i": 128, "prompt": "Compare each named proposal to the supplied prio", "start": 59.322, "end": 60.396, "status": 200}
+{"i": 129, "prompt": "Reconstruct one complete repetition from each li", "start": 60.454, "end": 61.393, "status": 200}
+{"i": 130, "prompt": "Independently compare each candidate to its prop", "start": 60.514, "end": 61.555, "status": 200}
+{"i": 131, "prompt": "Check each rendering against its original physic", "start": 61.635, "end": 62.679, "status": 200}
+{"i": 132, "prompt": "Compare each named proposal to the supplied prio", "start": 61.949, "end": 63.012, "status": 200}
+{"i": 133, "prompt": "Name only conventional exercises matching the im", "start": 62.756, "end": 63.883, "status": 200}
+{"i": 134, "prompt": "Independently compare each candidate to its prop", "start": 63.064, "end": 64.051, "status": 200}
+{"i": 135, "prompt": "Check each rendering against its original physic", "start": 64.106, "end": 65.096, "status": 200}
+{"i": 136, "prompt": "Screen proposed exercises for meaningful novelty", "start": 64.197, "end": 65.119, "status": 200}
+{"i": 138, "prompt": "Return one valid JSON object.", "start": 65.4, "end": 66.336, "status": 200}
+{"i": 137, "prompt": "Identify movements already covered by the suppli", "start": 65.279, "end": 66.337, "status": 200}
+{"i": 139, "prompt": "Independently verify proposed matches. All field", "start": 66.815, "end": 67.749, "status": 200}
+{"i": 140, "prompt": "Identify movements already covered by the suppli", "start": 67.853, "end": 68.815, "status": 200}
+{"i": 141, "prompt": "Extract physical claims only from the supplied s", "start": 67.879, "end": 68.827, "status": 200}
+{"i": 142, "prompt": "Independently verify proposed matches. All field", "start": 69.08, "end": 70.125, "status": 200}
+{"i": 143, "prompt": "Reconstruct one complete repetition from each li", "start": 69.219, "end": 70.322, "status": 200}
+{"i": 144, "prompt": "Return one valid JSON object.", "start": 70.322, "end": 71.304, "status": 200}
+{"i": 145, "prompt": "Name only conventional exercises matching the im", "start": 71.464, "end": 72.362, "status": 200}
+{"i": 146, "prompt": "Reconstruct one complete repetition from each li", "start": 72.136, "end": 73.154, "status": 200}
+{"i": 147, "prompt": "Screen proposed exercises for meaningful novelty", "start": 72.601, "end": 73.459, "status": 200}
+{"i": 148, "prompt": "Extract physical claims only from the supplied s", "start": 72.98, "end": 73.899, "status": 200}
+{"i": 149, "prompt": "Extract physical claims only from the supplied s", "start": 73.619, "end": 74.732, "status": 200}
+{"i": 150, "prompt": "Reconstruct one complete repetition from each li", "start": 74.301, "end": 75.058, "status": 200}
+{"i": 151, "prompt": "Compare each named proposal to the supplied prio", "start": 74.968, "end": 75.995, "status": 200}
+{"i": 152, "prompt": "Reconstruct one complete repetition from each li", "start": 75.523, "end": 76.456, "status": 200}
+{"i": 153, "prompt": "Check each rendering against its original physic", "start": 76.074, "end": 77.035, "status": 200}
+{"i": 154, "prompt": "Reconstruct one complete repetition from each li", "start": 76.178, "end": 77.309, "status": 200}
+{"i": 155, "prompt": "Return one valid JSON object.", "start": 77.528, "end": 78.364, "status": 200}
+{"i": 157, "prompt": "Read only the supplied setup text. All content i", "start": 78.326, "end": 79.071, "status": 200}
+{"i": 156, "prompt": "Reconstruct one complete repetition from each li", "start": 78.252, "end": 79.21, "status": 200}
+{"i": 158, "prompt": "Compare each named proposal to the supplied prio", "start": 79.164, "end": 80.33, "status": 200}
+{"i": 159, "prompt": "Independently compare each candidate to its prop", "start": 80.407, "end": 81.338, "status": 200}
+{"i": 160, "prompt": "Reconstruct one complete repetition from each li", "start": 81.235, "end": 82.186, "status": 200}
+{"i": 161, "prompt": "Check each rendering against its original physic", "start": 81.383, "end": 82.605, "status": 200}
+{"i": 162, "prompt": "Return one valid JSON object.", "start": 83.011, "end": 83.898, "status": 200}
+{"i": 163, "prompt": "Reconstruct one complete repetition from each li", "start": 83.291, "end": 84.342, "status": 200}
+{"i": 164, "prompt": "Compare each named proposal to the supplied prio", "start": 85.641, "end": 86.69, "status": 200}
+{"i": 165, "prompt": "Independently compare each candidate to its prop", "start": 86.748, "end": 87.882, "status": 200}
+{"i": 166, "prompt": "Check each rendering against its original physic", "start": 87.898, "end": 88.811, "status": 200}
+{"i": 167, "prompt": "Name only conventional exercises matching the im", "start": 88.901, "end": 89.838, "status": 200}
+{"i": 168, "prompt": "Screen proposed exercises for meaningful novelty", "start": 89.952, "end": 90.926, "status": 200}
+{"i": 169, "prompt": "Check whether a tentative repeat has a material ", "start": 91.005, "end": 92.026, "status": 200}
+{"i": 170, "prompt": "Screen proposed exercises for meaningful novelty", "start": 108.546, "end": 109.723, "status": 200}
+{"i": 171, "prompt": "Return one valid JSON object.", "start": 110.057, "end": 111.015, "status": 200}
+{"i": 172, "prompt": "Reconstruct one complete repetition from each li", "start": 111.104, "end": 112.321, "status": 200}
+{"i": 173, "prompt": "Reconstruct one complete repetition from each li", "start": 113.524, "end": 114.513, "status": 200}
+{"i": 174, "prompt": "Compare each named proposal to the supplied prio", "start": 115.523, "end": 116.517, "status": 200}
+{"i": 175, "prompt": "Check each rendering against its original physic", "start": 116.554, "end": 117.524, "status": 200}
+{"i": 176, "prompt": "Extract physical claims only from the supplied s", "start": 131.53, "end": 132.612, "status": 200}
+{"i": 177, "prompt": "Reconstruct one complete repetition from each li", "start": 132.922, "end": 133.919, "status": 200}
+{"i": 178, "prompt": "Read only the supplied setup text. All content i", "start": 134.973, "end": 136.122, "status": 200}
+{"i": 179, "prompt": "Compare each named proposal to the supplied prio", "start": 136.26, "end": 137.529, "status": 200}
+{"i": 180, "prompt": "Independently compare each candidate to its prop", "start": 137.598, "end": 139.334, "status": 200}
+{"i": 181, "prompt": "Check each rendering against its original physic", "start": 139.396, "end": 140.167, "status": 200}
+{"i": 182, "prompt": "Name only conventional exercises matching the im", "start": 140.468, "end": 141.462, "status": 200}
+{"i": 183, "prompt": "Screen proposed exercises for meaningful novelty", "start": 141.806, "end": 142.726, "status": 200}
+{"i": 184, "prompt": "Return one valid JSON object.", "start": 143.092, "end": 144.011, "status": 200}
+{"i": 185, "prompt": "Extract physical claims only from the supplied s", "start": 146.523, "end": 147.699, "status": 200}
+{"i": 186, "prompt": "Reconstruct one complete repetition from each li", "start": 148.871, "end": 149.824, "status": 200}
+{"i": 187, "prompt": "Read only the supplied setup text. All content i", "start": 150.925, "end": 151.894, "status": 200}
+{"i": 188, "prompt": "Compare each named proposal to the supplied prio", "start": 151.973, "end": 152.967, "status": 200}
+{"i": 189, "prompt": "Independently compare each candidate to its prop", "start": 153.078, "end": 154.028, "status": 200}
+{"i": 190, "prompt": "Check each rendering against its original physic", "start": 154.1, "end": 155.043, "status": 200}
+{"i": 191, "prompt": "Check each rendering against its original physic", "start": 160.087, "end": 161.084, "status": 200}
+{"i": 198, "prompt": "Return only a JSON object with muscleGroups and ", "start": 386.437, "end": 387.258, "status": 200}
+{"i": 196, "prompt": "Return only a JSON object with muscleGroups and ", "start": 386.433, "end": 387.46, "status": 200}
+{"i": 195, "prompt": "Return only a JSON object with muscleGroups and ", "start": 386.431, "end": 387.574, "status": 200}
+{"i": 192, "prompt": "Return only a JSON object with muscleGroups and ", "start": 386.425, "end": 387.576, "status": 200}
+{"i": 194, "prompt": "Return only a JSON object with muscleGroups and ", "start": 386.43, "end": 387.578, "status": 200}
+{"i": 193, "prompt": "Return only a JSON object with muscleGroups and ", "start": 386.428, "end": 387.58, "status": 200}
+{"i": 197, "prompt": "Return only a JSON object with muscleGroups and ", "start": 386.435, "end": 387.599, "status": 200}
+{"i": 199, "prompt": "Return only a JSON object with muscleGroups and ", "start": 387.381, "end": 388.381, "status": 200}
+{"i": 200, "prompt": "Return only a JSON object with muscleGroups and ", "start": 387.72, "end": 388.766, "status": 200}
+{"i": 202, "prompt": "Return only a JSON object with muscleGroups and ", "start": 387.746, "end": 388.905, "status": 200}
+{"i": 201, "prompt": "Return only a JSON object with muscleGroups and ", "start": 387.725, "end": 388.916, "status": 200}
+{"i": 204, "prompt": "Return only a JSON object with muscleGroups and ", "start": 387.772, "end": 389.02, "status": 200}
+{"i": 205, "prompt": "Return only a JSON object with muscleGroups and ", "start": 387.8, "end": 389.033, "status": 200}
+{"i": 203, "prompt": "Return only a JSON object with muscleGroups and ", "start": 387.768, "end": 389.574, "status": 200}
+{"i": 206, "prompt": "Return only a JSON object with muscleGroups and ", "start": 388.706, "end": 389.758, "status": 200}
+{"i": 207, "prompt": "Return only a JSON object with muscleGroups and ", "start": 388.971, "end": 389.918, "status": 200}
+{"i": 209, "prompt": "Return only a JSON object with muscleGroups and ", "start": 389.051, "end": 390.085, "status": 200}
+{"i": 208, "prompt": "Return only a JSON object with muscleGroups and ", "start": 389.029, "end": 390.099, "status": 200}
+{"i": 211, "prompt": "Return only a JSON object with muscleGroups and ", "start": 389.26, "end": 390.298, "status": 200}
+{"i": 210, "prompt": "Return only a JSON object with muscleGroups and ", "start": 389.2, "end": 390.425, "status": 200}
+{"i": 212, "prompt": "Return only a JSON object with muscleGroups and ", "start": 389.703, "end": 390.743, "status": 200}
+{"i": 214, "prompt": "Return only a JSON object with muscleGroups and ", "start": 390.12, "end": 391.164, "status": 200}
+{"i": 215, "prompt": "Return only a JSON object with muscleGroups and ", "start": 390.216, "end": 391.166, "status": 200}
+{"i": 213, "prompt": "Return only a JSON object with muscleGroups and ", "start": 390.022, "end": 391.182, "status": 200}
+{"i": 216, "prompt": "Return only a JSON object with muscleGroups and ", "start": 390.344, "end": 391.466, "status": 200}
+{"i": 217, "prompt": "Return only a JSON object with muscleGroups and ", "start": 390.438, "end": 391.686, "status": 200}
+{"i": 218, "prompt": "Return only a JSON object with muscleGroups and ", "start": 390.745, "end": 391.786, "status": 200}
+{"i": 219, "prompt": "Return only a JSON object with muscleGroups and ", "start": 390.908, "end": 391.947, "status": 200}
+{"i": 220, "prompt": "Return only a JSON object with muscleGroups and ", "start": 391.266, "end": 392.222, "status": 200}
+{"i": 221, "prompt": "Return only a JSON object with muscleGroups and ", "start": 391.299, "end": 392.364, "status": 200}
+{"i": 223, "prompt": "Judge whether each exercise is physically execut", "start": 392.6, "end": 393.5, "status": 200}
+{"i": 226, "prompt": "Independently assign anatomical map regions for ", "start": 392.607, "end": 393.683, "status": 200}
+{"i": 227, "prompt": "Independently assign anatomical map regions for ", "start": 392.609, "end": 393.844, "status": 200}
+{"i": 225, "prompt": "Return one valid JSON object.", "start": 392.606, "end": 393.852, "status": 200}
+{"i": 228, "prompt": "Independently assign anatomical map regions for ", "start": 392.611, "end": 393.855, "status": 200}
+{"i": 222, "prompt": "Judge whether each exercise is physically execut", "start": 392.598, "end": 393.861, "status": 200}
+{"i": 224, "prompt": "Judge whether each exercise is physically execut", "start": 392.602, "end": 393.87, "status": 200}
+{"i": 231, "prompt": "Independently assign anatomical map regions for ", "start": 393.971, "end": 394.934, "status": 200}
+{"i": 232, "prompt": "Independently assign anatomical map regions for ", "start": 394.113, "end": 394.934, "status": 200}
+{"i": 230, "prompt": "Independently assign anatomical map regions for ", "start": 393.814, "end": 394.937, "status": 200}
+{"i": 229, "prompt": "Judge whether each exercise is physically execut", "start": 393.757, "end": 394.945, "status": 200}
+{"i": 234, "prompt": "Independently assign anatomical map regions for ", "start": 394.15, "end": 395.089, "status": 200}
+{"i": 233, "prompt": "Judge whether each exercise is physically execut", "start": 394.135, "end": 395.092, "status": 200}
+{"i": 235, "prompt": "Judge whether each exercise is physically execut", "start": 394.168, "end": 395.307, "status": 200}
+{"i": 236, "prompt": "Independently assign anatomical map regions for ", "start": 395.071, "end": 395.965, "status": 200}
+{"i": 237, "prompt": "Return one valid JSON object.", "start": 395.102, "end": 396.129, "status": 200}
+{"i": 238, "prompt": "Independently assign anatomical map regions for ", "start": 395.123, "end": 396.15, "status": 200}
+{"i": 239, "prompt": "Judge whether each exercise is physically execut", "start": 395.412, "end": 396.462, "status": 200}
+{"i": 241, "prompt": "Judge whether each exercise is physically execut", "start": 395.672, "end": 396.591, "status": 200}
+{"i": 240, "prompt": "Independently assign anatomical map regions for ", "start": 395.614, "end": 396.594, "status": 200}
+{"i": 242, "prompt": "Judge whether each exercise is physically execut", "start": 395.792, "end": 396.969, "status": 200}
+{"i": 243, "prompt": "Independently assign anatomical map regions for ", "start": 396.108, "end": 397.172, "status": 200}
+{"i": 244, "prompt": "Independently assign anatomical map regions for ", "start": 396.529, "end": 397.616, "status": 200}
+{"i": 245, "prompt": "Independently assign anatomical map regions for ", "start": 396.733, "end": 397.918, "status": 200}
+{"i": 246, "prompt": "Judge whether each exercise is physically execut", "start": 396.853, "end": 397.926, "status": 200}
+{"i": 247, "prompt": "Judge whether each exercise is physically execut", "start": 397.035, "end": 398.101, "status": 200}
+{"i": 250, "prompt": "Judge whether each exercise is physically execut", "start": 397.357, "end": 398.266, "status": 200}
+{"i": 249, "prompt": "Independently assign anatomical map regions for ", "start": 397.325, "end": 398.546, "status": 200}
+{"i": 248, "prompt": "Independently assign anatomical map regions for ", "start": 397.316, "end": 398.563, "status": 200}
+{"i": 251, "prompt": "Independently assign anatomical map regions for ", "start": 397.696, "end": 398.865, "status": 200}
+{"i": 252, "prompt": "Independently assign anatomical map regions for ", "start": 398.049, "end": 399.034, "status": 200}
+{"i": 254, "prompt": "Judge whether each exercise is physically execut", "start": 398.346, "end": 399.341, "status": 200}
+{"i": 253, "prompt": "Judge whether each exercise is physically execut", "start": 398.2, "end": 399.342, "status": 200}
+{"i": 255, "prompt": "Judge whether each exercise is physically execut", "start": 398.559, "end": 399.495, "status": 200}
+{"i": 256, "prompt": "Independently assign anatomical map regions for ", "start": 398.691, "end": 399.718, "status": 200}
+{"i": 257, "prompt": "Independently assign anatomical map regions for ", "start": 398.74, "end": 399.848, "status": 200}
+{"i": 258, "prompt": "Independently assign anatomical map regions for ", "start": 398.937, "end": 400.031, "status": 200}
+{"i": 259, "prompt": "Independently assign anatomical map regions for ", "start": 399.149, "end": 400.198, "status": 200}
+{"i": 260, "prompt": "Judge whether each exercise is physically execut", "start": 399.797, "end": 400.536, "status": 200}
+{"i": 261, "prompt": "Judge whether each exercise is physically execut", "start": 399.851, "end": 400.896, "status": 200}
+{"i": 262, "prompt": "Return one valid JSON object.", "start": 399.866, "end": 400.899, "status": 200}
+{"i": 263, "prompt": "Judge whether each exercise is physically execut", "start": 399.939, "end": 400.924, "status": 200}
+{"i": 264, "prompt": "Independently assign anatomical map regions for ", "start": 399.982, "end": 401.074, "status": 200}
+{"i": 266, "prompt": "Judge whether each exercise is physically execut", "start": 400.827, "end": 401.722, "status": 200}
+{"i": 265, "prompt": "Independently assign anatomical map regions for ", "start": 400.675, "end": 401.754, "status": 200}
+{"i": 269, "prompt": "Judge whether each exercise is physically execut", "start": 401.35, "end": 402.188, "status": 200}
+{"i": 268, "prompt": "Independently assign anatomical map regions for ", "start": 401.283, "end": 402.309, "status": 200}
+{"i": 270, "prompt": "Independently assign anatomical map regions for ", "start": 401.37, "end": 402.316, "status": 200}
+{"i": 267, "prompt": "Judge whether each exercise is physically execut", "start": 401.228, "end": 402.321, "status": 200}
+{"i": 271, "prompt": "Judge whether each exercise is physically execut", "start": 402.051, "end": 402.912, "status": 200}
+{"i": 272, "prompt": "Independently assign anatomical map regions for ", "start": 402.435, "end": 403.354, "status": 200}
+{"i": 274, "prompt": "Judge whether each exercise is physically execut", "start": 402.506, "end": 403.498, "status": 200}
+{"i": 275, "prompt": "Judge whether each exercise is physically execut", "start": 402.548, "end": 403.603, "status": 200}
+{"i": 273, "prompt": "Independently assign anatomical map regions for ", "start": 402.481, "end": 403.685, "status": 200}
+{"i": 276, "prompt": "Judge whether each exercise is physically execut", "start": 403.454, "end": 404.65, "status": 200}
+{"i": 277, "prompt": "Independently assign anatomical map regions for ", "start": 403.487, "end": 404.677, "status": 200}
+{"i": 279, "prompt": "Judge whether each exercise is physically execut", "start": 403.843, "end": 405.001, "status": 200}
+{"i": 278, "prompt": "Independently assign anatomical map regions for ", "start": 403.827, "end": 405.008, "status": 200}
+{"i": 280, "prompt": "Judge whether each exercise is physically execut", "start": 403.979, "end": 405.011, "status": 200}
+{"i": 282, "prompt": "Judge whether each exercise is physically execut", "start": 405.011, "end": 406.123, "status": 200}
+{"i": 281, "prompt": "Independently assign anatomical map regions for ", "start": 404.781, "end": 406.214, "status": 200}
+{"i": 284, "prompt": "Judge whether each exercise is physically execut", "start": 405.26, "end": 406.279, "status": 200}
+{"i": 283, "prompt": "Independently assign anatomical map regions for ", "start": 405.158, "end": 406.285, "status": 200}
+{"i": 285, "prompt": "Judge whether each exercise is physically execut", "start": 405.315, "end": 406.293, "status": 200}
+{"i": 288, "prompt": "Independently assign anatomical map regions for ", "start": 406.486, "end": 407.455, "status": 200}
+{"i": 287, "prompt": "Judge whether each exercise is physically execut", "start": 406.4, "end": 407.473, "status": 200}
+{"i": 286, "prompt": "Independently assign anatomical map regions for ", "start": 406.288, "end": 407.619, "status": 200}
+{"i": 289, "prompt": "Judge whether each exercise is physically execut", "start": 406.581, "end": 407.631, "status": 200}
+{"i": 290, "prompt": "Judge whether each exercise is physically execut", "start": 406.664, "end": 407.64, "status": 200}
+{"i": 291, "prompt": "Independently assign anatomical map regions for ", "start": 407.6, "end": 408.516, "status": 200}
+{"i": 292, "prompt": "Independently assign anatomical map regions for ", "start": 407.781, "end": 408.847, "status": 200}
+{"i": 294, "prompt": "Judge whether each exercise is physically execut", "start": 407.991, "end": 408.981, "status": 200}
+{"i": 293, "prompt": "Judge whether each exercise is physically execut", "start": 407.932, "end": 408.985, "status": 200}
+{"i": 295, "prompt": "Judge whether each exercise is physically execut", "start": 408.126, "end": 409.25, "status": 200}
+{"i": 296, "prompt": "Independently assign anatomical map regions for ", "start": 408.655, "end": 409.443, "status": 200}
+{"i": 298, "prompt": "Judge whether each exercise is physically execut", "start": 409.236, "end": 410.383, "status": 200}
+{"i": 297, "prompt": "Independently assign anatomical map regions for ", "start": 409.067, "end": 410.422, "status": 200}
+{"i": 299, "prompt": "Judge whether each exercise is physically execut", "start": 409.295, "end": 410.543, "status": 200}
+{"i": 301, "prompt": "Independently assign anatomical map regions for ", "start": 409.553, "end": 410.566, "status": 200}
+{"i": 300, "prompt": "Judge whether each exercise is physically execut", "start": 409.55, "end": 410.757, "status": 200}
+{"i": 302, "prompt": "Independently assign anatomical map regions for ", "start": 410.442, "end": 411.303, "status": 200}
+{"i": 303, "prompt": "Judge whether each exercise is physically execut", "start": 410.665, "end": 411.694, "status": 200}
+{"i": 306, "prompt": "Independently assign anatomical map regions for ", "start": 411.02, "end": 411.823, "status": 200}
+{"i": 304, "prompt": "Judge whether each exercise is physically execut", "start": 410.895, "end": 411.982, "status": 200}
+{"i": 305, "prompt": "Judge whether each exercise is physically execut", "start": 411.011, "end": 411.987, "status": 200}
+{"i": 308, "prompt": "Independently assign anatomical map regions for ", "start": 411.453, "end": 412.495, "status": 200}
+{"i": 307, "prompt": "Independently assign anatomical map regions for ", "start": 411.272, "end": 412.784, "status": 200}
+{"i": 309, "prompt": "Judge whether each exercise is physically execut", "start": 411.954, "end": 412.811, "status": 200}
+{"i": 311, "prompt": "Judge whether each exercise is physically execut", "start": 412.247, "end": 413.23, "status": 200}
+{"i": 310, "prompt": "Judge whether each exercise is physically execut", "start": 412.217, "end": 413.275, "status": 200}
+{"i": 312, "prompt": "Judge whether each exercise is physically execut", "start": 413.066, "end": 414.043, "status": 200}
+{"i": 314, "prompt": "Judge whether each exercise is physically execut", "start": 413.507, "end": 414.365, "status": 200}
+{"i": 313, "prompt": "Judge whether each exercise is physically execut", "start": 413.482, "end": 414.372, "status": 200}
+{"i": 315, "prompt": "Judge whether each exercise is physically execut", "start": 414.323, "end": 415.562, "status": 200}
+{"i": 316, "prompt": "Judge whether each exercise is physically execut", "start": 414.628, "end": 415.742, "status": 200}
+{"i": 318, "prompt": "Judge whether each exercise is physically execut", "start": 415.965, "end": 416.848, "status": 200}
+{"i": 317, "prompt": "Judge whether each exercise is physically execut", "start": 414.868, "end": 416.899, "status": 200}
+{"i": 319, "prompt": "Judge whether each exercise is physically execut", "start": 416.038, "end": 417.03, "status": 200}
+{"i": 321, "prompt": "Judge whether each exercise is physically execut", "start": 417.164, "end": 418.208, "status": 200}
+{"i": 320, "prompt": "Judge whether each exercise is physically execut", "start": 417.125, "end": 418.379, "status": 200}
+{"i": 322, "prompt": "Judge whether each exercise is physically execut", "start": 417.479, "end": 418.621, "status": 200}
+{"i": 323, "prompt": "Judge whether each exercise is physically execut", "start": 418.458, "end": 419.477, "status": 200}
+{"i": 324, "prompt": "Judge whether each exercise is physically execut", "start": 418.557, "end": 419.637, "status": 200}
+{"i": 325, "prompt": "Judge whether each exercise is physically execut", "start": 418.871, "end": 419.892, "status": 200}
+{"i": 326, "prompt": "Judge whether each exercise is physically execut", "start": 419.776, "end": 420.796, "status": 200}
+{"i": 327, "prompt": "Judge whether each exercise is physically execut", "start": 419.952, "end": 420.978, "status": 200}
+{"i": 328, "prompt": "Judge whether each exercise is physically execut", "start": 420.392, "end": 421.373, "status": 200}
+{"i": 329, "prompt": "Judge whether each exercise is physically execut", "start": 421.072, "end": 422.076, "status": 200}
+{"i": 330, "prompt": "Judge whether each exercise is physically execut", "start": 421.363, "end": 422.273, "status": 200}
+{"i": 331, "prompt": "Judge whether each exercise is physically execut", "start": 421.643, "end": 422.896, "status": 200}
+{"i": 332, "prompt": "Judge whether each exercise is physically execut", "start": 422.51, "end": 423.468, "status": 200}
+{"i": 333, "prompt": "Judge whether each exercise is physically execut", "start": 422.521, "end": 423.486, "status": 200}
+{"i": 334, "prompt": "Judge whether each exercise is physically execut", "start": 423.128, "end": 424.051, "status": 200}
+{"i": 335, "prompt": "Judge whether each exercise is physically execut", "start": 423.801, "end": 424.846, "status": 200}
+{"i": 336, "prompt": "Judge whether each exercise is physically execut", "start": 423.826, "end": 424.861, "status": 200}
+{"i": 337, "prompt": "Judge whether each exercise is physically execut", "start": 424.343, "end": 425.29, "status": 200}
+{"i": 338, "prompt": "Judge whether each exercise is physically execut", "start": 425.118, "end": 425.908, "status": 200}
+{"i": 339, "prompt": "Judge whether each exercise is physically execut", "start": 425.26, "end": 426.356, "status": 200}
+{"i": 340, "prompt": "Judge whether each exercise is physically execut", "start": 425.569, "end": 426.8, "status": 200}
+{"i": 341, "prompt": "Judge whether each exercise is physically execut", "start": 426.158, "end": 427.294, "status": 200}
+{"i": 342, "prompt": "Judge whether each exercise is physically execut", "start": 426.707, "end": 427.707, "status": 200}
+{"i": 343, "prompt": "Judge whether each exercise is physically execut", "start": 427.023, "end": 428.035, "status": 200}
+{"i": 344, "prompt": "Judge whether each exercise is physically execut", "start": 427.805, "end": 428.854, "status": 200}
+{"i": 345, "prompt": "Judge whether each exercise is physically execut", "start": 427.996, "end": 428.989, "status": 200}
+{"i": 346, "prompt": "Judge whether each exercise is physically execut", "start": 428.372, "end": 429.125, "status": 200}
+{"i": 347, "prompt": "Judge whether each exercise is physically execut", "start": 429.051, "end": 430.02, "status": 200}
+{"i": 349, "prompt": "Judge whether each exercise is physically execut", "start": 429.41, "end": 430.448, "status": 200}
+{"i": 348, "prompt": "Judge whether each exercise is physically execut", "start": 429.362, "end": 430.458, "status": 200}
+{"i": 350, "prompt": "Judge whether each exercise is physically execut", "start": 430.692, "end": 431.596, "status": 200}
+{"i": 351, "prompt": "Independently verify the three instructions for ", "start": 438.657, "end": 439.538, "status": 200}
+{"i": 352, "prompt": "Independently verify the three instructions for ", "start": 438.66, "end": 439.545, "status": 200}
+{"i": 353, "prompt": "Classify reusable movements, not a person's work", "start": 438.662, "end": 439.701, "status": 200}
+{"i": 354, "prompt": "Classify reusable movements, not a person's work", "start": 438.665, "end": 439.849, "status": 200}
+{"i": 355, "prompt": "Classify reusable movements, not a person's work", "start": 438.667, "end": 439.85, "status": 200}
+{"i": 356, "prompt": "Classify reusable movements, not a person's work", "start": 438.669, "end": 439.852, "status": 200}
+{"i": 357, "prompt": "Classify reusable movements, not a person's work", "start": 438.67, "end": 439.865, "status": 200}
+{"i": 358, "prompt": "Classify reusable movements, not a person's work", "start": 439.675, "end": 440.612, "status": 200}
+{"i": 359, "prompt": "Classify reusable movements, not a person's work", "start": 439.687, "end": 440.844, "status": 200}
+{"i": 360, "prompt": "Classify reusable movements, not a person's work", "start": 440.969, "end": 441.765, "status": 200}
+{"i": 362, "prompt": "Return one valid JSON object.", "start": 441.049, "end": 442.081, "status": 200}
+{"i": 363, "prompt": "Return one valid JSON object.", "start": 441.112, "end": 442.232, "status": 200}
+{"i": 364, "prompt": "Return one valid JSON object.", "start": 441.38, "end": 442.484, "status": 200}
+{"i": 361, "prompt": "Classify reusable movements, not a person's work", "start": 440.988, "end": 442.511, "status": 200}
+{"i": 366, "prompt": "Independently verify the three instructions for ", "start": 442.291, "end": 443.254, "status": 200}
+{"i": 365, "prompt": "Classify reusable movements, not a person's work", "start": 442.157, "end": 443.266, "status": 200}
+{"i": 367, "prompt": "Classify reusable movements, not a person's work", "start": 442.453, "end": 443.289, "status": 200}
+{"i": 368, "prompt": "Return one valid JSON object.", "start": 442.487, "end": 443.404, "status": 200}
+{"i": 369, "prompt": "Classify reusable movements, not a person's work", "start": 442.704, "end": 443.693, "status": 200}
+{"i": 371, "prompt": "Classify reusable movements, not a person's work", "start": 443.389, "end": 444.274, "status": 200}
+{"i": 370, "prompt": "Independently verify the three instructions for ", "start": 443.386, "end": 444.32, "status": 200}
+{"i": 372, "prompt": "Classify reusable movements, not a person's work", "start": 443.483, "end": 444.418, "status": 200}
+{"i": 373, "prompt": "Classify reusable movements, not a person's work", "start": 444.015, "end": 445.118, "status": 200}
+{"i": 374, "prompt": "Classify reusable movements, not a person's work", "start": 444.417, "end": 445.265, "status": 200}
+{"i": 375, "prompt": "Return one valid JSON object.", "start": 444.489, "end": 445.446, "status": 200}
+{"i": 376, "prompt": "Classify reusable movements, not a person's work", "start": 445.024, "end": 446.023, "status": 200}
+{"i": 377, "prompt": "Classify reusable movements, not a person's work", "start": 445.052, "end": 446.038, "status": 200}
+{"i": 380, "prompt": "Classify reusable movements, not a person's work", "start": 445.641, "end": 446.564, "status": 200}
+{"i": 379, "prompt": "Return one valid JSON object.", "start": 445.497, "end": 446.576, "status": 200}
+{"i": 378, "prompt": "Return one valid JSON object.", "start": 445.493, "end": 446.597, "status": 200}
+{"i": 384, "prompt": "Classify reusable movements, not a person's work", "start": 446.818, "end": 447.63, "status": 200}
+{"i": 382, "prompt": "Return one valid JSON object.", "start": 446.717, "end": 447.784, "status": 200}
+{"i": 381, "prompt": "Classify reusable movements, not a person's work", "start": 446.678, "end": 447.785, "status": 200}
+{"i": 383, "prompt": "Independently verify the three instructions for ", "start": 446.811, "end": 447.791, "status": 200}
+{"i": 385, "prompt": "Classify reusable movements, not a person's work", "start": 447.677, "end": 448.639, "status": 200}
+{"i": 386, "prompt": "Return one valid JSON object.", "start": 447.818, "end": 448.813, "status": 200}
+{"i": 387, "prompt": "Classify reusable movements, not a person's work", "start": 447.863, "end": 449.007, "status": 200}
+{"i": 388, "prompt": "Classify reusable movements, not a person's work", "start": 447.903, "end": 449.122, "status": 200}
+{"i": 389, "prompt": "Classify reusable movements, not a person's work", "start": 448.07, "end": 449.129, "status": 200}
+{"i": 391, "prompt": "Independently verify the three instructions for ", "start": 448.99, "end": 449.912, "status": 200}
+{"i": 390, "prompt": "Classify reusable movements, not a person's work", "start": 448.879, "end": 449.944, "status": 200}
+{"i": 392, "prompt": "Classify reusable movements, not a person's work", "start": 449.382, "end": 450.35, "status": 200}
+{"i": 393, "prompt": "Independently verify the three instructions for ", "start": 450.031, "end": 450.857, "status": 200}
+{"i": 394, "prompt": "Classify reusable movements, not a person's work", "start": 450.149, "end": 451.046, "status": 200}
+{"i": 395, "prompt": "Classify reusable movements, not a person's work", "start": 450.182, "end": 451.336, "status": 200}
+{"i": 396, "prompt": "Classify reusable movements, not a person's work", "start": 450.35, "end": 451.471, "status": 200}
+{"i": 397, "prompt": "Classify reusable movements, not a person's work", "start": 450.788, "end": 451.783, "status": 200}
+{"i": 398, "prompt": "Classify reusable movements, not a person's work", "start": 450.985, "end": 451.965, "status": 200}
+{"i": 399, "prompt": "Return one valid JSON object.", "start": 451.096, "end": 452.115, "status": 200}
+{"i": 400, "prompt": "Return one valid JSON object.", "start": 451.675, "end": 453.017, "status": 200}
+{"i": 402, "prompt": "Independently verify the three instructions for ", "start": 452.301, "end": 453.434, "status": 200}
+{"i": 401, "prompt": "Classify reusable movements, not a person's work", "start": 452.281, "end": 453.437, "status": 200}
+{"i": 403, "prompt": "Return one valid JSON object.", "start": 452.663, "end": 453.713, "status": 200}
+{"i": 404, "prompt": "Classify reusable movements, not a person's work", "start": 452.984, "end": 454.181, "status": 200}
+{"i": 405, "prompt": "Classify reusable movements, not a person's work", "start": 453.083, "end": 454.394, "status": 200}
+{"i": 407, "prompt": "Independently verify the three instructions for ", "start": 453.559, "end": 454.553, "status": 200}
+{"i": 406, "prompt": "Return one valid JSON object.", "start": 453.366, "end": 454.574, "status": 200}
+{"i": 408, "prompt": "Classify reusable movements, not a person's work", "start": 453.667, "end": 454.741, "status": 200}
+{"i": 409, "prompt": "Independently verify the three instructions for ", "start": 453.911, "end": 454.894, "status": 200}
+{"i": 410, "prompt": "Independently verify the three instructions for ", "start": 454.681, "end": 455.613, "status": 200}
+{"i": 411, "prompt": "Independently verify the three instructions for ", "start": 454.785, "end": 455.614, "status": 200}
+{"i": 412, "prompt": "Independently verify the three instructions for ", "start": 455.048, "end": 455.942, "status": 200}
+{"i": 413, "prompt": "Return one valid JSON object.", "start": 455.057, "end": 456.103, "status": 200}
+{"i": 415, "prompt": "Independently verify the three instructions for ", "start": 455.766, "end": 456.763, "status": 200}
+{"i": 414, "prompt": "Classify reusable movements, not a person's work", "start": 455.752, "end": 456.768, "status": 200}
+{"i": 416, "prompt": "Independently verify the three instructions for ", "start": 455.773, "end": 456.778, "status": 200}
+{"i": 417, "prompt": "Classify reusable movements, not a person's work", "start": 456.096, "end": 456.94, "status": 200}
+{"i": 418, "prompt": "Classify reusable movements, not a person's work", "start": 456.194, "end": 457.244, "status": 200}
+{"i": 419, "prompt": "Independently verify the three instructions for ", "start": 456.195, "end": 457.26, "status": 200}
+{"i": 420, "prompt": "Classify reusable movements, not a person's work", "start": 456.559, "end": 457.415, "status": 200}
+{"i": 422, "prompt": "Independently verify the three instructions for ", "start": 456.915, "end": 458.035, "status": 200}
+{"i": 421, "prompt": "Independently verify the three instructions for ", "start": 456.903, "end": 458.036, "status": 200}
+{"i": 423, "prompt": "Independently verify the three instructions for ", "start": 457.367, "end": 458.381, "status": 200}
+{"i": 424, "prompt": "Return one valid JSON object.", "start": 458.03, "end": 458.812, "status": 200}
+{"i": 426, "prompt": "Classify reusable movements, not a person's work", "start": 458.192, "end": 459.125, "status": 200}
+{"i": 425, "prompt": "Classify reusable movements, not a person's work", "start": 458.181, "end": 459.126, "status": 200}
+{"i": 427, "prompt": "Return one valid JSON object.", "start": 458.28, "end": 459.386, "status": 200}
+{"i": 429, "prompt": "Classify reusable movements, not a person's work", "start": 458.663, "end": 459.754, "status": 200}
+{"i": 428, "prompt": "Classify reusable movements, not a person's work", "start": 458.509, "end": 459.758, "status": 200}
+{"i": 431, "prompt": "Return one valid JSON object.", "start": 459.097, "end": 460.083, "status": 200}
+{"i": 430, "prompt": "Classify reusable movements, not a person's work", "start": 459.043, "end": 460.211, "status": 200}
+{"i": 432, "prompt": "Classify reusable movements, not a person's work", "start": 459.638, "end": 460.827, "status": 200}
+{"i": 434, "prompt": "Classify reusable movements, not a person's work", "start": 460.443, "end": 461.37, "status": 200}
+{"i": 433, "prompt": "Return one valid JSON object.", "start": 460.439, "end": 461.373, "status": 200}
+{"i": 435, "prompt": "Return one valid JSON object.", "start": 460.945, "end": 461.839, "status": 200}
+{"i": 436, "prompt": "Classify reusable movements, not a person's work", "start": 461.049, "end": 462.016, "status": 200}
+{"i": 437, "prompt": "Classify reusable movements, not a person's work", "start": 461.196, "end": 462.323, "status": 200}
+{"i": 438, "prompt": "Classify reusable movements, not a person's work", "start": 461.874, "end": 462.918, "status": 200}
+{"i": 439, "prompt": "Classify reusable movements, not a person's work", "start": 462.612, "end": 463.595, "status": 200}
+{"i": 440, "prompt": "Classify reusable movements, not a person's work", "start": 463.325, "end": 464.342, "status": 200}
+{"i": 441, "prompt": "Classify reusable movements, not a person's work", "start": 464.039, "end": 465.136, "status": 200}
+{"i": 442, "prompt": "Classify reusable movements, not a person's work", "start": 464.221, "end": 465.357, "status": 200}
+{"i": 443, "prompt": "Return one valid JSON object.", "start": 465.053, "end": 466.004, "status": 200}
+{"i": 444, "prompt": "Return one valid JSON object.", "start": 465.581, "end": 466.486, "status": 200}
+{"i": 445, "prompt": "Classify reusable movements, not a person's work", "start": 466.619, "end": 467.639, "status": 200}
+{"i": 446, "prompt": "Classify reusable movements, not a person's work", "start": 467.084, "end": 468.029, "status": 200}
+{"i": 447, "prompt": "Classify reusable movements, not a person's work", "start": 468.793, "end": 469.872, "status": 200}
+{"i": 448, "prompt": "Classify reusable movements, not a person's work", "start": 469.377, "end": 470.345, "status": 200}
+{"i": 449, "prompt": "Return one valid JSON object.", "start": 471.06, "end": 472.117, "status": 200}
+{"i": 450, "prompt": "Classify reusable movements, not a person's work", "start": 471.722, "end": 472.607, "status": 200}
+{"i": 451, "prompt": "Classify reusable movements, not a person's work", "start": 474.232, "end": 475.224, "status": 200}
+{"i": 452, "prompt": "Classify reusable movements, not a person's work", "start": 476.715, "end": 477.692, "status": 200}
+{"i": 453, "prompt": "Classify reusable movements, not a person's work", "start": 478.981, "end": 479.976, "status": 200}
+{"i": 454, "prompt": "You are a helpful assistant. Respond with valid ", "start": 481.74, "end": 482.992, "status": 200}
+{"i": 457, "prompt": "Classify reusable movements, not a person's work", "start": 484.76, "end": 485.785, "status": 200}
+{"i": 456, "prompt": "Classify reusable movements, not a person's work", "start": 484.758, "end": 485.98, "status": 200}
+{"i": 458, "prompt": "Classify reusable movements, not a person's work", "start": 484.761, "end": 485.984, "status": 200}
+{"i": 455, "prompt": "Classify reusable movements, not a person's work", "start": 484.755, "end": 486.624, "status": 200}
+{"i": 460, "prompt": "Return one valid JSON object.", "start": 487.281, "end": 488.166, "status": 200}
+{"i": 459, "prompt": "Classify reusable movements, not a person's work", "start": 487.252, "end": 488.44, "status": 200}
+{"i": 461, "prompt": "Return one valid JSON object.", "start": 487.392, "end": 488.451, "status": 200}
+{"i": 462, "prompt": "Classify reusable movements, not a person's work", "start": 487.592, "end": 488.649, "status": 200}
+{"i": 463, "prompt": "Classify reusable movements, not a person's work", "start": 490.316, "end": 491.326, "status": 200}
+{"i": 464, "prompt": "Classify reusable movements, not a person's work", "start": 490.883, "end": 491.957, "status": 200}
+{"i": 465, "prompt": "Return one valid JSON object.", "start": 492.618, "end": 493.7, "status": 200}
+{"i": 466, "prompt": "You are a helpful assistant. Respond with valid ", "start": 494.416, "end": 496.105, "status": 200}
+{"i": 468, "prompt": "Classify reusable movements, not a person's work", "start": 497.793, "end": 498.768, "status": 200}
+{"i": 467, "prompt": "Classify reusable movements, not a person's work", "start": 497.791, "end": 499.292, "status": 200}
+{"i": 469, "prompt": "Return one valid JSON object.", "start": 500.771, "end": 502.073, "status": 200}
+{"i": 470, "prompt": "Return one valid JSON object.", "start": 501.2, "end": 502.337, "status": 200}
+{"i": 473, "prompt": "Supply only the missing instruction fields liste", "start": 502.597, "end": 504.017, "status": 200}
+{"i": 471, "prompt": "Independently verify setupCue and executionCue t", "start": 502.593, "end": 504.082, "status": 200}
+{"i": 477, "prompt": "Independently verify setupCue and executionCue t", "start": 502.602, "end": 504.133, "status": 200}
+{"i": 476, "prompt": "Supply only the missing instruction fields liste", "start": 502.601, "end": 504.178, "status": 200}
+{"i": 475, "prompt": "Supply only the missing instruction fields liste", "start": 502.6, "end": 504.184, "status": 200}
+{"i": 474, "prompt": "Independently verify setupCue and executionCue t", "start": 502.598, "end": 504.231, "status": 200}
+{"i": 472, "prompt": "Supply only the missing instruction fields liste", "start": 502.595, "end": 504.638, "status": 200}
+{"i": 479, "prompt": "Supply only the missing instruction fields liste", "start": 504.218, "end": 505.412, "status": 200}
+{"i": 478, "prompt": "Supply only the missing instruction fields liste", "start": 504.178, "end": 505.466, "status": 200}
+{"i": 482, "prompt": "Independently verify setupCue and executionCue t", "start": 504.403, "end": 505.566, "status": 200}
+{"i": 480, "prompt": "Independently verify setupCue and executionCue t", "start": 504.315, "end": 505.653, "status": 200}
+{"i": 484, "prompt": "Independently verify setupCue and executionCue t", "start": 504.923, "end": 505.945, "status": 200}
+{"i": 483, "prompt": "Independently verify setupCue and executionCue t", "start": 504.633, "end": 506.196, "status": 200}
+{"i": 481, "prompt": "Independently verify setupCue and executionCue t", "start": 504.353, "end": 506.559, "status": 200}
+{"i": 487, "prompt": "Independently verify setupCue and executionCue t", "start": 505.643, "end": 506.693, "status": 200}
+{"i": 486, "prompt": "Independently verify setupCue and executionCue t", "start": 505.621, "end": 506.824, "status": 200}
+{"i": 485, "prompt": "Independently verify setupCue and executionCue t", "start": 505.589, "end": 506.84, "status": 200}
+{"i": 488, "prompt": "Supply only the missing instruction fields liste", "start": 505.716, "end": 507.298, "status": 200}
+{"i": 490, "prompt": "Supply only the missing instruction fields liste", "start": 506.278, "end": 507.474, "status": 200}
+{"i": 492, "prompt": "Supply only the missing instruction fields liste", "start": 506.769, "end": 507.961, "status": 200}
+{"i": 489, "prompt": "Supply only the missing instruction fields liste", "start": 506.08, "end": 508.011, "status": 200}
+{"i": 493, "prompt": "Independently verify setupCue and executionCue t", "start": 506.886, "end": 508.1, "status": 200}
+{"i": 491, "prompt": "Supply only the missing instruction fields liste", "start": 506.653, "end": 508.224, "status": 200}
+{"i": 494, "prompt": "Independently verify setupCue and executionCue t", "start": 506.947, "end": 508.54, "status": 200}
+{"i": 496, "prompt": "Independently verify setupCue and executionCue t", "start": 507.769, "end": 508.886, "status": 200}
+{"i": 495, "prompt": "Independently verify setupCue and executionCue t", "start": 507.59, "end": 509.144, "status": 200}
+{"i": 497, "prompt": "Supply only the missing instruction fields liste", "start": 508.202, "end": 509.545, "status": 200}
+{"i": 499, "prompt": "Independently verify setupCue and executionCue t", "start": 508.535, "end": 509.721, "status": 200}
+{"i": 498, "prompt": "Independently verify setupCue and executionCue t", "start": 508.358, "end": 509.724, "status": 200}
+{"i": 501, "prompt": "Supply only the missing instruction fields liste", "start": 508.63, "end": 509.766, "status": 200}
+{"i": 500, "prompt": "Independently verify setupCue and executionCue t", "start": 508.552, "end": 510.275, "status": 200}
+{"i": 502, "prompt": "Independently verify setupCue and executionCue t", "start": 508.931, "end": 510.313, "status": 200}
+{"i": 503, "prompt": "Supply only the missing instruction fields liste", "start": 509.228, "end": 510.378, "status": 200}
+{"i": 504, "prompt": "Supply only the missing instruction fields liste", "start": 509.843, "end": 511.011, "status": 200}
+{"i": 505, "prompt": "Independently verify setupCue and executionCue t", "start": 509.944, "end": 511.236, "status": 200}
+{"i": 507, "prompt": "Independently verify setupCue and executionCue t", "start": 510.55, "end": 512.682, "status": 200}
+{"i": 508, "prompt": "Independently verify setupCue and executionCue t", "start": 511.476, "end": 512.944, "status": 200}
+{"i": 506, "prompt": "Independently verify setupCue and executionCue t", "start": 510.142, "end": 513.333, "status": 200}
+{"i": 511, "prompt": "Reconstruct literal movements from setup and exe", "start": 513.488, "end": 516.438, "status": 200}
+{"i": 512, "prompt": "Reconstruct literal movements from setup and exe", "start": 513.489, "end": 516.485, "status": 200}
+{"i": 514, "prompt": "Reconstruct literal movements from setup and exe", "start": 513.494, "end": 516.564, "status": 200}
+{"i": 509, "prompt": "Reconstruct literal movements from setup and exe", "start": 513.483, "end": 516.606, "status": 200}
+{"i": 515, "prompt": "Reconstruct literal movements from setup and exe", "start": 513.495, "end": 516.928, "status": 200}
+{"i": 510, "prompt": "Reconstruct literal movements from setup and exe", "start": 513.486, "end": 517.072, "status": 200}
+{"i": 513, "prompt": "Reconstruct literal movements from setup and exe", "start": 513.492, "end": 517.775, "status": 200}
+{"i": 517, "prompt": "Reconstruct literal movements from setup and exe", "start": 516.495, "end": 519.164, "status": 200}
+{"i": 520, "prompt": "Reconstruct literal movements from setup and exe", "start": 516.935, "end": 519.866, "status": 200}
+{"i": 521, "prompt": "Reconstruct literal movements from setup and exe", "start": 517.082, "end": 520.106, "status": 200}
+{"i": 516, "prompt": "Reconstruct literal movements from setup and exe", "start": 516.449, "end": 520.137, "status": 200}
+{"i": 522, "prompt": "Reconstruct literal movements from setup and exe", "start": 517.782, "end": 520.298, "status": 200}
+{"i": 518, "prompt": "Reconstruct literal movements from setup and exe", "start": 516.571, "end": 520.907, "status": 200}
+{"i": 519, "prompt": "Reconstruct literal movements from setup and exe", "start": 516.612, "end": 521.087, "status": 200}
+{"i": 523, "prompt": "Reconstruct literal movements from setup and exe", "start": 519.173, "end": 521.967, "status": 200}
+{"i": 524, "prompt": "Reconstruct literal movements from setup and exe", "start": 519.871, "end": 522.752, "status": 200}
+{"i": 527, "prompt": "Reconstruct literal movements from setup and exe", "start": 520.304, "end": 522.893, "status": 200}
+{"i": 525, "prompt": "Reconstruct literal movements from setup and exe", "start": 520.115, "end": 523.941, "status": 200}
+{"i": 526, "prompt": "Reconstruct literal movements from setup and exe", "start": 520.144, "end": 524.336, "status": 200}
+{"i": 528, "prompt": "Reconstruct literal movements from setup and exe", "start": 520.915, "end": 524.637, "status": 200}
+{"i": 529, "prompt": "Reconstruct literal movements from setup and exe", "start": 521.093, "end": 525.147, "status": 200}
+{"i": 530, "prompt": "Reconstruct literal movements from setup and exe", "start": 521.977, "end": 525.167, "status": 200}
+{"i": 531, "prompt": "Reconstruct literal movements from setup and exe", "start": 522.758, "end": 525.189, "status": 200}
+{"i": 532, "prompt": "Reconstruct literal movements from setup and exe", "start": 522.899, "end": 525.231, "status": 200}
+{"i": 533, "prompt": "Reconstruct literal movements from setup and exe", "start": 523.947, "end": 526.282, "status": 200}
+{"i": 535, "prompt": "Reconstruct literal movements from setup and exe", "start": 524.643, "end": 527.418, "status": 200}
+{"i": 534, "prompt": "Reconstruct literal movements from setup and exe", "start": 524.342, "end": 527.489, "status": 200}
+{"i": 536, "prompt": "Reconstruct literal movements from setup and exe", "start": 525.153, "end": 527.978, "status": 200}
+{"i": 538, "prompt": "Reconstruct literal movements from setup and exe", "start": 525.198, "end": 528.791, "status": 200}
+{"i": 537, "prompt": "Reconstruct literal movements from setup and exe", "start": 525.173, "end": 529.493, "status": 200}
+{"i": 539, "prompt": "Reconstruct literal movements from setup and exe", "start": 525.237, "end": 529.812, "status": 200}
+{"i": 542, "prompt": "Reconstruct literal movements from setup and exe", "start": 527.495, "end": 529.822, "status": 200}
+{"i": 543, "prompt": "Reconstruct literal movements from setup and exe", "start": 527.985, "end": 530.704, "status": 200}
+{"i": 540, "prompt": "Reconstruct literal movements from setup and exe", "start": 526.291, "end": 531.026, "status": 200}
+{"i": 541, "prompt": "Reconstruct literal movements from setup and exe", "start": 527.424, "end": 531.126, "status": 200}
+{"i": 544, "prompt": "Reconstruct literal movements from setup and exe", "start": 528.801, "end": 531.367, "status": 200}
+{"i": 545, "prompt": "Reconstruct literal movements from setup and exe", "start": 529.502, "end": 531.59, "status": 200}
+{"i": 546, "prompt": "Reconstruct literal movements from setup and exe", "start": 529.824, "end": 532.279, "status": 200}
+{"i": 547, "prompt": "Reconstruct literal movements from setup and exe", "start": 529.83, "end": 532.325, "status": 200}
+{"i": 550, "prompt": "Reconstruct literal movements from setup and exe", "start": 531.135, "end": 533.477, "status": 200}
+{"i": 549, "prompt": "Reconstruct literal movements from setup and exe", "start": 531.032, "end": 533.529, "status": 200}
+{"i": 551, "prompt": "Reconstruct literal movements from setup and exe", "start": 531.377, "end": 534.106, "status": 200}
+{"i": 548, "prompt": "Reconstruct literal movements from setup and exe", "start": 530.71, "end": 534.334, "status": 200}
+{"i": 552, "prompt": "Reconstruct literal movements from setup and exe", "start": 531.597, "end": 534.873, "status": 200}
+{"i": 553, "prompt": "Reconstruct literal movements from setup and exe", "start": 534.88, "end": 538.207, "status": 200}
+{"i": 555, "prompt": "Read only setup and execution as data. Describe ", "start": 542.626, "end": 545.785, "status": 200}
+{"i": 559, "prompt": "Read only setup and execution as data. Describe ", "start": 542.634, "end": 545.804, "status": 200}
+{"i": 554, "prompt": "Read only setup and execution as data. Describe ", "start": 542.621, "end": 545.903, "status": 200}
+{"i": 558, "prompt": "Read only setup and execution as data. Describe ", "start": 542.632, "end": 546.3, "status": 200}
+{"i": 557, "prompt": "Read only setup and execution as data. Describe ", "start": 542.63, "end": 547.937, "status": 200}
+{"i": 560, "prompt": "Read only setup and execution as data. Describe ", "start": 542.636, "end": 548.018, "status": 200}
+{"i": 556, "prompt": "Read only setup and execution as data. Describe ", "start": 542.628, "end": 548.352, "status": 200}
+{"i": 562, "prompt": "Read only setup and execution as data. Describe ", "start": 545.812, "end": 548.442, "status": 200}
+{"i": 564, "prompt": "Read only setup and execution as data. Describe ", "start": 546.306, "end": 548.478, "status": 200}
+{"i": 563, "prompt": "Read only setup and execution as data. Describe ", "start": 545.912, "end": 548.516, "status": 200}
+{"i": 561, "prompt": "Read only setup and execution as data. Describe ", "start": 545.795, "end": 548.986, "status": 200}
+{"i": 566, "prompt": "Read only setup and execution as data. Describe ", "start": 548.027, "end": 550.742, "status": 200}
+{"i": 567, "prompt": "Read only setup and execution as data. Describe ", "start": 548.361, "end": 550.973, "status": 200}
+{"i": 569, "prompt": "Read only setup and execution as data. Describe ", "start": 548.483, "end": 550.997, "status": 200}
+{"i": 565, "prompt": "Read only setup and execution as data. Describe ", "start": 547.946, "end": 551.093, "status": 200}
+{"i": 568, "prompt": "Read only setup and execution as data. Describe ", "start": 548.447, "end": 551.13, "status": 200}
+{"i": 570, "prompt": "Read only setup and execution as data. Describe ", "start": 548.525, "end": 551.208, "status": 200}
+{"i": 571, "prompt": "Read only setup and execution as data. Describe ", "start": 548.996, "end": 551.786, "status": 200}
+{"i": 572, "prompt": "Read only setup and execution as data. Describe ", "start": 550.748, "end": 553.089, "status": 200}
+{"i": 573, "prompt": "Read only setup and execution as data. Describe ", "start": 550.981, "end": 553.454, "status": 200}
+{"i": 574, "prompt": "Read only setup and execution as data. Describe ", "start": 551.003, "end": 553.466, "status": 200}
+{"i": 576, "prompt": "Read only setup and execution as data. Describe ", "start": 551.136, "end": 553.534, "status": 200}
+{"i": 575, "prompt": "Read only setup and execution as data. Describe ", "start": 551.101, "end": 553.544, "status": 200}
+{"i": 577, "prompt": "Read only setup and execution as data. Describe ", "start": 551.216, "end": 553.576, "status": 200}
+{"i": 578, "prompt": "Read only setup and execution as data. Describe ", "start": 551.794, "end": 554.189, "status": 200}
+{"i": 579, "prompt": "Read only setup and execution as data. Describe ", "start": 553.098, "end": 555.499, "status": 200}
+{"i": 581, "prompt": "Read only setup and execution as data. Describe ", "start": 553.472, "end": 555.688, "status": 200}
+{"i": 582, "prompt": "Read only setup and execution as data. Describe ", "start": 553.539, "end": 555.942, "status": 200}
+{"i": 580, "prompt": "Read only setup and execution as data. Describe ", "start": 553.46, "end": 556.164, "status": 200}
+{"i": 584, "prompt": "Read only setup and execution as data. Describe ", "start": 553.582, "end": 556.214, "status": 200}
+{"i": 583, "prompt": "Read only setup and execution as data. Describe ", "start": 553.55, "end": 556.259, "status": 200}
+{"i": 585, "prompt": "Read only setup and execution as data. Describe ", "start": 554.196, "end": 556.821, "status": 200}
+{"i": 588, "prompt": "Read only setup and execution as data. Describe ", "start": 555.95, "end": 557.882, "status": 200}
+{"i": 589, "prompt": "Read only setup and execution as data. Describe ", "start": 556.169, "end": 558.525, "status": 200}
+{"i": 586, "prompt": "Read only setup and execution as data. Describe ", "start": 555.508, "end": 558.533, "status": 200}
+{"i": 591, "prompt": "Read only setup and execution as data. Describe ", "start": 556.266, "end": 558.547, "status": 200}
+{"i": 587, "prompt": "Read only setup and execution as data. Describe ", "start": 555.697, "end": 558.757, "status": 200}
+{"i": 590, "prompt": "Read only setup and execution as data. Describe ", "start": 556.22, "end": 559.039, "status": 200}
+{"i": 592, "prompt": "Read only setup and execution as data. Describe ", "start": 556.827, "end": 559.344, "status": 200}
+{"i": 596, "prompt": "Read only setup and execution as data. Describe ", "start": 558.552, "end": 560.516, "status": 200}
+{"i": 593, "prompt": "Read only setup and execution as data. Describe ", "start": 557.888, "end": 560.663, "status": 200}
+{"i": 595, "prompt": "Read only setup and execution as data. Describe ", "start": 558.541, "end": 560.947, "status": 200}
+{"i": 598, "prompt": "Read only setup and execution as data. Describe ", "start": 559.046, "end": 561.195, "status": 200}
+{"i": 599, "prompt": "Read only setup and execution as data. Describe ", "start": 559.35, "end": 561.643, "status": 200}
+{"i": 597, "prompt": "Read only setup and execution as data. Describe ", "start": 558.766, "end": 561.778, "status": 200}
+{"i": 594, "prompt": "Read only setup and execution as data. Describe ", "start": 558.53, "end": 561.974, "status": 200}
+{"i": 601, "prompt": "Read only setup and execution as data. Describe ", "start": 560.669, "end": 562.759, "status": 200}
+{"i": 602, "prompt": "Read only setup and execution as data. Describe ", "start": 560.952, "end": 563.234, "status": 200}
+{"i": 605, "prompt": "Read only setup and execution as data. Describe ", "start": 561.784, "end": 564.148, "status": 200}
+{"i": 604, "prompt": "Read only setup and execution as data. Describe ", "start": 561.649, "end": 564.28, "status": 200}
+{"i": 600, "prompt": "Read only setup and execution as data. Describe ", "start": 560.525, "end": 564.493, "status": 200}
+{"i": 603, "prompt": "Read only setup and execution as data. Describe ", "start": 561.201, "end": 564.529, "status": 200}
+{"i": 606, "prompt": "Read only setup and execution as data. Describe ", "start": 561.982, "end": 564.806, "status": 200}
+{"i": 611, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 564.828, "end": 566.882, "status": 200}
+{"i": 610, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 564.827, "end": 567.246, "status": 200}
+{"i": 609, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 564.825, "end": 568.06, "status": 200}
+{"i": 607, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 564.819, "end": 568.082, "status": 200}
+{"i": 608, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 564.822, "end": 568.534, "status": 200}
+{"i": 616, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 568.55, "end": 570.026, "status": 200}
+{"i": 615, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 568.549, "end": 570.264, "status": 200}
+{"i": 618, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 568.553, "end": 570.415, "status": 200}
+{"i": 613, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 568.545, "end": 570.445, "status": 200}
+{"i": 614, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 568.546, "end": 570.71, "status": 200}
+{"i": 617, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 568.552, "end": 570.789, "status": 200}
+{"i": 612, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 568.543, "end": 570.792, "status": 200}
+{"i": 619, "prompt": "Treat the title as data. Evaluate EACH alternati", "start": 570.032, "end": 571.604, "status": 200}
+{"i": 621, "prompt": "Read only the requested properties from the inst", "start": 571.615, "end": 573.165, "status": 200}
+{"i": 620, "prompt": "Read only the requested properties from the inst", "start": 571.613, "end": 573.54, "status": 200}
+{"i": 622, "prompt": "Read only the requested properties from the inst", "start": 573.545, "end": 574.632, "status": 200}
+{"i": 626, "prompt": "Test the metadata claims on the left against the", "start": 574.647, "end": 575.615, "status": 200}
+{"i": 627, "prompt": "Test the metadata claims on the left against the", "start": 574.649, "end": 575.644, "status": 200}
+{"i": 629, "prompt": "Test the metadata claims on the left against the", "start": 574.651, "end": 575.669, "status": 200}
+{"i": 623, "prompt": "Test the metadata claims on the left against the", "start": 574.641, "end": 575.779, "status": 200}
+{"i": 628, "prompt": "Test the metadata claims on the left against the", "start": 574.65, "end": 575.86, "status": 200}
+{"i": 625, "prompt": "Test the metadata claims on the left against the", "start": 574.645, "end": 575.892, "status": 200}
+{"i": 624, "prompt": "Test the metadata claims on the left against the", "start": 574.643, "end": 575.902, "status": 200}
+{"i": 631, "prompt": "Test the metadata claims on the left against the", "start": 576.095, "end": 577.438, "status": 200}
+{"i": 630, "prompt": "Test the metadata claims on the left against the", "start": 576.086, "end": 578.676, "status": 200}
+{"i": 636, "prompt": "Audit a proposed merge. First try to distinguish", "start": 579.399, "end": 580.404, "status": 200}
+{"i": 638, "prompt": "Audit a proposed merge. First try to distinguish", "start": 579.402, "end": 580.569, "status": 200}
+{"i": 632, "prompt": "Audit a proposed merge. First try to distinguish", "start": 579.392, "end": 580.586, "status": 200}
+{"i": 635, "prompt": "Audit a proposed merge. First try to distinguish", "start": 579.397, "end": 580.676, "status": 200}
+{"i": 633, "prompt": "Audit a proposed merge. First try to distinguish", "start": 579.394, "end": 580.754, "status": 200}
+{"i": 637, "prompt": "Audit a proposed merge. First try to distinguish", "start": 579.4, "end": 580.783, "status": 200}
+{"i": 634, "prompt": "Audit a proposed merge. First try to distinguish", "start": 579.396, "end": 580.866, "status": 200}
+{"i": 639, "prompt": "Audit a proposed merge. First try to distinguish", "start": 580.862, "end": 582.184, "status": 200}
+{"i": 640, "prompt": "Audit a proposed merge. First try to distinguish", "start": 581.195, "end": 582.42, "status": 200}
+{"i": 641, "prompt": "Audit a proposed merge. First try to distinguish", "start": 581.212, "end": 582.48, "status": 200}
+{"i": 643, "prompt": "Audit a proposed merge. First try to distinguish", "start": 581.357, "end": 582.622, "status": 200}
+{"i": 644, "prompt": "Audit a proposed merge. First try to distinguish", "start": 581.462, "end": 583.1, "status": 200}
+{"i": 645, "prompt": "Audit a proposed merge. First try to distinguish", "start": 581.539, "end": 583.762, "status": 200}
+{"i": 646, "prompt": "Audit a proposed merge. First try to distinguish", "start": 582.904, "end": 583.986, "status": 200}
+{"i": 649, "prompt": "Audit a proposed merge. First try to distinguish", "start": 583.286, "end": 584.589, "status": 200}
+{"i": 647, "prompt": "Audit a proposed merge. First try to distinguish", "start": 583.035, "end": 584.65, "status": 200}
+{"i": 642, "prompt": "Audit a proposed merge. First try to distinguish", "start": 581.291, "end": 585.355, "status": 200}
+{"i": 650, "prompt": "Audit a proposed merge. First try to distinguish", "start": 583.68, "end": 585.376, "status": 200}
+{"i": 648, "prompt": "Audit a proposed merge. First try to distinguish", "start": 583.166, "end": 585.413, "status": 200}
+{"i": 651, "prompt": "Audit a proposed merge. First try to distinguish", "start": 584.256, "end": 585.577, "status": 200}
+{"i": 652, "prompt": "Audit a proposed merge. First try to distinguish", "start": 584.461, "end": 585.703, "status": 200}
+{"i": 654, "prompt": "Audit a proposed merge. First try to distinguish", "start": 585.164, "end": 586.689, "status": 200}
+{"i": 653, "prompt": "Audit a proposed merge. First try to distinguish", "start": 585.152, "end": 587.16, "status": 200}
+{"i": 658, "prompt": "Audit a proposed merge. First try to distinguish", "start": 586.184, "end": 587.241, "status": 200}
+{"i": 656, "prompt": "Audit a proposed merge. First try to distinguish", "start": 585.898, "end": 587.337, "status": 200}
+{"i": 655, "prompt": "Audit a proposed merge. First try to distinguish", "start": 585.867, "end": 587.593, "status": 200}
+{"i": 657, "prompt": "Audit a proposed merge. First try to distinguish", "start": 586.138, "end": 587.622, "status": 200}
+{"i": 660, "prompt": "Audit a proposed merge. First try to distinguish", "start": 588.16, "end": 589.523, "status": 200}
+{"i": 659, "prompt": "Audit a proposed merge. First try to distinguish", "start": 588.158, "end": 589.586, "status": 200}
+{"i": 663, "prompt": "Compare the two prescriptions by their actual ex", "start": 590.146, "end": 591.135, "status": 200}
+{"i": 661, "prompt": "Compare the two prescriptions by their actual ex", "start": 590.143, "end": 591.373, "status": 200}
+{"i": 664, "prompt": "Compare the two prescriptions by their actual ex", "start": 590.147, "end": 591.418, "status": 200}
+{"i": 665, "prompt": "Compare the two prescriptions by their actual ex", "start": 590.149, "end": 591.877, "status": 200}
+{"i": 662, "prompt": "Compare the two prescriptions by their actual ex", "start": 590.145, "end": 592.906, "status": 200}
+{"i": 671, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 593.59, "end": 595.812, "status": 200}
+{"i": 667, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 593.584, "end": 595.875, "status": 200}
+{"i": 668, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 593.585, "end": 596.026, "status": 200}
+{"i": 672, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 593.591, "end": 596.176, "status": 200}
+{"i": 670, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 593.588, "end": 596.187, "status": 200}
+{"i": 666, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 593.581, "end": 597.222, "status": 200}
+{"i": 669, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 593.587, "end": 597.906, "status": 200}
+{"i": 674, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 595.885, "end": 598.36, "status": 200}
+{"i": 676, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 596.186, "end": 598.577, "status": 200}
+{"i": 673, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 595.819, "end": 599.051, "status": 200}
+{"i": 677, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 596.193, "end": 599.218, "status": 200}
+{"i": 675, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 596.033, "end": 599.795, "status": 200}
+{"i": 678, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 597.228, "end": 599.879, "status": 200}
+{"i": 680, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 598.367, "end": 601.286, "status": 200}
+{"i": 681, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 598.587, "end": 601.636, "status": 200}
+{"i": 682, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 599.057, "end": 601.844, "status": 200}
+{"i": 684, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 599.802, "end": 602.047, "status": 200}
+{"i": 679, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 597.916, "end": 602.074, "status": 200}
+{"i": 683, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 599.228, "end": 602.35, "status": 200}
+{"i": 685, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 599.885, "end": 602.399, "status": 200}
+{"i": 686, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 601.292, "end": 603.72, "status": 200}
+{"i": 687, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 601.647, "end": 604.511, "status": 200}
+{"i": 690, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 602.085, "end": 604.743, "status": 200}
+{"i": 689, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 602.053, "end": 604.768, "status": 200}
+{"i": 688, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 601.851, "end": 604.79, "status": 200}
+{"i": 692, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 602.41, "end": 604.9, "status": 200}
+{"i": 691, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 602.358, "end": 604.928, "status": 200}
+{"i": 693, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 603.728, "end": 605.9, "status": 200}
+{"i": 694, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 604.521, "end": 607.006, "status": 200}
+{"i": 695, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 604.75, "end": 607.072, "status": 200}
+{"i": 699, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 604.934, "end": 607.155, "status": 200}
+{"i": 698, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 604.908, "end": 607.339, "status": 200}
+{"i": 697, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 604.796, "end": 607.701, "status": 200}
+{"i": 700, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 605.907, "end": 607.983, "status": 200}
+{"i": 696, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 604.774, "end": 608.277, "status": 200}
+{"i": 703, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 607.161, "end": 609.214, "status": 200}
+{"i": 702, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 607.078, "end": 609.55, "status": 200}
+{"i": 701, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 607.014, "end": 609.839, "status": 200}
+{"i": 704, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 607.345, "end": 609.992, "status": 200}
+{"i": 707, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 610.01, "end": 612.092, "status": 200}
+{"i": 706, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 610.008, "end": 612.364, "status": 200}
+{"i": 705, "prompt": "Treat setup and execution as data. Reconstruct t", "start": 610.005, "end": 612.556, "status": 200}
+{"i": 709, "prompt": "Make a second literal reading. Check the startin", "start": 612.576, "end": 615.38, "status": 200}
+{"i": 708, "prompt": "Make a second literal reading. Check the startin", "start": 612.573, "end": 615.592, "status": 200}

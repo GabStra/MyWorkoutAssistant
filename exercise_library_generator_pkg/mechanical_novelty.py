@@ -5,6 +5,7 @@ import math
 import re
 
 from .constraint_space import diverse
+from .inventory_cache import _digest
 
 from .plan_evidence import transfer_questions
 
@@ -57,8 +58,9 @@ def _library_matches(groups, library, primary, supports, ask, receipt):
     for i, row in enumerate(library):
         rows[tuple(sorted(row.get('requiredAccessoryEquipmentIds', [])))][f'L{i}'] = row
     partitions = defaultdict(list)
-    for key in groups:
-        partitions[tuple(item for item, _ in key[-1])].append(key)
+    for key, plan in groups.items():
+        roles = signature(plan, supports)[-1]
+        partitions[tuple(item for item, _ in roles)].append(key)
     matches = {}
     kind = primary['type'] if primary else 'body'
     for equipment, keys in partitions.items():
@@ -94,41 +96,79 @@ def _library_matches(groups, library, primary, supports, ask, receipt):
     return matches
 
 
-def uncovered(plans, primary, supports, library, history, ask, receipt):
-    """Reduce only within this scope. Never change definitions or the solver's plan objects."""
+def _option(plan, primary):
+    return dict(name='', equipmentId=primary and primary['id'], plan=plan)
+
+
+def _key(plan, primary, supports, index):
+    return index.key(_option(plan, primary)) if index is not None else signature(plan, supports)
+
+
+def frontier(plans, primary, supports, index, *, history=(), rendered=()):
+    """Partition validated plans before spending any calls on unresolved library coverage."""
     primary_id = primary and primary['id']
     seen = {}
-    for item in history:
-        if item['equipmentId'] == primary_id:
-            seen.setdefault(signature(item['plan'], supports), dict(source='history', name=item['name']))
-    for record in receipt.get('renderedPlans', []):
-        seen[signature(record['plan'], supports)] = dict(source='current', name=record['candidate']['name'])
-    groups = {}
-    held = []
+    if index is None:
+        for item in history:
+            if item['equipmentId'] == primary_id:
+                seen.setdefault(signature(item['plan'], supports), dict(source='history', name=item['name']))
+    for record in rendered:
+        key = _key(record['plan'], primary, supports, index)
+        seen[key] = dict(source='current', name=record['candidate']['name'])
+    groups, held = {}, []
+    if index is not None:
+        # Local support slot numbers and inventory order must not decide ties.
+        def order(plan):
+            roles = {supports[k]['id']: role for k, role in plan['supports'].items()}
+            return len(roles), json.dumps(dict(plan, supports=roles), sort_keys=True)
+
+        plans = sorted(plans, key=order)
     for plan in plans:
         issues = transfer_questions(plan, primary['type'] if primary else None)
         if issues:
             held.append(dict(plan=plan, reasons=issues))
             continue
-        key = signature(plan, supports)
-        # Prefer the simplest equivalent setup, preserving the solver's stable tie order.
+        key = _key(plan, primary, supports, index)
         if key not in groups or len(plan['supports']) < len(groups[key]['supports']):
             groups[key] = plan
-    pending = {key: plan for key, plan in groups.items() if key not in seen}
-    rows = [r for r in library if r.get('equipmentId') == primary_id]
+    available, covered = [], []
+    for key, plan in groups.items():
+        match = seen.get(key)
+        if match is None and index is not None:
+            if hit := index.match(_option(plan, primary)):
+                prior = hit['previous']
+                match = dict(source=prior['source'], name=prior['name'])
+        if match:
+            covered.append(dict(plan=plan, **match))
+        else:
+            available.append(plan)
+    coverage = dict(inputPlans=len(plans), transferHolds=held, ambiguous=[],
+                    equivalentVariants=len(plans) - len(held) - len(groups),
+                    covered=covered, available=len(available))
+    if index is not None:
+        coverage.update(equipmentId=primary_id, offeredPlans={})
+    return available, coverage
+
+
+def uncovered(plans, primary, supports, library, history, ask, receipt, *, index=None):
+    """Only unaccounted tasks need the two independent library comparisons."""
+    available, coverage = frontier(plans, primary, supports, index, history=history,
+                                   rendered=receipt.get('renderedPlans', ()))
+    pending = {_key(p, primary, supports, index): p for p in available}
+    rows = [r for r in library if r.get('equipmentId') == (primary and primary['id'])
+            and (index is None or r.get('id') not in index.bound_ids)]
     matches = _library_matches(pending, rows, primary, supports, ask, receipt)
     # A legacy row cannot establish multiple mutually distinct tasks. Keep
     # these uncertain options available after the unclaimed ones.
     counts = Counter(match['id'] or match['name'] for match in matches.values())
     ambiguous = {key: match for key, match in matches.items()
                  if counts[match['id'] or match['name']] > 1}
-    seen.update({key: match for key, match in matches.items() if key not in ambiguous})
-    available = [p for key, p in groups.items() if key not in seen]
-    covered = [dict(plan=p, **seen[key]) for key, p in groups.items() if key in seen]
-    receipt.setdefault('mechanicalCoverage', []).append(dict(
-        inputPlans=len(plans), libraryRows=len(rows), transferHolds=held,
-        ambiguous=[dict(plan=groups[key], **match) for key, match in ambiguous.items()],
-        equivalentVariants=len(plans) - len(held) - len(groups), covered=covered, available=len(available)))
+    available = [p for key, p in pending.items() if key not in matches or key in ambiguous]
+    coverage['covered'].extend(dict(plan=p, **matches[key]) for key, p in pending.items()
+                               if key in matches and key not in ambiguous)
+    coverage.update(libraryRows=len(rows), available=len(available),
+                    ambiguous=[dict(plan=pending[key], **match) for key, match in ambiguous.items()])
+    receipt.setdefault('mechanicalCoverage', []).append(coverage)
     return available
 
 
@@ -258,29 +298,38 @@ def _loading(plan):
             json.dumps(plan.get('extension'), sort_keys=True))
 
 
-def prioritize(plans, prior, coverage, limit=80, *, previous=(), supports=None):
-    """Offer unseen tasks first. Reconsider earlier offers only with spare capacity."""
-    offered = {signature(plan, supports) for batch in previous
-               for plan in batch.get('offeredPlans', {}).values()}
+def prioritize(plans, prior, coverage, limit=80, *, previous=(), supports=None, index=None, primary=None):
+    """Schedule least-visited tasks first, retaining diversity and novelty within a page."""
+    offered = Counter(_key(plan, primary, supports, index) for batch in previous
+                      for plan in batch.get('offeredPlans', {}).values())
     tasks = {_task(p) for p in prior}
     loads = {_loading(p) for p in prior}
     ambiguous = [entry['plan'] for entry in coverage['ambiguous']]
     groups = defaultdict(list)
     for plan in plans:
         tier = 'action' if _task(plan) not in tasks else 'loading' if _loading(plan) not in loads else 'variant'
-        repeat = bool(offered) and signature(plan, supports) in offered
-        groups[repeat, 'ambiguous' if plan in ambiguous else tier].append(plan)
+        if index is not None:
+            visits = index.visits(_option(plan, primary)) + offered[_key(plan, primary, supports, index)]
+        else:
+            visits = int(bool(offered) and signature(plan, supports) in offered)
+        groups[visits, 'ambiguous' if plan in ambiguous else tier].append(plan)
     result = []
     if prior:
         coverage['priority'] = {}
-    for repeat in (False, True):
+    coverage['newOffers'] = 0
+    for visits in sorted({n for n, _ in groups}):
         for tier in ('action', 'loading', 'variant', 'ambiguous'):
-            for plan in diverse(groups[repeat, tier], limit=limit - len(result)):
+            for plan in diverse(groups[visits, tier], limit=limit - len(result)):
                 if prior:
                     coverage['priority'][f'C{len(result)}'] = tier
                 result.append(plan)
-        if not repeat:
+        if not visits:
             coverage['newOffers'] = len(result)
+        if len(result) == limit:
+            break
+    if index is not None:
+        unseen = sum(len(batch) for (n, _), batch in groups.items() if not n)
+        coverage['remainingUnseen'] = unseen - coverage['newOffers']
     return result
 
 
@@ -599,12 +648,21 @@ def normalized_task(plan, primary, supports):
 class TaskIndex:
     """Track only grounded physical plans. Names identify evidence, never equivalence."""
 
-    def __init__(self, equipment, history):
+    def __init__(self, equipment, history, *, sources=()):
         from .structured_discovery import resources, validate_plan
         self.primary = {item['id']: item for item in equipment['equipments']}
         self.primary[None] = None
         _, self.supports = resources(equipment, set())
+        self.slots = {item['id']: slot for slot, item in self.supports.items()}
         self.seen = defaultdict(list)
+        self.bound_ids = set()
+        self.offers = Counter()
+        for source in filter(None, sources):
+            registry = source.get('movementRegistry', {})
+            if registry.get('version') == 1:
+                # Archives may share ancestors. Re-importing one must be idempotent.
+                self.offers |= Counter({k: n for k, n in registry.get('offers', {}).items()
+                                        if type(n) is int and n > 0})
         for row in history:
             if row.get('equipmentId') not in self.primary or 'equipmentId' not in row:
                 continue
@@ -620,6 +678,21 @@ class TaskIndex:
 
     def key(self, row):
         return normalized_task(row['plan'], self.primary[row['equipmentId']], self.supports)
+
+    def offer_id(self, row):
+        return _digest([row['equipmentId'], self.key(row)])
+
+    def visits(self, row):
+        return self.offers[self.offer_id(row)]
+
+    def record_offers(self, scopes):
+        """Join parallel receipts once. A visit changes priority, never acceptance."""
+        for scope in scopes:
+            for page in scope.get('mechanicalCoverage', ()):
+                if 'equipmentId' in page:
+                    self.offers.update(self.offer_id(dict(equipmentId=page['equipmentId'], plan=plan))
+                                       for plan in page['offeredPlans'].values())
+        return dict(version=1, offers=dict(self.offers))
 
     def add(self, row, source='current'):
         self.seen[self.key(row)].append(dict(source=source, name=row['name'],
@@ -654,6 +727,12 @@ class TaskIndex:
                     continue
                 primary = self.primary[row.get('equipmentId')]
                 plan = record['plan']
+                # S0, S1, ... are local to an inventory. Rebind a sole support by
+                # its reviewed ID. Never guess a multi-support role assignment.
+                ids = row.get('requiredAccessoryEquipmentIds', ())
+                if len(ids) == len(plan['supports']) == 1:
+                    role, = plan['supports'].values()
+                    plan = dict(plan, supports={self.slots[ids[0]]: role})
                 fields = validate_plan(plan, primary, self.supports)
                 if _candidate_key(dict(fields, name=row['name'])) != _candidate_key(row):
                     continue
@@ -662,7 +741,8 @@ class TaskIndex:
                 if any(record['cues'][k] != value or inferred[k] != value for k, value in cues.items()):
                     continue
                 self.add(dict(name=row['name'], equipmentId=row.get('equipmentId'), plan=plan), 'retained')
-                retained[row['id']] = record
+                self.bound_ids.add(row['id'])
+                retained[row['id']] = dict(record, plan=plan)
             except (KeyError, TypeError, ValueError, AttributeError):
                 continue
         return retained

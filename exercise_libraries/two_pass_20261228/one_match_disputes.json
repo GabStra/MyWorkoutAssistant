@@ -1,0 +1,34 @@
+[
+  {
+    "candidate": {
+      "n": 47,
+      "name": "Barbell Stiff-Legged Deadlift",
+      "equipment": [
+        "Barbell"
+      ],
+      "tracking": "WEIGHT",
+      "setup": "Stand with feet hip-width, grip barbell just outside thighs, brace trunk, and keep bar close to legs.",
+      "execution": "Hinge at hips, lower bar along legs with flat back, then drive hips forward to stand.",
+      "primary": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING"
+      ]
+    },
+    "alternatives": [
+      {
+        "n": -111,
+        "name": "Barbell Romanian Deadlift",
+        "equipment": [
+          "Barbell"
+        ],
+        "tracking": "WEIGHT",
+        "setup": "Stand with feet hip-width and grip the barbell with both hands at thigh level; brace the trunk and keep the bar close.",
+        "execution": "Push the hips back, lowering the bar along the legs with a neutral spine, then drive the hips forward to return to standing.",
+        "primary": [
+          "BACK_GLUTEAL",
+          "BACK_HAMSTRING"
+        ]
+      }
+    ]
+  }
+]

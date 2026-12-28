@@ -1,0 +1,97 @@
+[
+  {
+    "n": 1007,
+    "name": "Barbell Floor Press",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on the floor, grip the barbell with both hands, elbows bent and shoulders stabilized.",
+    "execution": "Press the barbell upward through shoulder horizontal adduction and elbow extension, then lower under control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 1016,
+    "name": "Ring Chin-Up",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from the rings with both hands gripping each ring, arms extended and shoulders settled; keep the rings close to your body.",
+    "execution": "Pull your chest toward the rings by flexing the elbows and driving the shoulders down, then lower under control to the hanging start.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 1019,
+    "name": "Barbell Stiff-Legged Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet under hips, hold the bar with both hands at thigh level, and brace the trunk.",
+    "execution": "Hinge at the hips with both hands gripping the bar, lower it along the thighs, then extend the hips to return upright.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 1026,
+    "name": "Incline Bench Dumbbell Lateral Raise",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands.",
+    "execution": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 1027,
+    "name": "Incline Bench Barbell Scapular Protraction",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on an inclined bench holding one barbell with both hands with arms extended in front of your chest.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 1036,
+    "name": "Dumbbell Rear Delt Fly",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a dumbbell in each hand, hinge forward slightly with a neutral spine and soft elbows.",
+    "execution": "With a slight elbow bend, raise the dumbbells out to the sides by moving the upper arms horizontally away from the midline, then lower under control.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ]
+  },
+  {
+    "n": 1037,
+    "name": "Incline Bench Single-Arm Cable Rear Delt Fly",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand with arm reaching forward at chest height and the pulley in front.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ]
+  }
+]

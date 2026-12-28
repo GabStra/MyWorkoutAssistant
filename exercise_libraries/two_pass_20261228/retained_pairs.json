@@ -1,0 +1,872 @@
+[
+  {
+    "n": 1,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 2,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 3,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 4,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 5,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 6,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 7,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 8,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 9,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 10,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 11,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 12,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 13,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 14,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 15,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 16,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 17,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 18,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 19,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 20,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 21,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 22,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 23,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 24,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 25,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 26,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 27,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 28,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 29,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 30,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 31,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 32,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 33,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 34,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 35,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 36,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 37,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 38,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 39,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 40,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 41,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 42,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 43,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 44,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 45,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 46,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 47,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 48,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 49,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 50,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 51,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 52,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 53,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 54,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 55,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 56,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 57,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 58,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 59,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 60,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 61,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 62,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 63,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 64,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 65,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 66,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 67,
+    "peer": 32,
+    "verdict": "uncertain",
+    "reason": "Same split stance, single dumbbell and squat path as 32. The loaded hand is unspecified, so it could match the same-side hold or be contralateral."
+  },
+  {
+    "n": 68,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 69,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 70,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 71,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 72,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 73,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 74,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 75,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 76,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 77,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 78,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 79,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 80,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 81,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 82,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 83,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 84,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 85,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 86,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 87,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 88,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 89,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 90,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 91,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 92,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 93,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 94,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 95,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 96,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 97,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 98,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 99,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 100,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 101,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 102,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 103,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 104,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 105,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 106,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 107,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 108,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 109,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 110,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 111,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 112,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 113,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 114,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 115,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 116,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 117,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 118,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 119,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 120,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 121,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 122,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 123,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 124,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 125,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 126,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 127,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 128,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 129,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 130,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 131,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 132,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 133,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 134,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 135,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 136,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 137,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 138,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 139,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 140,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 141,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 142,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 143,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 144,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 145,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  }
+]

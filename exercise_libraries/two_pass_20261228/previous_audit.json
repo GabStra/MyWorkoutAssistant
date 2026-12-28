@@ -1,0 +1,1971 @@
+[
+  {
+    "n": 2001,
+    "name": "Barbell Scapular Retraction",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding one barbell with both hands with arms reaching forward.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS"
+    ],
+    "verdict": "uncertain",
+    "reason": "Phrasing 'arms reaching forward' while hinged forward is ambiguous between arms hanging straight down versus reaching out ahead. / 'Arms reaching forward' while hinged over is ambiguous as to whether arms hang vertically under the shoulders or reach out ahead of the torso.",
+    "target": "",
+    "id": "aeaa53db-2a11-50c6-888a-87cbf68970a7",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 1,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Straight elbows isolate retraction with a hinged barbell load."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2002,
+    "name": "Seated Incline Bench Single-Arm Cable Chest Press",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand at chest level and the pulley behind you.",
+    "execution": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "uncertain",
+    "reason": "With the pulley behind an inclined bench, the backrest can interfere with the cable path unless the bench is offset to the side of the pulley. / With the pulley behind an inclined bench, offsetting the bench or cable line to clear the backrest is not specified.",
+    "target": "",
+    "id": "1662e68c-4566-59a3-83be-0dda45345b28",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 2,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Inclined seating and one handle distinguish this press from flat seating and rope pressing."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2003,
+    "name": "Seated Flat Bench Single-Arm Cable Chest Press",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench gripping the cable handle with one hand at chest level and the pulley behind you.",
+    "execution": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "75f1cb45-db0d-5918-92fc-3ed52325fdc3",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 3,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Flat seating with one handle changes support relative to inclined and kneeling presses."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2004,
+    "name": "Weighted Vest Romanian Deadlift",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand wearing a weight vest.",
+    "execution": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "531b2c42-a707-5b96-b983-da5cb89aba5d",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 4,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Both feet bear the vest load through the hinge, unlike the single-leg version."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2005,
+    "name": "Weighted Vest Reverse Lunge",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Wear the weight vest securely over the torso and stand tall with feet hip-width apart, remaining upright with the feet alone bearing the body.",
+    "execution": "Step back into a reverse lunge, lower under control, then drive through the front foot to stand tall.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 5,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "The vest loads a backward step without handheld weights."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2006,
+    "name": "Dumbbell Scapular Protraction",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on a flat bench holding two dumbbells with both hands with arms extended in front of your chest.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "91439dfe-497a-5d71-b885-87fb72c0092d",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 6,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Two dumbbells and flat bench support distinguish this straight-arm reach."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2007,
+    "name": "Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": "",
+    "id": "bc69b8ce-9497-54fb-8bdd-68d29b9a500a",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 7,
+      "peer": 51,
+      "verdict": "uncertain",
+      "reason": "No cues establish a Romanian variation separate from the paired dumbbell hinge described by 51."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2008,
+    "name": "Barbell Bench Press",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench with feet planted and grip the barbell at shoulder width after unracking it from the rack.",
+    "execution": "Lower the barbell under control to mid-chest, then press it up until arms are extended.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 8,
+      "peer": -4,
+      "verdict": "uncertain",
+      "reason": "Both use a shoulder-width flat press. Mid-chest versus lower-chest contact may reflect a different elbow path, but grip separation is unclear."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2009,
+    "name": "Seated Incline Bench Cable Rope Chest Press",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable rope with both hands at chest level and the pulley behind you.",
+    "execution": "Press the load forward from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "issue",
+    "reason": "The inclined bench backrest directly blocks a single cable rope coming from a pulley behind the lifter to chest level. / With a single pulley behind an inclined bench, the inclined backrest blocks the cable path from behind the torso to chest level for a two-handed rope press.",
+    "target": "",
+    "id": "37ffe189-3c7e-57d8-b52b-db4c07245667",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 9,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Two hands share the rope on an inclined seat."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2010,
+    "name": "Seated Single-Arm Cable Row",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Draw your elbow back toward your ribs, moving the handle back, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "5bc47ce8-f9fd-50eb-ac48-7b8727df8e22",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 10,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "A seated one-handle row differs from standing and half-kneeling rows."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2011,
+    "name": "Standing Cable Rope Row",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+    "execution": "Draw your elbows back toward your ribs, moving the rope back, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "cf4ee780-e6a9-57a3-b9ec-8fb533c1cc75",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 11,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Standing bilateral rope pull to ribs uses elbow flexion and differs from a face pull."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2012,
+    "name": "Ab Wheel Rollout",
+    "equipment": [
+      "Ab Wheel"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Kneel behind the ab wheel with hands on the handles, arms straight, and hips stacked over the knees.",
+    "execution": "Roll the wheel forward under control while bracing the trunk, then pull the wheel back toward the knees without letting the hips sag.",
+    "primary": [
+      "FRONT_ABS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "fedad881-86d9-59a8-b93c-08f30f24fd5e",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 12,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Rolling out and returning adds dynamic repetitions to the wheel hold."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2013,
+    "name": "Seated Flat Bench Cable Rope Scapular Protraction",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench gripping the cable rope with both hands with arms extended in front of your chest and the pulley behind you.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load forward, then reverse without swinging your arms.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "uncertain",
+    "reason": "Routing a single cable rope from behind the body to both hands extended in front of the chest has ambiguous cable clearance around the torso or shoulders. / With a single pulley directly behind the torso and both hands holding the rope in front of the chest, cable routing/clearance around the body or shoulders is unspecified.",
+    "target": "",
+    "id": "4a4ae1c2-27a3-5e89-b016-147499e79c69",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 13,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Flat seated support distinguishes this bilateral rope reach."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2014,
+    "name": "Single-Arm Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie on a flat bench holding one dumbbell over the chest with a neutral grip; brace the trunk and keep the feet planted.",
+    "execution": "Lower the dumbbell under control to the side of the chest, then press it back over the shoulder to full elbow extension; keep the torso still.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "75ae2524-1d4f-5bd6-9028-5c996aa78c9d",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 14,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "One hand presses alone on a flat bench, unlike a shared two-hand press or inclined press."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2015,
+    "name": "Bench-Supported Plank",
+    "equipment": [
+      "Adjustable Bench"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Start in a plank with both hands on a flat bench and toes on the floor.",
+    "execution": "Brace your trunk and keep your spine neutral without moving. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "d760fd03-dfc8-54bb-91de-589c1d12d3f7",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 15,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Hands on the bench support an unweighted timed hold."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2016,
+    "name": "Single-Arm Dumbbell Floor Fly",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on the floor holding one dumbbell with one hand.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "0942accb-125c-5919-862c-f8370c20d36d",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 16,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Floor support limits the unilateral fly compared with a bench."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2017,
+    "name": "Kneeling Dumbbell Front Raise",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel holding two dumbbells with both hands.",
+    "execution": "Raise your arms in front of you, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "6f489b39-548f-54a3-84e2-066dca653f9a",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 17,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Kneeling changes lower-body support for the paired front raise."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2018,
+    "name": "Standing Cable Rope Scapular Protraction",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable rope with both hands with arms extended in front of your chest and the pulley behind you.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load forward, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_UPPER_BACK",
+      "FRONT_TRAPEZIUS"
+    ],
+    "verdict": "uncertain",
+    "reason": "Routing a single cable rope from behind the body to both hands extended in front of the chest has ambiguous cable clearance around the torso or shoulders. / With a single pulley directly behind the body and both hands holding the rope in front of the chest, cable routing/clearance around the torso or shoulders is unspecified.",
+    "target": "BACK_UPPER_BACK and FRONT_TRAPEZIUS are implausible for scapular protraction, which primarily targets serratus anterior/anterior chest.",
+    "id": "b780f56e-c430-51fc-b1f0-4092a3b5cf0e",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 18,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Standing changes support for the bilateral rope reach."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2019,
+    "name": "Dumbbell Hip Thrust",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on the floor with your upper back against a flat bench, feet planted, and a dumbbell across your hips held with both hands.",
+    "execution": "Drive hips up to align torso with thighs, squeezing glutes; lower under control with dumbbell held steady across hips.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ],
+    "verdict": "issue",
+    "reason": "Equipment specifies Dumbbell Pair, but the setup explicitly uses a single dumbbell held across the hips with both hands. / Equipment specifies Dumbbell Pair, but the setup uses a single dumbbell held across the hips with both hands.",
+    "target": "",
+    "id": "5d79b519-7a68-50cb-8775-9147ac8f23bb",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 19,
+      "peer": -141,
+      "verdict": "duplicate",
+      "reason": "Both cue one dumbbell across the hips held by both hands with upper back on a flat bench, despite the pair equipment tag."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2020,
+    "name": "Single-Arm Dumbbell Farmer's Walk",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall holding one dumbbell in one hand at your side. Keep your path clear.",
+    "execution": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+    "primary": [
+      "FRONT_ABS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "6f28b777-9fe2-5d89-8a7a-d48acb7df065",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 20,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "One-sided carrying challenges lateral stability during the timed walk."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2021,
+    "name": "Barbell Overhead Press",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width apart and grip the barbell just outside shoulder width, resting it at the front of the shoulders with elbows forward. Brace the trunk.",
+    "execution": "Press the bar upward over the shoulders to lockout, then lower under control to the front of the shoulders. Keep the trunk braced throughout.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "b2eb7ebc-ddde-5c85-b44a-44186932e1b8",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 21,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Standing barbell pressing differs from kneeling and seated pressing."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2022,
+    "name": "Dumbbell Rear Delt Fly",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet planted, hold a dumbbell in each hand, hinge slightly at the hips, and let the arms hang forward with elbows soft.",
+    "execution": "Lift the dumbbells out and back by moving at the shoulders, pause briefly, then lower under control to the hanging start for each repetition.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "046240bb-227d-56d3-900c-af3d2979c7dd",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 22,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Unsupported bilateral hinged fly differs from prone bench support."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2023,
+    "name": "Ring Row",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hold a ring in each hand and set the rings at chest height. Walk the feet forward until the body is straight and supported by the feet and hands.",
+    "execution": "Keep body straight, pull chest to the rings by driving elbows back and squeezing shoulder blades; lower with control.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "397e486b-a8ce-57fe-877e-a69a206dc623",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 23,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Feet stay on the ground without vest loading or heel elevation."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2024,
+    "name": "Barbell Pendlay Row",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand over a barbell with feet hip-width, hinge at hips until torso is roughly parallel to floor, and grip the bar just outside legs with arms straight.",
+    "execution": "With torso hinged and back flat, row the bar toward the lower ribs, then lower it to a dead stop on the floor.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "be1275db-09a4-5622-aaa1-bd48cfee6fda",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 24,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Each rep comes to a dead stop on the floor unlike the suspended row."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2025,
+    "name": "Seated Incline Bench Cable Rope Row",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+    "execution": "Draw your elbows back toward your ribs, moving the rope back, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "cbf0f6ab-bf8f-533a-8b66-56b154b8a243",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 25,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Inclined seated rope row bends both elbows unlike the straight-arm retraction."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2026,
+    "name": "Half-Kneeling Single-Arm Cable Scapular Retraction",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load back, then reverse without swinging your arm.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "uncertain",
+    "reason": "Title specifies Half-Kneeling, but setup only says 'Kneel' without specifying the half-kneeling stance or pulley height.",
+    "target": "",
+    "id": "19384014-1067-59d3-9f8a-2bad012e2e59",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 26,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Kneeling support differs from standing one-arm retraction."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2027,
+    "name": "Half-Kneeling Single-Arm Cable Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "caca728a-190b-5617-a770-7ec7af0c9f9f",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 27,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Half-kneeling and active elbow flexion distinguish this high cable pull."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2028,
+    "name": "Prone Single-Arm Dumbbell Scapular Retraction",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on a flat bench holding one dumbbell with one hand with arm reaching forward.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "issue",
+    "reason": "A standard flat adjustable bench lacks floor clearance for a straight arm holding a dumbbell to hang underneath, and 'arm reaching forward' is ambiguous. / A standard flat adjustable bench typically lacks floor clearance for a straight hanging arm holding a dumbbell, and 'arm reaching forward' is ambiguous.",
+    "target": "",
+    "id": "4daf10af-62d9-50e4-9944-562325804e08",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 28,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Flat prone support isolates unilateral scapular movement."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2029,
+    "name": "Barbell Front Raise",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one barbell with both hands.",
+    "execution": "Raise your arms in front of you, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "0f9b6b57-f96d-5d20-b260-b8a16b78a93b",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 29,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "A shared bar links the hands during the front raise."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2030,
+    "name": "Cable Straight Arm Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing the cable at an adjustable height. Grip the rope with both hands, arms extended, and hinge slightly so the rope is forward.",
+    "execution": "Keep arms extended, stand tall with slight hinge, and pull rope down to thighs using shoulder extension.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "uncertain",
+    "reason": "Setup says 'at an adjustable height' without specifying that the pulley must be set high. / Pulley height is described only as 'an adjustable height' rather than set high for a pulldown.",
+    "target": "",
+    "id": "9a882c4a-fe45-572d-97cd-0fb405b7664e",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 30,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Bilateral rope shoulder extension keeps elbows straight."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2031,
+    "name": "Bench Dip",
+    "equipment": [
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Sit at the bench edge, hands on the bench beside hips, fingers forward.",
+    "execution": "Lower hips with elbow flexion, then press up by extending elbows.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "a10b4ab0-b575-5da6-967f-ebbc922689d1",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 31,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Fixed bench support differs from suspended rings."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2032,
+    "name": "Incline Bench Barbell Overhead Press",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding one barbell with both hands at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "issue",
+    "reason": "No squat rack is listed for unracking a barbell while seated on an incline bench, and the near-vertical backrest angle needed for an overhead press vs. incline press is unspecified. / No Squat Rack is listed in equipment (despite being available), making unracking and racking a barbell while seated on an incline bench impractical; the setup also omits the bench angle needed to distinguish a near-vertical overhead press from an incline press.",
+    "target": "",
+    "id": "735c920f-d786-5191-ac90-c519a16ca17e",
+    "status": "EARLY",
+    "usedDraft": true,
+    "novelty": {
+      "n": 32,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Seated incline support and pressing overhead from shoulders distinguish this from a chest press."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2033,
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing away from bench, rear foot on bench, single dumbbell held at side.",
+    "execution": "Lower by flexing front knee and hip, then extend hip and knee to rise.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 33,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "One side carries the load with rear foot elevated."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2034,
+    "name": "Dumbbell Farmer's Walk",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall holding two dumbbells, one in each hand at your sides. Keep your path clear.",
+    "execution": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_CALVES",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "79015bc1-85ec-5ba4-9277-f7f190a4fdc6",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 34,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Two separate loads balance the timed carry."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2035,
+    "name": "Weighted Vest Ring Row",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand facing the rings, grip both handles with two hands, lean back with arms extended and body straight, feet forward as counterweight.",
+    "execution": "Pull chest toward the rings by driving elbows back and squeezing shoulder blades together, then lower under control to full arm extension.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "6ad28736-f32c-5738-ab3a-f9fd6d86da99",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 35,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Vest loading distinguishes this from the bodyweight ring row."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2036,
+    "name": "Seated Flat Bench Cable Rope Lat Pulldown",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench gripping the cable rope with both hands overhead and the pulley high.",
+    "execution": "Draw your elbows down toward your sides, moving the rope down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "c85fe419-3531-5340-b739-e5727eb399c1",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 36,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Flat seated bilateral rope pulldown differs from single-handle and standing versions."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2037,
+    "name": "Dumbbell Bent-Over Row",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward at hips with neutral spine, hold one dumbbell in each hand, arms hanging straight down.",
+    "execution": "Pull dumbbells toward ribs using one hand grip on each handle, drive elbows back and squeeze shoulder blades, lower under control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "7e03eeda-b1f3-581a-be7b-3dc632bcf6c6",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 37,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Both arms row from an unsupported hinge."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2038,
+    "name": "Incline Barbell Scapular Protraction",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on an inclined bench holding one barbell with both hands with arms extended in front of your chest.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "uncertain",
+    "reason": "No squat rack is included or mentioned for getting the barbell into position on an inclined bench. / No squat rack is listed, making it awkward to get a loaded barbell into an incline position.",
+    "target": "BACK_UPPER_BACK is implausible for scapular protraction, which primarily targets serratus anterior/anterior chest rather than upper back retractors.",
+    "id": "70c35c89-d163-5cf1-b450-bc6a601f5443",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 38,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "An inclined barbell reach keeps elbows extended throughout."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2039,
+    "name": "Single-Arm Dumbbell Bent-Over Rear Delt Fly",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward with left hand and knee on a flat bench, right foot on the floor and one dumbbell hanging in your right hand.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "9a3ddd5b-472f-5c7a-8248-56d6dcaf5add",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 39,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Hand and knee support on the bench change the unilateral reverse fly."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2040,
+    "name": "Seated Single-Arm Dumbbell Overhead Press",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one dumbbell with one hand at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "f76adab3-608b-5ab8-b845-11b79fdd1a8a",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 40,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Flat seated support with one arm pressing differs from paired or standing presses."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2041,
+    "name": "Standing Cable Rope Lat Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable rope with both hands overhead and the pulley high.",
+    "execution": "Draw your elbows down toward your sides, moving the rope down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "uncertain",
+    "reason": "Standing with arms overhead under a high pulley may lack vertical pulley height/clearance for full overhead range of motion compared to kneeling or seated. / Standing overhead under a high pulley may lack vertical clearance for full arm extension on a standard cable setup unless stepping back or kneeling.",
+    "target": "",
+    "id": "abbc8a7f-a675-50f2-acfc-24837f1fa365",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 41,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Standing bilateral overhead pull bends both elbows."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2042,
+    "name": "Barbell Clean",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": "",
+    "id": "91e973b3-b53d-5650-bb0d-c0c0d0850615",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 42,
+      "peer": 43,
+      "verdict": "uncertain",
+      "reason": "Missing clean cues and unspecified power-clean catch depth leave the receiving position unresolved."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2043,
+    "name": "Barbell Power Clean",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand over the bar, hinge at hips, grip wider than knees, chest up, shoulders over bar.",
+    "execution": "Drive through the floor, extend hips, knees and ankles, then pull elbows high and catch at shoulders.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "ff7eddcc-dde7-5eef-bd77-ed50e468afef",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 43,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "The described explosive floor pull to shoulder catch is the clearer clean entry."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2044,
+    "name": "Weighted Vest Forward Walk",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall wearing a secured weight vest with a clear path ahead.",
+    "execution": "Walk forward with steady alternating steps while keeping your trunk upright.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "7602c2d0-9aa2-5464-b3c7-4bfdb544969a",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 44,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "A vest supplies the walking load without grip demands."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2045,
+    "name": "Barbell Romanian Deadlift to Barbell Shrug",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one barbell with both hands at thigh level.",
+    "execution": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_TRAPEZIUS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "2fe0bc40-dbe9-5cd3-ab32-763131f85d04",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 45,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "One repetition combines a barbell hinge with shoulder elevation."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2046,
+    "name": "Seated Barbell Shrug",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one barbell with both hands.",
+    "execution": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS"
+    ],
+    "verdict": "issue",
+    "reason": "While seated on a flat bench, the thighs block a barbell from hanging freely at arm's length for shrugs. / When seated on a flat bench holding a barbell with both hands, the bar rests on the thighs and blocks the arms from hanging freely for a full-range shrug.",
+    "target": "",
+    "id": "501c4b6a-3a1d-5937-9034-0f6ba4acbe29",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 46,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Seated support changes the barbell shrug stance."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2047,
+    "name": "Half-Kneeling Single-Arm Cable Chest Press",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand at chest level and the pulley behind you.",
+    "execution": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "0ea4403d-e89a-5c3a-8d8f-919e70427c8e",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 47,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Half-kneeling support distinguishes this unilateral cable press."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2048,
+    "name": "Dumbbell Push Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with feet hip-width apart, holding a dumbbell at each shoulder with elbows bent and palms facing forward.",
+    "execution": "Dip slightly by bending knees and hips, then drive through legs to extend elbows and press dumbbells overhead; lower under control and reset each repetition.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "1a2b1318-eb78-5762-8647-6eedf0218dd9",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 48,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "A shallow dip and leg drive initiate the paired overhead press."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2049,
+    "name": "Barbell Split Squat",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": "",
+    "id": "302ed40c-5fa2-5ba1-92c9-fc68ff7d77d1",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 49,
+      "peer": 60,
+      "verdict": "distinct",
+      "reason": "A split squat keeps the feet planted in a split stance. The reverse lunge steps back and returns on alternating sides."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2050,
+    "name": "Cable Pallof Press",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand side-on to the cable with feet planted, hold one handle at chest height with both hands, and step away to create tension.",
+    "execution": "Press the handle straight out from the chest, pause, then return it under control while keeping the torso square to the anchor.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ],
+    "verdict": "uncertain",
+    "reason": "Execution says to keep the torso 'square to the anchor', which conflicts with standing side-on to the cable (torso should stay square forward, perpendicular to the cable).",
+    "target": "",
+    "id": "7ad867fc-5886-50c6-8c2c-5e7789f4ee56",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 50,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Repeated two-handed press-outs resist rotation instead of timing a hold."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2051,
+    "name": "Dumbbell Deadlift",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, dumbbells at sides or just outside legs, hinge at hips with flat back",
+    "execution": "Drive hips forward to stand tall, keep dumbbells close and back neutral",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "a39c7a00-ac3a-5315-b4e1-063f05ed904e",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 51,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Paired dumbbells at the sides and a hip hinge are documented here, unlike the blank Romanian entry."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2052,
+    "name": "Dumbbell Bulgarian Split Squat",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing away from a flat bench. Place the rear foot on the bench with the front foot flat and ahead of the hips. Hold a dumbbell in each hand.",
+    "execution": "Lower by flexing the front hip and knee until the rear knee approaches the floor. Reverse through hip and knee extension to return. Reset and repeat.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "032e99d4-0e82-592c-af42-63a0f1fddff5",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 52,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Rear foot elevated with independent loads in both hands."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2053,
+    "name": "Barbell Stiff-Legged Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright with feet hip-width and a barbell gripped in front of the thighs. Brace the trunk and set a neutral spine.",
+    "execution": "Hinge at the hips, keeping the bar close to the legs, then extend the hips to return upright. Reset each repetition.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "6172703d-1330-5e6b-8d96-dea2531cc49c",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 53,
+      "peer": -111,
+      "verdict": "uncertain",
+      "reason": "Both describe a top-down, close-bar hip hinge. Neither specifies knee bend or bottom position to confirm a distinct stiff-legged variant."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2054,
+    "name": "Seated Incline Bench Cable Rope Scapular Protraction",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable rope with both hands with arms extended in front of your chest and the pulley behind you.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load forward, then reverse without swinging your arms.",
+    "primary": [
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS"
+    ],
+    "verdict": "issue",
+    "reason": "The inclined bench backrest directly blocks a single cable rope coming from a pulley behind the lifter to both hands in front of the chest. / With a single pulley behind an inclined bench, the inclined backrest blocks the cable path from behind the torso to chest level for a two-handed rope movement.",
+    "target": "",
+    "id": "b26d9f2c-ead2-5478-b361-f5c461c3c248",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 54,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Inclined seated support distinguishes this bilateral rope reach."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2055,
+    "name": "Hanging Leg Raise",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from the pull-up station with an overhand grip and arms extended, body steady and legs together.",
+    "execution": "Grip the bar with both hands, brace the trunk, then raise the legs by curling the pelvis toward the ribs; lower with control without swinging.",
+    "primary": [
+      "FRONT_ABS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 55,
+      "peer": -40,
+      "verdict": "distinct",
+      "reason": "A hanging leg raise conventionally lifts extended legs, creating a longer lever than raising bent knees."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2056,
+    "name": "Single-Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall, holding one dumbbell in both hands in front of thighs, palms toward body, feet hip-width, knees softly bent.",
+    "execution": "Hinge at hips, lower dumbbell along legs with flat back, then squeeze glutes to stand tall.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "5f3fba25-52f9-57f7-a262-de968cd82708",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 56,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Both hands share one front load through a soft-knee hinge."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2057,
+    "name": "Dumbbell Split Squat",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with dumbbells at your sides and step one foot forward into a split stance. Keep the torso upright with feet hip-width apart.",
+    "execution": "Lower the back knee toward the floor by bending both knees, then drive through the front foot to extend the front hip and knee and return to the split stance.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "327be0dc-4f89-5f70-b321-c9a64c760761",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 57,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Both feet stay grounded in a fixed split stance with paired weights."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2058,
+    "name": "Weighted Vest Ring Dip",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Wear the weighted vest and grip the rings with both hands. Support the body with arms extended and rings turned out. Keep the trunks steady.",
+    "execution": "Lower chest between rings, elbows back, then press up by extending elbows, keeping rings turned out and body steady.",
+    "primary": [
+      "BACK_TRICEPS",
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "9adb497b-1b87-59c3-89b3-2079d5018e36",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 58,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "A vest adds external loading to the ring dip."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2059,
+    "name": "Single-Dumbbell Lateral Lunge",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with feet wide, holding one dumbbell at the chest with both hands or at one side. Brace the trunk and set a neutral spine.",
+    "execution": "",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "incomplete",
+    "reason": "Execution instructions are missing.",
+    "target": "",
+    "id": "fa667d89-a5c3-54fb-afbc-da46aa095db7",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 59,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "One dumbbell changes loading from the paired lateral lunge even though execution is missing."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2060,
+    "name": "Barbell Reverse Lunge",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with the bar racked across the shoulders, feet hip-width, and set the abs before stepping back.",
+    "execution": "Step back, lower the rear knee toward the floor with the front shin near vertical, then drive through the front foot to return; alternate sides.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "04ef9614-6cde-53cf-b777-08143d664579",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 60,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Barbell loading with an alternating step back and return is explicit."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2061,
+    "name": "Barbell Hip Thrust",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on the floor with upper back against a flat bench, bar over hips, feet flat and shoulder-width, knees bent.",
+    "execution": "Drive through feet to lift hips until torso is parallel to floor, squeeze glutes, then lower with control. Reset each rep.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 61,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Upper back rests on a bench rather than the floor during barbell hip extension."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2062,
+    "name": "Half-Kneeling Single-Arm Cable Trunk Rotation to the Right",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel tall with torso neutral and pulley at chest height to your left. Hold the handle in your left hand at arm's length straight ahead with the cable taut.",
+    "execution": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ],
+    "verdict": "issue",
+    "reason": "Title specifies Half-Kneeling, but setup describes tall kneeling ('Kneel tall') without a half-kneeling stance. / Title specifies Half-Kneeling, but setup describes tall kneeling without specifying a half-kneeling stance.",
+    "target": "",
+    "id": "1e75e2fa-9e9e-5e29-9f37-6000772f8a64",
+    "status": "REVIEW",
+    "usedDraft": true,
+    "novelty": {
+      "n": 62,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "One hand controls the handle, unlike the two-handed rope rotation."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2063,
+    "name": "Incline Prone Dumbbell Scapular Retraction",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on an inclined bench holding two dumbbells with both hands with arms reaching forward.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "uncertain",
+    "reason": "Phrasing 'arms reaching forward' while prone on an inclined bench is ambiguous between arms hanging straight down versus reaching ahead of the head. / 'Arms reaching forward' while prone on an inclined bench is ambiguous as to whether arms hang vertically under the shoulders or reach ahead of the torso.",
+    "target": "",
+    "id": "5c764812-3c14-562d-80c9-de18a49c168f",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 63,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Two loads and prone incline support distinguish this retraction."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2064,
+    "name": "Single-Dumbbell Split Squat",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a staggered stance holding one dumbbell at the chest. Keep the torso upright and the feet aligned as in a forward lunge.",
+    "execution": "Lower into a split squat with torso upright, then drive through the lead foot to extend hip and knee.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "a26bced5-9bf3-5beb-9e6e-c56ef09e39d2",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 64,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Chest-level loading differs from the one-sided split squat."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2065,
+    "name": "Ring Chin-Up",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Grip both rings with palms facing inward, hang with arms extended, and set shoulders down and back before pulling.",
+    "execution": "Pull the chest toward the rings by driving the elbows down and back; lower with control to full arm extension.",
+    "primary": [
+      "BACK_UPPER_BACK",
+      "FRONT_BICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "424303eb-f41f-5189-beff-aa02435a39e2",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 65,
+      "peer": -135,
+      "verdict": "uncertain",
+      "reason": "Inward palms may differentiate the grip, but the retained ring pull-up leaves orientation open and the chin-up does not clearly specify supination."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2066,
+    "name": "Single-Arm Dumbbell Split Squat to Overhead Press",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot holding one dumbbell with one hand at shoulder height.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "e3bda29a-53a8-5001-890a-61b061d9d7b9",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 66,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "One arm presses after the split squat instead of two."
+    },
+    "accepted": true
+  },
+  {
+    "n": 2067,
+    "name": "Single-Dumbbell Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell in front of thighs, feet hip-width, soft knees.",
+    "execution": "Push hips back, lower dumbbell toward shins, then squeeze glutes to return to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "e8eaf347-9830-5946-9f21-9cafb64bb289",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 67,
+      "peer": 56,
+      "verdict": "duplicate",
+      "reason": "The front-held single dumbbell, soft knees and top-down hip hinge match 56 without a floor reset or added knee drive."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2068,
+    "name": "Half-Kneeling Single-Arm Cable Row",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand with arm reaching forward and the pulley in front.",
+    "execution": "Draw your elbow back toward your ribs, moving the handle back, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "b4d47fef-4db9-5b77-b2d9-230e8db7b9ec",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 68,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Half-kneeling support distinguishes the single-handle row."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2069,
+    "name": "Prone Single-Arm Dumbbell Bench Row",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on a flat bench holding one dumbbell with one hand with arm reaching forward.",
+    "execution": "Draw your elbow back toward your ribs, moving the load up, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ],
+    "verdict": "issue",
+    "reason": "A standard flat adjustable bench lacks floor clearance for a fully extended arm holding a dumbbell to hang underneath, and 'arm reaching forward' is ambiguous. / A standard flat adjustable bench typically lacks floor clearance for a prone dumbbell row with full arm extension, and 'arm reaching forward' is ambiguous.",
+    "target": "",
+    "id": "59abbae9-184c-5cf5-910b-a63777ffdb31",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 69,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Flat prone chest support differs from bracing one hand on the bench."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2070,
+    "name": "Seated Barbell Curl",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one barbell with both hands.",
+    "execution": "Bend your elbows with your upper arms still, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_BICEPS"
+    ],
+    "verdict": "uncertain",
+    "reason": "Seated barbell curls on a flat bench are blocked by the thighs at the bottom of the movement, preventing full elbow extension, and setup does not clarify bar start position.",
+    "target": "",
+    "id": "83574622-86f7-5722-8d84-d3f049c75715",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 70,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Seated support changes the standing barbell curl."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2071,
+    "name": "Dumbbell Turkish Get-Up",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine with one dumbbell held straight above the shoulder, same-side knee bent, opposite arm and leg angled away; brace the trunk.",
+    "execution": "",
+    "primary": [
+      "FRONT_ABS",
+      "FRONT_OBLIQUES"
+    ],
+    "verdict": "incomplete",
+    "reason": "Execution instructions are missing.",
+    "target": "",
+    "id": "b30c2550-9460-5eed-ac4e-3ac925593139",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 71,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "The named full get-up has no comparable transition sequence in the set."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2072,
+    "name": "Barbell Floor Press",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": "",
+    "id": "c238330f-980b-5e49-ac78-0cf3540eba53",
+    "status": "REVIEW",
+    "usedDraft": false,
+    "novelty": {
+      "n": 72,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "Floor support distinguishes this barbell press from bench presses even without cues."
+    },
+    "accepted": false
+  },
+  {
+    "n": 2073,
+    "name": "Incline Barbell Bench Press",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on inclined bench, feet planted, grip bar slightly wider than shoulders; unrack to arms extended over upper chest.",
+    "execution": "Lower bar under control to upper chest, elbows angled out, then press up and slightly back to full extension.",
+    "primary": [
+      "FRONT_CHEST"
+    ],
+    "verdict": "ok",
+    "reason": "",
+    "target": "",
+    "id": "3ac82242-0de3-56a0-818d-19ba003382c4",
+    "status": "PASS",
+    "usedDraft": false,
+    "novelty": {
+      "n": 73,
+      "peer": null,
+      "verdict": "distinct",
+      "reason": "The inclined chest press follows an upper-chest path distinct from flat or overhead pressing."
+    },
+    "accepted": true
+  }
+]

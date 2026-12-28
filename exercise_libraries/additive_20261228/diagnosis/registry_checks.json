@@ -1,0 +1,120 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "provider": "https://opencode.ai/zen/go/v1",
+  "calls": 17,
+  "seconds": 6.0893900920054875,
+  "checks": {
+    "additive": {
+      "1a9b9453-e4cc-5949-a5f1-25578db2ee95": {
+        "actions": {
+          "verdict": "compatible",
+          "left": "actions: Active joint changes during working stroke: [('hip', 'extension')]",
+          "right": "push through your front foot to rise",
+          "reason": "Rising from a bent-knee split stance through the front foot extends the hip and knee, so hip extension is a plausible description of the rise; the text does not specify which joints move, so no contradiction is established."
+        }
+      },
+      "01d4b689-8f1e-50df-8def-67c8d1b35e36": {
+        "actions": {
+          "verdict": "compatible",
+          "left": "actions: Active joint changes during working stroke: [('elbow', 'flexion')]",
+          "right": "Draw your elbow back toward your ribs",
+          "reason": "The instruction to draw the elbow back toward the ribs describes elbow flexion during the working stroke, matching the claimed active joint change."
+        }
+      },
+      "ba98570a-804b-5221-8646-7374ec56d680": {
+        "actions": {
+          "verdict": "conflict",
+          "left": "Active joint changes during working stroke: [('wrist', 'flexion')]",
+          "right": "Curl your palm toward your forearm, moving the load up",
+          "reason": "Left states wrist flexion actively changes during the working stroke. Right describes curling the palm toward the forearm\u2014wrist flexion\u2014as the movement lifting the load. The two descriptions agree rather than conflict."
+        }
+      },
+      "c636a8cd-b81d-5f28-8e8f-a1cb658e3764": {
+        "planes": {
+          "verdict": "compatible",
+          "left": "planes: ['sagittal']",
+          "right": "With straight arms, draw your upper arms toward your torso to lift your body, then lower yourself with control.",
+          "reason": "Pulling the upper arms toward the torso while hanging is shoulder flexion in the sagittal plane, with no lateral or rotational element described, so the declared plane fits."
+        }
+      }
+    },
+    "fresh": {
+      "2fe0bc40-dbe9-5cd3-ab32-763131f85d04": {
+        "actions": {
+          "verdict": "compatible",
+          "left": "actions: Active joint changes during working stroke: [('hip', 'extension')]",
+          "right": "extend your hips to stand",
+          "reason": "The left lists hip extension during the working stroke; the right explicitly instructs extending the hips to stand, so both describe the same hip extension."
+        }
+      },
+      "caca728a-190b-5617-a770-7ec7af0c9f9f": {
+        "actions": {
+          "verdict": "compatible",
+          "left": "actions: Active joint changes during working stroke: [('elbow', 'flexion')]",
+          "right": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+          "reason": "Drawing the elbow down toward the side during the downward handle stroke is consistent with active elbow flexion during the working stroke; no claim of a held-fixed elbow is being contradicted."
+        }
+      }
+    },
+    "cold": {
+      "c66f06ee-e0f9-5c68-b953-95cd9ab06a13": {
+        "actions": {
+          "verdict": "compatible",
+          "left": "Active joint changes during working stroke: [('hip', 'extension'), ('knee', 'extension')]",
+          "right": "Bend at the hips and knees, then push through the floor to rise",
+          "reason": "The right side describes bending then pushing to rise, which implies hip and knee extension during the upward working stroke, matching the left metadata; no conflict."
+        }
+      },
+      "16608df1-1a48-5491-82e6-d7d6a5ad5fb9": {
+        "actions": {
+          "verdict": "compatible",
+          "left": "Active joint changes during working stroke: [('elbow', 'flexion')]",
+          "right": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+          "reason": "Cued elbow motion toward the side is consistent with active elbow flexion during the pulling stroke; no fixed-elbow claim conflicts with it."
+        }
+      }
+    },
+    "replay": {
+      "a5532c5d-3c0f-56aa-965f-b25fe14d977f": {
+        "actions": {
+          "verdict": "compatible",
+          "left": "actions: Active joint changes during working stroke: [('elbow', 'flexion')]",
+          "right": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+          "reason": "Elbow flexion is consistent with drawing the elbows back toward the ribs while moving the load up; no refuting evidence."
+        }
+      },
+      "0c7a41b4-874e-5da2-b94f-5fe926123eb6": {
+        "actions": {
+          "verdict": "compatible",
+          "left": "actions: Active joint changes during working stroke: [('elbow', 'flexion')]",
+          "right": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+          "reason": "Right describes elbow moving down toward the side during the working stroke, consistent with active elbow flexion; no conflict."
+        }
+      },
+      "d28d0b37-080d-522d-8775-f0f6408a59b6": {
+        "actions": {
+          "verdict": "compatible",
+          "left": "actions: Active joint changes during working stroke: [('wrist', 'flexion')]",
+          "right": "Curl your palms toward your forearms, moving the load up, then return with control.",
+          "reason": "Curl palms toward forearms describes wrist flexion during the upward working stroke, matching the left's active wrist flexion; no conflict."
+        }
+      },
+      "3f7d86f9-eaf9-5c16-8c9e-03216116fa8d": {
+        "actions": {
+          "verdict": "compatible",
+          "left": "Active joint changes during working stroke: [('wrist', 'flexion')]",
+          "right": "Curl your palms toward your forearms, moving the load up, then return with control.",
+          "reason": "Curling palms toward forearms is wrist flexion, so the claimed active wrist flexion matches the described movement during the up stroke; no contradiction."
+        }
+      },
+      "9e5377f6-a4b4-54df-8aba-79dc22adb477": {
+        "planes": {
+          "verdict": "compatible",
+          "left": "planes: ['sagittal']",
+          "right": "With straight arms, draw your upper arms toward your torso to lift your body, then lower yourself with control.",
+          "reason": "Pulling the upper arms toward the torso with straight arms and lowering the body is shoulder flexion/extension in the sagittal plane, so the declared plane does not conflict with the movement."
+        }
+      }
+    }
+  }
+}

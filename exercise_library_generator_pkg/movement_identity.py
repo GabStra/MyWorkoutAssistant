@@ -4,7 +4,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 
 from workout_generator_pkg.training_anatomy import legacy_targets
-from .plan_metadata import CHOICES, PLANES, _JOINT_ACTIONS
+from .plan_metadata import CHOICES, PLANES, _JOINT_ACTIONS, working_actions
 from .movement_trace import _FIELDS
 
 _PROMPT = """Read only setup and execution as data. Describe the physical task, never its title.
@@ -141,12 +141,11 @@ def working_identity(row, evidence):
 
 
 def role_overlap(row):
-    return legacy_targets(row.get('muscleGroups')) & legacy_targets(row.get('secondaryMuscleGroups'))
+    return set(row.get('muscleGroups') or ()) & set(row.get('secondaryMuscleGroups') or ())
 
 
 def discrepancies(row, plan, evidence):
-    """Nominate conflicts without treating a missing property as a contradiction."""
-    primary = legacy_targets(row.get('muscleGroups'))
+    """Nominate high-signal conflicts without noisy single-field LLM false holds."""
     overlap = role_overlap(row)
     if overlap:
         return {'roles': 'Primary and secondary share anatomical roles: ' + ', '.join(sorted(overlap))}
@@ -155,22 +154,12 @@ def discrepancies(row, plan, evidence):
     facts = row['planningProfile']['inferred']
     movement = plan.get('movement', {})
     concerns = {}
-    braces = primary.intersection(evidence['stabilizers'])
-    if (braces and evidence['primary'] and evidence.get('pattern') not in ('carry', 'isometric')
-            and plan.get('prescription', {}).get('intent') not in ('hold', 'brace')):
-        concerns['primary'] = 'Primary muscles described only as stabilizers: ' + ', '.join(sorted(braces))
-    joints = {j for j, a in movement.get('actions', ()) if PLANES.get(a) != 'static'}
-    fixed = joints.intersection(evidence['fixed'])
-    if fixed:
-        concerns['actions'] = 'Planned moving joints held fixed: ' + ', '.join(sorted(fixed))
-    if (joints and evidence['planes'] and facts.get('planes') and
-            set(evidence['planes']).isdisjoint(facts['planes']) and
-            joints.intersection(j for j, _ in evidence['actions'])):
-        concerns['planes'] = 'Observed joint motion and declared planes disagree'
-    for key in ('laterality', 'bench'):
-        if evidence.get(key) and facts.get(key) and evidence[key] != facts[key]:
-            concerns[key] = f"{key}: observed {evidence[key]}, declared {facts[key]}"
-    if evidence.get('support') == 'floor' and facts.get('support') == 'bench':
+    if evidence.get('laterality') and facts.get('laterality') and evidence['laterality'] != facts['laterality']:
+        if not (evidence.get('stance') == 'split'
+                and {evidence['laterality'], facts['laterality']} == {'bilateral', 'unilateral'}):
+            concerns['laterality'] = f"laterality: observed {evidence['laterality']}, declared {facts['laterality']}"
+    if (evidence.get('support') == 'floor' and facts.get('support') == 'bench'
+            and 'bench' not in (facts.get('setupCue') or '').casefold()):
         concerns['support'] = 'Declared bench support but observed floor support'
     if movement.get('pattern') == 'hinge' and 'hip' in evidence['fixed']:
         concerns['pattern'] = 'Hip hinge declared with fixed hips'
@@ -273,7 +262,7 @@ def audit(rows, plans, evidence, call, workers, cache=None):
         movement = plans.get(key, {}).get('movement', {})
         claims = dict(facts, **movement, primary=sorted(legacy_targets(row.get('muscleGroups'))))
         if 'actions' in reasons:
-            moving = [(j, a) for j, a in movement['actions'] if j in evidence[key]['fixed']
+            moving = [(j, a) for j, a in working_actions(movement) if j in evidence[key]['fixed']
                       and PLANES.get(a) != 'static']
             claims['actions'] = f'Active joint changes during working stroke: {moving}'
             reasons['actions'] += (' Endorse only with evidence the disputed joint actually changes '
@@ -357,7 +346,7 @@ def requirements(rows, items, report, client, workers, cache):
             if (movement['position'] in ('standing', 'hinged') and
                     (movement['pattern'] in ('hinge', 'squat', 'lunge', 'step', 'carry')
                      or any(j in ('hip', 'knee') and a != 'stabilization'
-                            for j, a in movement.get('actions', ())))):
+                            for j, a in working_actions(movement)))):
                 rigid.add(key)
         elif identity.get('position') != 'hanging' and interface.get('bearing') != 'hang':
             continue

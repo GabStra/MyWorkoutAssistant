@@ -1,0 +1,176 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 4,
+    "verdict": "incomplete",
+    "reason": "Execution reverses/omits phases: setup leaves the bar racked with eyes under the bar, then execution starts by pressing upward and ends at the upper chest without unracking to the start position or pressing back up.",
+    "target": ""
+  },
+  {
+    "n": 5,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 6,
+    "verdict": "uncertain",
+    "reason": "Omits the available Squat Rack for getting a loaded barbell onto the upper back, and stepping onto an adjustable bench with a back-loaded barbell raises stability concerns.",
+    "target": ""
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 10,
+    "verdict": "issue",
+    "reason": "Start position describes the end position ('arms angled overhead in a wide Y') instead of arms hanging down toward the floor before raising them.",
+    "target": ""
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "verdict": "issue",
+    "reason": "Physically contradictory setup and movement path: a dumbbell cannot 'hang' far forward at arm length while standing tall, and holding it well in front of the shins during an RDL conflicts with gravity and standard hip-hinge mechanics.",
+    "target": ""
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 18,
+    "verdict": "issue",
+    "reason": "Setup says 'resist pedaling steadily', which directly contradicts execution 'Pedal at an easy circle', and unloaded overhead arm reaches while cycling are impractical as a shoulder exercise.",
+    "target": ""
+  },
+  {
+    "n": 19,
+    "verdict": "issue",
+    "reason": "Physically implausible: rings hang vertically from overhead rather than providing horizontal cable tension, so sitting on a bench with legs extended and pulling rings toward the ribs produces no bodyweight resistance and cannot lower to a straight hang.",
+    "target": ""
+  },
+  {
+    "n": 20,
+    "verdict": "issue",
+    "reason": "Material ambiguity and practicality problem with hand placement on an inclined adjustable bench (sloped side edges, unstable backrest top edge, or obstructed seat) plus awkward cue 'upper arms are near level with the elbows'.",
+    "target": ""
+  },
+  {
+    "n": 21,
+    "verdict": "issue",
+    "reason": "Physically inconsistent ring height and movement path: rings hung 'high' have fixed strap length and cannot be swept down to the hips/thighs while standing on the floor unless hung at hip height or lifting the body off the floor.",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 23,
+    "verdict": "issue",
+    "reason": "Clearance and equipment practicality issue: rowing a barbell from the floor while lying prone on a standard adjustable incline bench is blocked by the bench's support frame and height.",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "verdict": "issue",
+    "reason": "Anatomically incorrect cue ('upper arms touch the floor beside the thighs' instead of beside the torso), and rolling the bar over the thighs to the chest without using the available Squat Rack is impractical for most loads/plate sizes.",
+    "target": ""
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 26,
+    "verdict": "uncertain",
+    "reason": "Squatting directly to the floor to hook the barbell into the crooks of the elbows without using the available Squat Rack or deadlifting to the thighs first is impractical for most loads and smaller plates.",
+    "target": ""
+  },
+  {
+    "n": 27,
+    "verdict": "issue",
+    "reason": "Title inconsistency: conflates a Skater Squat (rear foot unsupported/hovering) with a Rear-Foot Elevated Split Squat (rear foot resting on a bench, as described in setup and execution).",
+    "target": ""
+  },
+  {
+    "n": 28,
+    "verdict": "issue",
+    "reason": "Equipment and physical contradiction: specifies a single 'Dumbbell' ('a hex dumbbell') yet instructs gripping 'its handles' with both hands and lowering the chest 'between the handles' with the dumbbell 'outside the chest'; also uses WEIGHT tracking for a bodyweight push-up and assumes hex dumbbells.",
+    "target": ""
+  },
+  {
+    "n": 29,
+    "verdict": "uncertain",
+    "reason": "Setup relies on standing on a 'box' beneath the pull-up bar, which is not listed in equipment.json, and uses slightly awkward phrasing ('Pull the collar toward the bar').",
+    "target": ""
+  }
+]

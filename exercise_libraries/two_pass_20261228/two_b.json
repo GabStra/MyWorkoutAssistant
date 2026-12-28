@@ -1,0 +1,254 @@
+[
+  {
+    "n": 1001,
+    "verdict": "issue",
+    "reason": "Start position and bar clearance are unclear/impractical: sitting on an incline bench with a barbell does not specify where the bar is held, and the thighs/bench obstruct hanging a barbell freely for a shrug (unlike a prone chest-supported setup or standing shrug).",
+    "target": ""
+  },
+  {
+    "n": 1002,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1003,
+    "verdict": "uncertain",
+    "reason": "Holding one dumbbell 'at the chest with one hand' is awkward for standard loading (goblet hold uses both hands; single-arm holds are typically at the side or shoulder) and omits which hand holds the weight relative to the lead leg.",
+    "target": ""
+  },
+  {
+    "n": 1004,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1005,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1006,
+    "verdict": "issue",
+    "reason": "Squatting while holding a barbell at thigh level creates bar-path interference with the thighs and knees (unlike dumbbells held at the sides), and the grip orientation needed to curl is not addressed.",
+    "target": ""
+  },
+  {
+    "n": 1007,
+    "verdict": "uncertain",
+    "reason": "No Squat Rack is listed and setup does not explain how to get a loaded barbell into the supine pressing position on the floor, which is impractical for heavier loads.",
+    "target": ""
+  },
+  {
+    "n": 1008,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1009,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1010,
+    "verdict": "issue",
+    "reason": "With a single cable pulley directly behind you and both hands holding the rope straight in front of your chest, the cable path is obstructed by your torso/neck with no clearance routing described.",
+    "target": ""
+  },
+  {
+    "n": 1011,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1012,
+    "verdict": "issue",
+    "reason": "Physically obstructed cable path: with a single cable pulley behind an inclined bench, the backrest and torso block the cable from reaching a rope held with both hands at chest level.",
+    "target": ""
+  },
+  {
+    "n": 1013,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1014,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1015,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1016,
+    "verdict": "uncertain",
+    "reason": "Setup says 'both hands gripping each ring' (awkward phrasing for one hand per ring) and omits the supinated/underhand grip that distinguishes a chin-up from a pull-up.",
+    "target": ""
+  },
+  {
+    "n": 1017,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1018,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1019,
+    "verdict": "uncertain",
+    "reason": "Execution does not specify keeping the knees straight/nearly straight (defining a stiff-legged deadlift) or how far to lower the bar beyond 'along the thighs'.",
+    "target": ""
+  },
+  {
+    "n": 1020,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1021,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1022,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1023,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1024,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1025,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1026,
+    "verdict": "uncertain",
+    "reason": "Start position is underspecified: it does not clarify bench orientation (seated reclined vs. chest-supported prone) or where the dumbbells hang at the start, which affects arm clearance and movement plane.",
+    "target": ""
+  },
+  {
+    "n": 1027,
+    "verdict": "uncertain",
+    "reason": "No Squat Rack is listed and setup does not explain how to get a barbell into the extended-arm position while lying on an incline bench.",
+    "target": ""
+  },
+  {
+    "n": 1028,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1029,
+    "verdict": "incomplete",
+    "reason": "Both setup and execution instructions are empty.",
+    "target": ""
+  },
+  {
+    "n": 1030,
+    "verdict": "issue",
+    "reason": "Setup omits standing sideways/perpendicular to the cable pulley, which is essential to create anti-rotation resistance; it also specifies one hand without clarifying which hand relative to the pulley.",
+    "target": ""
+  },
+  {
+    "n": 1031,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1032,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1033,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1034,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1035,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1036,
+    "verdict": "uncertain",
+    "reason": "Setup cues only a 'slight' forward hinge, which keeps the torso too upright for gravity to effectively load the rear deltoids during a dumbbell rear delt fly.",
+    "target": ""
+  },
+  {
+    "n": 1037,
+    "verdict": "uncertain",
+    "reason": "Setup does not specify sitting reclined vs. chest-supported on the incline bench; sitting reclined can limit backward arm sweep against the backrest.",
+    "target": ""
+  },
+  {
+    "n": 1038,
+    "verdict": "issue",
+    "reason": "Ambiguous arm position ('arms reaching forward' while face down) and floor-clearance issue: on a flat bench, hanging straight arms with dumbbells typically hits the floor, whereas holding arms horizontally forward does not match lifting the load 'up' via scapular retraction.",
+    "target": ""
+  },
+  {
+    "n": 1039,
+    "verdict": "issue",
+    "reason": "Ambiguous arm position ('arms reaching forward' while prone) and floor-clearance issue: a standard flat bench is typically too low for full arm extension with dumbbells when lying face down (unlike an incline or elevated seal-row bench).",
+    "target": "BACK_LOWER_BACK is implausible as a primary muscle because lying prone on a bench supports the torso and unloads the lower back."
+  },
+  {
+    "n": 1040,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1041,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1042,
+    "verdict": "issue",
+    "reason": "Equipment lists 'Dumbbell Pair' (two dumbbells), whereas both setup and execution specify using a single dumbbell across the hips (and a single 'Dumbbell' exists in equipment.json).",
+    "target": ""
+  }
+]

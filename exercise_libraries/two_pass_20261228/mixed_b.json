@@ -1,0 +1,830 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 4,
+    "verdict": "incomplete",
+    "reason": "Execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 5,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 6,
+    "verdict": "uncertain",
+    "reason": "No squat rack is listed, making it awkward to get a loaded barbell into an incline position.",
+    "target": "Scapular protraction primarily works serratus anterior and anterior chest/shoulder stabilizers, not BACK_UPPER_BACK (which retracts the scapulae)."
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 8,
+    "verdict": "issue",
+    "reason": "Equipment specifies Dumbbell Pair, but the setup uses a single dumbbell held across the hips with both hands.",
+    "target": ""
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 10,
+    "verdict": "uncertain",
+    "reason": "Hanging vertically with bent knees loads grip far more than hamstrings (which only support lower-leg weight), and knee-flexion angle is not specified.",
+    "target": ""
+  },
+  {
+    "n": 11,
+    "verdict": "incomplete",
+    "reason": "Execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 13,
+    "verdict": "uncertain",
+    "reason": "Kneeling posture (tall kneeling vs. seated on heels), starting bar position, and raise height are unspecified, creating potential thigh/floor clearance ambiguity.",
+    "target": ""
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 16,
+    "verdict": "uncertain",
+    "reason": "'Arms reaching forward' while hinged over is ambiguous as to whether arms hang vertically under the shoulders or reach out ahead of the torso.",
+    "target": ""
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 20,
+    "verdict": "uncertain",
+    "reason": "With a single pulley directly behind the body and both hands holding the rope in front of the chest, cable routing/clearance around the torso or shoulders is unspecified.",
+    "target": "Scapular protraction primarily works serratus anterior and anterior chest/shoulder stabilizers, not BACK_UPPER_BACK or FRONT_TRAPEZIUS."
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 32,
+    "verdict": "uncertain",
+    "reason": "'Arms reaching forward' while hinged over is ambiguous as to whether arms hang vertically under the shoulders or reach out ahead of the torso.",
+    "target": ""
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 35,
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 36,
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 37,
+    "verdict": "issue",
+    "reason": "Equipment specifies Dumbbell Pair, but the setup uses a single dumbbell held across the hips with both hands.",
+    "target": ""
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 39,
+    "verdict": "uncertain",
+    "reason": "Standing overhead under a high pulley may lack vertical clearance for full arm extension on a standard cable setup unless stepping back or kneeling.",
+    "target": ""
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 41,
+    "verdict": "uncertain",
+    "reason": "No squat rack is listed, so getting a loaded barbell into the floor press starting position is awkward unless using large-diameter plates to roll it into place.",
+    "target": ""
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 43,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 44,
+    "verdict": "uncertain",
+    "reason": "Pulley height is described only as 'an adjustable height' rather than set high for a pulldown.",
+    "target": ""
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 48,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 49,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 50,
+    "verdict": "uncertain",
+    "reason": "'Arms reaching forward' while hinged over is ambiguous as to whether arms hang vertically under the shoulders or reach out ahead of the torso.",
+    "target": ""
+  },
+  {
+    "n": 51,
+    "verdict": "uncertain",
+    "reason": "'Arms reaching forward' while hinged over is ambiguous as to whether arms hang vertically under the shoulders or reach out ahead of the torso.",
+    "target": ""
+  },
+  {
+    "n": 52,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 53,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 54,
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 55,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 56,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 57,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 58,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 59,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 60,
+    "verdict": "issue",
+    "reason": "Setup states 'bar off the floor', which contradicts a Pendlay row (which starts from the floor) and conflicts with the execution lowering it to the floor.",
+    "target": ""
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 62,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 63,
+    "verdict": "issue",
+    "reason": "Title specifies Half-Kneeling, but setup describes tall kneeling without specifying a half-kneeling stance.",
+    "target": ""
+  },
+  {
+    "n": 64,
+    "verdict": "uncertain",
+    "reason": "Execution says to keep the torso 'square to the anchor', which conflicts with standing side-on to the cable (torso should stay square forward, perpendicular to the cable).",
+    "target": ""
+  },
+  {
+    "n": 65,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 66,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 67,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 68,
+    "verdict": "issue",
+    "reason": "No squat rack is listed for unracking a barbell while seated on an incline bench, and the near-vertical backrest angle needed for an overhead press vs. incline press is unspecified.",
+    "target": ""
+  },
+  {
+    "n": 69,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 70,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 71,
+    "verdict": "issue",
+    "reason": "Title specifies Half-Kneeling, but setup only says 'Kneel' without describing a half-kneeling stance.",
+    "target": ""
+  },
+  {
+    "n": 72,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 73,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 74,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 75,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 76,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 77,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 78,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 79,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 80,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 81,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 82,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 83,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 84,
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 85,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 86,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 87,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 88,
+    "verdict": "incomplete",
+    "reason": "Execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 89,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 90,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 91,
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 92,
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 93,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 94,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 95,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 96,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 97,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 98,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 99,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 100,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 101,
+    "verdict": "issue",
+    "reason": "A standard flat adjustable bench typically lacks floor clearance for a prone dumbbell row with full arm extension, and 'arm reaching forward' is ambiguous.",
+    "target": ""
+  },
+  {
+    "n": 102,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 103,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 104,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 105,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 106,
+    "verdict": "incomplete",
+    "reason": "Setup and execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 107,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 108,
+    "verdict": "uncertain",
+    "reason": "Setup says to rest the barbell on the rack without explicitly unracking it onto the shoulders/upper back, and 'rear foot supported' is ambiguous without a bench.",
+    "target": ""
+  },
+  {
+    "n": 109,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 110,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 111,
+    "verdict": "uncertain",
+    "reason": "Execution refers to plural 'heels' and 'feet' despite being single-leg, and holding the dumbbell with both hands leaves no free hand for balance on one leg.",
+    "target": ""
+  },
+  {
+    "n": 112,
+    "verdict": "incomplete",
+    "reason": "Execution instructions are missing.",
+    "target": ""
+  },
+  {
+    "n": 113,
+    "verdict": "issue",
+    "reason": "A standard flat adjustable bench typically lacks floor clearance for a straight hanging arm holding a dumbbell, and 'arm reaching forward' is ambiguous.",
+    "target": ""
+  },
+  {
+    "n": 114,
+    "verdict": "issue",
+    "reason": "A standard flat adjustable bench typically lacks floor clearance for straight hanging arms holding dumbbells, and 'arms reaching forward' is ambiguous.",
+    "target": ""
+  },
+  {
+    "n": 115,
+    "verdict": "issue",
+    "reason": "With a single pulley behind an inclined bench, the inclined backrest blocks the cable path from behind the torso to chest level for a two-handed rope press.",
+    "target": ""
+  },
+  {
+    "n": 116,
+    "verdict": "issue",
+    "reason": "Title says Ring Chin-Up, but setup specifies an overhand grip (which defines a pull-up rather than a chin-up).",
+    "target": ""
+  },
+  {
+    "n": 117,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 118,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 119,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 120,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 121,
+    "verdict": "uncertain",
+    "reason": "'Arms reaching forward' while prone on an inclined bench is ambiguous as to whether arms hang vertically under the shoulders or reach ahead of the torso.",
+    "target": ""
+  },
+  {
+    "n": 122,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 123,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 124,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 125,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 126,
+    "verdict": "uncertain",
+    "reason": "'Arms reaching forward' while hinged over is ambiguous as to whether arms hang vertically under the shoulders or reach out ahead of the torso.",
+    "target": ""
+  },
+  {
+    "n": 127,
+    "verdict": "issue",
+    "reason": "When seated on a flat bench holding a barbell with both hands, the bar rests on the thighs and blocks the arms from hanging freely for a full-range shrug.",
+    "target": ""
+  },
+  {
+    "n": 128,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 129,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 130,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 131,
+    "verdict": "uncertain",
+    "reason": "With the pulley behind an inclined bench, offsetting the bench or cable line to clear the backrest is not specified.",
+    "target": ""
+  },
+  {
+    "n": 132,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 133,
+    "verdict": "uncertain",
+    "reason": "With a single pulley directly behind the torso and both hands holding the rope in front of the chest, cable routing/clearance around the body or shoulders is unspecified.",
+    "target": ""
+  },
+  {
+    "n": 134,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 135,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 136,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 137,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 138,
+    "verdict": "issue",
+    "reason": "With a single pulley behind an inclined bench, the inclined backrest blocks the cable path from behind the torso to chest level for a two-handed rope movement.",
+    "target": ""
+  }
+]

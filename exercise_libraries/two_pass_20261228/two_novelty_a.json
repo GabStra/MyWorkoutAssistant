@@ -1,0 +1,254 @@
+[
+  {
+    "n": 1001,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell shrug seated on an inclined bench; distinct from standing Barbell Shrug (-112) in support/posture and from Incline Bench Dumbbell Shrug (-161) in equipment."
+  },
+  {
+    "n": 1002,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "No barbell clean variation exists in the reference set; kept as the primary representative over duplicate 1028."
+  },
+  {
+    "n": 1003,
+    "peer": -78,
+    "verdict": "uncertain",
+    "reason": "Same single Dumbbell equipment, split stance, and one-handed hold as Single-Arm Dumbbell Split Squat (-78); 1003 specifies holding the dumbbell at the chest whereas -78 leaves load position unspecified, creating borderline overlap."
+  },
+  {
+    "n": 1004,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral Dumbbell Pair squat-to-shrug; distinct from Single-Arm Dumbbell Squat to Shrug (-171) in equipment/laterality and from Dumbbell Split Squat to Shrug (-156) in stance."
+  },
+  {
+    "n": 1005,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Long-sit floor posture without a bench; distinct from standing (-119), flat-bench (-81), and incline-bench (-42) single-arm cable pulldowns in support and equipment."
+  },
+  {
+    "n": 1006,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell squat-to-curl compound; distinct from Dumbbell Squat to Biceps Curl (-123) in equipment."
+  },
+  {
+    "n": 1007,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell floor press; distinct from Barbell Bench Press (-147) in floor support/range of motion and from Dumbbell Floor Press (-18) in equipment."
+  },
+  {
+    "n": 1008,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral Dumbbell Pair scapular protraction on a flat bench; distinct from floor Dumbbell Scapular Protraction (1034) in support and from incline/barbell/single-arm variants (-44, 1027)."
+  },
+  {
+    "n": 1009,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Straight-leg hanging leg raise; distinct from Hanging Knee Raise (-40) in lever arm and movement path."
+  },
+  {
+    "n": 1010,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated bilateral cable rope scapular protraction; distinct from standing single-arm Cable Single Arm Scapular Protraction (-117) in posture, support, attachment, and laterality."
+  },
+  {
+    "n": 1011,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing racked Barbell Overhead Press; distinct from Barbell Z Press (-12) and Kneeling Barbell Overhead Press (-46) in posture and support."
+  },
+  {
+    "n": 1012,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral cable rope chest press seated on an inclined bench; distinct from standing (-136) and half-kneeling (1031) single-arm cable presses in support, attachment, and laterality."
+  },
+  {
+    "n": 1013,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bodyweight triceps dip on an Adjustable Bench; distinct from Ring Dip (-133) in equipment, support, and movement path."
+  },
+  {
+    "n": 1014,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Ring row loaded with a Weight Vest; distinct from unweighted Ring Row (-164) and Elevated Ring Row (-126) in external load/equipment."
+  },
+  {
+    "n": 1015,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unilateral single-dumbbell floor deadlift with knee extension; distinct from Single-Arm Dumbbell Romanian Deadlift (-73) in movement path (floor pull vs soft-knee hip hinge) and from Dumbbell Deadlift (-153) in equipment/laterality."
+  },
+  {
+    "n": 1016,
+    "peer": -135,
+    "verdict": "uncertain",
+    "reason": "Same Rings equipment and bodyweight vertical pull as Ring Pull-Up (-135); while 'Chin-Up' implies a supinated grip, neither 1016 nor -135 specifies palm orientation in setup/execution and rings rotate freely."
+  },
+  {
+    "n": 1017,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Ring dip loaded with a Weight Vest; distinct from unweighted Ring Dip (-133) in external load/equipment."
+  },
+  {
+    "n": 1018,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Dynamic knee-dip push press with Dumbbell Pair; distinct from strict Standing Dumbbell Overhead Press (-90) and full-squat Dumbbell Thruster (-37) in movement path."
+  },
+  {
+    "n": 1019,
+    "peer": -111,
+    "verdict": "duplicate",
+    "reason": "Same Barbell equipment, thigh-level start, and hip-hinge execution lowering the bar along the thighs as Barbell Romanian Deadlift (-111), with no floor-start or straight-knee distinction described."
+  },
+  {
+    "n": 1020,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Horizontal-torso dead-stop Barbell Pendlay Row returning the bar to the floor each rep; distinct from suspended Barbell Bent-Over Row (-3) in torso angle and floor-reset movement path."
+  },
+  {
+    "n": 1021,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell hip hinge to shrug; distinct from Dumbbell Romanian Deadlift to Shrug (-32) and Single-Arm Dumbbell Romanian Deadlift to Shrug (-75) in equipment."
+  },
+  {
+    "n": 1022,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat-bench seated single-arm cable rear delt fly; distinct from standing (-95) and incline-bench (1037) variants in support and torso angle."
+  },
+  {
+    "n": 1023,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral standing hinged Dumbbell Pair row; distinct from single-arm (-67), two-handed single-dumbbell (-176), incline chest-supported (-25), and flat prone (1039) variants."
+  },
+  {
+    "n": 1024,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Loaded walking carry with Dumbbell Pair (COUNTUP); distinct from Weighted Vest Walking (-179) in equipment and grip/load placement."
+  },
+  {
+    "n": 1025,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bench-supported Barbell Hip Thrust; distinct from floor Barbell Glute Bridge (-7) in support/ROM and from dumbbell hip thrusts (-141, 1042) in equipment."
+  },
+  {
+    "n": 1026,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral Dumbbell Pair lateral raise seated on an inclined bench; distinct from Seated Single-Arm Incline Dumbbell Lateral Raise (-167) in equipment/laterality and from standing Dumbbell Lateral Raise (-27) in support."
+  },
+  {
+    "n": 1027,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell scapular protraction on an inclined bench; distinct from flat-bench dumbbell (1008), floor dumbbell (1034), and single-arm incline dumbbell (-44) variants."
+  },
+  {
+    "n": 1028,
+    "peer": 1002,
+    "verdict": "duplicate",
+    "reason": "Same Barbell equipment, floor-pull setup, and catch-at-shoulders execution as Barbell Power Clean (1002), with no squat-catch distinction described."
+  },
+  {
+    "n": 1029,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Single-dumbbell Turkish Get-Up; no equivalent get-up movement exists in the reference or candidate sets."
+  },
+  {
+    "n": 1030,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Dynamic rep-based standing single-arm Cable Pallof Press (WEIGHT); distinct from isometric Single-Arm Cable Pallof Hold (-64, COUNTDOWN) and Kneeling Cable Pallof Hold (-47, COUNTDOWN) in movement and tracking type."
+  },
+  {
+    "n": 1031,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Half-kneeling horizontal single-arm cable chest press; distinct from standing Single-Arm Cable Diagonal Chest Press (-136) in posture and press angle, and from incline bilateral rope press (1012)."
+  },
+  {
+    "n": 1032,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat-bench seated single-arm cable fly; distinct from Seated Incline Bench Single-Arm Cable Fly (-58) in bench angle/back support and from Standing Single-Arm Cable Chest Fly (-94) in posture/support."
+  },
+  {
+    "n": 1033,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Two-handed single-dumbbell Romanian deadlift; distinct from Single-Arm Dumbbell Romanian Deadlift (-73) in bilateral grip, from Dumbbell Romanian Deadlift (-154) in equipment, and from Single-Dumbbell Deadlift (1015) in grip and movement path."
+  },
+  {
+    "n": 1034,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Floor-supported bilateral Dumbbell Pair scapular protraction; distinct from Bench Dumbbell Scapular Protraction (1008) in support/equipment and from Single-Arm Dumbbell Scapular Protraction (-139) in equipment/laterality."
+  },
+  {
+    "n": 1035,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Floor long-sit single-arm cable row; distinct from Standing Single-Arm Cable Row (-96) in posture and support."
+  },
+  {
+    "n": 1036,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing hinged bilateral Dumbbell Pair rear delt fly; distinct from chest-supported Incline Bench Dumbbell Rear Delt Fly (-41) in support/equipment and from Single-Arm Bent-Over Dumbbell Reverse Fly (-63) in equipment/laterality."
+  },
+  {
+    "n": 1037,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Incline-bench seated single-arm cable rear delt fly; distinct from flat-bench Seated Single-Arm Cable Rear Delt Fly (1022) and standing (-95) variants in back support and torso angle."
+  },
+  {
+    "n": 1038,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat-bench prone bilateral Dumbbell Pair scapular retraction; distinct from standing Bent-Over Dumbbell Scapular Retraction (-150) in bench support and from Prone Bench Dumbbell Row (1039) in movement path."
+  },
+  {
+    "n": 1039,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat-bench prone bilateral Dumbbell Pair row (seal row); distinct from Dumbbell Incline Row (-25) in bench angle and from Dumbbell Bent-Over Row (1023) in bench support."
+  },
+  {
+    "n": 1040,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Racked Barbell Split Squat; distinct from dynamic Barbell Reverse Lunge (-148) in stationary split-stance movement path and from Dumbbell Split Squat (-155) in equipment."
+  },
+  {
+    "n": 1041,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Dumbbell Pair Bulgarian Split Squat; distinct from Single-Dumbbell Bulgarian Split Squat (-172) in equipment/load symmetry and from bodyweight Bulgarian Split Squat (-114) in external load."
+  },
+  {
+    "n": 1042,
+    "peer": -141,
+    "verdict": "duplicate",
+    "reason": "Although equipment lists Dumbbell Pair, the setup and execution explicitly place a single dumbbell across the hips, making the movement and setup identical to Single-Dumbbell Hip Thrust (-141)."
+  }
+]

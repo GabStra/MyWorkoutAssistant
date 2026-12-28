@@ -1,0 +1,423 @@
+[
+  {
+    "n": 1,
+    "name": "Barbell Conventional-Grip Overhead Press (Push Press)",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hold bar across front shoulders with hands just outside shoulder width, elbows down, feet hip-width, torso tall.",
+    "execution": "Dip knees slightly, drive hips and legs up to launch the bar overhead, lock elbows, then lower under control to shoulders.",
+    "primary": [
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 2,
+    "name": "Barbell Reverse Lunge",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Bar on the upper back inside a squat rack, chest tall, feet hip-width, core braced before stepping back.",
+    "execution": "Step one foot backward and lower the knee toward the floor, keeping the torso upright, then drive through the front foot to return.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 3,
+    "name": "Barbell Jump Squat",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Bar unracked on the upper back with feet hip-width and knees slightly bent, load modest and torso braced.",
+    "execution": "Squat to about a quarter depth, extend legs and hips to jump the bar upward, then land softly with knees bent.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 4,
+    "name": "Incline Barbell Bench Press",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie on an incline bench with eyes under the bar, grip slightly wider than shoulders, shoulder blades pulled back and down.",
+    "execution": "Press the bar upward until elbows are nearly locked, then lower it in a controlled arc to the upper chest.",
+    "primary": [
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 5,
+    "name": "Barbell Single-Leg Romanian Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding the bar close to the thighs with a shoulder-width grip, weight on one leg and a slight knee bend.",
+    "execution": "Hinge forward on the stance leg while the free leg extends back until the torso nears parallel, then return upright.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 6,
+    "name": "Barbell Step-Up",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Bar on the upper back facing a sturdy bench, one foot planted fully on the surface and torso upright.",
+    "execution": "Drive through the lead foot to stand tall on the bench, then lower the trailing foot under control to the floor.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 7,
+    "name": "Seated Dumbbell Wrist Curl",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit upright on a bench, feet flat, rest forearms on thighs with palms up and dumbbells hanging at knee edge.",
+    "execution": "Curl the dumbbells upward by flexing the wrists, pause briefly at the top, then lower slowly to full extension.",
+    "primary": [
+      "FRONT_FOREARM"
+    ]
+  },
+  {
+    "n": 8,
+    "name": "Dumbbell Farmer Carry",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand between two dumbbells, hinge slightly to grip both handles, then stand tall with shoulders set and arms at the sides.",
+    "execution": "Walk forward with short controlled steps keeping the torso upright and dumbbells from swinging, then set them down deliberately.",
+    "primary": [
+      "FRONT_ABS",
+      "FRONT_FOREARM",
+      "FRONT_OBLIQUES",
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 9,
+    "name": "Dumbbell Reverse Wrist Curl",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit upright on a bench, forearms resting on the thighs with palms facing down and wrists hanging over the knee edge.",
+    "execution": "Lift the backs of the hands by extending the wrists, pause briefly at the top, then lower slowly to the start.",
+    "primary": [
+      "BACK_FOREARM"
+    ]
+  },
+  {
+    "n": 10,
+    "name": "Dumbbell Prone Incline Y Raise",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on an incline bench holding light dumbbells, arms angled overhead in a wide Y with thumbs up.",
+    "execution": "Raise both arms along the Y line to ear level by squeezing the shoulder blades, pause, then lower slowly to the start.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 11,
+    "name": "Dumbbell Step-Up",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing a flat bench holding dumbbells at the sides, place one foot fully on the bench with the knee aligned.",
+    "execution": "Drive through the lead foot to rise onto the bench, stand tall without pushing off the back leg, then step down slowly.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 12,
+    "name": "Dumbbell Far-Reach Romanian Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with feet hip-width apart, hold one dumbbell in both hands hanging far forward at arm length, shoulders packed and ribs down.",
+    "execution": "Hinge at the hips with soft knees, lowering the dumbbell well in front of the shins, then drive hips forward to return to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 13,
+    "name": "Dumbbell Suitcase Carry",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell at the side in a neutral grip, free arm relaxed, shoulders level, gaze forward and core braced.",
+    "execution": "Walk forward with short controlled strides while resisting any sideways lean, keeping the loaded shoulder down and torso vertical.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 14,
+    "name": "Dumbbell Single-Leg Calf Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall on one foot holding one dumbbell in the opposite hand for balance, free hand at the hip, gaze forward and core braced.",
+    "execution": "Press up onto the ball of the supporting foot as high as possible, pause at the top, then lower the heel fully to the floor under control.",
+    "primary": [
+      "BACK_CALVES"
+    ]
+  },
+  {
+    "n": 15,
+    "name": "Dumbbell Cossack Squat",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hold a dumbbell at the chest with both hands, step into a wide stance with toes turned out, chest tall and core braced.",
+    "execution": "Shift the body over one leg and sink into a deep lateral squat with the other leg straight, then push back up and shift to the other side.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_ADDUCTORS"
+    ]
+  },
+  {
+    "n": 16,
+    "name": "Seated Spin Bike High Cadence Hold",
+    "equipment": [
+      "Spin Bike"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Sit on the saddle with foot straps snug, hands lightly on the low central handles, and set light resistance for fast spinning.",
+    "execution": "Circle the pedals at rapid cadence with a quiet upper body, hold the fast rhythm through the countdown, then slow gradually.",
+    "primary": [
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 17,
+    "name": "Standing Spin Bike Climb Hold",
+    "equipment": [
+      "Spin Bike"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Set heavy resistance, rise out of the saddle, hands on the high outer handles with hips tall behind the crank axis.",
+    "execution": "Drive each pedal down with body weight while pulling the opposite handle, stay standing through the countdown, then lower to the saddle.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 18,
+    "name": "Stationary Bike Overhead Hand Reach",
+    "equipment": [
+      "Spin Bike"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Sit on the saddle holding the central handle, resist pedaling steadily, and set the free arm ready at the handlebar height.",
+    "execution": "Pedal at an easy circle while raising the free arm overhead in a wide arc, then lower it and alternate sides.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 19,
+    "name": "Seated Ring Row",
+    "equipment": [
+      "Rings",
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang rings at seated chest height, sit on the bench facing the rings with legs extended and flat, gripping each ring with palms facing in.",
+    "execution": "Draw the rings toward the lower ribs by driving elbows back, squeeze the shoulder blades together, then extend the arms slowly to a straight hang.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 20,
+    "name": "Incline Bench Dip",
+    "equipment": [
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Set the bench to a slight incline, place both palms on the bench edge at shoulder width, and extend the legs out front with hips at the bench.",
+    "execution": "Bend the elbows to lower the hips until the upper arms are near level with the elbows, then press through the palms to return to full arm extension.",
+    "primary": [
+      "BACK_TRICEPS",
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 21,
+    "name": "Supported Straight-Arm Ring Pull-Down",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang rings high, stand facing the rings with the body leaning back and feet forward, arms long and reaching overhead to grip each ring.",
+    "execution": "Keeping the elbows locked, sweep the straight arms down to the hips with the rings pressing toward the thighs, then return the arms slowly overhead.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 22,
+    "name": "Barbell Rollout",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel behind a bar loaded with small plates so it rolls freely, collars on, hands shoulder-width, arms straight, hips tucked, torso braced.",
+    "execution": "Roll the bar forward until arms are overhead and torso nears the floor, then pull the bar back to the start with the abs.",
+    "primary": [
+      "FRONT_ABS",
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 23,
+    "name": "Barbell Incline Row (Prone on Incline Bench)",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie chest-down on an incline bench, bar on the floor below; with arms hanging straight, grip slightly wider than shoulders and lift the bar off the floor.",
+    "execution": "Row the bar upward toward the lower chest by driving elbows back, then lower with control to full arm extension.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 24,
+    "name": "Barbell Floor Press",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on the floor, roll the bar over the thighs to the chest, then lie back with knees bent and the bar held over the chest, grip slightly wider than shoulders.",
+    "execution": "Lower the bar until the upper arms touch the floor beside the thighs, pause briefly, then press straight up to lock the elbows.",
+    "primary": [
+      "FRONT_CHEST",
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 25,
+    "name": "Barbell Bent-Arm Pullover",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie on a flat bench, bar held over the chest with hands close together and elbows slightly bent, feet braced on the floor.",
+    "execution": "Lower the bar in an arc behind the head until the upper arms pass the ears, then pull it back over the chest.",
+    "primary": [
+      "BACK_UPPER_BACK",
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 26,
+    "name": "Barbell Zercher Carry",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Squat to the bar on the floor, cradle it in the crooks of the elbows against the torso, hands overlapping loosely, then stand tall and braced.",
+    "execution": "Walk forward with controlled steps keeping the bar pressed into the crooks of the elbows and the torso upright and still, then squat to set it down.",
+    "primary": [
+      "BACK_LOWER_BACK",
+      "FRONT_ABS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 27,
+    "name": "Barbell Skater Squat (Rear-Foot Elevated Split Squat)",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Bar on the upper back, one foot forward and the other resting on a flat bench set low enough for the back knee to clear, torso upright and braced.",
+    "execution": "Lower the back knee toward the floor keeping the front shin roughly vertical, then drive through the front foot to rise; keep the rear foot elevated throughout.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 28,
+    "name": "Dumbbell Push-Up",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Place a hex dumbbell on the floor, set a high plank with both hands gripping its handles and the dumbbell outside the chest, feet hip-width, body straight.",
+    "execution": "Lower the chest toward the dumbbell between the handles, press back to full arm length, keeping the hips level throughout.",
+    "primary": [
+      "FRONT_CHEST",
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 29,
+    "name": "Isometric Chin-Up Hold (Elbows Bent)",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Stand on a box beneath the pull-up bar, take an underhand shoulder-width grip, then step off to hang with elbows bent and feet clear of the floor.",
+    "execution": "Pull the collar toward the bar and hold that elbow-bent position steadily, keeping ribs down and body still, then lower with control when finished.",
+    "primary": [
+      "BACK_UPPER_BACK",
+      "FRONT_BICEPS"
+    ]
+  }
+]

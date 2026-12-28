@@ -274,7 +274,8 @@ def persist_plans(library, report, previous=None):
         from .history import prepare
         prepare([], [], g._all_equipment_items(library), report, previous)
         report.pop('revisitedSetups')
-    for row in library['exerciseDefinitions']:
+    rows = library['exerciseDefinitions'] + library.get('inactiveDefinitions', [])
+    for row in rows:
         key = row['id']
         if retained := report.get('retainedMovementPlans', {}).get(key):
             report.setdefault('movementPlans', {}).setdefault(key, retained)
@@ -284,7 +285,16 @@ def persist_plans(library, report, previous=None):
         restore_plans(library, library, library['exerciseDefinitions'], [('base', previous)], metadata)
         report['basePlanReuse'] = metadata['planReuse']
         legacy = metadata['planReuse']['restored']
-    for row in library['exerciseDefinitions']:
+    from .inventory_cache import _digest
+    from .plan_metadata import movement_plan, physical_key
+    registry = report.setdefault('movementRegistry', dict(version=1, offers={}))
+    if previous:
+        old = previous.get('movementRegistry', {})
+        if old.get('version') == 1:
+            for task, count in old.get('offers', {}).items():
+                registry['offers'].setdefault(task, count)
+    records = registry.setdefault('records', {})
+    for row in rows:
         key = row['id']
         identity = report.get('physicalIdentities', {}).get(key) or retained_identity(row, previous)
         if identity and row.get('planningProfile'):
@@ -306,6 +316,11 @@ def persist_plans(library, report, previous=None):
             if intent:
                 report.setdefault('movementPlans', {})[key] = intent
         report.setdefault('planBindings', {})[key] = proof
+        if physical:
+            intent = movement_plan(row, solved=physical)
+            report.setdefault('movementPlans', {})[key] = intent
+        if intent and (physical_id := physical_key(intent)):
+            records[key] = _digest(physical_id)
 
 
 def _restore_intent(row, record, items):
@@ -378,7 +393,8 @@ def restore_plans(inventory, equipment, seeds, archives, report, *, intents=None
 def retained_plans(rows, sources, *, physical_out=None):
     """Reuse only bound plans whose source definition and reviewed instructions still match."""
     from .movement_contract import _facts
-    from .plan_metadata import record_plans
+    from .inventory_cache import _digest
+    from .plan_metadata import movement_plan, physical_key
     found, solved = {}, {}
     conflicts = set()
     for source in filter(None, sources):
@@ -395,11 +411,13 @@ def retained_plans(rows, sources, *, physical_out=None):
             if not record or source.get('planBindings', {}).get(key) != _plan_binding(old, record):
                 continue
             if physical:
-                if solved.setdefault(key, physical) != physical:
-                    conflicts.add(key)
-                projection = {}
-                record_plans([deepcopy(row)], {key: physical}, projection)
-                intent = projection['movementPlans'][key]
+                intent = movement_plan(row, solved=physical)
+            registry = source.get('movementRegistry', {})
+            if registry.get('version') == 1 and 'records' in registry:
+                if registry['records'].get(key) != _digest(physical_key(intent)):
+                    continue
+            if physical and solved.setdefault(key, physical) != physical:
+                conflicts.add(key)
             if found.setdefault(key, intent) != intent:
                 conflicts.add(key)
     if physical_out is not None:

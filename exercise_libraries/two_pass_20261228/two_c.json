@@ -1,0 +1,44 @@
+[
+  {
+    "n": 1007,
+    "verdict": "incomplete",
+    "reason": "Setup does not specify bar position over the chest with upper arms resting on the floor, execution omits lowering until the upper arms/elbows contact the floor (the defining stop of a floor press), and listing only Barbell without Squat Rack leaves getting a loaded bar into supine position impractical with smaller plates.",
+    "target": ""
+  },
+  {
+    "n": 1016,
+    "verdict": "incomplete",
+    "reason": "Omits the defining supinated (underhand, palms facing you) grip required for a chin-up, and setup uses ambiguous phrasing ('both hands gripping each ring' instead of one hand per ring).",
+    "target": ""
+  },
+  {
+    "n": 1019,
+    "verdict": "incomplete",
+    "reason": "Omits the defining straight/nearly straight (stiff) knee position for a stiff-legged deadlift and does not specify lowering depth beyond 'along the thighs'.",
+    "target": ""
+  },
+  {
+    "n": 1026,
+    "verdict": "incomplete",
+    "reason": "Material ambiguity in start position on the inclined bench: does not specify whether to sit back-supported, chest-supported facing the backrest, or side-lying, and omits starting arm position and target raise height.",
+    "target": ""
+  },
+  {
+    "n": 1027,
+    "verdict": "uncertain",
+    "reason": "Holding a barbell 'extended in front of your chest' on an inclined bench is ambiguous relative to holding it vertically over the shoulders against gravity, and no Squat Rack is listed for safely positioning a loaded barbell on an incline bench.",
+    "target": ""
+  },
+  {
+    "n": 1036,
+    "verdict": "issue",
+    "reason": "Setup says 'hinge forward slightly', which leaves the torso too upright for dumbbells to load horizontal abduction against gravity—making it a lateral raise rather than a rear delt fly, which requires a deep hip hinge near parallel to the floor.",
+    "target": ""
+  },
+  {
+    "n": 1037,
+    "verdict": "issue",
+    "reason": "Ambiguous body orientation and backrest clearance conflict: sitting normally on an inclined bench with the pulley in front puts the backrest directly behind the shoulder, obstructing the backward horizontal sweep, while sitting chest-supported puts the backrest between the chest and the front pulley.",
+    "target": ""
+  }
+]

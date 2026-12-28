@@ -1,5 +1,9 @@
 """Advisory proposals from validated physical plans, subject to independent review."""
+import json
+
 from workout_generator_pkg.library_profiles import CHOICES, validate_inference
+from .physical_frame import COMPOUND_ACTIONS
+from .plan_cues import MOTION
 
 
 def project_plan(record, *, planes=None):
@@ -107,6 +111,44 @@ _JOINT_ACTIONS = {
     'ankle': {'plantarflexion', 'dorsiflexion'},
     'multiple': {'compound', 'cycle'},
 }
+
+
+_MOTIONS = dict(MOTION, rotate='rotation', depress='depression', hold='stabilization')
+
+
+def stage_action(stage):
+    """Translate a solver motion into the same anatomical action as an intent."""
+    motion = stage['motion']
+    if stage['joint'] == 'ankle' and motion in ('flex', 'extend'):
+        return 'dorsiflexion' if motion == 'flex' else 'plantarflexion'
+    action = _MOTIONS.get(motion, motion)
+    if stage.get('plane') == 'transverse' and motion in ('abduct', 'adduct'):
+        return 'horizontal_' + action
+    return action
+
+
+def working_actions(movement):
+    """Ordered actions supported by the plan. Never infer joints from a label."""
+    if 'actions' in movement:
+        return tuple(tuple(pair) for pair in movement['actions'])
+    extra = movement.get('extension', {})
+    stages = (movement, extra.get('following', {})) if extra.get('kind') == 'sequence' else (movement,)
+    actions = []
+    for stage in stages:
+        if stage.get('motion') == 'compound':
+            parts = COMPOUND_ACTIONS.get(stage.get('pattern'), ())
+        elif stage.get('joint') and stage.get('motion') and stage.get('plane'):
+            parts = [(stage['joint'], stage['motion'], stage['plane'])]
+        else:
+            return ()
+        if not parts:
+            return ()
+        for joint, motion, plane in parts:
+            action = stage_action(dict(joint=joint, motion=motion, plane=plane))
+            if action not in PLANES or joint == 'multiple':
+                return ()
+            actions.append((joint, action))
+    return tuple(actions)
 
 
 def validate_action(joint, action):
@@ -239,7 +281,6 @@ def supported_demands(proposal, plan):
 
 def coalesce_protocols(rows, report):
     """Collapse only fully specified identical machine cycles. Preserve the timer choices."""
-    import json
     seen = {}
     for row in rows:
         plan = row['planningProfile'].get('movementPlan', {})
@@ -255,26 +296,68 @@ def coalesce_protocols(rows, report):
         yield row
 
 
+def movement_plan(row, solved=None, intent=None):
+    """Project either source without modifying the reviewed profile or source plan."""
+    if not (solved or intent):
+        return None
+    movement = dict(solved['plan'] if solved else intent)
+    interface = {k: movement.pop(k) for k in ('contact', 'supports', 'bearing', 'gripHands',
+                 'supportHands', 'anchor') if k in movement}
+    dose = dict(tracking=row['exerciseType'], intent=movement.pop('prescription', movement.get('mode')))
+    for field in ('effort', 'cadence', 'resistance'):
+        if field in movement:
+            dose[field] = movement.pop(field)
+    return dict(source='solver' if solved else 'proposal', movement=movement,
+                equipment=dict(primary=row.get('equipmentId'), accessories=row['requiredAccessoryEquipmentIds'],
+                               **interface), prescription=dose,
+                reviewed=sorted(row['planningProfile']['inferred']))
+
+
 def record_plans(rows, physical_plans, report):
     """Keep provenance outside the app schema. Dose and equipment are separate axes."""
     for row in rows:
         key = row['id']
         profile = row['planningProfile']
-        solved = physical_plans.get(key)
         intent = profile.pop('movementPlan', None)
         if intent and 'revision' in profile:
             from workout_generator_pkg.library_profiles import review_revision
             profile['revision'] = review_revision(profile)
-        if not (solved or intent):
-            continue
-        movement = dict(solved['plan'] if solved else intent)
-        interface = {k: movement.pop(k) for k in ('contact', 'supports', 'bearing', 'gripHands',
-                     'supportHands', 'anchor') if k in movement}
-        prescription = dict(tracking=row['exerciseType'], intent=movement.pop('prescription', movement.get('mode')))
-        for field in ('effort', 'cadence', 'resistance'):
-            if field in movement:
-                prescription[field] = movement.pop(field)
-        report.setdefault('movementPlans', {})[key] = dict(
-            source='solver' if solved else 'proposal', movement=movement,
-            equipment=dict(primary=row.get('equipmentId'), accessories=row['requiredAccessoryEquipmentIds'],
-                           **interface), prescription=prescription, reviewed=sorted(profile['inferred']))
+        if plan := movement_plan(row, physical_plans.get(key), intent):
+            report.setdefault('movementPlans', {})[key] = plan
+
+
+def prescription(plan):
+    """Unify solver phase names without collapsing cadence, effort or timer alternatives."""
+    dose = plan.get('prescription')
+    if not dose or not dose.get('intent'):
+        return None
+    intent = dose['intent']
+    return dict(dose, intent={'effort': 'repetitions', 'brace': 'hold', 'cyclic': 'continuous'}.get(intent, intent))
+
+
+def physical_key(plan):
+    """Index physical records. A proposal match alone never establishes equivalence."""
+    movement = plan.get('movement', {})
+    equipment = plan.get('equipment', {})
+    dose = prescription(plan)
+    actions = working_actions(movement)
+    if not dose or not dose.get('tracking') or not (actions or movement.get('motion') == 'cycle'):
+        return None
+    def known(record, fields):
+        return all(record.get(k) not in (None, '', 'unknown') for k in fields)
+    if not known(movement, ('pattern', 'position', 'laterality')) or not known(equipment, ('contact',)):
+        return None
+    if plan.get('source') == 'solver' and not (
+            known(equipment, ('supports', 'supportHands', 'gripHands', 'anchor'))
+            and known(movement, ('joint', 'motion', 'plane', 'mode', 'travel', 'axis', 'torso', 'lever'))):
+        return None
+    physical = {k: v for k, v in movement.items() if k not in ('target', 'demand', 'mode')}
+    if actions:
+        physical['actions'] = actions
+        physical.pop('joint', None)
+        physical.pop('motion', None)
+    gear = dict(equipment, accessories=sorted(equipment.get('accessories', ())))
+    roles = gear.get('supports', {})
+    if len(gear['accessories']) == len(roles) == 1:
+        gear['supports'] = dict(zip(gear['accessories'], roles.values()))
+    return json.dumps([physical, gear, dose], sort_keys=True, separators=(',', ':'))

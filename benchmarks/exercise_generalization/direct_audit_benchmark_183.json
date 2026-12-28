@@ -1,0 +1,1472 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "provider": "https://opencode.ai/zen/go/v1",
+  "calls": 31,
+  "seconds": 27.26,
+  "results": {
+    "previous:2001": {
+      "id": "previous:2001",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Material ambiguity: with arms reaching forward while hinged, 'glide your shoulder blades toward your spine to move the load up' does not define whether the arms rotate/raise or the torso changes angle, and the starting height/return path of the bar is unspecified; the 'up' direction is inconsistent with a forward-reaching hinged start.",
+      "verdict": "repair",
+      "reason": "Start position and load path are underspecified: 'arms reaching forward' hinged over a bar makes 'move the load up' ambiguous (arm elevation vs. scapular retraction) and no return path is defined."
+    },
+    "previous:2002": {
+      "id": "previous:2002",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "Conflict: a pulley 'behind you' on an inclined bench must be a low pulley run at bench height, and the bench backrest plus the seated body sits between the stack and the hand path \u2014 the cable line is blocked/undefined; the pulley height and starting relationship to the incline are not specified.",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "repair",
+      "reason": "Equipment conflict/ambiguity: pulley behind an incline bench press path is blocked by the bench backrest and the pulley height/line of pull is unspecified."
+    },
+    "previous:2003": {
+      "id": "previous:2003",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "Conflict: on a flat bench with no backrest, a pulley 'behind you' at chest level leaves the cable running through the bench/seat area and the pulley height is unspecified; a seated flat-bench press normally uses a mid/low anchor beside the body, not behind.",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "repair",
+      "reason": "Equipment conflict/ambiguity: pulley behind a flat bench at chest level with an unspecified height and a cable path through the bench; anchor position needs to be defined."
+    },
+    "previous:2004": {
+      "id": "previous:2004",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2005": {
+      "id": "previous:2005",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2006": {
+      "id": "previous:2006",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2007": {
+      "id": "previous:2007",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "No setup or execution cues are provided: hinge depth, knee bend, back flatness, and the lowering path to the dumbbells are unspecified.",
+      "verdict": "repair",
+      "reason": "Empty setupCue and executionCue leave the movement undefined (hip hinge depth, knee angle, path, return)."
+    },
+    "previous:2008": {
+      "id": "previous:2008",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2009": {
+      "id": "previous:2009",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "Pulley is stated to be behind the incline bench, and the seated incline bench backrest sits between the torso and a rear-anchored cable; the path from behind the bench to the hands at chest level is not clear.",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "reject",
+      "reason": "Incline backrest blocks a behind-the-body pulley line; rear-anchored cable cannot be pressed forward from a seated incline position."
+    },
+    "previous:2010": {
+      "id": "previous:2010",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Arm reaching forward with pulley in front is consistent with a seated low-row setup; elbow path and return are given.",
+      "verdict": "repair",
+      "reason": "Arm reaching forward with pulley in front is consistent with a seated low-row setup; elbow path and return are given."
+    },
+    "previous:2011": {
+      "id": "previous:2011",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Pulley height and torso angle are unspecified \u2014 'standing rope row' with arms reaching forward at chest is ambiguous contrasted with a high-pulley face pull; vertical vs horizontal pull path unresolved.",
+      "verdict": "repair",
+      "reason": "Pulley height and torso position unspecified, leaving the row path (horizontal low row vs high-pulley pull) ambiguous."
+    },
+    "previous:2012": {
+      "id": "previous:2012",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2013": {
+      "id": "previous:2013",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 rope attachment is available and a seated bench position with the low/mid pulley behind the torso is practical",
+      "completenessAndTargetCheck": "ok \u2014 seated start, straight-elbow protraction path and controlled return are clear; serratus/front chest is a plausible target for scapular protraction",
+      "verdict": "repair",
+      "reason": "ok \u2014 rope attachment is available and a seated bench position with the low/mid pulley behind the torso is practical | ok \u2014 seated start, straight-elbow protraction path and controlled return are clear; serratus/front chest is a plausible target for scapular protraction"
+    },
+    "previous:2014": {
+      "id": "previous:2014",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 single dumbbell and flat bench are both available",
+      "completenessAndTargetCheck": "ok \u2014 neutral grip, lowering path to the side of the chest, press to full extension, and trunk bracing are all specified; front chest is plausible",
+      "verdict": "repair",
+      "reason": "ok \u2014 single dumbbell and flat bench are both available | ok \u2014 neutral grip, lowering path to the side of the chest, press to full extension, and trunk bracing are all specified; front chest is plausible"
+    },
+    "previous:2015": {
+      "id": "previous:2015",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 hands elevated on a flat bench with toes on floor is practical",
+      "completenessAndTargetCheck": "ok \u2014 held-plank isometric with braced trunk is fully specified; abs is the right target",
+      "verdict": "repair",
+      "reason": "ok \u2014 hands elevated on a flat bench with toes on floor is practical | ok \u2014 held-plank isometric with braced trunk is fully specified; abs is the right target"
+    },
+    "previous:2016": {
+      "id": "previous:2016",
+      "titleCueCheck": "ok \u2014 floor fly with one dumbbell is consistent",
+      "equipmentClearanceCheck": "ok \u2014 single dumbbell and floor are available; arm travel arcs up to vertical and down toward the floor within clearance",
+      "completenessAndTargetCheck": "repeat-fly-with-dumbbell: title/fly cue implies a lateral arc, but the execution only says 'bring your arm inward over your chest', leaving the starting position (arm out to the side on the floor, elbow slightly flexed) and the arc path unspecified",
+      "verdict": "repair",
+      "reason": "Fly setup omits the arm-out start position and the lateral arc path; 'inward over the chest' alone does not define a fly."
+    },
+    "previous:2017": {
+      "id": "previous:2017",
+      "titleCueCheck": "ok \u2014 kneeling front raise with a dumbbell pair",
+      "equipmentClearanceCheck": "ok \u2014 dumbbell pair matches two hands",
+      "completenessAndTargetCheck": "ok \u2014 kneeling frontal raise with controlled return; front deltoids plausible (grip/orientation ordinary convention)",
+      "verdict": "repair",
+      "reason": "ok \u2014 kneeling front raise with a dumbbell pair | ok \u2014 dumbbell pair matches two hands | ok \u2014 kneeling frontal raise with controlled return; front deltoids plausible (grip/orientation ordinary convention)"
+    },
+    "previous:2018": {
+      "id": "previous:2018",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 cable rope and an adjustable pulley set behind the lifter is practical",
+      "completenessAndTargetCheck": "ok \u2014 standing start, straight-elbow protraction and controlled return are clear; serratus/upper back + trapezius tags are acceptable for scapular protraction",
+      "verdict": "repair",
+      "reason": "ok \u2014 cable rope and an adjustable pulley set behind the lifter is practical | ok \u2014 standing start, straight-elbow protraction and controlled return are clear; serratus/upper back + trapezius tags are acceptable for scapular protraction"
+    },
+    "previous:2019": {
+      "id": "previous:2019",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2020": {
+      "id": "previous:2020",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 a single loaded dumbbell and continued walking steps provide sufficient resistance for a loaded carry; oblique/anti-lateral-flexion demand is fine",
+      "verdict": "repair",
+      "reason": "ok \u2014 a single loaded dumbbell and continued walking steps provide sufficient resistance for a loaded carry; oblique/anti-lateral-flexion demand is fine"
+    },
+    "previous:2021": {
+      "id": "previous:2021",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 racked-bar support at shoulder height makes the front-rack start reachable and safe to rerack",
+      "verdict": "repair",
+      "reason": "ok \u2014 racked-bar support at shoulder height makes the front-rack start reachable and safe to rerack"
+    },
+    "previous:2022": {
+      "id": "previous:2022",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "setup cue says 'hinge slightly at the hips' yet 'let the arms hang forward', leaving torso angle ambiguous (nearly upright vs. 45\u201360\u00b0 hinge); for a rear-delt fly the torso angle determines whether the hang sits in front of the body and whether the rear delts are the prime mover, and elbows soft/arm path is also under-specified",
+      "verdict": "repair",
+      "reason": "Torso angle ambiguity: 'hinge slightly' is inconsistent with arms hanging forward; rear-delt fly needs a defined forward torso angle (~45-60\u00b0) and specified elbow/arm path."
+    },
+    "previous:2023": {
+      "id": "previous:2023",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2024": {
+      "id": "previous:2024",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 from a hip hinge, torso parallel, the barbell sits directly below the shoulders with clear floor clearance and no leg/thigh interference; dead-stop return is well specified",
+      "verdict": "repair",
+      "reason": "ok \u2014 from a hip hinge, torso parallel, the barbell sits directly below the shoulders with clear floor clearance and no leg/thigh interference; dead-stop return is well specified"
+    },
+    "previous:2025": {
+      "id": "previous:2025",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2026": {
+      "id": "previous:2026",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2027": {
+      "id": "previous:2027",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2028": {
+      "id": "previous:2028",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2029": {
+      "id": "previous:2029",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2030": {
+      "id": "previous:2030",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2031": {
+      "id": "previous:2031",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2032": {
+      "id": "previous:2032",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2033": {
+      "id": "previous:2033",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2034": {
+      "id": "previous:2034",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2035": {
+      "id": "previous:2035",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2036": {
+      "id": "previous:2036",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2037": {
+      "id": "previous:2037",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2038": {
+      "id": "previous:2038",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2039": {
+      "id": "previous:2039",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2040": {
+      "id": "previous:2040",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 single-arm seated press on a flat bench is conventional; front delt tagging is acceptable",
+      "verdict": "repair",
+      "reason": "ok \u2014 single-arm seated press on a flat bench is conventional; front delt tagging is acceptable"
+    },
+    "previous:2041": {
+      "id": "previous:2041",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 high pulley standing rope pulldown is clear and plausible",
+      "verdict": "repair",
+      "reason": "ok \u2014 high pulley standing rope pulldown is clear and plausible"
+    },
+    "previous:2042": {
+      "id": "previous:2042",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "gap \u2014 both setupCue and executionCue are empty, so start position (floor, hands, grip width), movement path (pull to triple extension, receiving position), catch/turnover, and return are entirely unspecified",
+      "verdict": "repair",
+      "reason": "Empty setupCue and executionCue: no start position, grip, pull path, receiving position, or return described for the clean."
+    },
+    "previous:2043": {
+      "id": "previous:2043",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 hinge start, grip, pull path, elbow turn and catch at shoulders are all specified; traps/glutes/quads are plausible power-clean targets.",
+      "verdict": "repair",
+      "reason": "ok \u2014 hinge start, grip, pull path, elbow turn and catch at shoulders are all specified; traps/glutes/quads are plausible power-clean targets."
+    },
+    "previous:2044": {
+      "id": "previous:2044",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 loaded carry by vest, upright walking path, glutes/quads plausible; countup tracking fits a continuous walk.",
+      "verdict": "repair",
+      "reason": "ok \u2014 loaded carry by vest, upright walking path, glutes/quads plausible; countup tracking fits a continuous walk."
+    },
+    "previous:2045": {
+      "id": "previous:2045",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 barbell held at thighs, hip hinge with soft knees, then a standing shrug with eccentric only of shoulders; glutes/hamstrings/traps plausible.",
+      "verdict": "repair",
+      "reason": "ok \u2014 barbell held at thighs, hip hinge with soft knees, then a standing shrug with eccentric only of shoulders; glutes/hamstrings/traps plausible."
+    },
+    "previous:2046": {
+      "id": "previous:2046",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "starting hand/load position on the seated barbell shrug is ambiguous \u2014 cue says only 'holding barbell with both hands' without stating the bar rests across the thighs (or how it is supported on the lap) rather than hanging, which materially changes the movement.",
+      "verdict": "repair",
+      "reason": "Seated barbell shrug setup omits how the bar is supported (bar resting on thighs vs. hanging) \u2014 fixable cue ambiguity."
+    },
+    "previous:2047": {
+      "id": "previous:2047",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 half-kneeling stance, single handle at chest, pulley behind the body, forward press and controlled return all specified; front chest plausible.",
+      "verdict": "repair",
+      "reason": "ok \u2014 half-kneeling stance, single handle at chest, pulley behind the body, forward press and controlled return all specified; front chest plausible."
+    },
+    "previous:2048": {
+      "id": "previous:2048",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 dumbbell pair at shoulders, leg dip and drive into overhead press with controlled lowering and reset; front deltoids plausible.",
+      "verdict": "repair",
+      "reason": "ok \u2014 dumbbell pair at shoulders, leg dip and drive into overhead press with controlled lowering and reset; front deltoids plausible."
+    },
+    "previous:2049": {
+      "id": "previous:2049",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Gap: no setup or execution cue at all \u2014 front-foot placement relative to the rack, whether the bar is racked across the shoulders, hand width, and the split stance/rear-foot elevation are unspecified, as is whether a lunge-style or raised-rear-foot version is intended.",
+      "verdict": "repair",
+      "reason": "Empty setup and execution cues leave the split-squat stance, bar placement (racked vs. front), and depth/return path unspecified."
+    },
+    "previous:2050": {
+      "id": "previous:2050",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2051": {
+      "id": "previous:2051",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2052": {
+      "id": "previous:2052",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Fix: the setup says 'Stand facing away from a flat bench' and 'place the rear foot on the bench', but rear-foot placement behind the body with the front foot ahead of the hips is correct for a Bulgarian split squat; the rear foot elevation is fine on a bench. Minor gap: no knee/full-depth or upright-torso cue, but the movement path and return are described. Acceptable.",
+      "verdict": "repair",
+      "reason": "Fix: the setup says 'Stand facing away from a flat bench' and 'place the rear foot on the bench', but rear-foot placement behind the body with the front foot ahead of the hips is correct for a Bulgarian split squat; the rear foot elevation is fine on a bench. Minor gap: no knee/full-depth or upright-torso cue, but the movement path and return are described. Acceptable."
+    },
+    "previous:2053": {
+      "id": "previous:2053",
+      "titleCueCheck": "Mismatch: 'Stiff-Legged' implies straight or nearly straight knees, but the execution cue only says 'hinge at the hips' and never specifies keeping the knees extended (vs. a conventional/semi-stiff hinge).",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Limited: no cue on depth/bar height (mid-shin) or the straight-knee condition that defines the variant, so the movement is ambiguous between a stiff-leg and a Romanian-style deadlift.",
+      "verdict": "repair",
+      "reason": "Stiff-legged title is not supported by any straight/nearly-straight knee cue; add knee-extension and range-of-motion cues."
+    },
+    "previous:2054": {
+      "id": "previous:2054",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "Conflict: sitting on an inclined bench with the pulley behind you and arms extended in front of the chest does not match a scapular protraction \u2014 protraction is perpendicular to the torso, and the rope would need to run from behind the back through/around the bench backrest, which blocks cable clearance and the shoulder path.",
+      "completenessAndTargetCheck": "Gap: the arm position needed for scapular protraction (arms perpendicular to the torso, elbows soft) is not specified, and the rope path behind an incline backrest is not described; also for protraction the chest/deltoid tag is marginal since the prime mover is serratus anterior.",
+      "verdict": "reject",
+      "reason": "Pulley behind an inclined bench blocks the cable travel for protraction; setup is physically blocked and the protraction path/arm position is not realistic on this equipment."
+    },
+    "previous:2055": {
+      "id": "previous:2055",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2056": {
+      "id": "previous:2056",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2057": {
+      "id": "previous:2057",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "The setup says \"feet hip-width apart\", which contradicts the required split stance with one foot forward; the stance width cue should refer to the front/rear foot alignment instead.",
+      "verdict": "repair",
+      "reason": "Setup cue says feet hip-width apart while the movement requires a split (staggered) stance \u2014 contradictory stance instruction."
+    },
+    "previous:2058": {
+      "id": "previous:2058",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2059": {
+      "id": "previous:2059",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Execution cue is empty: no description of the lateral lunge path (squat into the loaded/side leg, trailing leg straight, push back to center) or return.",
+      "verdict": "repair",
+      "reason": "Missing executionCue entirely \u2014 movement path and return are unspecified."
+    },
+    "previous:2060": {
+      "id": "previous:2060",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2061": {
+      "id": "previous:2061",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2062": {
+      "id": "previous:2062",
+      "titleCueCheck": "ok \u2014 half-kneeling (one knee down, tall torso) with movement to the right.",
+      "equipmentClearanceCheck": "ok \u2014 single handle, pulley at chest height to the contralateral side; 'hold the handle' accommodates the single-handle attachment.",
+      "completenessAndTargetCheck": "Minor ambiguity: 'arm's length straight ahead' with a pulley at chest height to the left will slack the cable unless the arm reaches across the body; load path (straight arm pivoting around the trunk, elbow locked) and return are otherwise specified.",
+      "verdict": "repair",
+      "reason": "Load/arm path ambiguous: pulley at chest height to the left with the arm 'straight ahead' leaves the cable slack; cue should place the arm across the body with the cable taut at chest height."
+    },
+    "previous:2063": {
+      "id": "previous:2063",
+      "titleCueCheck": "ok \u2014 prone on an incline plus straight-arm retraction is consistent.",
+      "equipmentClearanceCheck": "ok \u2014 two dumbbells from a dumbbell pair, face-down on the incline bench.",
+      "completenessAndTargetCheck": "Incomplete: 'arms reaching forward' with elbows straight is not a defined load position \u2014 no cue tells whether the arms hang/dangle toward the floor, are held directly in front at chest level, or whether the weights are lifted before retraction, so the movement path and start/return are indeterminate.",
+      "verdict": "repair",
+      "reason": "Start position ambiguous: 'arms reaching forward' with straight elbows does not define the dumbbell position (hanging vs. held level) or the path of the load during scapular retraction."
+    },
+    "previous:2064": {
+      "id": "previous:2064",
+      "titleCueCheck": "ok \u2014 single dumbbell matches 'one dumbbell'.",
+      "equipmentClearanceCheck": "ok \u2014 one dumbbell at the chest, bodyweight split stance.",
+      "completenessAndTargetCheck": "ok \u2014 staggered stance, upright torso, lowering and drive through the lead foot defined; glutes and quads plausible.",
+      "verdict": "repair",
+      "reason": "ok \u2014 single dumbbell matches 'one dumbbell'. | ok \u2014 one dumbbell at the chest, bodyweight split stance. | ok \u2014 staggered stance, upright torso, lowering and drive through the lead foot defined; glutes and quads plausible."
+    },
+    "previous:2065": {
+      "id": "previous:2065",
+      "titleCueCheck": "ok \u2014 chin-up (underhand/supinated grip, palms facing inward) matches the pull-up ladder naming.",
+      "equipmentClearanceCheck": "ok \u2014 two rings for two hands; rings are unstable but usable.",
+      "completenessAndTargetCheck": "ok \u2014 full hang, shoulder set, pull to chest, controlled lowering are specified; lats/upper back and biceps plausible.",
+      "verdict": "repair",
+      "reason": "ok \u2014 chin-up (underhand/supinated grip, palms facing inward) matches the pull-up ladder naming. | ok \u2014 two rings for two hands; rings are unstable but usable. | ok \u2014 full hang, shoulder set, pull to chest, controlled lowering are specified; lats/upper back and biceps plausible."
+    },
+    "previous:2066": {
+      "id": "previous:2066",
+      "titleCueCheck": "ok \u2014 split stance plus overhead press with one dumbbell in one hand is consistent.",
+      "equipmentClearanceCheck": "ok \u2014 single dumbbell listed, held at the shoulder height one handed.",
+      "completenessAndTargetCheck": "Gap: a one-arm overhead press from a single dumbbell at shoulder height while standing in a split stance is feasible, but the cue gives no depth for the split squat and never says whether the dumbbell stays racked on the shoulder during the descent (it must, since the press comes after the rise) \u2014 yet it reads as if the weight is held at shoulder height throughout, which is accepted convention. Return to start is stated.",
+      "verdict": "repair",
+      "reason": "Omission: no descent depth for the split squat and no explicit statement that the dumbbell remains racked during the lowering phase before the press."
+    },
+    "previous:2067": {
+      "id": "previous:2067",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2068": {
+      "id": "previous:2068",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2069": {
+      "id": "previous:2069",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2070": {
+      "id": "previous:2070",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "previous:2071": {
+      "id": "previous:2071",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Execution cue is empty: no movement path (roll, bridge, sweep leg, kneel, stand, reverse) or return is specified for the get-up; only the supine start position and bracing are given.",
+      "verdict": "repair",
+      "reason": "Missing execution cue \u2014 the full get-up and return sequence is unspecified."
+    },
+    "previous:2072": {
+      "id": "previous:2072",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Both setupCue and executionCue are empty: no starting position (lying on floor, elbows on floor at ~45\u00b0, wrists stacked over elbows), grip, lowering to elbow contact, or pressing path is given.",
+      "verdict": "repair",
+      "reason": "Empty setup and execution cues; start position, grip and press/return path are unspecified."
+    },
+    "previous:2073": {
+      "id": "previous:2073",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:1": {
+      "id": "one:1",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:2": {
+      "id": "one:2",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 side-on stance to the stack, single-handle attachment held two-handed, pulley height at chest, cable taut: no conflict (the 'square to anchor' ambiguity is avoided since side-on stance is specified)",
+      "completenessAndTargetCheck": "gaps: executionCue is empty, so the movement path is never stated (press the handle straight out from the chest against the cable, resist rotation, then return to the chest); the loose end should be the hand nearest the anchor for a Pallof press",
+      "verdict": "repair",
+      "reason": "Empty executionCue leaves the entire movement (press-out against the cable, resist rotation, return) unspecified."
+    },
+    "one:3": {
+      "id": "one:3",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 barbell back rack position, braced trunk, step back and drive up specified; primary muscles plausible",
+      "verdict": "repair",
+      "reason": "ok \u2014 barbell back rack position, braced trunk, step back and drive up specified; primary muscles plausible"
+    },
+    "one:4": {
+      "id": "one:4",
+      "titleCueCheck": "ok \u2014 single-leg stance with heels/balls cues is consistent with one leg",
+      "equipmentClearanceCheck": "ok \u2014 a single dumbbell held in both hands while standing on one leg is feasible",
+      "completenessAndTargetCheck": "gaps: no instruction on where the dumbbell is held (in front at the hips vs hanging at the side, which affects balance and foot clearance) and no elevation of the heel/foot (e.g., on a plate or step) is specified, so full knee-extension ankle dorsiflexion at the bottom is left ambiguous; both calf tags are valid",
+      "verdict": "repair",
+      "reason": "Load placement and the rear-foot condition (floor vs raised surface for full range) are unspecified."
+    },
+    "one:5": {
+      "id": "one:5",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 flat bench with a dumbbell pair",
+      "completenessAndTargetCheck": "gap: the movement path is stated only as 'moving the load up' with no elbow-extension/full-extension endpoint, and the grip/starting arm position (arms hanging at sides, palms forward/supinated) is not given",
+      "verdict": "repair",
+      "reason": "Starting arm position/grip and the full-extension endpoint of the curl are unspecified."
+    },
+    "one:6": {
+      "id": "one:6",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:7": {
+      "id": "one:7",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:8": {
+      "id": "one:8",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:9": {
+      "id": "one:9",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "The primary muscle list tags only trapezius, though loaded carries primarily tax the forearms, grip, and trunk.",
+      "verdict": "repair",
+      "reason": "Muscle-tag error: Farmer's Walk lists only trapezius as primary; grip/forearm and trunk should be represented."
+    },
+    "one:10": {
+      "id": "one:10",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "The primary muscle list includes gluteal and quadriceps, but a power clean is heavily driven by the trapezius, upper back, and hamstrings, and splitting out front quadriceps omits the primary posterior chain and traps.",
+      "verdict": "repair",
+      "reason": "Muscle-tag error: gluteal and quadriceps alone do not capture the primary movers (traps/upper back, hamstrings) of a power clean."
+    },
+    "one:11": {
+      "id": "one:11",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:12": {
+      "id": "one:12",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:13": {
+      "id": "one:13",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:14": {
+      "id": "one:14",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:15": {
+      "id": "one:15",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Material gap: setupCue gives no starting position or grip/arm placement (bar hang at thighs, riding high against the legs, hands narrow vs shoulder-width) and executionCue 'raise your arms' leaves the endpoint ambiguous for a barbell front raise, which physically stops near shoulder height and can't be taken to full overhead arm extension without a grip change. Range of motion and return path are unspecified.",
+      "verdict": "repair",
+      "reason": "Incomplete cues: no starting position, grip width, or defined range of motion/endpoint for a barbell front raise (bar hang at thighs vs riding up the front of the body; overhead is not feasible)."
+    },
+    "one:16": {
+      "id": "one:16",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:17": {
+      "id": "one:17",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "Dumbbell Pair listed with one dumbbell per hand is consistent, but no bench/support is listed and the cues are empty, so the position is unspecified.",
+      "completenessAndTargetCheck": "Both setupCue and executionCue are empty, leaving everything ambiguous: torso angle (bent-over vs chest-supported on the adjustable bench), knee/hip hinge setup, arm path (revised fly arc with neutral grip, which limits range), load placement and return are all unstated.",
+      "verdict": "repair",
+      "reason": "Missing cues entirely: no start position, torso angle or support selected, and no movement path described for the rear delt fly."
+    },
+    "one:18": {
+      "id": "one:18",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:19": {
+      "id": "one:19",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:20": {
+      "id": "one:20",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:21": {
+      "id": "one:21",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Ambiguous bar path: 'Lower bar to chest' without specifying the touch point for an incline press (clavicle/upper chest, roughly mid-sternum) \u2014 the bar path differs materially from a flat press. Return to the rack is also unstated.",
+      "verdict": "repair",
+      "reason": "Incline press cue omits the contact point on the upper chest/clavicle and the re-rack return; 'to chest' leaves the bar path ambiguous."
+    },
+    "one:22": {
+      "id": "one:22",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Start position is under-defined: the floor press requires the bar to rest on the floor beside/over the lifter and then be rolled/pulled into the start position over the chest; the setup cue assumes the bar is already positioned with bent elbows, which is not physically reachable from the floor without a described entry. Triceps dominance (BACK_TRICEPS) is also unlisted as a secondary target.",
+      "verdict": "repair",
+      "reason": "Setup omits how the bar is brought from the floor to the bent-elbow start position over the chest; floor press requires a roll/pull-up entry cue."
+    },
+    "one:23": {
+      "id": "one:23",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:24": {
+      "id": "one:24",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:25": {
+      "id": "one:25",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:26": {
+      "id": "one:26",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:27": {
+      "id": "one:27",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Start-position gap: 'heels drawn back' plus 'thighs still' leaves the knee angle unspecified. Also the hold is near isometric: hanging from the bar only resists gravity in the hamstrings if the hip or knee is held flexed against load, and the cues state neither, so the muscle tag is not plausibly loaded as described.",
+      "verdict": "repair",
+      "reason": "Knee/hip angle unspecified and no resisted hamstring work is described, so the hamstring target is implausible for a hanging isometric hold."
+    },
+    "one:28": {
+      "id": "one:28",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Start-position gap: with the barbell 'reaching forward' and the torso hinged, the vertical arm line and how the scapular glide can move the bar upward are unclear (a dead-hanging loaded bar is not moved by scapular retraction alone unless it starts off the shin with clear path). Plausible target if the arms are defined as vertical under the shoulder.",
+      "verdict": "repair",
+      "reason": "Ambiguous arm/barbell placement in the hinged start with no clear path for the barbell as the shoulder blades glide."
+    },
+    "one:29": {
+      "id": "one:29",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:30": {
+      "id": "one:30",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 single dumbbell held at one side is loadable and practical; hinge depth, knee softness, and return are all specified; glutes/hamstrings plausible. (Offset load may cause slight trunk drift but that is an ordinary execution note, not a cue gap.)",
+      "verdict": "repair",
+      "reason": "ok \u2014 single dumbbell held at one side is loadable and practical; hinge depth, knee softness, and return are all specified; glutes/hamstrings plausible. (Offset load may cause slight trunk drift but that is an ordinary execution note, not a cue gap.)"
+    },
+    "one:31": {
+      "id": "one:31",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 vest is secured, path clear, stepping pattern and posture given, and calves/glutes/quads are plausible targets. COUNTUP tracking suits a walking bout.",
+      "verdict": "repair",
+      "reason": "ok \u2014 vest is secured, path clear, stepping pattern and posture given, and calves/glutes/quads are plausible targets. COUNTUP tracking suits a walking bout."
+    },
+    "one:32": {
+      "id": "one:32",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "gap \u2014 setup says the bar rests on the rack at the shoulders, but the execution cue never specifies unracking/rack height or bar placement for the descent and re-racking; 'rear foot supported' is also unspecified in elevation (floor vs. bench). Fixable ambiguity.",
+      "verdict": "repair",
+      "reason": "Barbell Split Squat: unracking/re-racking step and the elevated vs. floor rear foot are left unspecified, leaving the start position and bar path ambiguous."
+    },
+    "one:33": {
+      "id": "one:33",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 rings suspended, vest worn, support position with arms extended and feet off floor, lowering depth (upper arms near torso) and press-to-support are all described; triceps and chest are plausible. One leg/position note (feet-off-floor implies a locked support) is an ordinary gym convention.",
+      "verdict": "repair",
+      "reason": "ok \u2014 rings suspended, vest worn, support position with arms extended and feet off floor, lowering depth (upper arms near torso) and press-to-support are all described; triceps and chest are plausible. One leg/position note (feet-off-floor implies a locked support) is an ordinary gym convention."
+    },
+    "one:34": {
+      "id": "one:34",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "gap \u2014 'holding two dumbbells with both hands' leaves the arm/load position unspecified (hanging at the sides while seated on an incline leaves the dumbbells blocked by the thighs/bench), and the shrug path over an incline seat is unclear; false-grip vs. hands hanging is never stated.",
+      "verdict": "repair",
+      "reason": "Incline Bench Dumbbell Shrug: start position of the arms/dumbbells while seated on the incline is unspecified and may be impeded by the thighs/bench; need to state dumbbells hanging free at the sides (e.g., lying chest-supported or seated at incline end)."
+    },
+    "one:35": {
+      "id": "one:35",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "gap \u2014 raising arms 'out to the sides' from a seated incline position is not defined relative to the bench back (whether the arms move in the plane of the torso or out in front of the bench, which the incline would block); the path also makes FRONT_DELTOIDS a questionable primary alongside rear delts.",
+      "verdict": "repair",
+      "reason": "Incline Bench Dumbbell Lateral Raise: arm path relative to the incline backrest is ambiguous (and the incline may block a true side raise), and front deltoids as a primary with rear delts is implausible for a lateral raise."
+    },
+    "one:36": {
+      "id": "one:36",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:37": {
+      "id": "one:37",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:38": {
+      "id": "one:38",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Gap: the death-hinge torso angle is unspecified ('hinge forward' only) and, more importantly, the start position is ambiguous \u2014 'arms reaching forward' with straight elbows while hinged leaves the dumbbells hanging toward the floor, so the retraction path (which way is 'up') and the return are ambiguous.",
+      "verdict": "repair",
+      "reason": "Torso angle defined only as vague 'hinge forward'; with arms reaching forward the load hangs toward the floor and the upward retraction path/return is ambiguous."
+    },
+    "one:39": {
+      "id": "one:39",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Gap: the start position of the dumbbell during the squat (hanging at the side vs. held at the shoulder) and the shrug mechanics are unspecified, and the transition between the squat and the shrug (whether the shrug happens at the top of the rep, on a separate rise, or after the squat) is not defined.",
+      "verdict": "repair",
+      "reason": "Ambiguous load placement during the squat and undefined transition between the squat and shrug phases."
+    },
+    "one:40": {
+      "id": "one:40",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:41": {
+      "id": "one:41",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:42": {
+      "id": "one:42",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:43": {
+      "id": "one:43",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:44": {
+      "id": "one:44",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:45": {
+      "id": "one:45",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:46": {
+      "id": "one:46",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:47": {
+      "id": "one:47",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:48": {
+      "id": "one:48",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 seated single-arm lateral raise with a single dumbbell on a flat bench is practical; the lateral-raise path is standard and primaryMuscles FRONT_DELTOIDS is acceptable for an anterior-biased raise.",
+      "verdict": "repair",
+      "reason": "ok \u2014 seated single-arm lateral raise with a single dumbbell on a flat bench is practical; the lateral-raise path is standard and primaryMuscles FRONT_DELTOIDS is acceptable for an anterior-biased raise."
+    },
+    "one:49": {
+      "id": "one:49",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 rope attachment on the high pulley with a straight-arm hinge, pull to the thighs, and controlled return is complete and matches the lat/long-head target.",
+      "verdict": "repair",
+      "reason": "ok \u2014 rope attachment on the high pulley with a straight-arm hinge, pull to the thighs, and controlled return is complete and matches the lat/long-head target."
+    },
+    "one:50": {
+      "id": "one:50",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Repair \u2014 start position, stance, and lowering are clear, but the setup never states whether the feet stay fixed in place at the same spot (true split squat) or step through/return, and there is no cue to keep the front heel down and shin roughly vertical; the return path is left implicit (\"drive through front foot to extend hip and knee\" only covers the ascent). Also the eccentric depths/torso stay upright, which is fine, so only the missing return/step-through detail is the gap.",
+      "verdict": "repair",
+      "reason": "Missing cue on keeping feet fixed/stance width and on lowering under control back to the split-stance start (return path not described)."
+    },
+    "one:51": {
+      "id": "one:51",
+      "titleCueCheck": "TITLE CONTRADICTION \u2014 the title names Floor Dumbbell Scapular Protraction, but the setup has the lifter lying face up with arms extended in front of the chest, which is a supine position; scapular protraction (push-up plus) is done prone or in a plank/bench push-up position, not supine with the arms pointing up. Supine with arms forward is a scapular retraction/protraction against gravity in the wrong plane for the named movement.",
+      "equipmentClearanceCheck": "ok \u2014 a dumbbell pair held in both hands over the chest is physically possible, though it adds nothing to shoulder-blade protraction.",
+      "completenessAndTargetCheck": "Position ambiguity: the cue 'glide your shoulder blades away from your spine to move the load up' cannot be executed from supine \u2014 moving the load up from a supine arm-extended start is adduction/retraction, the opposite of protraction; the movement direction and load path are internally contradictory. Tag FRONT_CHEST is a secondary muscle for protraction, acceptable.",
+      "verdict": "repair",
+      "reason": "Title/setup contradiction: supine face-up arms-forward position cannot perform scapular protraction ('move the load up'); it is a retraction path. Requires prone/plank position or a corrected cue describing the actual direction."
+    },
+    "one:52": {
+      "id": "one:52",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Gap \u2014 the executionCue is empty; a Turkish get-up has a highly specific multi-step path (roll to elbow, post hand, bridge to half-kneeling, stand, then reverse), and no return-to-floor path is described. Setup is clear enough, but the movement is completely unspecified.",
+      "verdict": "repair",
+      "reason": "Empty execution cue: the get-up phase sequence and controlled return to the floor are not described, leaving the movement path materially ambiguous."
+    },
+    "one:53": {
+      "id": "one:53",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 hanging from a pull-up station allows floor clearance for the legs; knees may need to stay slightly bent for hanging leg raises, but that is a normal gym convention and not stated as straight-legged.",
+      "completenessAndTargetCheck": "Gap \u2014 the cue says 'curl the pelvis to raise the legs toward the bar' without specifying leg position (straight-leg or bent-knee), how high the legs go, or keeping the torso from swinging; primaryMuscles FRONT_ABS is plausible.",
+      "verdict": "repair",
+      "reason": "Missing knee/leg-straightness specification and thoracic/shoulder stability cue; 'legs toward the bar' leaves the movement path ambiguous."
+    },
+    "one:54": {
+      "id": "one:54",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:55": {
+      "id": "one:55",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Gap: squat depth/hip angle and lower-leg position are unspecified, so whether the knees stay bent is left to interpretation; trunk lean (hollow vs. upright) also unsaid.",
+      "verdict": "repair",
+      "reason": "Bent-knee hold lacks a specified knee angle / shin position, leaving the movement path ambiguous."
+    },
+    "one:56": {
+      "id": "one:56",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:57": {
+      "id": "one:57",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Gap: no setup or execution cues at all; ring height, body angle, foot placement, and pull/pause path are unspecified.",
+      "verdict": "repair",
+      "reason": "Both setupCue and executionCue are empty, leaving the ring-row start position and movement path undefined."
+    },
+    "one:58": {
+      "id": "one:58",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:59": {
+      "id": "one:59",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Gap: lying flat on the floor gives the arm no downward range, so the starting arm position and how far the load travels before the elbow/back contacts the floor are unspecified.",
+      "verdict": "repair",
+      "reason": "Floor fly omits the bottom arm position; with the torso on the floor the range of motion needs explicit definition."
+    },
+    "one:60": {
+      "id": "one:60",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:61": {
+      "id": "one:61",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Cues are entirely empty: no start position (racked at shoulders), no dip-and-drive path, no elbow/shoulder specification, no return, and no indication of whether one or both dumbbells are pressed; tagging FRONT_DELTOIDS alone also omits the triceps/quad drive. Material ambiguity throughout.",
+      "verdict": "repair",
+      "reason": "Empty setupCue and executionCue leave start position, dip-and-drive path, and lowering unspecified."
+    },
+    "one:62": {
+      "id": "one:62",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Primary muscles list FRONT_DELTOIDS only, but a lateral raise (abduction) targets the LATERAL deltoid \u2014 muscle-tag error. Cue otherwise workable on the incline bench.",
+      "verdict": "repair",
+      "reason": "Lateral raise tagged FRONT_DELTOIDS; abduction targets the lateral deltoid."
+    },
+    "one:63": {
+      "id": "one:63",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:64": {
+      "id": "one:64",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:65": {
+      "id": "one:65",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:66": {
+      "id": "one:66",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:67": {
+      "id": "one:67",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "one:68": {
+      "id": "one:68",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1001": {
+      "id": "two:1001",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "A loaded barbell of normal plate diameter (~45 cm) cannot be lifted/shrugged while seated on an incline bench \u2014 the bar cannot clear the thighs/bench and there is no rack support for it at the shoulders' end position; the setup is also unspecified (bar across the thighs, in the hands, or at the shoulders).",
+      "completenessAndTargetCheck": "Start and end position of the bar relative to the thighs/lap is ambiguous.",
+      "verdict": "reject",
+      "reason": "Clearance-blocked and impractical: a loaded barbell cannot be shrugged up and down while seated on an incline bench, and bar placement is unspecified."
+    },
+    "two:1002": {
+      "id": "two:1002",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1003": {
+      "id": "two:1003",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1004": {
+      "id": "two:1004",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1005": {
+      "id": "two:1005",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 single handle attachment is available and the high pulley is specified; seated on the floor, the cable clears the body",
+      "completenessAndTargetCheck": "ok \u2014 long-sit position, one-hand overhead start, elbow-down path, and controlled return are all specified; upper back is a plausible target",
+      "verdict": "repair",
+      "reason": "ok \u2014 single handle attachment is available and the high pulley is specified; seated on the floor, the cable clears the body | ok \u2014 long-sit position, one-hand overhead start, elbow-down path, and controlled return are all specified; upper back is a plausible target"
+    },
+    "two:1006": {
+      "id": "two:1006",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok \u2014 a front-rack-style curl from thigh level on the ascent is a standard combo convention, and quads/glutes/biceps are plausible",
+      "verdict": "repair",
+      "reason": "ok \u2014 a front-rack-style curl from thigh level on the ascent is a standard combo convention, and quads/glutes/biceps are plausible"
+    },
+    "two:1007": {
+      "id": "two:1007",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 floor press is feasible with a loadable barbell and no bench is required",
+      "completenessAndTargetCheck": "gap: no start position for the bar (racked or resting on the floor at the bottom) and no mention of how the bar is positioned over the torso; otherwise path and return are given. Chest target plausible.",
+      "verdict": "repair",
+      "reason": "Missing bar start position (floor-resting vs. racked at lockout) and body/bar alignment before the first rep."
+    },
+    "two:1008": {
+      "id": "two:1008",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 supine on a flat bench with a dumbbell in each hand, arms vertical, no clearance conflict",
+      "completenessAndTargetCheck": "ok \u2014 scapular protraction/retraction range is small but the cues specify straight elbows, direction, and reverse; serratus/anterior chest target is plausible",
+      "verdict": "repair",
+      "reason": "ok \u2014 supine on a flat bench with a dumbbell in each hand, arms vertical, no clearance conflict | ok \u2014 scapular protraction/retraction range is small but the cues specify straight elbows, direction, and reverse; serratus/anterior chest target is plausible"
+    },
+    "two:1009": {
+      "id": "two:1009",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 hanging from the pull-up bar with full body clearance",
+      "completenessAndTargetCheck": "gap: leg position at the top is unspecified (straight-leg raise to horizontal vs. knees tucked), which materially changes the movement; return to hang is given and abs target is plausible.",
+      "verdict": "repair",
+      "reason": "Leg configuration at the top (straight legs vs. bent knees) is unspecified, leaving the movement path ambiguous."
+    },
+    "two:1010": {
+      "id": "two:1010",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 high/adjustable cable pulley set behind the seated bench with a rope attachment is workable and the rope is available.",
+      "completenessAndTargetCheck": "ok \u2014 start position, elbow-straight protraction path, and return are specified; scapular protraction is driven by serratus anterior, which is conventionally grouped with chest here.",
+      "verdict": "repair",
+      "reason": "ok \u2014 high/adjustable cable pulley set behind the seated bench with a rope attachment is workable and the rope is available. | ok \u2014 start position, elbow-straight protraction path, and return are specified; scapular protraction is driven by serratus anterior, which is conventionally grouped with chest here."
+    },
+    "two:1011": {
+      "id": "two:1011",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 bar's on the rack at shoulders, standing clear of the uprights, so nothing blocks the press path.",
+      "completenessAndTargetCheck": "tests: Barbell and Squat Rack are listed, but there is no rep count or tempo \u2014 fine, that's tracking only. Grip width is given and overhead lockout path is described. Front delts as primary are plausible.",
+      "verdict": "repair",
+      "reason": "ok \u2014 bar's on the rack at shoulders, standing clear of the uprights, so nothing blocks the press path. | tests: Barbell and Squat Rack are listed, but there is no rep count or tempo \u2014 fine, that's tracking only. Grip width is given and overhead lockout path is described. Front delts as primary are plausible."
+    },
+    "two:1012": {
+      "id": "two:1012",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "There is no indication of where the adjustable pulley is positioned vertically or relative to the inclined bench; a cable with a pulley 'behind you' while seated on a 30\u201345\u00b0 incline bench requires the pulley to be set at chest height, yet the cable path may run into the bench backrest and the incline seat leaves limited space for the arms to travel. Expression is ambiguous but plausible as a low-to-mid pulley high-bench press.",
+      "completenessAndTargetCheck": "The cue 'drawing your upper arms across your chest as you extend your elbows' mixes a horizontal-adduction cue with an elbow-extension press and leaves the cable path (high-to-low, mid, or low-to-high) and torso angle unspecified; the movement path is materially unclear.",
+      "verdict": "repair",
+      "reason": "Pulley height/position on the cable is unspecified for the inclined bench, and the press path cue ('arms across chest' plus elbow extension) is ambiguous."
+    },
+    "two:1013": {
+      "id": "two:1013",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 bench edge dip with hands on the edge, hips off the bench; shift the bench or clear the floor so the hips have room, but nothing is blocked.",
+      "completenessAndTargetCheck": "The cue 'lower the hips' and 'keeping the back close to the bench' does not specify knee angle, elbow flexion depth (upper arm to parallel), or whether the feet are on the floor, leaving the movement path and load height somewhat open; bodyweight is a legitimate load for a bench dip with the vested load or further load not required.",
+      "verdict": "repair",
+      "reason": "Missing elbow-depth and leg/knee position details, leaving the dip depth and movement path ambiguous."
+    },
+    "two:1014": {
+      "id": "two:1014",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok \u2014 rings on the pull-up station/rings anchor allow a bodyweight row with the weight vest worn.",
+      "completenessAndTargetCheck": "The setup gives facing the rings, arms extended and a backward lean, but leaves the torso/body angle (e.g. feet forward, body leaning back under the rings), feet placement, and pull depth unspecified, so the lean/angle that sets difficulty is unclear.",
+      "verdict": "repair",
+      "reason": "Body angle and foot placement are unspecified, leaving the lean and pull path ambiguous."
+    },
+    "two:1015": {
+      "id": "two:1015",
+      "titleCueCheck": "ok \u2014 single-dumbbell and one-hand grip are consistent.",
+      "equipmentClearanceCheck": "ok \u2014 a single dumbbell on the floor, no clearance problem.",
+      "completenessAndTargetCheck": "ok \u2014 hip hinge, one-hand grip, standing extension with controlled descent; glutes and hamstrings as primaries are plausible.",
+      "verdict": "repair",
+      "reason": "ok \u2014 single-dumbbell and one-hand grip are consistent. | ok \u2014 a single dumbbell on the floor, no clearance problem. | ok \u2014 hip hinge, one-hand grip, standing extension with controlled descent; glutes and hamstrings as primaries are plausible."
+    },
+    "two:1016": {
+      "id": "two:1016",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1017": {
+      "id": "two:1017",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1018": {
+      "id": "two:1018",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1019": {
+      "id": "two:1019",
+      "titleCueCheck": "contradiction: title calls for stiff legs (straight/nearly straight knees), but setupCue only says 'stand with feet under hips' and executionCue 'hinge at the hips' never specifies keeping the knees straight.",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "repair",
+      "reason": "Stiff-legged deadlift title never enforced: no cue to keep the knees straight/extended during the hinge."
+    },
+    "two:1020": {
+      "id": "two:1020",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "gap: the start position is ambiguous \u2014 a Pendlay row begins each rep with the bar resting on the floor, but the setupCue has the lifter hinge and grip the barbell without stating the bar is on the floor between reps.",
+      "verdict": "repair",
+      "reason": "Pendlay row start/return is ambiguous: cues never state the bar is dead on the floor at the start of each rep."
+    },
+    "two:1021": {
+      "id": "two:1021",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "gap: 'hinge with soft knees' gives no hip-hinge depth or torso angle and no indication of shoulder-blade retraction, so the shrug portion's start position is unclear.",
+      "verdict": "repair",
+      "reason": "Movement path incomplete: hinge depth/torso angle unspecified and no shoulder position cue for the shrug component."
+    },
+    "two:1022": {
+      "id": "two:1022",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1023": {
+      "id": "two:1023",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1024": {
+      "id": "two:1024",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1025": {
+      "id": "two:1025",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1026": {
+      "id": "two:1026",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Lateral raise against an incline bench: no backrest contact/torso angle stated, no arm path direction (out-to-sides then forward), and no load/grip position at start; primaryMuscles tag FRONT_DELTOIDS is questionable for a lateral (medial deltoid) movement.",
+      "verdict": "repair",
+      "reason": "Setup too vague for a seated incline lateral raise (no torso/backrest contact or start position, no movement path), and FRONT_DELTOIDS is the wrong primary tag for a lateral raise."
+    },
+    "two:1027": {
+      "id": "two:1027",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Barbell scapular protraction (push-up plus) on an incline bench is not a standard loaded barbell movement \u2014 the cue says to keep elbows straight and glide the blades while 'moving the load up', but barbell load on this path requires a plate/floor position outside the bench and no defined path (up/forward vs. retraction). Primary tag FRONT_CHEST is implausible; the target should be serratus anterior.",
+      "verdict": "repair",
+      "reason": "Barbell-loaded scapular protraction on an incline bench is not clearly practical load-wise and the movement path is undefined; primaryMuscles FRONT_CHEST is an implausible target (should be serratus anterior)."
+    },
+    "two:1028": {
+      "id": "two:1028",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1029": {
+      "id": "two:1029",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "No setupCue or executionCue at all: the multi-phase Turkish get-up (starting floor position, which hand holds the dumbbell, roll-to-elbow, sweep, lunge, stand, and reverse) is left entirely unspecified.",
+      "verdict": "repair",
+      "reason": "Missing setup and execution cues; the Turkish get-up's complex start position and movement sequence are undefined."
+    },
+    "two:1030": {
+      "id": "two:1030",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "Body orientation relative to the cable is unstated ('feet shoulder-width' with no instruction to stand side-on or square to the anchor); the anti-rotation Pallof press requires the stance to be perpendicular to the cable line, so the cue is materially ambiguous.",
+      "verdict": "repair",
+      "reason": "Omits the side-on body orientation relative to the pulley, which defines the anti-rotation Pallof press."
+    },
+    "two:1031": {
+      "id": "two:1031",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1032": {
+      "id": "two:1032",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1033": {
+      "id": "two:1033",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1034": {
+      "id": "two:1034",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1035": {
+      "id": "two:1035",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1036": {
+      "id": "two:1036",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "gap: 'hinge forward slightly' with no torso angle, no foot stance, and no hip-height guidance; for a rear-delt fly the torso must be near-parallel and the arms in the scapular plane, otherwise this reads as an upright raise.",
+      "verdict": "repair",
+      "reason": "Insufficient torso angle and stance detail: 'hinge forward slightly' is ambiguous and changes the target from rear delts to lateral delts."
+    },
+    "two:1037": {
+      "id": "two:1037",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "gap: incline bench angle/seat position and which side of the bench the pulley sits on relative to the reclined torso are unspecified; 'pulley in front' is unclear for a body angled back on an incline, and the starting arm orientation (across the chest vs out front) is not stated.",
+      "verdict": "repair",
+      "reason": "Bench incline angle and pulley/torso geometry are ambiguous for a reclined single-arm cable fly setup."
+    },
+    "two:1038": {
+      "id": "two:1038",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "conflict: lying prone on a flat bench with arms reaching forward places the hands above the bench's head end; the face-down dumbbells then hang over open air with nothing beneath to roll on, and standard flat benches are too short to support legs and keep the hands clear of the bench.",
+      "completenessAndTargetCheck": "gap: forward-reaching arms on a flat bench require hanging off the head end with no support detail given; the preformed 'up' direction is undefined since scapular retraction raises the load only if the torso is angled and the load path isn't described.",
+      "verdict": "repair",
+      "reason": "Setup/clearance issue: prone flat-bench positioning with forward-reaching dumbbells is not practically achievable on a standard bench; load path unclear."
+    },
+    "two:1039": {
+      "id": "two:1039",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "conflict: prone on a flat bench with arms reaching forward leaves the hands off the head end of the bench; dumbbells dangling past the bench edge cannot be rowed without hitting the bench or floor, and the bench length gives no torso support detail.",
+      "completenessAndTargetCheck": "gap: 'moving the load up' from forward-reaching prone arms is undefined (row path is toward the floor/against gravity?); lower-back tagged despite a strict prone row targeting upper back/lats, not lumbar extensors.",
+      "verdict": "repair",
+      "reason": "Clearance problem for prone flat-bench rows with forward-reaching dumbbells plus unclear load direction and an implausible lower-back primary tag."
+    },
+    "two:1040": {
+      "id": "two:1040",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1041": {
+      "id": "two:1041",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "ok",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "pass",
+      "reason": ""
+    },
+    "two:1042": {
+      "id": "two:1042",
+      "titleCueCheck": "ok",
+      "equipmentClearanceCheck": "Dumbbell Pair listed, but the cue puts a single dumbbell across the hips (second dumbbell unused/undefined).",
+      "completenessAndTargetCheck": "ok",
+      "verdict": "repair",
+      "reason": "Equipment mismatch: a Dumbbell Pair is listed but the setup teaches one dumbbell across the hips; specify one dumbbell or how both are used."
+    }
+  }
+}

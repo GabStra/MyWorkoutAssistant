@@ -1,0 +1,146 @@
+[
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Scapular protraction with a fixed arm primarily loads serratus anterior, not pectoralis major."
+  },
+  {
+    "n": 15,
+    "verdict": "uncertain",
+    "reason": "The hand could start beside the thigh or on the lap. The seated lift needs a starting position clear of the knee.",
+    "target": ""
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 49,
+    "verdict": "uncertain",
+    "reason": "The forward pulley alone does not establish whether the hand starts reaching forward or across the chest under tension.",
+    "target": ""
+  },
+  {
+    "n": 56,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 57,
+    "verdict": "uncertain",
+    "reason": "The opening arm position and pulley offset are unspecified. The line from behind must clear the incline backrest and shoulder.",
+    "target": ""
+  },
+  {
+    "n": 71,
+    "verdict": "uncertain",
+    "reason": "With both hands on one dumbbell, the knees block a hanging start. Specify a start above the thighs or beyond the knees.",
+    "target": ""
+  },
+  {
+    "n": 79,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 82,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 84,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 86,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 87,
+    "verdict": "uncertain",
+    "reason": "The inward lift implies an open arm but gives no starting depth or way to get the loaded arm into that position.",
+    "target": ""
+  },
+  {
+    "n": 89,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 105,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 111,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 116,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 122,
+    "verdict": "uncertain",
+    "reason": "The opening arm position is unclear. The pulley behind the body needs a clear line outside the working shoulder.",
+    "target": ""
+  },
+  {
+    "n": 123,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 130,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 137,
+    "verdict": "uncertain",
+    "reason": "The right knee is forward on the pulling side. The hand needs a path outside that knee and a high pulley ahead of the body.",
+    "target": ""
+  }
+]

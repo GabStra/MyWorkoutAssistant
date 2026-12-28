@@ -1,0 +1,410 @@
+[
+  {
+    "n": 1,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Only reverse lunge using a weight vest (BODY_WEIGHT tracking); distinct from barbell/dumbbell reverse lunges and stationary Weighted Vest Split Squat (67)."
+  },
+  {
+    "n": 2,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing two-handed dynamic Cable Pallof Press (WEIGHT tracking); distinct from isometric Pallof holds (-47 kneeling, -64 single-arm, COUNTDOWN) and trunk rotation (-87)."
+  },
+  {
+    "n": 3,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Only barbell reverse lunge; distinct from Barbell Split Squat (32) by dynamic stepping mechanics and from dumbbell/weight-vest reverse lunges by equipment."
+  },
+  {
+    "n": 4,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Single-leg calf raise holding one dumbbell two-handed; distinct from Single-Leg Dumbbell Calf Raise (-85, Dumbbell Pair) and bilateral Standing Dumbbell Calf Raise (-89)."
+  },
+  {
+    "n": 5,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated flat-bench bilateral dumbbell curl; distinct from standing Dumbbell Biceps Curl (-16), Dumbbell Incline Curl (-23), and Seated Single-Arm Dumbbell Curl (19)."
+  },
+  {
+    "n": 6,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Primary barbell clean entry in the set; kept distinct while overlapping Barbell Power Clean (10) is flagged against it."
+  },
+  {
+    "n": 7,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bodyweight bench dip using an adjustable bench; distinct from Ring Dip (-133) and Weighted Vest Ring Dip (33) by support and equipment."
+  },
+  {
+    "n": 8,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bent-over scapular retraction holding a single dumbbell with both hands; distinct from Dumbbell Pair (38), single-arm (-140), and barbell (28) versions."
+  },
+  {
+    "n": 9,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral Dumbbell Pair farmer's walk (COUNTUP); distinct from Single-Arm Dumbbell Farmer's Carry (12) and Weighted Vest Walking (31)."
+  },
+  {
+    "n": 10,
+    "peer": 6,
+    "verdict": "uncertain",
+    "reason": "Barbell Power Clean nominally differs from Barbell Clean (6) by catch depth, but both descriptions specify the same floor-to-shoulder catch without distinguishing a squat catch."
+  },
+  {
+    "n": 11,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral Dumbbell Pair Bulgarian split squat; distinct from bodyweight Bulgarian Split Squat (-114), Single-Dumbbell Bulgarian Split Squat (45), and floor Dumbbell Split Squat (50)."
+  },
+  {
+    "n": 12,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unilateral single-arm dumbbell suitcase carry (COUNTUP); distinct from bilateral Dumbbell Farmer's Walk (9)."
+  },
+  {
+    "n": 13,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing racked Barbell Overhead Press; distinct from Kneeling Barbell Overhead Press (-46), Barbell Z Press (-12), and dumbbell overhead presses."
+  },
+  {
+    "n": 14,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bent-over row holding a single dumbbell with both hands; distinct from Dumbbell Pair Bent-Over Row (25) and Single-Arm Dumbbell Bent-Over Row (-67)."
+  },
+  {
+    "n": 15,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Only barbell front raise in the set, performed kneeling; distinct from all dumbbell front raises."
+  },
+  {
+    "n": 16,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Dynamic Ab Wheel Rollout (BODY_WEIGHT); distinct from isometric Ab Wheel Plank (-1, COUNTDOWN) and Weighted Vest Ab Wheel Plank (-100)."
+  },
+  {
+    "n": 17,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unsupported bilateral Dumbbell Pair rear delt fly; distinct from chest-supported Incline Bench Dumbbell Rear Delt Fly (-41) and unilateral Single-Arm Bent-Over Dumbbell Reverse Fly (-63)."
+  },
+  {
+    "n": 18,
+    "peer": -141,
+    "verdict": "duplicate",
+    "reason": "Despite listing Dumbbell Pair in equipment, the setup explicitly places one dumbbell across the hips held with both hands on a flat bench, duplicating Single-Dumbbell Hip Thrust (-141)."
+  },
+  {
+    "n": 19,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated flat-bench single-arm dumbbell curl; distinct from bilateral Seated Dumbbell Biceps Curl (5) and standing Single-Arm Dumbbell Curl (-68)."
+  },
+  {
+    "n": 20,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Single-dumbbell lateral lunge; distinct from Dumbbell Pair Lateral Lunge (-26) by equipment and load configuration."
+  },
+  {
+    "n": 21,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Incline barbell bench press; distinct from flat Barbell Bench Press (42) and Incline Dumbbell Bench Press (-43)."
+  },
+  {
+    "n": 22,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell floor press; distinct from Barbell Bench Press (42) by floor support/ROM and from Dumbbell Floor Press (-18) by equipment."
+  },
+  {
+    "n": 23,
+    "peer": -73,
+    "verdict": "uncertain",
+    "reason": "Named Single-Dumbbell Deadlift, but setup and execution describe a standing single-hand hip hinge lowering the dumbbell along the leg, heavily overlapping Single-Arm Dumbbell Romanian Deadlift (-73)."
+  },
+  {
+    "n": 24,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unilateral single-arm dumbbell split squat to overhead press; distinct from bilateral Dumbbell Split Squat to Overhead Press (-36) and squat-stance version (26)."
+  },
+  {
+    "n": 25,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Free-standing bilateral Dumbbell Pair bent-over row; distinct from chest-supported Dumbbell Incline Row (-25), Two-Handed Dumbbell Bent-Over Row (14), and Single-Arm Dumbbell Bent-Over Row (-67)."
+  },
+  {
+    "n": 26,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unilateral single-arm dumbbell squat to overhead press; distinct from bilateral Dumbbell Thruster (-37, Dumbbell Pair) and split-stance version (24)."
+  },
+  {
+    "n": 27,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Isometric hanging hamstring hold on pull-up station (COUNTDOWN); unique movement pattern targeting hamstrings."
+  },
+  {
+    "n": 28,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Only barbell scapular retraction; distinct from dumbbell scapular retractions (8, 38, 40) and Barbell Bent-Over Row (-3)."
+  },
+  {
+    "n": 29,
+    "peer": 64,
+    "verdict": "uncertain",
+    "reason": "Dumbbell Deadlift vs Dumbbell Romanian Deadlift (64) can differ in knee flexion, but both start standing with a dumbbell pair at the sides and describe a top-down hip hinge along the legs."
+  },
+  {
+    "n": 30,
+    "peer": -73,
+    "verdict": "duplicate",
+    "reason": "Standing hip hinge holding a single dumbbell in one hand with soft knees; effectively identical to Single-Arm Dumbbell Romanian Deadlift (-73)."
+  },
+  {
+    "n": 31,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Weighted vest walking (COUNTUP); distinct from dumbbell carries (9, 12) by equipment and load distribution."
+  },
+  {
+    "n": 32,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Stationary racked barbell split squat; distinct from dynamic Barbell Reverse Lunge (3) and dumbbell/weight-vest split squats."
+  },
+  {
+    "n": 33,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Weighted vest ring dip; distinct from unweighted Ring Dip (-133) by added vest load."
+  },
+  {
+    "n": 34,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Incline-bench seated bilateral dumbbell shrug; distinct from standing Dumbbell Shrug (-33)."
+  },
+  {
+    "n": 35,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Incline-bench seated bilateral dumbbell lateral raise; distinct from standing Dumbbell Lateral Raise (-27) and single-arm seated versions (48, 62)."
+  },
+  {
+    "n": 36,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Isometric hanging hip flexion hold on pull-up station (COUNTDOWN); distinct from Hanging Ring Bent-Knee Hold (55, Rings) and dynamic hanging raises (-40, 53)."
+  },
+  {
+    "n": 37,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Incline-bench seated bilateral dumbbell front raise; distinct from standing Dumbbell Front Raise (-20) and flat-bench single-dumbbell seated front raises (-59, -62)."
+  },
+  {
+    "n": 38,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing bent-over Dumbbell Pair scapular retraction; distinct from prone bench-supported version (40), single-dumbbell two-handed version (8), and single-arm version (-140)."
+  },
+  {
+    "n": 39,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unilateral single-arm dumbbell squat to shrug; distinct from split-stance version (54) and RDL-to-shrug (-75)."
+  },
+  {
+    "n": 40,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Prone flat-bench supported Dumbbell Pair scapular retraction; distinct from unsupported Bent-Over Dumbbell Scapular Retraction (38)."
+  },
+  {
+    "n": 41,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bench-supported barbell hip thrust; distinct from floor Barbell Glute Bridge (-7) and dumbbell hip thrusts (-141)."
+  },
+  {
+    "n": 42,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standard flat barbell bench press; distinct from Barbell Close-Grip Bench Press (-4) by grip width, Incline Barbell Bench Press (21) by bench angle, and Barbell Floor Press (22) by support."
+  },
+  {
+    "n": 43,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Tall-kneeling bilateral Dumbbell Pair overhead press; distinct from standing (-90), seated (-56), half-kneeling single-arm (-39), and kneeling barbell (-46) presses."
+  },
+  {
+    "n": 44,
+    "peer": -135,
+    "verdict": "duplicate",
+    "reason": "Named Ring Chin-Up, but its setup explicitly specifies an overhand grip on rings pulling chest to rings, duplicating Ring Pull-Up (-135)."
+  },
+  {
+    "n": 45,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Single-dumbbell contralateral Bulgarian split squat; distinct from Dumbbell Pair Bulgarian Split Squat (11) and bodyweight Bulgarian Split Squat (-114)."
+  },
+  {
+    "n": 46,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral weighted vest Romanian deadlift; distinct from Weighted Vest Single-Leg Romanian Deadlift (-106)."
+  },
+  {
+    "n": 47,
+    "peer": -111,
+    "verdict": "uncertain",
+    "reason": "Barbell Stiff-Legged Deadlift can differ from Barbell Romanian Deadlift (-111) in knee angle/floor start, but the written setup and execution describe the same top-down close-to-legs hinge."
+  },
+  {
+    "n": 48,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated flat-bench single-arm dumbbell lateral raise; distinct from incline version (62) and standing Single-Dumbbell Lateral Raise (-83)."
+  },
+  {
+    "n": 49,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral rope cable straight-arm pulldown; distinct from Single-Arm (-65) and Half-Kneeling Right-Arm (-38) cable straight-arm pulldowns."
+  },
+  {
+    "n": 50,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral Dumbbell Pair floor split squat; distinct from Dumbbell Bulgarian Split Squat (11), Dumbbell Reverse Lunge (-122), and Single-Arm Dumbbell Split Squat (-78)."
+  },
+  {
+    "n": 51,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral floor Dumbbell Pair scapular protraction; distinct from unilateral Single-Arm Dumbbell Scapular Protraction (-139) and Incline Dumbbell Serratus Punch (-44)."
+  },
+  {
+    "n": 52,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Dumbbell Turkish Get-Up; unique full-body movement with no peer."
+  },
+  {
+    "n": 53,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Dynamic Hanging Leg Raise (BODY_WEIGHT); distinct from Hanging Knee Raise (-40) by straight-leg lever/path and from Hanging Hip Flexion Hold (36) by dynamic reps vs isometric hold."
+  },
+  {
+    "n": 54,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unilateral single-dumbbell split squat to shrug; distinct from bilateral Dumbbell Split Squat to Shrug (65) and squat-stance Single-Arm Dumbbell Squat to Shrug (39)."
+  },
+  {
+    "n": 55,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Isometric hanging bent-knee hold on rings (COUNTDOWN); distinct from Hanging Hip Flexion Hold (36, Pull-Up Station) by unstable ring equipment."
+  },
+  {
+    "n": 56,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell Pendlay Row with explosive pull and floor reset each rep; distinct from suspended continuous Barbell Bent-Over Row (-3)."
+  },
+  {
+    "n": 57,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Weighted vest ring row; distinct from unweighted Ring Row (58) and bench-elevated Elevated Ring Row (-126)."
+  },
+  {
+    "n": 58,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standard floor-heels unweighted ring row; distinct from bench-elevated Elevated Ring Row (-126) and Weighted Vest Ring Row (57)."
+  },
+  {
+    "n": 59,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unilateral single-arm dumbbell floor fly; distinct from bilateral Dumbbell Floor Fly (66) and Single-Arm Dumbbell Flat Bench Fly (-70)."
+  },
+  {
+    "n": 60,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unilateral single-dumbbell squat to curl (one dumbbell in one hand); distinct from bilateral Dumbbell Squat to Biceps Curl (-123, Dumbbell Pair)."
+  },
+  {
+    "n": 61,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Dumbbell Push Press using leg drive; distinct from strict Standing Dumbbell Overhead Press (-90) and full-squat Dumbbell Thruster (-37)."
+  },
+  {
+    "n": 62,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated incline-bench single-arm dumbbell lateral raise; distinct from flat-bench version (48) and bilateral Incline Bench Dumbbell Lateral Raise (35)."
+  },
+  {
+    "n": 63,
+    "peer": -78,
+    "verdict": "duplicate",
+    "reason": "Standing staggered-stance split squat holding one dumbbell in one hand at the side; effectively identical to Single-Arm Dumbbell Split Squat (-78)."
+  },
+  {
+    "n": 64,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral Dumbbell Pair Romanian deadlift; distinct from Single-Arm (-73), Single-Leg (-86), and Barbell (-111) RDLs, while overlapping Dumbbell Deadlift (29) is flagged against it."
+  },
+  {
+    "n": 65,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral Dumbbell Pair split squat to shrug; distinct from unilateral Single-Dumbbell Split Squat to Shrug (54) and RDL-to-shrug (-32)."
+  },
+  {
+    "n": 66,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral Dumbbell Pair floor fly; distinct from Single-Arm Dumbbell Floor Fly (59), bench Dumbbell Fly (-19), and Dumbbell Floor Press (-18)."
+  },
+  {
+    "n": 67,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Weighted vest stationary split squat; distinct from dynamic Weighted Vest Reverse Lunge (1) and bilateral Weighted Vest Squat (-107)."
+  },
+  {
+    "n": 68,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat-bench unilateral single-arm dumbbell bench press; distinct from bilateral Dumbbell Bench Press (-120), Two-Handed Dumbbell Bench Press (-99), incline version (-80), and floor version (-137)."
+  }
+]

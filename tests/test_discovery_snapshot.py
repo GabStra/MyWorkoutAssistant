@@ -63,3 +63,8 @@ def test_resume_preserves_quantity_labels_when_raw_catalogue_names_collide(monke
     assert len(original['exerciseDefinitions']) == 2
     saved = json.loads(json.dumps(snapshots[-1]))
     assert generate(equipment, None, resume_planning_from=saved, **options) == original
+    # Resuming cannot mutate the checkpoint or accept modified offer counts.
+    assert 'records' not in saved['discoverySnapshot']['movementRegistry']
+    saved['discoverySnapshot']['movementRegistry']['offers']['unknown'] = 1
+    with pytest.raises(ValueError, match='Discovery checkpoint'):
+        generate(equipment, None, resume_planning_from=saved, **options)

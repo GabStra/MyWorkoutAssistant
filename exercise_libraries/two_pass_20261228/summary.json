@@ -1,0 +1,481 @@
+{
+  "previousOriginal": {
+    "all": {
+      "total": 73,
+      "usable": 40,
+      "precision": 54.8,
+      "instructions": {
+        "ok": 43,
+        "uncertain": 21,
+        "incomplete": 6,
+        "issue": 3
+      },
+      "targets": 5,
+      "novelty": {
+        "distinct": 66,
+        "uncertain": 5,
+        "duplicate": 2
+      }
+    },
+    "passed": {
+      "total": 30,
+      "usable": 24,
+      "precision": 80.0,
+      "instructions": {
+        "uncertain": 5,
+        "ok": 25
+      },
+      "targets": 1,
+      "novelty": {
+        "distinct": 29,
+        "duplicate": 1
+      }
+    },
+    "held": {
+      "total": 43,
+      "usable": 16,
+      "precision": 37.2,
+      "instructions": {
+        "ok": 18,
+        "incomplete": 6,
+        "issue": 3,
+        "uncertain": 16
+      },
+      "targets": 4,
+      "novelty": {
+        "distinct": 37,
+        "uncertain": 5,
+        "duplicate": 1
+      }
+    },
+    "status": {
+      "REVIEW": 42,
+      "PASS": 30,
+      "EARLY": 1
+    },
+    "recovery": 60.0
+  },
+  "previousRegraded": {
+    "all": {
+      "total": 73,
+      "usable": 44,
+      "precision": 60.3,
+      "instructions": {
+        "uncertain": 11,
+        "ok": 48,
+        "incomplete": 6,
+        "issue": 8
+      },
+      "targets": 2,
+      "novelty": {
+        "distinct": 66,
+        "uncertain": 5,
+        "duplicate": 2
+      }
+    },
+    "passed": {
+      "total": 30,
+      "usable": 24,
+      "precision": 80.0,
+      "instructions": {
+        "uncertain": 4,
+        "ok": 25,
+        "issue": 1
+      },
+      "targets": 0,
+      "novelty": {
+        "distinct": 29,
+        "duplicate": 1
+      }
+    },
+    "held": {
+      "total": 43,
+      "usable": 20,
+      "precision": 46.5,
+      "instructions": {
+        "uncertain": 7,
+        "ok": 23,
+        "incomplete": 6,
+        "issue": 7
+      },
+      "targets": 2,
+      "novelty": {
+        "distinct": 37,
+        "uncertain": 5,
+        "duplicate": 1
+      }
+    },
+    "status": {
+      "REVIEW": 42,
+      "PASS": 30,
+      "EARLY": 1
+    },
+    "recovery": 54.5
+  },
+  "one": {
+    "all": {
+      "total": 68,
+      "usable": 40,
+      "precision": 58.8,
+      "instructions": {
+        "ok": 46,
+        "incomplete": 5,
+        "uncertain": 13,
+        "issue": 4
+      },
+      "targets": 0,
+      "novelty": {
+        "distinct": 60,
+        "uncertain": 3,
+        "duplicate": 5
+      }
+    },
+    "passed": {
+      "total": 34,
+      "usable": 24,
+      "precision": 70.6,
+      "instructions": {
+        "ok": 25,
+        "uncertain": 9
+      },
+      "targets": 0,
+      "novelty": {
+        "distinct": 33,
+        "uncertain": 1
+      }
+    },
+    "held": {
+      "total": 34,
+      "usable": 16,
+      "precision": 47.1,
+      "instructions": {
+        "incomplete": 5,
+        "uncertain": 4,
+        "ok": 21,
+        "issue": 4
+      },
+      "targets": 0,
+      "novelty": {
+        "distinct": 27,
+        "uncertain": 2,
+        "duplicate": 5
+      }
+    },
+    "status": {
+      "PASS": 34,
+      "REVIEW": 34
+    },
+    "recovery": 60.0
+  },
+  "two": {
+    "all": {
+      "total": 42,
+      "usable": 24,
+      "precision": 57.1,
+      "instructions": {
+        "issue": 9,
+        "ok": 25,
+        "uncertain": 7,
+        "incomplete": 1
+      },
+      "targets": 1,
+      "novelty": {
+        "distinct": 37,
+        "uncertain": 2,
+        "duplicate": 3
+      }
+    },
+    "passed": {
+      "total": 12,
+      "usable": 10,
+      "precision": 83.3,
+      "instructions": {
+        "issue": 2,
+        "ok": 10
+      },
+      "targets": 0,
+      "novelty": {
+        "distinct": 12
+      }
+    },
+    "held": {
+      "total": 30,
+      "usable": 14,
+      "precision": 46.7,
+      "instructions": {
+        "ok": 15,
+        "uncertain": 7,
+        "issue": 7,
+        "incomplete": 1
+      },
+      "targets": 1,
+      "novelty": {
+        "distinct": 25,
+        "uncertain": 2,
+        "duplicate": 3
+      }
+    },
+    "status": {
+      "PASS": 12,
+      "REVIEW": 29,
+      "REJECT": 1
+    },
+    "recovery": 41.7
+  },
+  "retained": {
+    "total": 145,
+    "usable": 124,
+    "precision": 85.5,
+    "instructions": {
+      "ok": 128,
+      "uncertain": 17
+    },
+    "targets": 3,
+    "novelty": {
+      "distinct": 144,
+      "uncertain": 1
+    }
+  },
+  "publishedAdditions": {
+    "one": 34,
+    "two": 0,
+    "twoProvisionalPass": 12
+  },
+  "costs": {
+    "previous": {
+      "seconds": 791.405,
+      "requests": 1177,
+      "statuses": {
+        "200": 1177
+      }
+    },
+    "one": {
+      "seconds": 715.266,
+      "requests": 990,
+      "statuses": {
+        "200": 990
+      }
+    },
+    "two": {
+      "seconds": 615.648,
+      "requests": 709,
+      "statuses": {
+        "200": 709
+      }
+    }
+  },
+  "registry": {
+    "one": {
+      "published": true,
+      "error": null,
+      "bound": 69,
+      "restored": 145,
+      "pages": 14,
+      "offers": 410,
+      "unique": 222,
+      "new": 222,
+      "overlap": 0,
+      "cumulative": 222,
+      "offlineOrderedReplay": true,
+      "offlineOptions": 254
+    },
+    "two": {
+      "published": false,
+      "error": "Review retained 12/42 definitions, below the 50% safety limit (at least one definition is required). Source definitions were preserved when a checkpoint callback was supplied.",
+      "bound": 89,
+      "restored": 179,
+      "pages": 14,
+      "offers": 388,
+      "unique": 200,
+      "new": 8,
+      "overlap": 192,
+      "cumulative": 230,
+      "offlineOrderedReplay": true,
+      "offlineOptions": 234,
+      "resumedFromAttempt1": true
+    }
+  },
+  "setupOverlap": {
+    "previous_one": {
+      "shared": 40,
+      "union": 101,
+      "exactCues": 4,
+      "jaccard": 39.6
+    },
+    "previous_two": {
+      "shared": 24,
+      "union": 91,
+      "exactCues": 1,
+      "jaccard": 26.4
+    },
+    "one_two": {
+      "shared": 25,
+      "union": 85,
+      "exactCues": 2,
+      "jaccard": 29.4
+    }
+  },
+  "movementMatch": {
+    "previous_one": {
+      "same": 39,
+      "uncertain": 4,
+      "exactCuesOnSame": 7
+    },
+    "previous_two": {
+      "same": 28,
+      "uncertain": 2,
+      "exactCuesOnSame": 7
+    },
+    "one_two": {
+      "same": 22,
+      "uncertain": 5,
+      "exactCuesOnSame": 4
+    }
+  },
+  "scopeBreadth": {
+    "previousUsablePass": {
+      "equipment": {
+        "Cable": 7,
+        "Dumbbell Pair": 4,
+        "Ab Wheel": 1,
+        "Dumbbell": 5,
+        "Adjustable Bench": 1,
+        "Barbell": 4,
+        "Rings": 1,
+        "Weight Vest": 1
+      },
+      "primaryCount": 8,
+      "primary": [
+        "BACK_DELTOIDS",
+        "BACK_GLUTEAL",
+        "BACK_TRAPEZIUS",
+        "BACK_UPPER_BACK",
+        "FRONT_ABS",
+        "FRONT_CHEST",
+        "FRONT_DELTOIDS",
+        "FRONT_QUADRICEPS"
+      ]
+    },
+    "oneUsablePass": {
+      "equipment": {
+        "Weight Vest": 3,
+        "Barbell": 3,
+        "Dumbbell Pair": 6,
+        "Ab Wheel": 1,
+        "Dumbbell": 8,
+        "Cable": 1,
+        "Rings": 2
+      },
+      "primaryCount": 11,
+      "primary": [
+        "BACK_CALVES",
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING",
+        "BACK_TRAPEZIUS",
+        "BACK_UPPER_BACK",
+        "FRONT_ABS",
+        "FRONT_BICEPS",
+        "FRONT_CHEST",
+        "FRONT_DELTOIDS",
+        "FRONT_QUADRICEPS",
+        "FRONT_TRAPEZIUS"
+      ]
+    },
+    "twoUsableProvisionalPass": {
+      "equipment": {
+        "Cable": 4,
+        "Dumbbell Pair": 3,
+        "Pull-Up Station": 1,
+        "Barbell": 2
+      },
+      "primaryCount": 9,
+      "primary": [
+        "BACK_DELTOIDS",
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING",
+        "BACK_TRAPEZIUS",
+        "BACK_UPPER_BACK",
+        "FRONT_ABS",
+        "FRONT_CHEST",
+        "FRONT_DELTOIDS",
+        "FRONT_QUADRICEPS"
+      ]
+    }
+  },
+  "oneVsPreviousUsablePass": {
+    "shared": [
+      "Ab Wheel Rollout",
+      "Barbell Reverse Lunge",
+      "Dumbbell Split Squat",
+      "Incline Barbell Bench Press",
+      "Ring Row",
+      "Single-Arm Dumbbell Bench Press",
+      "Single-Arm Dumbbell Split Squat to Overhead Press",
+      "Single-Dumbbell Bulgarian Split Squat"
+    ],
+    "gained": [
+      "Barbell Bench Press",
+      "Cable Straight Arm Pulldown",
+      "Dumbbell Romanian Deadlift",
+      "Dumbbell Split Squat to Shrug",
+      "Hanging Ring Bent-Knee Hold",
+      "Incline Bench Dumbbell Front Raise",
+      "Kneeling Dumbbell Overhead Press",
+      "Seated Dumbbell Biceps Curl",
+      "Seated Single-Arm Dumbbell Curl",
+      "Seated Single-Arm Incline Dumbbell Lateral Raise",
+      "Single-Arm Dumbbell Squat to Overhead Press",
+      "Single-Arm Dumbbell Squat to Shrug",
+      "Single-Dumbbell Split Squat to Shrug",
+      "Weighted Vest Reverse Lunge",
+      "Weighted Vest Romanian Deadlift",
+      "Weighted Vest Walking"
+    ],
+    "lost": [
+      "Barbell Front Raise",
+      "Barbell Overhead Press",
+      "Bench-Supported Plank",
+      "Dumbbell Push Press",
+      "Dumbbell Scapular Protraction",
+      "Half-Kneeling Single-Arm Cable Chest Press",
+      "Half-Kneeling Single-Arm Cable Pulldown",
+      "Kneeling Dumbbell Front Raise",
+      "Seated Flat Bench Cable Rope Lat Pulldown",
+      "Seated Flat Bench Single-Arm Cable Chest Press",
+      "Seated Incline Bench Cable Rope Row",
+      "Seated Single-Arm Cable Row",
+      "Seated Single-Arm Dumbbell Overhead Press",
+      "Single-Dumbbell Split Squat",
+      "Standing Cable Rope Row",
+      "Weighted Vest Forward Walk"
+    ]
+  },
+  "twoUsableProvisionalPasses": [
+    "Barbell Hip Extension and Shrug",
+    "Barbell Overhead Press",
+    "Bench Dumbbell Scapular Protraction",
+    "Dumbbell Bulgarian Split Squat",
+    "Dumbbell Scapular Protraction",
+    "Half-Kneeling Single-Arm Cable Chest Press",
+    "Hanging Leg Raise",
+    "Long-Sit Single-Arm Cable Lat Pulldown",
+    "Seated Floor Single-Arm Cable Row",
+    "Seated Single-Arm Cable Rear Delt Fly"
+  ],
+  "twoHeldPositives": [
+    "Barbell Hip Thrust",
+    "Barbell Pendlay Row",
+    "Barbell Power Clean",
+    "Barbell Split Squat",
+    "Bench Dip",
+    "Dumbbell Bent-Over Row",
+    "Dumbbell Farmer's Carry",
+    "Dumbbell Push Press",
+    "Dumbbell Squat to Shrug",
+    "Seated Single-Arm Cable Fly",
+    "Single-Dumbbell Deadlift",
+    "Single-Dumbbell Romanian Deadlift",
+    "Weighted Vest Ring Dip",
+    "Weighted Vest Ring Row"
+  ]
+}

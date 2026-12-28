@@ -1,0 +1,176 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "",
+    "target": "FRONT_CHEST is not a primary mover in a vertical overhead push press (upper chest is at most a minor synergist; primary movers are deltoids, triceps, and lower-body drive)."
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 4,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 5,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 6,
+    "verdict": "uncertain",
+    "reason": "Uses an Adjustable Bench (without specifying flat) for a barbell step-up and omits the available Squat Rack, making loading the bar onto the upper back and stepping onto a hinged bench borderline practical.",
+    "target": ""
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 10,
+    "verdict": "uncertain",
+    "reason": "Start position is mildly ambiguous: setup places the arms already angled overhead in a wide Y rather than hanging down below the bench before raising to ear level.",
+    "target": ""
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "verdict": "issue",
+    "reason": "Physically contradictory setup and unclear load path: while standing tall, a dumbbell cannot hang 'far forward at arm length' against gravity, and lowering it 'well in front of the shins' shifts the load off the center of mass in an awkward way for an RDL.",
+    "target": ""
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 18,
+    "verdict": "issue",
+    "reason": "Setup says 'resist pedaling steadily', contradicting execution ('Pedal at an easy circle'), and alternating unloaded overhead arm reaches while pedaling a spin bike is contrived and omits how hands switch on the handlebar.",
+    "target": ""
+  },
+  {
+    "n": 19,
+    "verdict": "issue",
+    "reason": "Physically implausible with gymnastic rings: sitting upright on a bench and pulling rings hung at chest height toward the ribs provides no horizontal bodyweight resistance; rings only load a row when the body leans back or hangs beneath the anchor.",
+    "target": ""
+  },
+  {
+    "n": 20,
+    "verdict": "issue",
+    "reason": "Material ambiguity in start position, clearance, and stability: setting an adjustable bench to an incline for dips does not specify which edge the palms rest on, and the inclined backrest obstructs hip/back clearance or risks tipping the bench.",
+    "target": ""
+  },
+  {
+    "n": 21,
+    "verdict": "issue",
+    "reason": "Physically implausible with fixed-length rings: rings hung high cannot be swept down to the hips while standing without the body rising off the floor; a bodyweight straight-arm ring pulldown requires lower rings and pivoting the torso upright around the heels.",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 23,
+    "verdict": "issue",
+    "reason": "Clearance and equipment practicality issue: on a standard adjustable bench, the bench frame and support legs block a straight barbell's path toward the lower chest, and picking the bar off the floor while prone on an incline bench is often unreachable or obstructed.",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "verdict": "issue",
+    "reason": "Execution erroneously states the upper arms touch the floor 'beside the thighs' (they touch beside the torso), and rolling a loaded barbell over the thighs to the chest from seated on the floor without using the available squat rack is impractical beyond light loads.",
+    "target": ""
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 26,
+    "verdict": "issue",
+    "reason": "Setup instructs squatting directly to a barbell on the floor and cradling it in the crooks of the elbows to stand up, which is physically awkward/impractical without using the available squat rack or first lifting the bar onto the thighs.",
+    "target": ""
+  },
+  {
+    "n": 27,
+    "verdict": "issue",
+    "reason": "Title inconsistency: a skater squat keeps the rear foot hovering unsupported off the floor, whereas the parenthetical and instructions describe a rear-foot elevated (Bulgarian) split squat on a bench (also, an adjustable bench cannot be lowered in height).",
+    "target": ""
+  },
+  {
+    "n": 28,
+    "verdict": "issue",
+    "reason": "Contradictory equipment and setup: lists a single Dumbbell ('a hex dumbbell') yet instructs gripping 'its handles' (plural) 'outside the chest' and lowering the chest 'between the handles' (which requires Dumbbell Pair); also uses WEIGHT tracking for a bodyweight push-up.",
+    "target": ""
+  },
+  {
+    "n": 29,
+    "verdict": "uncertain",
+    "reason": "Setup specifies standing on a box beneath the pull-up bar, but no box is present in equipment.json (and Adjustable Bench is not listed as an alternative); also uses slightly awkward phrasing ('Pull the collar toward the bar').",
+    "target": ""
+  }
+]

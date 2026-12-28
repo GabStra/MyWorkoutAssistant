@@ -3429,9 +3429,15 @@ def generate_exercise_library(
             normalized_novelty, recover_novelty, evidence_review, discovery_history, discovery_references,
             discovery_archives, previous_plans, legacy_estimates, infer_legacy, resolve_geometry,
         ])
+    def selection_binding(snapshot):
+        values = [snapshot_key, snapshot["selection"]]
+        if "movementRegistry" in snapshot:
+            values.append(snapshot["movementRegistry"])
+        return _digest(values)
+
     if frozen is not None:
         if (not isinstance(frozen, dict) or not frozen.get("selection")
-                or frozen.get("binding") != _digest([snapshot_key, frozen["selection"]])):
+                or frozen.get("binding") != selection_binding(frozen)):
             raise ValueError("Discovery checkpoint changed or does not match the current inputs")
         report["resumedDiscovery"] = True
     if scope_inventory_by_equipment:
@@ -3475,14 +3481,20 @@ def generate_exercise_library(
         from .historical_evidence import collect
         historical = collect(update.retained, equipment, discovery_archives)
         report["historicalEvidence"] = historical
+    existing = update.retained if update else existing_definitions
+    from . import history
+    sources = [base_coverage, *(archive for _, archive in discovery_archives)]
     task_index = None
+    solved = {}
     if structured_discovery and normalized_novelty:
         from .mechanical_novelty import TaskIndex
-        task_index = TaskIndex(equipment, discovery_history)
+        from .incremental import retained_plans
+        report["retainedMovementPlans"] = retained_plans(existing, sources, physical_out=solved)
+        task_index = TaskIndex(equipment, discovery_history, sources=sources)
         report["normalizedMatches"] = []
-        if previous_plans:
-            retained = update.retained if update else existing_definitions
-            report["retainedPlans"] = task_index.retain(retained, previous_plans)
+        # Legacy caller-supplied records still require exact gear, cue and plan validation.
+        legacy_plans = previous_plans if not (base_coverage or {}).get("planBindings") else None
+        report["retainedPlans"] = task_index.retain(existing, {**(legacy_plans or {}), **solved})
 
     legacy = {}
     if structured_discovery and update and frozen is None:
@@ -3669,7 +3681,7 @@ def generate_exercise_library(
     inventory_worker_count = min(max(1, max_workers), len(inventory_scopes))
     if frozen is not None:
         scope_results = []
-        report["inventoryScopes"] = []
+        report["inventoryScopes"] = copy.deepcopy(frozen.get("inventoryScopes", []))
         for row, plan in frozen["selection"]:
             candidate = _validate_candidate(row, equipment)
             key = _candidate_key(candidate)
@@ -3712,8 +3724,8 @@ def generate_exercise_library(
                 except Exception as error:
                     result = ({}, [f"Inventory batch {scope_index} failed: {error}"])
                 scope_results.append((scope_index, result))
-                if (isolated_reviews and inventory_cache is not None and not max_definitions
-                        and not update and not result[1] and len(scope_results) < len(inventory_scopes)):
+                if (isolated_reviews and not structured_discovery and inventory_cache is not None and not max_definitions
+                        and not result[1] and len(scope_results) < len(inventory_scopes)):
                     drafts.append(overlap.submit(prepare_drafts, scope_index, result[0]))
                 print(
                     f"Inventory batch {scope_index}/{len(inventory_scopes)} complete: "
@@ -3752,7 +3764,10 @@ def generate_exercise_library(
                 key = _candidate_key(candidate)
                 if candidate_by_key.get(key) == candidate and candidate not in seeds:
                     plan_by_fingerprint.setdefault(_movement_fingerprint(candidate), record)
-        report["physicalPlans"] = {}
+        report["physicalPlans"] = solved
+        if task_index:
+            report["movementRegistry"] = (copy.deepcopy((frozen or {}).get("movementRegistry"))
+                                          or task_index.record_offers(scope_reports))
     if frozen is None and requested_candidates is None and not structured_discovery:
         from .discovery import bind_resistance
         for key, row in candidate_by_key.items():
@@ -3801,9 +3816,6 @@ def generate_exercise_library(
             selected_setups[setup] = row
             accepted.append(row)
     candidates = accepted
-    existing = update.retained if update else existing_definitions
-    from . import history
-    sources = [base_coverage, *(archive for _, archive in discovery_archives)]
     identity_call = identity_call or mechanics_call
 
     def read_inventory(messages):
@@ -3849,7 +3861,12 @@ def generate_exercise_library(
     plans_by_key.update(restored)
     if snapshot_key is not None and frozen is None:
         selection = [[row, plans_by_key.get(_candidate_key(row))] for row in candidates]
-        frozen = dict(selection=copy.deepcopy(selection), binding=_digest([snapshot_key, selection]))
+        frozen = dict(selection=copy.deepcopy(selection))
+        if task_index:
+            frozen["movementRegistry"] = copy.deepcopy(report["movementRegistry"])
+        if report.get("inventoryScopes"):
+            frozen["inventoryScopes"] = copy.deepcopy(report["inventoryScopes"])
+        frozen["binding"] = selection_binding(frozen)
         if planning_calls:
             pending_selection = _library_payload([], equipment, [], [], review_status="PENDING")
             review_checkpoint_callback(dict(pending_selection, discoverySnapshot=copy.deepcopy(frozen)))
@@ -3878,6 +3895,24 @@ def generate_exercise_library(
                     pass  # Regenerate drafts that no longer pass the current validator.
     pending = [index for index in range(len(candidates)) if index not in definitions_by_index]
     report["draftCacheHits"] = len(definitions_by_index)
+    # In structured_discovery + isolated_reviews, Stage 3's independent muscle
+    # reviewer replaces both muscle arrays from scratch, so skip throwaway Stage 2
+    # LLM muscle emission and materialize deterministic skeletons locally.
+    if structured_discovery and isolated_reviews and pending:
+        for index in list(pending):
+            candidate = candidates[index]
+            plan_entry = plans_by_key.get(_candidate_key(candidate))
+            provisional = _plan_muscles(plan_entry["plan"]) if plan_entry else None
+            skeleton = dict(
+                candidate,
+                muscleGroups=provisional or [next(iter(sorted(MUSCLE_GROUPS)))],
+                secondaryMuscleGroups=[],
+            )
+            skeleton = _validate_definition(skeleton, candidate, equipment)
+            if not provisional:
+                skeleton["_provisionalMuscles"] = True
+            definitions_by_index[index] = skeleton
+        pending = []
     definition_batches = [
         pending[index:index + definition_batch_size]
         for index in range(0, len(pending), definition_batch_size)
@@ -3947,6 +3982,8 @@ def generate_exercise_library(
         details = "\n".join(f"- {error}" for error in generation_failures[:10])
         raise ValueError(f"No valid exercise definitions were generated:\n{details}")
     source_definitions = copy.deepcopy(definitions)
+    for row in source_definitions:
+        row.pop("_provisionalMuscles", None)
 
     def save_review_state(payload: dict[str, Any]) -> None:
         if review_checkpoint_callback is not None:
@@ -3990,7 +4027,14 @@ def generate_exercise_library(
     def save_muscles(rows):
         save_review_state(_library_payload(rows, equipment, generation_failures, [], review_status="PENDING"))
 
-    if review_worker_budget == 1:
+    if structured_discovery:
+        # Structured discovery already validates equipment capabilities
+        # deterministically and against compiled/reviewed cues; skip the
+        # redundant name-only two-vote feasibility stage.
+        muscle_rows = review_muscles(review_worker_budget)
+        save_muscles(muscle_rows)
+        feasibility_payload = _library_payload(muscle_rows, equipment, [], [])
+    elif review_worker_budget == 1:
         muscle_rows = review_muscles(1)
         save_muscles(muscle_rows)
         # Isolated reviews must both see the original definitions.
@@ -4024,7 +4068,11 @@ def generate_exercise_library(
 
     if feasibility_payload is None:
         raise RuntimeError("Physical feasibility review did not produce a result")
-    if review_worker_budget > 1 or isolated_reviews:
+    if structured_discovery:
+        definitions = copy.deepcopy(muscle_rows)
+        for definition in definitions:
+            definition["id"] = build_exercise_definition_id(definition)
+    elif review_worker_budget > 1 or isolated_reviews:
         muscle_definitions_by_id = {
             definition["id"]: definition
             for definition in muscle_rows
@@ -4107,7 +4155,7 @@ def generate_exercise_library(
                 inventory_cache.put_draft(draft_paths[index], definitions_by_index[index])
     physical_plans = linked_plans(library["exerciseDefinitions"])
     if structured_discovery or physical_plans:
-        report["physicalPlans"] = physical_plans
+        report["physicalPlans"] = {**solved, **physical_plans}
         from .muscle_roles import apply_plan_roles
         for row in library["exerciseDefinitions"]:
             apply_plan_roles(row, physical_plans.get(row["id"], {}).get("plan"))
@@ -4165,9 +4213,10 @@ def generate_exercise_library(
             save_planning_progress(library)
         library = enrich_library(library, client=client, calls=planning_calls,
             existing=update.retained if update else existing_definitions, generated=True,
-            origins=reference_by_id, fixed_plans=fixed,
+            origins=reference_by_id, fixed_plans=fixed, batch_size=4 if structured_discovery else 5,
             max_workers=max(1, max_workers), resume_from=resume_planning_from, physical_plans=physical_plans,
-            review_receipts=cue_reviews, evidence_review=evidence_review, isolated_reviews=isolated_reviews, adjudications=adjudications,
+            review_receipts=cue_reviews, evidence_review=evidence_review,
+            isolated_reviews=isolated_reviews and not structured_discovery, adjudications=adjudications,
             progress=save_planning_progress if review_checkpoint_callback or inventory_cache else None)
         if physical_plans:
             from .structured_discovery import bind_profiles, missing_evidence
@@ -4265,17 +4314,19 @@ def generate_exercise_library(
         if base_coverage:
             report["retainedCatalogueReview"] = base_coverage.get("catalogueReview", [])
         history.prepare(rows, existing, items, report, *sources)
-        traces = {}
+        traces = None
         if planning_calls:
             def read_trace(messages):
                 return planning_calls[1](client, messages, "Checking movement transitions", show_loading=False)
-            traces = movement_cycle.collect(rows, report, trace_call or read_trace, max_workers, inventory_cache)
+            if not structured_discovery:
+                traces = movement_cycle.collect(rows, report, trace_call or read_trace, max_workers, inventory_cache)
             if trace_call is not None and identity_call:
                 from . import movement_identity, spatial
-                movement_identity.prepare(rows, existing, items, report, traces, client, read_inventory,
+                movement_identity.prepare(rows, existing, items, report, traces or {}, client, read_inventory,
                                           max_workers, inventory_cache, previous=base_coverage)
-                report["spatialReadings"] = spatial.read(rows, client, max_workers, inventory_cache)
-                report["spatialChecks"] = spatial.verify(spatial.disputed(rows, items, report), client,
+                spatial_targets = [r for r in rows if r["id"] not in physical_plans]
+                report["spatialReadings"] = spatial.read(spatial_targets, client, max_workers, inventory_cache)
+                report["spatialChecks"] = spatial.verify(spatial.disputed(spatial_targets, items, report), client,
                                                          max_workers, inventory_cache)
 
         def verify(disputed):
@@ -4283,8 +4334,8 @@ def generate_exercise_library(
             return movement_trace.collect(disputed, trace_call or read_trace, max_workers,
                                           prompt=movement_trace._VERIFY)
 
-        blocked = publication.screen(rows, existing, items, report, traces if planning_calls else None,
-                                     verify=verify if planning_calls else None)
+        blocked = publication.screen(rows, existing, items, report, traces,
+                                     verify=verify if traces is not None else None)
         history.remember(planned_rows if planning_calls else rows, items, report)
         if blocked:
             for row in rows:
@@ -5066,10 +5117,12 @@ def _review_muscle_semantics_batch(
                 for item_id in definition.get("requiredAccessoryEquipmentIds", [])
             ],
             **({"loadedStage": {k: v for k, v in stages[reference].items() if k != "target"}}
-               if reference in stages else {
-                   "currentMuscleGroups": definition.get("muscleGroups", []),
-                   "currentSecondaryMuscleGroups": definition.get("secondaryMuscleGroups", []),
-               }),
+               if reference in stages else (
+                   {} if definition.get("_provisionalMuscles") else {
+                       "currentMuscleGroups": definition.get("muscleGroups", []),
+                       "currentSecondaryMuscleGroups": definition.get("secondaryMuscleGroups", []),
+                   }
+               )),
         }
         for reference, definition in references.items()
     ]
@@ -5172,7 +5225,7 @@ def _review_muscle_semantics_resilient(
 
 def _review_batches(stage, review, client, rows, equipment, caller, *, workers, cache, isolated):
     """Run independent reviews concurrently and return batches in input order."""
-    size = 1 if isolated else LIBRARY_REVIEW_BATCH_SIZE
+    size = min(6, LIBRARY_REVIEW_BATCH_SIZE) if (isolated and stage == "muscles") else (1 if isolated else LIBRARY_REVIEW_BATCH_SIZE)
     batches = [rows[i:i + size] for i in range(0, len(rows), size)]
     workers = max(1, workers)
     label = "muscle semantics" if stage == "muscles" else "physical feasibility by two-review consensus"
@@ -5227,6 +5280,7 @@ def review_library_muscle_semantics(
     reviewed = [row for batch in results for row in batch]
     for row in reviewed:
         row.pop("_loadedStages", None)
+        row.pop("_provisionalMuscles", None)
     _validate_final_definition_semantics(reviewed, equipment)
     return _library_payload(reviewed, equipment, [], [])
 
@@ -5709,6 +5763,8 @@ def main() -> None:
     parser.add_argument("--no-catalogue", action="store_true", help="Use model-only discovery")
     parser.add_argument("--structured-discovery", action="store_true",
                         help="Experimental: validate physical plans before naming new movements.")
+    parser.add_argument("--direct", action="store_true",
+                        help="Use the streamlined 3-stage direct-structured pipeline (~25-35 LLM calls).")
     parser.add_argument("--transition-port", type=int, help="Audit transitions with a local llama.cpp server on this port")
     parser.add_argument("--audit-relations", action="store_true",
                         help="Report structured physical conflicts with extra model calls, without changing selection")
@@ -5946,35 +6002,48 @@ def main() -> None:
                 cache_dir = Path(args.output_file or checkpoint_destination).with_suffix(".cache")
                 print(f"Discovery checkpoints: {cache_dir}")
             cache = InventoryCache(cache_dir, [endpoint.base_url, endpoint.model, args.use_reasoner]) if cache_dir else None
-            from .movement_trace import TraceReader
-            library = generate_exercise_library(
-                definition_client,
-                equipment,
-                args.request,
-                use_catalogue=not args.no_catalogue,
-                movement_inventory=inventory, inventory_archives=archives, base_coverage=prior,
-                structured_discovery=args.structured_discovery, previous_plans=previous_plans,
-                resolve_geometry=args.resolve_geometry, infer_legacy=args.infer_legacy, legacy_estimates=estimates_input,
-                discovery_archives=tuple(discovery_archive(path) for path in args.discovery_archive),
-                identity_call=json_call_chat_max_with_loading,
-                trace_call=TraceReader(definition_client),
-                mechanics_call=json_call_chat_max_with_loading if args.audit_mechanics else None,
-                relation_call=json_call_chat_max_with_loading if args.audit_relations else None,
-                transition_port=args.transition_port,
-                base_library=base, aliases=aliases, resume_planning_from=resume,
-                inventory_cache=cache,
-                coverage_report=coverage,
-                inventory_client=inventory_client,
-                use_reasoner_for_emitters=args.use_reasoner,
-                audit_passes=args.audit_passes,
-                max_workers=args.max_workers,
-                definition_batch_size=args.definition_batch_size,
-                semantic_review_call=json_call_chat_max_with_loading,
-                review_checkpoint_callback=save_review_checkpoint,
-                max_definitions=args.max_definitions,
-                planning_calls=(json_call_chat_max_with_loading,
-                                json_call_reasoner_only_with_loading if args.use_reasoner else _fast_review),
-            )
+            if args.direct:
+                from .direct_pipeline import generate_direct_library
+                library = generate_direct_library(
+                    definition_client,
+                    equipment,
+                    args.request,
+                    base_library=base,
+                    aliases=aliases,
+                    max_workers=args.max_workers,
+                    max_definitions=args.max_definitions,
+                    coverage_report=coverage,
+                )
+            else:
+                from .movement_trace import TraceReader
+                library = generate_exercise_library(
+                    definition_client,
+                    equipment,
+                    args.request,
+                    use_catalogue=not args.no_catalogue,
+                    movement_inventory=inventory, inventory_archives=archives, base_coverage=prior,
+                    structured_discovery=args.structured_discovery, previous_plans=previous_plans,
+                    resolve_geometry=args.resolve_geometry, infer_legacy=args.infer_legacy, legacy_estimates=estimates_input,
+                    discovery_archives=tuple(discovery_archive(path) for path in args.discovery_archive),
+                    identity_call=json_call_chat_max_with_loading,
+                    trace_call=TraceReader(definition_client),
+                    mechanics_call=json_call_chat_max_with_loading if args.audit_mechanics else None,
+                    relation_call=json_call_chat_max_with_loading if args.audit_relations else None,
+                    transition_port=args.transition_port,
+                    base_library=base, aliases=aliases, resume_planning_from=resume,
+                    inventory_cache=cache,
+                    coverage_report=coverage,
+                    inventory_client=inventory_client,
+                    use_reasoner_for_emitters=args.use_reasoner,
+                    audit_passes=args.audit_passes,
+                    max_workers=args.max_workers,
+                    definition_batch_size=args.definition_batch_size,
+                    semantic_review_call=json_call_chat_max_with_loading,
+                    review_checkpoint_callback=save_review_checkpoint,
+                    max_definitions=args.max_definitions,
+                    planning_calls=(json_call_chat_max_with_loading,
+                                    json_call_reasoner_only_with_loading if args.use_reasoner else _fast_review),
+                )
         except Exception as error:
             if coverage:
                 coverage["error"] = str(error)

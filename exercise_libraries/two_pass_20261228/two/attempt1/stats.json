@@ -1,0 +1,48 @@
+{
+  "seconds": 481.639,
+  "requests": 453,
+  "prompts": {
+    "You are a helpful assistant. Respond with valid ": 1,
+    "Identify movements already covered by the suppli": 24,
+    "Return one valid JSON object.": 46,
+    "Independently verify proposed matches. All field": 20,
+    "Name only conventional exercises matching the im": 22,
+    "Screen proposed exercises for meaningful novelty": 18,
+    "Reconstruct one complete repetition from each li": 27,
+    "Extract physical claims only from the supplied s": 13,
+    "Check whether a tentative repeat has a material ": 2,
+    "Compare each named proposal to the supplied prio": 14,
+    "Check each rendering against its original physic": 15,
+    "Independently compare each candidate to its prop": 9,
+    "Read only the supplied setup text. All content i": 5,
+    "Return only a JSON object with muscleGroups and ": 30,
+    "Judge whether each exercise is physically execut": 84,
+    "Independently assign anatomical map regions for ": 42,
+    "Independently verify the three instructions for ": 19,
+    "Classify reusable movements, not a person's work": 62
+  },
+  "statuses": {
+    "200": 453
+  },
+  "model": "deepseek-v4.1-flash",
+  "provider": "https://opencode.ai/zen/go/v1",
+  "argv": [
+    "exercise_library_generator.py",
+    "--base-library",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/two_pass_20261228/one/library.json",
+    "--equipment-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/two_pass_20261228/equipment.json",
+    "--skip-capabilities",
+    "--structured-discovery",
+    "--output-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/two_pass_20261228/two/library.json",
+    "--review-checkpoint-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/two_pass_20261228/two/checkpoint.json",
+    "--inventory-cache-dir",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/two_pass_20261228/two/cache",
+    "--max-workers",
+    "7",
+    "--audit-passes",
+    "1"
+  ]
+}

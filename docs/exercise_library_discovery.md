@@ -73,3 +73,13 @@ Keep the base library and its sibling `.coverage.json` together. For structured 
 The coverage report records setup-specific `rejectionHistory`, unresolved `priorConcerns` and current `instructionConcerns`. A changed label or a generic approval cannot resolve a physical conflict. Unknown historical reasons require review. The publication gate checks starts, loading routes and relevant movement distinctions against the actual cues. Missing evidence stays in review. Equivalent candidates are considered in a stable order using agreement between planned and observed working actions. A withheld candidate cannot displace a viable one.
 
 See the [frozen publication replay](../exercise_libraries/additive_20261228/diagnosis/benchmark.md) for the comparison and its limits.
+
+### Physical movement registry
+
+Structured discovery reads bound plans from the base coverage file and reviewed discovery archives before opening equipment scopes. Keep each library beside its coverage file. The existing base remains authoritative for retained IDs. Only a solver plan whose candidate, linked equipment, tracking and recompiled instructions match the retained definition closes a search option automatically. Less complete plans remain available for independent comparison. No audit labels participate in selection.
+
+The coverage file stores physical fingerprints keyed by definition ID under `movementRegistry.records`. The bound plan and the reviewed profile remain the source of truth. `movementRegistry.offers` counts prior offers of a physical task on an implement. Counts influence ordering only. Reimporting the same archive cannot increase them. New discovery snapshots include the counts in their integrity check so a planning retry cannot advance the search twice.
+
+The solver enumerates configurations allowed by the current action and equipment rules. It filters unsupported transfers, groups equivalent setups, removes verified matches, then prioritizes the least visited options within each equipment scope. An offered option still needs selection, rendering and review. A conventional proposal can cover movements outside this finite set. Do not interpret exhausted pages as complete coverage of all possible exercises.
+
+[Registry audit and controlled replay](../exercise_libraries/additive_20261228/diagnosis/registry.md)

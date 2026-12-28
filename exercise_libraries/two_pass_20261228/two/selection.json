@@ -1,0 +1,2589 @@
+{
+  "selection": [
+    [
+      {
+        "name": "Barbell Clean",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell clean",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Barbell Floor Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell floor press",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Barbell Hip Extension and Shrug",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell hip extension and shrug",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Barbell Hip Extension and Shrug",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "barbell hip extension and shrug",
+          "exerciseCategory": "MODERATE_COMPOUND",
+          "requiredCapabilities": [
+            "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "MULTI_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "glutes",
+          "plane": "sagittal",
+          "position": "standing",
+          "pattern": "hinge",
+          "laterality": "bilateral",
+          "joint": "hip",
+          "motion": "extend",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "moving",
+          "demand": "MODERATE",
+          "supports": {},
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "grip",
+          "gripHands": 2,
+          "travel": "up",
+          "extension": {
+            "kind": "sequence",
+            "handoff": "thigh",
+            "following": {
+              "joint": "scapula",
+              "motion": "elevate",
+              "plane": "frontal",
+              "target": "traps",
+              "pattern": "isolation",
+              "travel": "up",
+              "laterality": "bilateral"
+            }
+          }
+        },
+        "cues": {
+          "setupCue": "Stand holding one barbell with both hands at thigh level.",
+          "executionCue": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+          "jointAction": "Hip extension followed by scapula elevation."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Barbell Hip Thrust",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell hip thrust",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "FLAT_BENCH"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Barbell Incline Bench Shrug",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell incline bench shrug",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Barbell Incline Bench Shrug",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "barbell incline bench shrug",
+          "exerciseCategory": "ISOLATION",
+          "requiredCapabilities": [
+            "INCLINE_BENCH",
+            "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+              "quantity": 1
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "SINGLE_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "traps",
+          "plane": "frontal",
+          "position": "seated",
+          "pattern": "isolation",
+          "laterality": "bilateral",
+          "joint": "scapula",
+          "motion": "elevate",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "MODERATE",
+          "supports": {
+            "S4": "bench_incline"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "grip",
+          "gripHands": 2,
+          "travel": "up"
+        },
+        "cues": {
+          "setupCue": "Sit on an inclined bench holding one barbell with both hands.",
+          "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+          "jointAction": "Scapula elevation."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Barbell Overhead Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell overhead press",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "RACKED_BAR_SUPPORT"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Barbell Pendlay Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell pendlay row",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Barbell Power Clean",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell power clean",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Barbell Split Squat",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell split squat",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "RACKED_BAR_SUPPORT"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Barbell Squat to Curl",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell squat to curl",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      {
+        "candidate": {
+          "name": "Barbell Squat to Curl",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "barbell squat to curl",
+          "exerciseCategory": "HEAVY_COMPOUND",
+          "requiredCapabilities": [
+            "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "MULTI_JOINT",
+          "loadingDemand": "HIGH",
+          "warmupDemand": "HIGH"
+        },
+        "plan": {
+          "target": "quads",
+          "plane": "sagittal",
+          "position": "standing",
+          "pattern": "squat",
+          "laterality": "bilateral",
+          "joint": "multiple",
+          "motion": "compound",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "moving",
+          "demand": "HIGH",
+          "supports": {},
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "grip",
+          "gripHands": 2,
+          "travel": "up",
+          "extension": {
+            "kind": "sequence",
+            "handoff": "thigh",
+            "following": {
+              "joint": "elbow",
+              "motion": "flex",
+              "plane": "sagittal",
+              "target": "biceps",
+              "pattern": "isolation",
+              "travel": "up",
+              "laterality": "bilateral"
+            }
+          }
+        },
+        "cues": {
+          "setupCue": "Stand holding one barbell with both hands at thigh level.",
+          "executionCue": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+          "jointAction": "Hip and knee extension followed by elbow flexion."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Barbell Stiff-Legged Deadlift",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "barbell stiff-legged deadlift",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Bench Dip",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": null,
+        "bodyWeightPercentage": 75.0,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT",
+        "movementKey": "bench dip",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "FLAT_BENCH"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Bench Dumbbell Scapular Protraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "bench dumbbell scapular protraction",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Bench Dumbbell Scapular Protraction",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "bench dumbbell scapular protraction",
+          "exerciseCategory": "ISOLATION",
+          "requiredCapabilities": [
+            "FLAT_BENCH",
+            "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+              "quantity": 2
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "SINGLE_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "chest",
+          "plane": "transverse",
+          "position": "supine",
+          "pattern": "isolation",
+          "laterality": "bilateral",
+          "joint": "scapula",
+          "motion": "protract",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "resting",
+          "demand": "MODERATE",
+          "supports": {
+            "S4": "bench_flat"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "grip",
+          "gripHands": 2,
+          "travel": "up"
+        },
+        "cues": {
+          "setupCue": "Lie face up on a flat bench holding two dumbbells with both hands with arms extended in front of your chest.",
+          "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+          "jointAction": "Scapula protraction."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Cable Pallof Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "cable pallof press",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Dumbbell Bent-Over Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell bent-over row",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Dumbbell Bulgarian Split Squat",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell bulgarian split squat",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "FLAT_BENCH"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Dumbbell Farmer's Carry",
+        "exerciseType": "COUNTUP",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "OPEN_DURATION",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell farmer's carry",
+        "exerciseCategory": null,
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "STATIC_OR_CYCLIC",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Dumbbell Farmer's Carry",
+          "exerciseType": "COUNTUP",
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "executionMode": "OPEN_DURATION",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "dumbbell farmer's carry",
+          "exerciseCategory": null,
+          "requiredCapabilities": [
+            "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+              "quantity": 2
+            }
+          ],
+          "jointDemand": "STATIC_OR_CYCLIC",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "pattern": "carry",
+          "target": "forearms",
+          "plane": "sagittal",
+          "position": "standing",
+          "joint": "multiple",
+          "motion": "cycle",
+          "axis": "changing",
+          "mode": "cyclic",
+          "travel": "cyclic",
+          "laterality": "bilateral",
+          "gripHands": 2,
+          "contact": "grip",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "MODERATE",
+          "supports": {},
+          "supportHands": 0,
+          "percentage": null
+        },
+        "cues": {
+          "setupCue": "Stand tall holding two dumbbells, one in each hand at your sides. Keep your path clear.",
+          "executionCue": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+          "jointAction": "Hips and knees cycle through flexion and extension while the trunk stays braced."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Dumbbell Hip Thrust",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell hip thrust",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "FLAT_BENCH"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Dumbbell Push Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell push press",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Dumbbell Rear Delt Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell rear delt fly",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Dumbbell Scapular Protraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell scapular protraction",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Dumbbell Scapular Protraction",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "dumbbell scapular protraction",
+          "exerciseCategory": "ISOLATION",
+          "requiredCapabilities": [
+            "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+              "quantity": 2
+            }
+          ],
+          "jointDemand": "SINGLE_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "chest",
+          "plane": "transverse",
+          "position": "supine",
+          "pattern": "isolation",
+          "laterality": "bilateral",
+          "joint": "scapula",
+          "motion": "protract",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "resting",
+          "demand": "MODERATE",
+          "supports": {},
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "grip",
+          "gripHands": 2,
+          "travel": "up"
+        },
+        "cues": {
+          "setupCue": "Lie face up on the floor holding two dumbbells with both hands with arms extended in front of your chest.",
+          "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+          "jointAction": "Scapula protraction."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Dumbbell Squat to Shrug",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell squat to shrug",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      {
+        "candidate": {
+          "name": "Dumbbell Squat to Shrug",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "dumbbell squat to shrug",
+          "exerciseCategory": "HEAVY_COMPOUND",
+          "requiredCapabilities": [
+            "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+              "quantity": 2
+            }
+          ],
+          "jointDemand": "MULTI_JOINT",
+          "loadingDemand": "HIGH",
+          "warmupDemand": "HIGH"
+        },
+        "plan": {
+          "target": "quads",
+          "plane": "sagittal",
+          "position": "standing",
+          "pattern": "squat",
+          "laterality": "bilateral",
+          "joint": "multiple",
+          "motion": "compound",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "moving",
+          "demand": "HIGH",
+          "supports": {},
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "grip",
+          "gripHands": 2,
+          "travel": "up",
+          "extension": {
+            "kind": "sequence",
+            "handoff": "thigh",
+            "following": {
+              "joint": "scapula",
+              "motion": "elevate",
+              "plane": "frontal",
+              "target": "traps",
+              "pattern": "isolation",
+              "travel": "up",
+              "laterality": "bilateral"
+            }
+          }
+        },
+        "cues": {
+          "setupCue": "Stand holding two dumbbells with both hands at thigh level.",
+          "executionCue": "Bend at the hips and knees, then push through the floor to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+          "jointAction": "Hip and knee extension followed by scapula elevation."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Dumbbell Turkish Get-Up",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell turkish get-up",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Half-Kneeling Single-Arm Cable Chest Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "half-kneeling single-arm cable chest press",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      {
+        "candidate": {
+          "name": "Half-Kneeling Single-Arm Cable Chest Press",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "half-kneeling single-arm cable chest press",
+          "exerciseCategory": "HEAVY_COMPOUND",
+          "requiredCapabilities": [
+            "ADJUSTABLE_PULLEY",
+            "SINGLE_HANDLE_ATTACHMENT",
+            "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "MULTI_JOINT",
+          "loadingDemand": "HIGH",
+          "warmupDemand": "HIGH"
+        },
+        "plan": {
+          "target": "chest",
+          "plane": "transverse",
+          "position": "kneeling",
+          "pattern": "horizontal_press",
+          "laterality": "unilateral",
+          "joint": "multiple",
+          "motion": "compound",
+          "axis": "vertical",
+          "mode": "effort",
+          "anchor": "back",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "HIGH",
+          "supports": {},
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "handle",
+          "gripHands": 1,
+          "travel": "forward",
+          "extension": {
+            "kind": "base",
+            "support": "half_kneeling",
+            "loadSide": "same"
+          }
+        },
+        "cues": {
+          "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand at chest level and the pulley behind you.",
+          "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+          "jointAction": "Shoulder horizontal adduction and elbow extension."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Hanging Leg Raise",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": null,
+        "bodyWeightPercentage": 45.0,
+        "requiredAccessoryEquipmentIds": [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT",
+        "movementKey": "hanging leg raise",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "PULL_UP_BAR"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Incline Bench Barbell Scapular Protraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "incline bench barbell scapular protraction",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Incline Bench Barbell Scapular Protraction",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "incline bench barbell scapular protraction",
+          "exerciseCategory": "ISOLATION",
+          "requiredCapabilities": [
+            "INCLINE_BENCH",
+            "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+              "quantity": 1
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "SINGLE_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "chest",
+          "plane": "transverse",
+          "position": "supine",
+          "pattern": "isolation",
+          "laterality": "bilateral",
+          "joint": "scapula",
+          "motion": "protract",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "resting",
+          "demand": "MODERATE",
+          "supports": {
+            "S4": "bench_incline"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "grip",
+          "gripHands": 2,
+          "travel": "up"
+        },
+        "cues": {
+          "setupCue": "Lie face up on an inclined bench holding one barbell with both hands with arms extended in front of your chest.",
+          "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+          "jointAction": "Scapula protraction."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Incline Bench Cable Rope Chest Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "incline bench cable rope chest press",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "ADJUSTABLE_PULLEY",
+          "ROPE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      {
+        "candidate": {
+          "name": "Incline Bench Cable Rope Chest Press",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "incline bench cable rope chest press",
+          "exerciseCategory": "HEAVY_COMPOUND",
+          "requiredCapabilities": [
+            "INCLINE_BENCH",
+            "ADJUSTABLE_PULLEY",
+            "ROPE_ATTACHMENT",
+            "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+              "quantity": 1
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "MULTI_JOINT",
+          "loadingDemand": "HIGH",
+          "warmupDemand": "HIGH"
+        },
+        "plan": {
+          "target": "chest",
+          "plane": "transverse",
+          "position": "seated",
+          "pattern": "horizontal_press",
+          "laterality": "bilateral",
+          "joint": "multiple",
+          "motion": "compound",
+          "axis": "vertical",
+          "mode": "effort",
+          "anchor": "back",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "HIGH",
+          "supports": {
+            "S4": "bench_incline"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "rope",
+          "gripHands": 2,
+          "travel": "forward"
+        },
+        "cues": {
+          "setupCue": "Sit on an inclined bench gripping the cable rope with both hands at chest level and the pulley behind you.",
+          "executionCue": "Press the load forward from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+          "jointAction": "Shoulder horizontal adduction and elbow extension."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Incline Bench Dumbbell Lateral Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "incline bench dumbbell lateral raise",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Incline Bench Dumbbell Lateral Raise",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "incline bench dumbbell lateral raise",
+          "exerciseCategory": "ISOLATION",
+          "requiredCapabilities": [
+            "INCLINE_BENCH",
+            "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+              "quantity": 2
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "SINGLE_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "shoulders",
+          "plane": "frontal",
+          "position": "seated",
+          "pattern": "isolation",
+          "laterality": "bilateral",
+          "joint": "shoulder",
+          "motion": "abduct",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "MODERATE",
+          "supports": {
+            "S4": "bench_incline"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "grip",
+          "gripHands": 2,
+          "travel": "up"
+        },
+        "cues": {
+          "setupCue": "Sit on an inclined bench holding two dumbbells with both hands.",
+          "executionCue": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+          "jointAction": "Shoulder abduction."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Incline Bench Single-Arm Cable Rear Delt Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "incline bench single-arm cable rear delt fly",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Incline Bench Single-Arm Cable Rear Delt Fly",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "incline bench single-arm cable rear delt fly",
+          "exerciseCategory": "ISOLATION",
+          "requiredCapabilities": [
+            "INCLINE_BENCH",
+            "ADJUSTABLE_PULLEY",
+            "SINGLE_HANDLE_ATTACHMENT",
+            "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+              "quantity": 1
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "SINGLE_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "shoulders",
+          "plane": "transverse",
+          "position": "seated",
+          "pattern": "isolation",
+          "laterality": "unilateral",
+          "joint": "shoulder",
+          "motion": "abduct",
+          "axis": "vertical",
+          "mode": "effort",
+          "anchor": "forward",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "MODERATE",
+          "supports": {
+            "S4": "bench_incline"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "handle",
+          "gripHands": 1,
+          "travel": "back"
+        },
+        "cues": {
+          "setupCue": "Sit on an inclined bench gripping the cable handle with one hand with arm reaching forward at chest height and the pulley in front.",
+          "executionCue": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+          "jointAction": "Shoulder horizontal abduction."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Long-Sit Single-Arm Cable Lat Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "long-sit single-arm cable lat pulldown",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "HIGH_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      {
+        "candidate": {
+          "name": "Long-Sit Single-Arm Cable Lat Pulldown",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "long-sit single-arm cable lat pulldown",
+          "exerciseCategory": "HEAVY_COMPOUND",
+          "requiredCapabilities": [
+            "HIGH_PULLEY",
+            "SINGLE_HANDLE_ATTACHMENT",
+            "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "MULTI_JOINT",
+          "loadingDemand": "HIGH",
+          "warmupDemand": "HIGH"
+        },
+        "plan": {
+          "target": "back",
+          "plane": "sagittal",
+          "position": "seated",
+          "pattern": "vertical_pull",
+          "laterality": "unilateral",
+          "joint": "multiple",
+          "motion": "compound",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "up",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "HIGH",
+          "supports": {},
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "handle",
+          "gripHands": 1,
+          "travel": "down",
+          "extension": {
+            "kind": "base",
+            "support": "long_sit"
+          }
+        },
+        "cues": {
+          "setupCue": "Sit tall on the floor with legs extended, gripping the cable handle with one hand overhead and the pulley high.",
+          "executionCue": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+          "jointAction": "Shoulder extension and elbow flexion."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Prone Bench Dumbbell Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "prone bench dumbbell row",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      {
+        "candidate": {
+          "name": "Prone Bench Dumbbell Row",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "prone bench dumbbell row",
+          "exerciseCategory": "HEAVY_COMPOUND",
+          "requiredCapabilities": [
+            "FLAT_BENCH",
+            "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+              "quantity": 2
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "MULTI_JOINT",
+          "loadingDemand": "HIGH",
+          "warmupDemand": "HIGH"
+        },
+        "plan": {
+          "target": "back",
+          "plane": "sagittal",
+          "position": "prone",
+          "pattern": "row",
+          "laterality": "bilateral",
+          "joint": "multiple",
+          "motion": "compound",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "resting",
+          "demand": "HIGH",
+          "supports": {
+            "S4": "bench_flat"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "grip",
+          "gripHands": 2,
+          "travel": "up"
+        },
+        "cues": {
+          "setupCue": "Lie face down on a flat bench holding two dumbbells with both hands with arms reaching forward.",
+          "executionCue": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+          "jointAction": "Shoulder extension and elbow flexion."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Prone Dumbbell Scapular Retraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "prone dumbbell scapular retraction",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Prone Dumbbell Scapular Retraction",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "prone dumbbell scapular retraction",
+          "exerciseCategory": "ISOLATION",
+          "requiredCapabilities": [
+            "FLAT_BENCH",
+            "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+              "quantity": 2
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "SINGLE_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "back",
+          "plane": "transverse",
+          "position": "prone",
+          "pattern": "isolation",
+          "laterality": "bilateral",
+          "joint": "scapula",
+          "motion": "retract",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "none",
+          "lever": "offset",
+          "torso": "resting",
+          "demand": "MODERATE",
+          "supports": {
+            "S4": "bench_flat"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "grip",
+          "gripHands": 2,
+          "travel": "up"
+        },
+        "cues": {
+          "setupCue": "Lie face down on a flat bench holding two dumbbells with both hands with arms reaching forward.",
+          "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+          "jointAction": "Scapula retraction."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Ring Chin-Up",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": null,
+        "bodyWeightPercentage": 100.0,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT",
+        "movementKey": "ring chin-up",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "GYMNASTIC_RINGS"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Seated Cable Rope Scapular Protraction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated cable rope scapular protraction",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "ADJUSTABLE_PULLEY",
+          "ROPE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Seated Cable Rope Scapular Protraction",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "seated cable rope scapular protraction",
+          "exerciseCategory": "ISOLATION",
+          "requiredCapabilities": [
+            "FLAT_BENCH",
+            "ADJUSTABLE_PULLEY",
+            "ROPE_ATTACHMENT",
+            "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+              "quantity": 1
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "SINGLE_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "chest",
+          "plane": "transverse",
+          "position": "seated",
+          "pattern": "isolation",
+          "laterality": "bilateral",
+          "joint": "scapula",
+          "motion": "protract",
+          "axis": "vertical",
+          "mode": "effort",
+          "anchor": "back",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "MODERATE",
+          "supports": {
+            "S4": "bench_flat"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "rope",
+          "gripHands": 2,
+          "travel": "forward"
+        },
+        "cues": {
+          "setupCue": "Sit on a flat bench gripping the cable rope with both hands with arms extended in front of your chest and the pulley behind you.",
+          "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load forward, then reverse without swinging your arms.",
+          "jointAction": "Scapula protraction."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Seated Floor Single-Arm Cable Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated floor single-arm cable row",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      {
+        "candidate": {
+          "name": "Seated Floor Single-Arm Cable Row",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "seated floor single-arm cable row",
+          "exerciseCategory": "HEAVY_COMPOUND",
+          "requiredCapabilities": [
+            "ADJUSTABLE_PULLEY",
+            "SINGLE_HANDLE_ATTACHMENT",
+            "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "MULTI_JOINT",
+          "loadingDemand": "HIGH",
+          "warmupDemand": "HIGH"
+        },
+        "plan": {
+          "target": "back",
+          "plane": "sagittal",
+          "position": "seated",
+          "pattern": "row",
+          "laterality": "unilateral",
+          "joint": "multiple",
+          "motion": "compound",
+          "axis": "horizontal",
+          "mode": "effort",
+          "anchor": "forward",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "HIGH",
+          "supports": {},
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "handle",
+          "gripHands": 1,
+          "travel": "back",
+          "extension": {
+            "kind": "base",
+            "support": "long_sit"
+          }
+        },
+        "cues": {
+          "setupCue": "Sit tall on the floor with legs extended, gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+          "executionCue": "Draw your elbow back toward your ribs, moving the handle back, then return with control.",
+          "jointAction": "Shoulder extension and elbow flexion."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Seated Single-Arm Cable Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated single-arm cable fly",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Seated Single-Arm Cable Fly",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "seated single-arm cable fly",
+          "exerciseCategory": "ISOLATION",
+          "requiredCapabilities": [
+            "FLAT_BENCH",
+            "ADJUSTABLE_PULLEY",
+            "SINGLE_HANDLE_ATTACHMENT",
+            "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+              "quantity": 1
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "SINGLE_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "chest",
+          "plane": "transverse",
+          "position": "seated",
+          "pattern": "isolation",
+          "laterality": "unilateral",
+          "joint": "shoulder",
+          "motion": "adduct",
+          "axis": "vertical",
+          "mode": "effort",
+          "anchor": "back",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "MODERATE",
+          "supports": {
+            "S4": "bench_flat"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "handle",
+          "gripHands": 1,
+          "travel": "forward"
+        },
+        "cues": {
+          "setupCue": "Sit on a flat bench gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+          "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control.",
+          "jointAction": "Shoulder horizontal adduction."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Seated Single-Arm Cable Rear Delt Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated single-arm cable rear delt fly",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      {
+        "candidate": {
+          "name": "Seated Single-Arm Cable Rear Delt Fly",
+          "exerciseType": "WEIGHT",
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "executionMode": "REPETITIONS",
+          "resistanceMode": "EXTERNAL_LOAD",
+          "movementKey": "seated single-arm cable rear delt fly",
+          "exerciseCategory": "ISOLATION",
+          "requiredCapabilities": [
+            "FLAT_BENCH",
+            "ADJUSTABLE_PULLEY",
+            "SINGLE_HANDLE_ATTACHMENT",
+            "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+          ],
+          "implementUsage": [
+            {
+              "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+              "quantity": 1
+            },
+            {
+              "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+              "quantity": 1
+            }
+          ],
+          "jointDemand": "SINGLE_JOINT",
+          "loadingDemand": "MODERATE",
+          "warmupDemand": "MODERATE"
+        },
+        "plan": {
+          "target": "shoulders",
+          "plane": "transverse",
+          "position": "seated",
+          "pattern": "isolation",
+          "laterality": "unilateral",
+          "joint": "shoulder",
+          "motion": "abduct",
+          "axis": "vertical",
+          "mode": "effort",
+          "anchor": "forward",
+          "lever": "offset",
+          "torso": "braced",
+          "demand": "MODERATE",
+          "supports": {
+            "S4": "bench_flat"
+          },
+          "supportHands": 0,
+          "percentage": null,
+          "contact": "handle",
+          "gripHands": 1,
+          "travel": "back"
+        },
+        "cues": {
+          "setupCue": "Sit on a flat bench gripping the cable handle with one hand with arm reaching forward at chest height and the pulley in front.",
+          "executionCue": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+          "jointAction": "Shoulder horizontal abduction."
+        }
+      }
+    ],
+    [
+      {
+        "name": "Single-Dumbbell Deadlift",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell deadlift",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Single-Dumbbell Romanian Deadlift",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell romanian deadlift",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Single-Dumbbell Split Squat",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell split squat",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [],
+        "implementUsage": [
+          {
+            "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Weighted Vest Ring Dip",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 100.0,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+        "movementKey": "weighted vest ring dip",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "GYMNASTIC_RINGS"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      null
+    ],
+    [
+      {
+        "name": "Weighted Vest Ring Row",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 64.0,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+        "movementKey": "weighted vest ring row",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "GYMNASTIC_RINGS"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      null
+    ]
+  ],
+  "movementRegistry": {
+    "version": 1,
+    "offers": {
+      "a305ec18cfab2513c933f940f2e7e5925f14e4a4b4fee82e3615978660c7cc16": 4,
+      "8a8382d4e28738c3f7687d95893b870edf0e16d22b48cd8d0bfb1fc9df36a3b5": 3,
+      "c3a87811040ce4bb2703462809ee1787b3da54d2a15b2bedea18ec0dbedbe477": 4,
+      "da0230e4ed367545ac03ddd3cff23dd5a15afbf464db7f45b041a6ea0062ca33": 4,
+      "3e05228499e0d7abed8c23b5c2b5fdaa7aec3e7a8e13783ade3f88d9cfcb7257": 4,
+      "f8559de36ceccb017cb4c03d5ef00394ba79560a71b841f2b38379531c769b6b": 4,
+      "3c5efe507d29184fae16030f096dc40e7336f2fc09697459784db2f70ab212f7": 1,
+      "d9f4b4c4cd27fd09096ac640adc8aa587ea2de5466a903df09937401fa3c79ef": 4,
+      "a49bbddfeeff64bdd264ad6783ce8736ed34db5d61d14272e37c4eac7c8d9b38": 1,
+      "0174f45866777d6f3ca690610a628307e64b3a557ff682b6ff0c89684e25b088": 4,
+      "fff78defbe5aafb53728e1aac4349f0a36554d94cc712c717bbcfc2b1c554e4b": 4,
+      "0eea4f947794c7fac71ed1571fbf62e9f9a67a8739244b591dd5ab058321e5a5": 4,
+      "daeda909b9f6cd36a2eda9fd6685dad1f102dd0d671d00f60f8390329a7592ac": 4,
+      "4bf03f197148980aa2fab0d9c512f7ef01e752d01860ef7dbffeb040480c70a5": 4,
+      "6dba7ec9baf47a927430c7b578074fe92d7495bc41f7dfb1eeba39085c41b6f3": 4,
+      "79b1fd7e349fae35c0beee23e19201fda2ee176ef624bcbc50ab079eef7431bf": 4,
+      "ba6d9e80e78bbe841e90b6e36d04b1e7dc210d7a3515f6e7b37b6c121c8c820a": 4,
+      "e819921f3a3acb56fc139a49796277141473f49769d3dfaebd389f33e42954a9": 4,
+      "bfbe424d8f911d4e8adc73a9926938693587f44dfbd240eb08cea965cb8ac999": 4,
+      "940f849800760cd120ca97beb1b773e90b8985803feb0ef143557f52605827da": 4,
+      "5c78baf9365e3ebdf8221eb45be287d3c6ecc80875f61d8f0f14247716b1fbfb": 4,
+      "df9ffc676cbb017fc538fee7138a0efe5bb6d60ee5029968cfc311b32b640b2a": 1,
+      "86599b3e0ed32e6b4e2d719d00e1d61988824c25441a0afc645315ba5ec20333": 1,
+      "9e6d3a2ef4754de4487ec364b4837f69d66dcd771b067cdfa2b7800853b1ab65": 4,
+      "1172a71320f168573f6083656d8684540fcd356465f16434e679c7dc3256f46a": 2,
+      "3392ee6353d2c0afd699c430875d31e075eb4b2c69fc01f1e6d5481a478f444e": 3,
+      "690c4e8841182ad33408c257a83b089538029d36674c5742f27901de6d22878d": 4,
+      "475d44d9d03bf3d5dd82fccce7717c2321cee8aa8c7aab27f74537cbe5038b5f": 3,
+      "8a62d7fb7cc485ae401d612348334db4e25c2dc4ca55d2a9e4309ae1757cc9ba": 4,
+      "039c1c0da5ec91b1a8c82161b995aef2e39c212489a48c570111c7437900234f": 3,
+      "15eb0f1c96adced39aba9ad17dbaca5590bc50a06c4ccd80fe2bcaa2724a23f7": 4,
+      "b7a79cf07197a19cd497b64b560d1fb67daf4b41daaa7985d3b5faf1d86f6010": 4,
+      "85e2c2ed6403caa82ba563a0f8927eb8bc09ebfc1a5fa9089e183269e2dddd01": 4,
+      "b39731be8f23824c95311a166578140972301492956a01e9e28ec7b24443b1d5": 4,
+      "ada25b51804eb0534e988813a2447beb8cdfc33c878f79f8b56ee76f7c61daaa": 4,
+      "76c420fc3dc5369c7121cb762154353bf93cfc356e0d2863227f36c7d659fa09": 4,
+      "2661b7e724f6dc345bc95c7e80e2cfdfdfe663fb9d1c4b3556fe65adf88be846": 4,
+      "d49da79322a212b288ae23e12a625c89d3cd68d2f335d6fd81bd97a3dffaccf2": 4,
+      "deb6c3a8243c366476272b1a9062a8e54adfaaf03ebd3b0de93782d94fe952a4": 4,
+      "f4f01d7183a6e328683f73a5d2c54534b81316e0b902f5be93debd8e219336e5": 4,
+      "4b3e009f6759ba6cb6c4388ffb00ac32209590efcb744285308c8bc7e55b4114": 4,
+      "4a09e9aedcf9197b43824c1c1855ecf6fc7dc46508bc49df9f147f5f032da9f3": 4,
+      "edef8a6d6d5c3c7c9c578bd9a8ffabac013ead1f4f0974f45dbcb77d8bea4676": 4,
+      "5f7249b1d2ec7b0dcc0deb0961b63d68f725ecec68d2fb2f2e0de36a8e03b253": 4,
+      "0e8c1ab0ac49c568450b71cf366ec239fb594424764480c323f29aec84359ae6": 4,
+      "6a3dfa9adf86f5f1d77e305f3e2b6f4f550ffa8fe17ccd8aaed4d7383cee1473": 4,
+      "8da64c3de930fa63fdc71600bace8db556f0aa99f231080c0583ee024d636db6": 2,
+      "8260e90361daee65e8345364f72b34e0ab350b0beb05d2ef384a2739a9e40d9a": 2,
+      "2c9201442d999634264f341b43c85a7bee79a6dd9a1b8fe2cdd6b20fca346d78": 4,
+      "f1c625b1b94bcc02f5e39e2a0684d6a3679f15889c4df4829d526234c65ee4f1": 4,
+      "d1c1b03294ac6a4c1ff5591eaad2f8f7ba35f2e64b176ce4361e75544956831d": 4,
+      "218df78714dc788600c6355765f955e341c06413c2a1b0ce87465ac2458170c6": 1,
+      "f11fd3014fccdde37fe7247bf5e36d3bf35bf66affeb32537494df059ee69537": 4,
+      "075e48a70528600ff37e77023c7d13f005c3db3c424d23f5deff812ec623d6eb": 2,
+      "31dd03429abcba02ea6493ec65486b8cc5469c3112de668a815592c7876f71fb": 1,
+      "26ef245b72896438b261cb0b0f34070b48bf90ab8d0f69e6533f1679be08d82a": 4,
+      "eca3d1be9644c471f054a12a96081482e0ff7d59dad04f58d7c53fd2f7dba2a6": 4,
+      "e80877a8ef0bda4cdcdd6360e13389942806bc5dce9ffb33479c650e47ecd5be": 1,
+      "692ba7ea80a36558ec3734ce1bb50ee7ccc2ee15842cafbba160d4f6f1909308": 4,
+      "64515cfc2fe6b48ac389511f1f8ec44d7358d6b422ac84b9465248ef5864c6cc": 2,
+      "a82a5ef43292a43eed2ca8bb574813361e3599b62991adede4586f5f1f66882d": 4,
+      "0401dabf5e23c0603f149d2cdf14f655b582ec64b25387ca7fa3a65d5050ca4c": 2,
+      "dca5687b97eb713859c726a4e2b4eb0591d7e59d23916033183718fa4dfa6d25": 4,
+      "e4e461914c2ec2c0725cbb94a5b917f69f5a61029dd4275be0741df244166f3c": 4,
+      "f5e0a5b29707f2be5609c896a671521bdcbbd2b0afaef686ff166a532a917d66": 2,
+      "ec8b70d9047265625467fe2f2618bffdab3fdee3d4bdd6a5968390d95cc76ff8": 1,
+      "53ff66d0fd90e7f79f0dad9b4aaa0e8d3a695e2b5c57e958a4f7054151a1b684": 4,
+      "cdb4762c78152d649156a1d3871865ce488fbd8ba0563fd6d548fb7983e10aaa": 4,
+      "4650faf92add6bafcca7cecb023cceaff9d210912515cdfc088fb281a7633ab3": 3,
+      "c672c54e9cb4780f8c71203936f05956030c8bea7888e90bbebf84edcc7de971": 3,
+      "161e20beec8e6e7ae87f42c175fcb8a2b58230eba233f405ccd988a241a00de7": 4,
+      "fecf1146e8ff63d7dd9e6750a6b80d57dcf27485e060cc9289feb5b1e17e2c59": 4,
+      "96f8c2794516b39b6bb926fb1b765fd50dffa4ac297aabf5add97633d21f9edb": 4,
+      "b223b2feb703416827cec3bb8553ecb1120925239ee785b4157124a5920415fe": 4,
+      "b88c32f26027e1e4f6d1a878030efc4cb2fd79d18db71221363ce54e35ea3090": 2,
+      "50b90e9fdd6b6f04d24ff63df3cd2171b09e169ecef966f847fe734c8b425127": 4,
+      "44653599cad2247edcb43c68682ad935477492581955eb6f60a2c000dd5b14ae": 4,
+      "c5024739ea1aa034479dfd5e909648a4289ea9818b20b4ce3439725bcf2789e4": 4,
+      "a661d3a238cb9737818eb9cd5f917142e8e701acf09ee7eb436bf90cdebee030": 4,
+      "2c02e04ffa33193e0c96f2933f17e9cd22aa84ad04545b724c2ce6b854ead983": 3,
+      "97692ef8dd85c45094ae28af21e7dcd1e2c3975caf6a8951b78435ee153c78a3": 2,
+      "fceb28ce9c943e2b8429d867ccf268277781a9fc0211c1ab6d8dad1ff233c945": 1,
+      "1d13fe2a446c38758aa4326bf8f7193c35661fc409c68b3f8df73891e82ca260": 2,
+      "9d3f26f5c0e52c68b39012ab19b9955715d8fc973b8c1f1462c4a84501d7d772": 4,
+      "092e9b375f0ba75f2d7602b961ecb667f0fa43b5da1378518230daa48910ff89": 4,
+      "1556e78451849ad84f24f847ae3018c04847744093c2982c6db0f400e3f0a613": 4,
+      "75c3a37f01f877cd3e0fcfa8c00772e56398050ab9de52888994e095c562921c": 4,
+      "6f6c9eef13af7217e6e6f87aa3c6ec18b5213ee8b87fae007aab0ac35c58d899": 3,
+      "12ab17614794aff8a25409cbf016900edd2cebb94a2b204923ad2b55a4ff9ba6": 1,
+      "add6e03db1edab4ec4bec98bcc26bfd6317d48b6a96dc651b12e26d4e4035d88": 4,
+      "5cd44b62f245aa0870361754d04456f269c9a5e5d67f4118c3a7f731d1b926a8": 4,
+      "1ce3c6c29dc10ef099461bdabd8fd733cfc0f793bcf5e9bbdb295348ad62a3c6": 4,
+      "b1443f9d9b6ef2b93cea2a9695e7dac2bdbc83b248c7533cf8e0b80198f98d77": 4,
+      "1bf8a5254da6af711819aa2fd496f7b4f93d8219b908cbb6ad30906978e17b5b": 3,
+      "ab41db5630ad8c0aa5fe9f0421edda0e054faad3931259fd5e4d5f88f7ba11bf": 4,
+      "0c6f1a58a5fb4270f64e6d7bdc3f366e2afcaa108342f9c056756d50689ff5c6": 3,
+      "73970972e4891725dfe0dd90f920379e84de08d579254d84a8c44a021862dc94": 4,
+      "109fc3b0be8207d6e35861adb6d6e2a7df7dfbdcde7335bbe34ca6a14f77d887": 4,
+      "f40480e6ac23849630bda7c25c32796c682a1ed4b13ab6abcea7a5b872a8201b": 4,
+      "849b3201392d1e8cc443352d6c9b1ae9b591a1b383a320383461dd613b7a0508": 4,
+      "50192f6dc0385a3072e08ec3cb90ce03fa9a8d431dee131a04ae90169e87b334": 4,
+      "d8c8bfc8000e7692f615855de2608b6d51abf2670dfce19cd79c58325cc02a13": 4,
+      "067496cbc17e6625dd620f442eb3e12334480c5ad5877f08d8c70d755a0a2537": 4,
+      "28d33fe7c4a17de37f22ff70617c4a024416497804db41b4f4951a485299cf8d": 4,
+      "7fe564965c7af90de2927e60ce568d6ea8b1d81e2fb1d908b7c13d68223eed1a": 4,
+      "1585eca08a1d9bccda7ea385b7b4bf7f6f261caa98d4f41e9e0f06a90de6b052": 4,
+      "f51a094970e6755fa75951c1c539e66906eb8a9d3fec1d2c95ab22ad3c35778a": 4,
+      "d39615b9541857ed126bf50b33aa70c9c772f785f343a5c4102428fb41ebf05e": 4,
+      "b136c581b0f8485295ec239d0dda321988973593e1d80e306da9cae11df61942": 4,
+      "0852bd4c302d51124663f9f6754f8f3551c48bbcd5376c0c8d784b116d47d2b4": 4,
+      "40f74a4550cf56792ac787777d2c7f112dc0fb8ef567b077caf4a9ebecd7cf39": 4,
+      "3aa1854df7bca6c835e10aaa9e1fa8dbc988220fef1ea4e3fc9e946498ae7d76": 4,
+      "05850c460bed36dfbb55e758af0055d55359f1da1c69fab1ad82f7adba3fe5c2": 4,
+      "727310a361c7aadd3d745de4a2f9d013ad9d7e9e0b60e10a8834220230468126": 4,
+      "00cbf7650b499ed02265af062b41572a3aef966591dc8683c95d3dd72ddb9da8": 4,
+      "75f1ab2aa376588b3e106666943b370ed5c5938abe09737f9b46942ba908001d": 4,
+      "ec1ffef1280ae213493ec44b268ebbcab35081f4a4a7dee986674a0a9411d9f7": 4,
+      "4bcea7fd2bfb7adace15884eb79e0e8d8782bfdafa28e1654218bf9f014006cf": 4,
+      "044930784fb44ab21f02f0ab1674c05d561016dfa210cb04cf3a8ffa207df169": 4,
+      "0ff85befb7246152f69017915fd9864cd1e71a7436e5f7f2874ccde0549cc120": 4,
+      "eacb5d57e934e8ec9c4bedae198be46221a94db2f3e66774afdd90567bdda09a": 4,
+      "75fd5806eb6d537256ff891e30ce8789005dfaddba5e31c880d5a00d36141efa": 4,
+      "86f9e8f4217ffea41ae13790203fcf61f0f37506875a652abd5bbd7dbdc346d5": 4,
+      "6d80e92f94b046fc895f0d40761d5c2092b39f82615eb3b31ae1b9baea61ff5f": 4,
+      "09475eba41874a1a28085685b728004b882d4ef56675f8381047134b843125ae": 4,
+      "f3d7d1972d263458b7d51eda860700ed88c990e41ada36909fe1793d56dba51d": 4,
+      "ed22385d8777283c2bc9935a8296e59d4208c7799b93818b60a900e909377c17": 4,
+      "8d6811e2692687fe2b9c144b88dff39f7de328263a9593c0f914f352cf72207a": 4,
+      "aaeb609bc64aab00bc0e8a3b3de98fb07935cb308b228803c6e86fd4a4945055": 4,
+      "a6d9870b4cd8800e0823f4626ddc14db17749a7a06c5ff1a275a69aae50bcf2c": 4,
+      "a410c11b705e426da9122de4de496942a409c13bbd91135d81a5d6e093fa759d": 4,
+      "558c50215834500228c28f3c66bc6a5737fa48b0837046ea7ae5f55006b17caf": 4,
+      "e6316b2c364549a3e9e2470030ce1e02990b318d519c5774584f92ff7b927e0d": 4,
+      "abc00cdeeed0a3f017185dbcf6f4de88e8af8b82cf30f1d1535d6d64a437da48": 4,
+      "b52bd2b078480b5438ccd8342850d77fb3782cca7b432b5789003a502b6f5954": 4,
+      "fb9bbf08a6b6926c6e928f975e4c94b7c74df6fcca19404d7931f2f7bceda824": 4,
+      "f1b93b2831a62085051ca962e0ada26dad320b96c6b04119bb51eaec823554d9": 4,
+      "a644c3c72a54375e9642114eef3ecb9f55207e20b1e2de7c46caed821188785a": 4,
+      "e51088c32a5461e21e3b1e875ce4aaabf4d52d15f12aaf70e0514371abde8842": 4,
+      "0c419cc40b7a02b70d353ee0e13beb11836ad23d47f38cc1d80d9dfa9fd10a0a": 4,
+      "fced484daaf39359ce6384806c6302aa6d91921fbb788965fdf7500b7c739f0f": 4,
+      "d9e2bafa7a2559cfe25c6192bc2df51e5cb1c80c0c3511b154bbf39ea29cc514": 4,
+      "0ae2fad3af539e01e6139f1f1a15e5c95dfef5c7eb5af75a8ca19754afbc70b6": 2,
+      "030f438fa249b6a1475c3a3fdb6ce9b2c8be5dad525ba1f440aaf29b907831dc": 4,
+      "f4256e7e02269c190412b2ff1d734ee3a35fcd1d0ca86f3ef96ee941de28067f": 3,
+      "eb91f515f8fd28e5268a3a427e024e3a79abaaf820f629e2d51dc1a3cf2f1418": 4,
+      "0f8d6d56249638b7867d5c9e7990dd44a1da4d9191996a84e176d5aa3ff9e2c1": 4,
+      "2c7ae3aad923059a3179b2eadaf50716dd01753138cdf659d34af8d7d27fc942": 4,
+      "8438dcb52b8b82204c1da423eaaa622c0e996c4f4c2c2c513e1cc8ac0b1c0297": 4,
+      "62204e2af11f53af2765a7153e0bbe53e0982b37388baaed37550fb29a318ffc": 3,
+      "7f88cdf9ffae2c20ed5e0b2cd4e7ec8cbb6307e4fcc5fd2e88ba1e822896d8b8": 2,
+      "bf0a0214138d78604f35586b0adf5cf6ca1f6c1e5f8f750f14a94a6d5c0a4cf0": 1,
+      "f80e31beba5086b701112e6868bbe468f72dac39f1318e5737a81e3788f3cffc": 1,
+      "09301ee592936c55718f0691c002600a89b7966a8144aee46d63b173c9dfedf2": 4,
+      "2c9b213f78b3973f0f15bd34bab296fda17c69d28e6f80b1de167efe7ff51d8c": 4,
+      "0acc5f9632d898082cf8dda43dd08fdfbb3f845ede6a2bc991d98b9b0f400a81": 4,
+      "0660cde354cd8d31ea62ae5b4276af13b094d4588a698d5909c7a4ff0513693d": 4,
+      "905219376075c9e8a66be6b291ef536b2a8e55aef733e92e0101a2f2f1528e05": 3,
+      "b34415e8efb7f293e945438152e313524450ea0f5645d9d01d43eda507c74ef4": 1,
+      "d94e9f4eef26bbd7b14d90033b24c32796567bab960118fdc4ce4ae9bda5d9af": 1,
+      "dcf3c44f56abfdf1992297b12e80bfcabdacc62e0d2ef3fb6edda194179d5825": 1,
+      "df56ce0dff0b876b42f4101c094373c23d4806c7e2014c28d1db55974f42d0ee": 1,
+      "bfd375f657f5a025900517fb8a5311bd2006d35041b116a4c1387e990f562ea3": 4,
+      "ae800040ad742801071db3300e60d40e98b316b848e20e97a512a885083be086": 4,
+      "9c846053e19e1758e378ad9cae8fdfaea00d7f971a87be275140e7a25f39d6f1": 4,
+      "cf5448b2d94f892c614ca170e78bf535201f4f6ca5ae06433f11b521468ea0dc": 4,
+      "a99f098bfea86c395b27e3e5e735f4104aec8bcb25500fa6245f773246ae245d": 4,
+      "71d5f6fb5ff41596081cf3ae936adc43abe40d57ca70bf5cf113dcb16152165d": 2,
+      "50d3d74418852630041e79dcb2bf09c94918f26be41d5d0032d6fad3b7bec3d8": 4,
+      "d5181c9a4c32e802476c1e295f91987032d1876820ff3ad8c871231283fff98e": 3,
+      "dc84eb2b4a8b71683c620d5e9edd085550d76bf56005112ee2766bb7b29801e6": 4,
+      "21679d7507d7ee9610c6462afce8ae8801692590af50d1adab6070aded1fa391": 4,
+      "42e97983aaa4eae45a8b989d4737af9efc19d936b950224cb11d11dd017e5274": 4,
+      "5a864fabc268966c0e6c6a5406f75bc1b9ba1d32b3e5194a59b647ef4bc440bd": 4,
+      "d370c7c39bdf6b32ba5a7ad2d3b867f441a9e2922114b904ea5313f518893f92": 4,
+      "ba565d87d37940d2d4a8591489af936edba24fb93fd2404a97d3f627227b458e": 2,
+      "d9b03becadec0326e75905950c69c0c477eafdcdb217b09340c05af7d93b6e72": 4,
+      "ab10b710b40d8cd48d72e5b9e0b8a0c76f5f9cf7bd5323ce54bdf95e43df60e3": 4,
+      "67f5964474a62344404801b2b7fd870f734cf87389f021321d2addbff0d435e1": 4,
+      "9a7939ad2ec20385038489a10717ee0170afdcfe7e27790292c62974286c852f": 4,
+      "4a57bbe9bf008c9fbda3c61d715916f9d20854408e72400bb581df071d34ca5c": 4,
+      "aa45b4d1c028cf85c8908e33fc3df87a3bd05391d1316a93676e1284f4f0ac37": 4,
+      "62114c7129c6bdbfb2a4cf546a7a37a622fd015d057dfd8e1a33d8c462c3bad0": 4,
+      "463e5522c4f5eedd51f2f1315dc2440e7d4cd48a1be509a7f234eb8c5825c4d4": 4,
+      "0471d39cae250f9cee4cb70987f2a73153793e1fee618ebcf79939a66e979179": 4,
+      "50e097b1f409ea9195103abd0032c27802b10121c7cad0db66fc58261594f409": 2,
+      "b9ab25e8022d2edb4c3f180668b5f90d0e27c36b25fdb377904c1a5595b7f12f": 4,
+      "a9742e7ac4e2f1ab21990ab156f1e1c7d617dd4e949f38f09e9c046ba6635091": 4,
+      "cb1cdcb8e78091179d0e0e10c0a91a1efb39eed0f08628f0b19251d0e5b0c58e": 4,
+      "6190ac9ebf27c8022051791172ef5d145e8de7f3a5168a2032a40cf04c3c8085": 4,
+      "591a969030ce9296bdbfd9cf40e4f4a680c9e72bb6666af02fd9dc2dd2f9c55a": 4,
+      "0cdf7b7fb3c43b5ad5abb91729625658d1134b5199408cd9652cf81079f39ac6": 4,
+      "3d93e45e840a9c3a57f2cd2c49c69348702f339c757849873c553d0ab1366ba5": 4,
+      "473af82292649e1e345c77e1c2a6a15a1e3c74c3a54c58d5c089b4385c7fc970": 4,
+      "25231af9c917a1baa36afa05d8b0fa5165e2b7f3291cb108c436f90029e8432a": 4,
+      "c7b9d65718e8c3e3ff7b905a239fb966f51deb01fb617d498698c49f32d5e929": 4,
+      "e51e6d9579e8eac8aef08e4f9ea7231eba8af8c519c733dcb3bf73c20431c8b3": 4,
+      "b6c63bcb474f414717c199b690096e86e7e3a034f4bf4c3095ef0cd42c87078e": 4,
+      "0e690ebced9a34194d9ea9ed33f5a6bcb7a381f46104f4254cf58de4819161a8": 4,
+      "225cb5db14c09ad7da5b2ddff5c7aae071b0ad9154877cce11cf69a5f21fa9e4": 4,
+      "2d53447ae32aacadd0f671d5533a0363d236f4f1cb9330a16503609075918837": 4,
+      "ab4a1f447f246c765ae37775804960df1f1f83d310738283a6eb1a5b88b2643d": 4,
+      "dd4a5a7147252668a389b4d41dc6345cc869df512190c320125326e93bff609a": 4,
+      "ca5cde942ac12d3cac05a1e46b739fa23832461cf4759e83b29a7d4d0dd991e3": 4,
+      "f2022e24824a545fbfe1e69f3fab26e2b291ad4f7b0d160751d4875914889804": 4,
+      "eba51189131012c97b995334902b1bea84b07eed99c130fb42ee5bd53e429720": 4,
+      "73cb86e5b60e558366721da28016121525fd74fe379046b8e01075e987aeb7e6": 4,
+      "b0a107b53f3fc5b569a68cf8e54f89c200824c4d10fc08a6c594cccb05a90102": 4,
+      "56e794481faa556b4a421562c3eb0fcd2f4db7cebb03c26409046fa2c426aca5": 4,
+      "918ce359ac8fecc0e41ed1267e43289488b16a68b5a2b93d8adc36d31f407894": 4,
+      "08244dd4fcb943639a4aeb2974a5ace13dabd481c3a355f37b8d1d5895d2e4e8": 2,
+      "168899c9360de97acb198867821422855f2176772077590ecfd7c71acf2f116d": 4,
+      "11e130680bb52b867fb96b292e2ea830203c9c18bcfe7819d1320252ffc857af": 4,
+      "859eabb7438cd1ccbc3f8ea94ed7539497aae1fdc56660118827031433f028a4": 4,
+      "751f5690798eb994c78ba199982e3ea04a387f36b1521a49312c7b7932cf6235": 4,
+      "8f1549085d51891900e3796f32f5c729e68f9f3027f45c1474a8001223cfdadd": 1,
+      "cd94f5a3c87c92953fbe1157d9cda03597f2239fa625feeb2defb5914956b566": 1,
+      "4747f8214c6648ca2399d0c5acade799e41ddef79fcaa2253b1632454d355b9a": 3,
+      "fd923617544fa2d8b0390f5697ee096e48e3c7117b78870056e359628fd6717a": 1,
+      "ee3e675bd7bfd6721dfa23106ba865496e0c336fdedebe18ca888f0e56ca3de9": 3,
+      "4c9cdf68a6a86eb73c05f4782b1797a27d80492d65345e573d47e4fce9655c58": 3,
+      "b237852612c40f39d403be6f1f693c1e0b6a92c7f8a36a2aebebe5f659573a9e": 4,
+      "585b0948c03ba7a160df26a8f03c1bae5ba331f228b2b2e62468156bf0cf2deb": 2,
+      "501439d8c39539c5ab63d17ef48c94736d16985ec1a613bdc52c6f3a222b3128": 2,
+      "c250b8732bb15c0e5a03b8c39c6e641682acdc66647a92e820c2a26eddbe1c9a": 2,
+      "cf5e599a09a82ea6c3cf9b808002c5efddc49bc448dd35335be037be1bc13071": 2,
+      "54bcdf3a7083ae17ecd78f91c8b4bb6f361db90621f06c319ee3e6dbe67787e1": 2,
+      "7a54f0f43b3f0b388278d16c9c60c94b3cb47c90932f4ab7a287c03fb7f62571": 2,
+      "0460cced389248589a7dd0e90d2c1f65e22145ce3ec52ab0e980d982347e00cd": 2,
+      "23e5a4c9ceb06a95c36c3660aad6819f649637f04bacee2f9cc41446068a94cb": 2
+    }
+  },
+  "binding": "3c21fdcd63f0b73ca0c713f14892066bb69292fd83e91f5c5dd51960489b59c6"
+}

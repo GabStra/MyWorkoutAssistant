@@ -105,7 +105,8 @@ def _setup(plan, primary, supports, frame):
         raise ValueError('Unsupported resistance interface')
     if frame.grips:
         start = {'horizontal_press': 'at chest level', 'vertical_press': 'at shoulder level',
-                 'vertical_pull': 'overhead', 'row': 'with arms reaching forward',
+                 'vertical_pull': 'overhead',
+                 'row': 'with arms hanging straight down' if position == 'hinged' else 'with arms reaching forward',
                  'straight_arm_pull': 'overhead'}.get(plan['pattern'])
         if plan['joint'] == 'elbow' and plan['motion'] == 'extend':
             start = 'with elbows bent' + (' overhead' if plan['travel'] == 'up' else '')
@@ -114,7 +115,7 @@ def _setup(plan, primary, supports, frame):
             start = {'abduct': 'with arms reaching forward at chest height',
                      'adduct': 'with arms open to the side at chest height'}.get(plan['motion'], start)
         if plan['motion'] == 'retract':
-            start = 'with arms reaching forward'
+            start = 'with arms hanging straight down' if position == 'hinged' else 'with arms reaching forward'
         if plan['joint'] == 'wrist':
             start = 'with forearms level and palms ' + ('up' if plan['motion'] == 'flex' else 'down')
         if plan['motion'] == 'protract':
@@ -166,6 +167,8 @@ def _action(plan, frame):
             verb = 'Sweep your arms outward and back across the plane of your chest with soft elbows'
         elif plan['position'] == 'hanging':
             verb = 'With straight arms, draw your upper arms toward your torso to lift your body'
+        elif joint == 'ankle' and motion == 'extend' and plan['laterality'] == 'unilateral':
+            verb = 'Raise your heel by pressing through the ball of your foot'
         else:
             verb = ACTIONS[joint, motion]
     if frame.grips == 1 and plan['torso'] != 'moving':
@@ -181,7 +184,8 @@ def _action(plan, frame):
     elif plan['torso'] == 'moving':
         suffix = ' under control.'
         if joint == 'ankle':
-            suffix = ', then lower your heels with control.'
+            suffix = (', then lower your heel with control.'
+                      if plan['laterality'] == 'unilateral' else ', then lower your heels with control.')
         elif frame.anchor:
             suffix = f', drawing the cable {direction} as you rise.'
     else:

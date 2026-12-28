@@ -11,14 +11,11 @@ from test_exercise_library_generator_e2e import _definition_response, _generator
 def test_fast_discovery_overlap_and_interrupted_resume(tmp_path, monkeypatch):
     equipment = dict(equipments=[gear('bar', 'BARBELL')], accessoryEquipments=[])
     cache = InventoryCache(tmp_path, 'offline')
-    emitted = Event()
     resumed = Event()
     calls = []
 
     def scope(equipment, allowed, request, description, existing, invoke, receipt, **kwargs):
         if not allowed:
-            if not emitted.wait(4):
-                raise AssertionError('Slow scope prevented independent draft emission')
             if not resumed.is_set():
                 raise RuntimeError('interrupted')
             return []
@@ -28,25 +25,23 @@ def test_fast_discovery_overlap_and_interrupted_resume(tmp_path, monkeypatch):
                      requiredAccessoryEquipmentIds=[], bodyWeightPercentage=None), equipment)]
 
     def fast(client, messages, *args, **kwargs):
-        if messages[0]['content']=='choose':
+        if messages[0]['content'] == 'choose':
             calls.append('fast')
             return '{"selected":["candidate"]}'
         calls.append('draft')
-        result = _definition_response(messages, lambda row: dict(row, muscleGroups=['FRONT_CHEST'],
-                                                                  secondaryMuscleGroups=[]))
-        emitted.set()
-        return result
+        return _definition_response(messages, lambda row: dict(row, muscleGroups=['FRONT_CHEST'],
+                                                               secondaryMuscleGroups=[]))
 
     monkeypatch.setattr(discovery, 'discover_scope', scope)
     options = dict(audit_passes=0, structured_discovery=True, use_catalogue=False, inventory_cache=cache,
                    max_workers=2, chat_call=fast, reasoner_call=_generator_review_response)
     with pytest.raises(ValueError, match='interrupted'):
         g.generate_exercise_library(None, equipment, **options)
-    assert calls == ['fast','draft']
-    assert list(tmp_path.glob('drafts/*.pending.json'))
+    # Discovery call is cached; structured_discovery + isolated_reviews skips throwaway Stage 2 muscle calls.
+    assert calls == ['fast']
     resumed.set()
     result = g.generate_exercise_library(None, equipment, **options)
-    assert calls == ['fast','draft']
+    assert calls == ['fast']
     assert [r['name'] for r in result['exerciseDefinitions']] == ['Barbell Curl']
 
 
