@@ -20,6 +20,7 @@ from .grip_selection import _body_probes
 from .support import PENETRATION_LIMIT_M
 
 ARM_PROBES = 4 * 7                 # upper arm and forearm samples lead the probe list
+HEAD_SEGMENT = 1                   # among the probes after the arms: trunk, head, then the legs
 SHARED_GRIP_M = .25                # palms closer than this share one cable attachment
 ATTACHMENT_MAX_M = .70             # longest one-piece cable bar
 ATTACHMENT_DRIFT_M = .10           # spacing spread a rigid attachment can show through reconstruction noise
@@ -66,13 +67,13 @@ def _clearance(points, names, handles, resting: bool) -> np.ndarray:
     probes, radii = probes[:, ARM_PROBES:], radii[ARM_PROBES:].copy()
     if resting:
         radii = radii - np.where(np.arange(len(radii)) < 7, PENETRATION_LIMIT_M, 0.)
-    segments = []
-    for handle in handles.values():
-        segments.append((handle.start, handle.end, handle.radius))
-        if handle.anchor is not None:
-            segments.append((handle.center, np.broadcast_to(handle.anchor, handle.center.shape), CABLE_RADIUS_M))
-    gaps = [segment_distance(probes[:, v], start, end) - radii[v] - radius
-            for start, end, radius in segments for v in range(probes.shape[1])]
+    gaps = [segment_distance(probes[:, v], handle.start, handle.end) - radii[v] - handle.radius
+            for handle in handles.values() for v in range(probes.shape[1])]
+    # The head holds no cable off: a rope's strands pass either side of it, and it moves out of a bar's way. The one
+    # line drawn from the middle of the grip would otherwise push a pulley the rope hangs from far off the vertical.
+    gaps += [segment_distance(probes[:, v], handle.center, np.broadcast_to(handle.anchor, handle.center.shape))
+             - radii[v] - CABLE_RADIUS_M for handle in handles.values() if handle.anchor is not None
+             for v in range(probes.shape[1]) if v // 7 != HEAD_SEGMENT]
     return np.min(gaps, axis=0)
 
 

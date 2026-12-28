@@ -3,6 +3,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from exercise_motion_v2.contacts import holding_rows
+from exercise_motion_v2.physics.grip_held import _anchor
 from exercise_motion_v2.reconstruct.convert import relevel
 from exercise_motion_v2.reconstruct.verticals import fit_up
 from exercise_motion_v2.source.support_tilt import feet_above
@@ -52,3 +53,15 @@ def test_feet_held_above_the_knees_lose_their_floor_claim():
     rows = (("knee", "both", "floor"), ("foot", "both", "floor"), ("foot", "one", "bench_or_box"))
     assert holding_rows(rows, True) == (rows[0], rows[2])
     assert holding_rows(rows, False) == rows
+
+
+def test_a_rope_pulley_is_not_pushed_out_by_the_head():
+    names = ("pelvis", "spine3", "neck", "head", "left_shoulder", "right_shoulder", "left_ankle",
+             "left_elbow", "right_elbow", "left_wrist", "right_wrist")
+    body = np.array([[-0.15, 1.0, 0], [-0.15, 1.4, 0], [0.1, 1.5, 0], [0.1, 1.65, 0], [-0.15, 1.4, -0.2],
+                     [-0.15, 1.4, 0.2], [-0.15, 0.1, 0], [-0.1, 1.15, -0.25], [-0.1, 1.15, 0.25],
+                     [0.1, 1.3, -0.1], [0.1, 1.3, 0.1]])
+    body = np.stack([body, body])
+    hands = np.array([[0.12, 1.35, 0], [0.12, 1.1, 0]])  # under the face, the pulley straight above them
+    anchor = _anchor(body, names, hands, "front", "high")
+    assert np.linalg.norm((anchor - np.median(hands, axis=0))[[0, 2]]) < 1e-6
