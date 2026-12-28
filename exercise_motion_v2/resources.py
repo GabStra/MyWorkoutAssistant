@@ -25,7 +25,7 @@ os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")  # torch indices must m
 # Override: MWA_STAGE_CARDS="detector=0,1;gvhmr=0".
 STAGE_CARDS = {"detector": (0, 1), "feco": (0, 1), "gvhmr": (0, 1), "unidepth": (0, 1)}
 # Seconds per job on the first and on the slower card, measured on one warm 160-frame clip. A stage without a
-# timing waits for the first card. ViTPose detection: 4 frames/s measured on the slower card, the first estimated.
+# timing waits for the first card. ViTPose detection measured 8 s and 32-45 s per 156 frames.
 COST_S = {"detector": (9.0, 40.0), "feco": (5.1, 24.4), "gvhmr": (12.1, 65.1)}
 _FREE = threading.Condition()
 _BUSY: set[int] = set()
