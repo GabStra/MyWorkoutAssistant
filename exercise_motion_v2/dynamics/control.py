@@ -13,6 +13,7 @@ from .solver import proxsuite
 
 # Global gains and weights: identical for every movement.
 STEP_W_COM = 30.  # balance weight of a movement with steps, over that of one on planted feet
+W_SWING_POS, W_SWING_ROT = 200., 20.  # a foot in the air goes where and how it is to land
 G = dict(f_post=2.5, f_com=1.5, f_task=2.5, w_com=(60., 20., 60.), w_L=.02, w_post=1.0, w_trunk=8., w_hand=6., w_head=2.,
          w_contact=2000., kd_contact=40., w_f=2e-5, w_tau=.3, kd_L=8., mu=.8, loop_w=2000., w_internal=5e-3, w_spine=25.)
 
@@ -42,6 +43,7 @@ def spline_ref(M, ref, fps, h):
     for foot in sorted(getattr(M, 'stepping', ())):  # a set's order changes with the process: fix it
         tasks[foot.removesuffix('_foot') + '_ankle'] = np.zeros((n, 3))
     Rt = np.zeros((n, 3, 3))
+    Rf = {foot: np.zeros((n, 3, 3)) for foot in sorted(getattr(M, 'stepping', ()))}
     for i in range(n):
         d.qpos[:] = S[i]
         mujoco.mj_kinematics(m, d)
@@ -52,8 +54,14 @@ def spline_ref(M, ref, fps, h):
         for k in tasks:
             tasks[k][i] = M.joint_world(d, k)
         Rt[i] = d.xmat[M.bid['thorax']].reshape(3, 3)
+        for foot in Rf:
+            Rf[foot][i] = d.xmat[M.bid[foot]].reshape(3, 3)
     diff = lambda x: (np.roll(x, -1, 0) - np.roll(x, 1, 0)) / (2 * hh)
-    return dict(n=n, h=hh, S=S, V=V, A=A, com=com, vcom=diff(com), acom=diff(diff(com)), L=L, dL=diff(L), Rt=Rt,
+    feet = {}
+    for foot, turns in Rf.items():
+        after, before = (Rot.from_matrix(np.roll(turns, k, 0)) for k in (-1, 1))
+        feet[foot] = turns, (after * before.inv()).as_rotvec() / (2 * hh)  # orientation, angular velocity
+    return dict(n=n, h=hh, S=S, V=V, A=A, com=com, vcom=diff(com), acom=diff(diff(com)), L=L, dL=diff(L), Rt=Rt, feet=feet,
                 tasks={k: (v, diff(v), diff(diff(v))) for k, v in tasks.items()})
 
 
@@ -241,6 +249,15 @@ class Controller:
             if name in self.step_contacts and self.sched[i, self.step_contacts[name]].any():
                 continue
             wgt = (0 if hanging else G['w_head']) if name == 'head' else G['w_hand']
+            if name in self.step_contacts:
+                wgt = W_SWING_POS
+                foot = name.replace('_ankle', '_foot')
+                turns, spin = R['feet'][foot]
+                k = M.bid[foot]
+                Jf_ = jac(d, d.xpos[k], k, rot=True)
+                bias = (jac(s, s.xpos[k], k, rot=True) @ v - Jf_ @ v) / eps
+                off = Rot.from_matrix(turns[i] @ d.xmat[k].reshape(3, 3).T).as_rotvec()
+                task(Jf_, wt ** 2 * off + 2 * wt * (spin[i] - Jf_ @ v) - bias, W_SWING_ROT)
             if name in self.step_contacts and depth is not None:
                 # A lateral landing must keep its depth while the ankle is still free to move.
                 gap, row = ankle_depth_error(M, d, depth)

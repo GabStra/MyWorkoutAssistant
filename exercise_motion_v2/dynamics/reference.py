@@ -44,7 +44,8 @@ def ik(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=
     Q = ik_line(M, {j: wrap(v) for j, v in targets.items()}, None if pins is None else pins + pins[:k],
                 None if com is None else wrap(com), q0, iters,
                 None if axes is None else {n: wrap(v) for n, v in axes.items()},
-                None if posture is None else (wrap(posture[0]), posture[1], posture[2]), com_w)
+                None if posture is None else (wrap(posture[0]), wrap(posture[1]) if posture[1].ndim == 2 else posture[1],
+                                              posture[2]), com_w)
     out = Q[:T].copy()
     Q[T:] -= turning(M, T, T + 1)[T]  # past the end a crank is whole turns further on
     for t in range(k):
@@ -321,7 +322,7 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                 aim[i] = angle[f]
             if posture is not None:  # the gist: each joint's intended angle, held firmly where it has no part in the movement
                 angles, weight, _ = posture
-                wn = np.maximum(wn, weight[:len(M.hv)])
+                wn = np.maximum(wn, (weight[f] if weight.ndim == 2 else weight)[:len(M.hv)])
                 aim = angles[f][M.hq]
             neu[np.arange(len(M.hv)), M.hv] = wn
             A.append(neu)
@@ -585,6 +586,54 @@ def support_polygon(pts):
 
 
 STEP_KEEP = .5
+SWING_CLEARANCE_M = .04  # how high a stepping foot passes over the floor at mid swing, at least
+SWING_PIN = 2.  # weight of that height in the pose solve; a planted point's is 4
+# the swing knee bends at least this much at mid swing: a straight leg cannot lift its own foot or move it in a line
+SWING_KNEE, SWING_KNEE_WEIGHT = np.radians(45), 1.
+
+
+def bend_swing_knees(M, on, angles, weight):
+    """(angles, weight) of the posture with each stepping leg's knee bent while its foot is in the air."""
+    angles, weight = angles.copy(), np.repeat(np.atleast_2d(weight), len(angles), axis=0)
+    for foot in sorted(getattr(M, 'stepping', ())):
+        ids = [i for i, pt in enumerate(M.points) if pt[1] == foot and pt[0].split('_')[1] in ('heel', 'toe')]
+        side = foot.removesuffix('_foot')
+        k = next(k for k, (n, *_) in enumerate(M.dofs) if n.startswith(side) and n.endswith('knee_flex'))
+        for run in runs_cyclic(~on[:, ids].any(1)):
+            if len(run) == len(angles):
+                continue
+            share = np.sin(np.pi * (np.arange(len(run)) + 1) / (len(run) + 1))
+            angles[run, M.hq[k]] = np.maximum(angles[run, M.hq[k]], SWING_KNEE * share)
+            weight[run, k] = np.maximum(weight[run, k], SWING_KNEE_WEIGHT * share)
+    return angles, weight
+
+
+def swing_pins(M, P, on, pins):
+    """per frame: pins that carry a stepping foot over the floor from where it lifted to where it lands. The path
+    across the floor, the foot's turn and both instants are the input's, joined onto the two places it stands; only too
+    low a pass is raised."""
+    out = [[] for _ in range(len(P))]
+    nrm = M.surface(P, M.pt_r)[1]
+    for foot in sorted(getattr(M, 'stepping', ())):  # a set's order changes with the process: fix it
+        ids = [i for i, pt in enumerate(M.points) if pt[1] == foot and pt[0].split('_')[1] in ('heel', 'toe')]
+        for run in runs_cyclic(~on[:, ids].any(1)):
+            if len(run) == len(P):
+                continue
+            tau = (np.arange(len(run)) + 1) / (len(run) + 1)
+            blend = tau * tau * (3 - 2 * tau)
+            # how far the input's path starts and ends from where the foot stands, per point
+            ends = [(run[0] - 1) % len(P), (run[-1] + 1) % len(P)]
+            off = [np.zeros((len(M.points), 3)), np.zeros((len(M.points), 3))]
+            for k, t in enumerate(ends):
+                for i, x, *_ in pins[t]:
+                    off[k][i] = x - P[t, i]
+            rise = SWING_CLEARANCE_M * np.sin(np.pi * tau) ** 2
+            for t, height, share in zip(run, rise, blend):
+                path = P[t, ids] + (1 - share) * off[0][ids] + share * off[1][ids]
+                # the whole sole by the same amount: its turn is kept
+                lift = max(height - M.surface(path, M.pt_r[ids], ids)[0].min(), 0.)
+                out[t] += [(i, x + nrm[t, i] * lift, SWING_PIN, None) for i, x in zip(ids, path)]
+    return out
 
 
 def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
@@ -600,24 +649,7 @@ def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
     mass = M.m.body_subtreemass[M.bid['pelvis']]
     pulls = [] if J is None else [(F[idx], rr[idx]) for F, rr in cable_forces(M, J)]
     rows, ub = [], []
-    feet = {side: [i for i, pt in enumerate(M.points) if pt[0].startswith((side + '_heel', side + '_toe'))]
-            for side in ('left', 'right')} if getattr(M, 'stepping', ()) else {}
-    for side, other in (('left', 'right'), ('right', 'left')) if feet else ():
-        down, gone = on[idx][:, feet[side]].any(1), on[idx][:, feet[other]].any(1)
-        # as the other foot lifts, the weight's own momentum must carry it onto this one (its capture point): one
-        # foot can only brake, so a plan that arrives on the foot's edge never gets there
-        for k in np.flatnonzero(gone & down & ~np.roll(gone, -1) & np.roll(down, -1)):
-            stance = [i for i in feet[side] if on[idx[(k + 1) % n], i]]
-            pts = P[idx[(k + 1) % n], stance][:, [0, 2]]
-            A, b = support_polygon(pts)
-            z = np.zeros(n)
-            z[k] = 1
-            h = max(c[k, 1] - (P[idx[k], stance, 1].mean() - M.pt_r[stance].mean()), .05)
-            z += (np.eye(n)[(k + 1) % n] - np.eye(n)[k - 1]) / (2 * dt) * np.sqrt(h / 9.81)
-            mg = STEP_KEEP * (b - A @ pts.mean(0))
-            for a, bb, m_ in zip(A, b, mg):
-                rows.append(np.concatenate([a[0] * z, a[1] * z]))
-                ub.append(bb - m_)
+    stepping = getattr(M, 'stepping', ())
     for k, t in enumerate(idx):
         ids = np.flatnonzero(on[t])
         if not len(ids):
@@ -628,7 +660,7 @@ def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
         A, b = support_polygon(pts)
         inner = np.min(b - A @ pts.mean(0))
         mg = np.full(len(b), min(margin, .5 * inner))
-        if getattr(M, 'stepping', ()):  # nothing but the stance foot catches it: the weight stays near its middle
+        if stepping and len({M.points[i][1] for i in ids}) == 1:  # one foot only: the weight stays near its middle
             mg = STEP_KEEP * (b - A @ pts.mean(0))
         z = np.zeros(n)
         z[k] = 1
@@ -658,7 +690,7 @@ def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
     qp.solve()
     x = qp.results.x
     viol = float(np.max(C @ x - np.array(ub)))
-    if feet and viol > 1e-3:
+    if stepping and viol > 1e-3:
         # no weight transfer satisfies the steps: the solver's last iterate is no plan, and pursuing it drives the feet
         # through the floor. The observed path is kept and the failure is reported (check physics_step_balance)
         return com.copy(), dict(moved_mean_cm=0, moved_max_cm=0, violated=True, infeasible_step_cm=round(viol * 100, 1))
@@ -749,10 +781,16 @@ def build_reference(M, targets, fps, declared, axes=None):
     _, Jg, _ = fk(M, Qg)
     targets = {j: Jg[j] for j in targets}
     posture = (Qg, weight, ball_weight)
+    if getattr(M, 'stepping', ()):
+        swing = swing_pins(M, P, on, pins)
+        pins = [a + b for a, b in zip(pins, swing)]
+        posture = (*bend_swing_knees(M, on, Qg, weight), ball_weight)
     Qc = ik(M, targets, pins=pins, axes=axes, q0=Qg[0], posture=posture)
     Qc = smooth_q(M, Qc, max(.05 * fps, .5))
     P, J, C = fk(M, Qc)
     pins = pins_from(M, P, on, M.surface(P, M.pt_r)[1])
+    if getattr(M, 'stepping', ()):
+        pins = [a + b for a, b in zip(pins, swing_pins(M, P, on, pins))]
     held_down = (M.surface(P, M.pt_r)[1][..., 1][on] < 0).any()  # a pad that holds from above
     if M.grips and not on.any():  # hanging: a body at rest under a pivot has its weight straight below it
         com = C.copy()
