@@ -55,8 +55,9 @@ def load_raw_clip(path: str | Path, *, dt_tolerance: float = 0.02) -> RawClip:
     if np.max(np.abs(dt * fps - 1.0)) > dt_tolerance * fps:
         raise SourceError(f"non-uniform sampling at {fps} fps (max dt error {np.max(np.abs(dt - 1 / fps)):.4f}s)")
     times = times - times[0]
-    track = PoseTrack(times, joints, names, np.ones(joints.shape[:2]))
     reconstruction = doc.get("metadata", {}).get("reconstruction", {})
+    track = PoseTrack(times, joints, names, np.ones(joints.shape[:2]), gravity_measured=(
+        reconstruction.get("cameraRegistration", {}).get("policy") == "upright_image_edges"))
     rotation = reconstruction.get("cameraRegistration", {}).get("rotationWorldToCamera")
     clock = reconstruction.get("sourceFrameClock", {})
     return RawClip(track, fps,

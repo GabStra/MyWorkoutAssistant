@@ -15,9 +15,9 @@ import numpy as np
 from ..contracts import PoseTrack, digest
 from ..resources import is_out_of_memory
 from .backend import Backend, SMPL_JOINTS, SourceClock, reconstruction_key
-from . import depth
+from . import depth, verticals
 from .convert import (camera_registration, clock_for_ids, clock_identity, raw_document, select_subject,
-                      selected_slice, to_track)
+                      relevel, rotate_z, selected_slice, to_track)
 from .container import static_joints
 from .ground import ground_metadata
 from .spine import fuse_spine
@@ -141,6 +141,17 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
     joints = smpl_world_joints(payload, body_model_root)
     if len(joints) != len(ids):
         raise ValueError("inference frame count differs from reconstructed joints")
+    gravity = None
+    if camera is not None and "camera_trajectory" in payload:
+        unturned = np.asarray(camera_registration(payload)["rotationWorldToCamera"])
+        intrinsics = np.median(np.asarray(payload["camera_trajectory"]["intrinsicsFullImage"], float), axis=0)
+        up, gravity = verticals.image_gravity(video, intrinsics, unturned @ np.array([0.0, 1.0, 0.0]))
+        if up is not None:
+            joints, matrix = relevel(joints, payload, up)
+            if rotation_deg:
+                matrix = matrix @ rotate_z(np.eye(3), rotation_deg)
+            camera = {**camera, "rotationWorldToCamera": matrix.tolist(), "policy": "upright_image_edges",
+                      "p95AngularResidualDegrees": 0.0}
     ids = ids[cut]
     track, clock = to_track(joints[cut], ids, fps,
                             rotation_deg=rotation_deg, clock_frames=clock_frames)
@@ -172,6 +183,8 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
     reconstruction["sourceFrameClock"] = identity
     if camera is not None:
         reconstruction["cameraRegistration"] = camera
+    if gravity is not None:
+        reconstruction["imageGravity"] = gravity
     if spine_curve is not None:
         reconstruction["spineCurve"] = spine_curve
     static = static_joints.document(payload, cut)

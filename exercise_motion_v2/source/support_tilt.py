@@ -62,12 +62,27 @@ def _plane(points):
     return centre, basis[2], float(2 * singular[1] / np.sqrt(len(points)))
 
 
-def level_on_supports(points: np.ndarray, names, contacts: dict) -> tuple[np.ndarray, dict, tuple[Repair, ...]]:
+def feet_above(points: np.ndarray, names, supports) -> float:
+    """How far the lowest declared foot rests above the lowest other declared floor support, when that is more
+    than a support on the floor may (else 0). Only a measured gravity can say this: an inferred one tilts the
+    whole body, which is what ``level_on_supports`` corrects.
+    """
+    idx = index_of(names)
+    level = {joint: float(np.median(points[:, idx[joint], 1])) - resting_height(points, names, joint)
+             for joint in supports if joint in idx}
+    feet = [y for joint, y in level.items() if joint.split("_")[-1] in ("foot", "ankle")]
+    others = [y for joint, y in level.items() if joint.split("_")[-1] not in ("foot", "ankle")]
+    gap = min(feet) - min(others) if feet and others else 0.0
+    return gap if gap > MAX_RESIDUAL_M else 0.0
+
+
+def level_on_supports(points: np.ndarray, names, contacts: dict,
+                      level: bool = True) -> tuple[np.ndarray, dict, tuple[Repair, ...]]:
     """``contacts`` maps joint name to a (T,) mask of bearing on the floor; returns points, contacts, record.
 
     Supports stacked over a lower one add nothing about the slope. Three or more spread apart give a plane,
     two give the slope along the line joining them. A stacked support still well above the level floor
-    afterwards is not on it, and its claim is dropped.
+    afterwards is not on it, and its claim is dropped. ``level=False`` keeps a measured gravity: nothing is turned.
     """
     idx = index_of(names)
     masks = {n: np.asarray(m, bool) for n, m in (contacts or {}).items()
@@ -100,7 +115,7 @@ def level_on_supports(points: np.ndarray, names, contacts: dict) -> tuple[np.nda
     out, record = points, ()
     heights = np.array([resting(points, n)[1] for n in base])
     off_level = float(np.abs(heights - np.median(heights)).max()) > MAX_RESIDUAL_M  # else it already is a floor
-    if tilt >= MIN_TILT_DEG and off_level:
+    if level and tilt >= MIN_TILT_DEG and off_level:
         turn = np.cross(normal, [0.0, 1.0, 0.0])
         if tilt > MAX_TILT_DEG or np.linalg.norm(turn) < 1e-9:
             return points, contacts, (Repair("support_tilt", "body", tilt, tilt, False, "tilt exceeds the bound"),)

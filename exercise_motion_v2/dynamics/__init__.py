@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..contacts import chosen_contacts
+from ..contacts import chosen_contacts, holding_rows
 from ..contracts import SMPL_NAMES, Check
 from ..implements import grip_rotations, square_to_axis
 from ..physics.geometry import unit_strict
@@ -87,7 +87,7 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     # before anything is simulated: a declared support the floor misses would be left hanging, and the body falls
     floor = inp.floor
     if not set(pose.equipment) & {"PULLUP_BAR", "BIKE"}:  # there the floor is the machine's: nothing stands on it
-        floor = fit_floor(smooth["joints"], names, clip.contacts, inp.floor,
+        floor = fit_floor(smooth["joints"], names, holding_rows(clip.contacts, pose.raised_feet), inp.floor,
                           {joint: pose.observed_contact[joint] for joint in pose.stepping})
     spec["floor_y"] += floor - inp.floor
     spec["idle_legs"] = smooth["info"]["idle_legs"]
@@ -241,7 +241,8 @@ def implement_in_body(joints: np.ndarray, names, held: np.ndarray, objects, cabl
 def bearing_limbs(candidate) -> set[str]:
     """Limbs the exercise itself declares to carry weight on something."""
     pose = candidate.pose
-    return {GROUP_OF_JOINT[joint] for row, joints in chosen_contacts(candidate.clip.contacts, pose.joints, pose.joint_names)
+    return {GROUP_OF_JOINT[joint] for row, joints in chosen_contacts(holding_rows(candidate.clip.contacts, pose.raised_feet),
+                                               pose.joints, pose.joint_names)
             if row[4] == "bears" for joint in joints}
 
 

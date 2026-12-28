@@ -22,8 +22,8 @@ from ..dynamics.evidence import fit_input
 from ..dynamics.quality import gap_notes, pad_gaps, posture
 from ..alternation import alternation_check
 from ..hold import forearm_contacts, still_loop
-from ..source.support_tilt import level_on_supports
-from ..contacts import floor_supports, hold_trunk, resolve_contacts, trunk_joints
+from ..source.support_tilt import feet_above, level_on_supports
+from ..contacts import floor_supports, holding_rows, hold_trunk, resolve_contacts, trunk_joints
 from ..implements import held_implement
 from ..source.clean import rigidify_bones
 from ..contracts import (Artifact, Candidate, Check, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
@@ -31,6 +31,7 @@ from ..contracts import (Artifact, Candidate, Check, DenseSamples, Evidence, Mea
 from ..fit.arm_wrap import loop_motion_check
 from ..source.heading import align_heading, heading_rotation
 from ..source.registration import assign_sides
+from ..source.repair_record import Repair
 from ..source.refine import image_agreement
 from .intent import working_side
 from ..source.build import clean_track
@@ -291,15 +292,26 @@ def supported(pose, clip):
     names = tuple(pose.joint_names)
     still = hold_trunk(pose.joints, names, clip.contacts)
     pose = replace(pose, joints=still)
-    floor, soles, unenforced = resolve_contacts(clip.contacts, pose.joints, names)
-    declared = floor_supports(clip.contacts, pose.joints, names)
+    above = feet_above(pose.joints, names, floor_supports(clip.contacts, pose.joints, names)) \
+        if pose.gravity_measured else 0.0
+    rows = holding_rows(clip.contacts, bool(above))
+    floor, soles, unenforced = resolve_contacts(rows, pose.joints, names)
+    declared = floor_supports(rows, pose.joints, names)
+    if above:
+        lost = (Repair("support_claim", "feet", above, 0.0, True, "held above the measured floor"),)
     claims = {**{joint: mask for joint, mask in (pose.observed_contact or {}).items()
                  if joint not in CONTACT_JOINTS or joint in declared}, **{
         joint: np.full(len(pose.times_s), bears) for joint, bears in floor.items() if joint not in pose.stepping}}
     joints, levelled, repairs = level_on_supports(
-        pose.joints, names, {joint: mask for joint, mask in claims.items() if joint in declared})
+        pose.joints, names, {joint: mask for joint, mask in claims.items() if joint in declared},
+        level=not pose.gravity_measured)
     claims.update(levelled)
+    if above:
+        claims = {joint: mask for joint, mask in claims.items()
+                  if joint.split("_")[-1] not in ("foot", "ankle") or joint in pose.stepping}
+        repairs += lost
     return replace(pose, joints=joints, observed_contact=claims or None, resting=tuple(soles.items()),
+                   raised_feet=bool(above),
                    bench_trunk=trunk_joints(clip.contacts, ("bench_or_box",)),
                    unenforced_contacts=unenforced), repairs
 
@@ -652,7 +664,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             depth = physics_pkg.limb_penetration(joints, names, pads)
             limit = physics_pkg.LIMB_PENETRATION_LIMIT_M
             checks += (Check("limb_support_penetration_m", depth <= limit, depth, limit, "physics.support"),)
-        bearing = bearing_joints(names, clip.contacts, pose.observed_contact, pose.joints, pose.stepping)
+        bearing = bearing_joints(names, holding_rows(clip.contacts, pose.raised_feet), pose.observed_contact,
+                                 pose.joints, pose.stepping)
         planted = {joint: pose.observed_contact[joint] for joint in pose.stepping}
         return checks + physics_pkg.drawn_checks(payload) + intent_checks(
             joints, names, fps_of(pose), bearing, planted=planted, cyclic=cyclic,

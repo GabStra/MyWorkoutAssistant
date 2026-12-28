@@ -138,6 +138,12 @@ def chosen_contacts(rows, points: np.ndarray, names):
         yield row, chosen
 
 
+def holding_rows(rows, raised_feet: bool) -> tuple:
+    """The declared contacts the floor can hold: without the foot claims a measured gravity has ruled out."""
+    return tuple(row for row in rows if not (raised_feet and row[2] == "floor"
+                                             and CONTACT_PARTS[row[0]][0] in ("foot", "ankle")))
+
+
 def floor_supports(rows, points: np.ndarray, names) -> dict[str, bool]:
     """Joint -> whether it is declared to bear on the floor all the time, for every joint declared to bear there."""
     out: dict[str, bool] = {}

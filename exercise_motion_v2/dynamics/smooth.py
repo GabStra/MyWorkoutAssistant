@@ -9,7 +9,7 @@ import scipy.sparse as sp
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
-from ..contacts import runs_cyclic, sole_pitch
+from ..contacts import holding_rows, runs_cyclic, sole_pitch
 from ..fit.canonical import STEP_CLEAR_M, swing_arc
 from ..physics.body import body_masks
 from ..mannequin import contact_height
@@ -187,7 +187,7 @@ class Fit:
         s.off=off; s.u=u; s.w=np.where(w>.2,w,0); s.M=M
         # supports: bearing and declared contacts stay put
         c=s.sel
-        bear=bearing_joints(NAMES,c.clip.contacts,c.pose.observed_contact,s.target,c.pose.stepping)
+        bear=bearing_joints(NAMES,holding_rows(c.clip.contacts,c.pose.raised_feet),c.pose.observed_contact,s.target,c.pose.stepping)
         spans={}
         for j,surface,a,b in inp.contacts: spans.setdefault(j,np.zeros(T,bool))[a:b+1]=True
         for j in bear: spans.setdefault(j,np.zeros(T,bool))[:]=True

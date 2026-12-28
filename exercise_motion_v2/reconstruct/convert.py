@@ -44,6 +44,22 @@ def camera_registration(payload: dict, rotation_deg: float = 0.) -> dict | None:
             "p95AngularResidualDegrees": float(np.degrees(np.percentile(residual, 95)))}
 
 
+def relevel(joints: np.ndarray, payload: dict, up_camera: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """World joints (T,24,3) with down taken from a fixed camera's picture, and its rotation world to camera.
+
+    One camera that does not move has one rotation, so each frame's body is turned as that frame's camera-space
+    root sees it (GVHMR's world wobbles with the pose); the root's path keeps one rigid rotation. Heading is kept.
+    """
+    camera = Rotation.from_rotvec(np.asarray(payload["camera_global_orient"], float))
+    frames = camera * Rotation.from_rotvec(np.asarray(payload["pose_world"], float)[:, :3]).inv()
+    mean = frames.mean()
+    level = Rotation.align_vectors([[0.0, 1.0, 0.0]], [mean.inv().apply(up_camera)])[0]
+    turns = (level * mean.inv() * frames).as_matrix()
+    root = joints[:, :1]
+    moved = level.apply(root[:, 0] - root[0, 0]) + root[0, 0]
+    return moved[:, None] + (joints - root) @ turns.transpose(0, 2, 1), (mean * level.inv()).as_matrix()
+
+
 def clock_identity(video_sha: str, fps: float, source: dict | None, selected: dict | None) -> dict:
     """Bind the model input and optional selected segment to the same parent before inference."""
     if not np.isfinite(fps) or fps <= 0:

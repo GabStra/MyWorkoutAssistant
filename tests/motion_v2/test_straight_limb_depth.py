@@ -19,7 +19,7 @@ def side_camera():
 
 def side_fit(joints, execution):
     frames, camera, scale = len(joints), side_camera(), 400.
-    pose = SimpleNamespace(execution=execution, observed_contact={}, bar_position=None, equipment=(), stepping=(),
+    pose = SimpleNamespace(execution=execution, observed_contact={}, bar_position=None, equipment=(), stepping=(), raised_feet=False,
                            acting_side="both", grip=None)
     clip = SimpleNamespace(held_limbs=(), moving_regions=(), motion_pattern=None, contacts=())
     u = joints @ (VIEW @ camera).T * scale + 500
