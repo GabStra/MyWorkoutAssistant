@@ -6,7 +6,7 @@ import pytest
 
 from exercise_motion_v2 import resources
 from exercise_motion_v2.discovery import llama_server
-from exercise_motion_v2.orchestrate import plan
+from exercise_motion_v2.orchestrate import plan, report
 
 
 @pytest.mark.parametrize("peer", [False, True])
@@ -126,3 +126,31 @@ def test_an_exercise_whose_preparation_ran_out_of_memory_is_not_fitted_from_olde
                                  accept_no_visual_review=False, llama_url="http://127.0.0.1:1", timeout_s=1.0)
     plan._run_all([{"id": "one", "name": "one"}], {}, {}, rows, options)
     assert rows["one"]["status"] == "failed" and "out of memory" in rows["one"]["reason"]
+
+
+@pytest.mark.parametrize("free, running, port, expected", [
+    (11800, True, ":10", (True, "http://127.0.0.1:8")),  # fits beside a server elsewhere: own one, that one left
+    (11800, False, ":8", (True, "")),
+    (2500, True, ":8", (False, "")),  # does not fit (or the running server is on that card): use what runs
+])
+def test_the_model_takes_the_first_card_when_it_fits(monkeypatch, capsys, free, running, port, expected):
+    monkeypatch.delenv("MWA_LLAMA_PHASED", raising=False)
+    monkeypatch.setattr(plan, "healthy", lambda url: running)
+    monkeypatch.setattr(plan, "movable", lambda url: True)
+    monkeypatch.setattr(plan, "spare_url", lambda url: "http://127.0.0.1:10")
+    monkeypatch.setattr(resources, "visible_cards", lambda: (0, 1))
+    monkeypatch.setattr(resources, "free_mib", lambda card: free)
+    a = argparse.Namespace(llama_url="http://127.0.0.1:8", accept_no_visual_review=False)
+    assert plan._first_card_server(a) == expected
+    assert a.llama_url.endswith(port) and "vision model:" in capsys.readouterr().out
+
+
+def test_times_from_other_threads_count_for_the_exercise_and_reach_the_summary(tmp_path):
+    times = resources.collect_times()
+    thread = threading.Thread(target=resources.carried(lambda: resources.add_time("model_request", 2.0)))
+    thread.start()
+    thread.join()
+    resources.add_time("model_request", 1.0)
+    assert times == {"model_request": 3.0}
+    row = {"status": "completed", "timings": times}
+    assert report.entries([{"id": "one", "name": "one"}], {"one": row}, tmp_path)[0]["timings"] == times

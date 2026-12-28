@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Mapping, Sequence
 
 from exercise_motion_v2.discovery.reply import extract_json
+from exercise_motion_v2.resources import carried
 
 HELD = ("nothing", "dumbbell", "kettlebell", "barbell", "cable_handle", "rings_or_straps", "fixed_grip", "other")
 COUNTS = ("dumbbells", "handsSeen", "emptyHandsSeen")
@@ -42,7 +43,7 @@ def observe(client, frames: Sequence[bytes]) -> dict:
     looker = client.shaped(SCHEMA) if hasattr(client, "shaped") else client
     picks = sorted({round(i * (len(frames) - 1) / (LOOKS - 1)) for i in range(LOOKS)}) if frames else []
     with ThreadPoolExecutor(LOOKS) as pool:  # one frame per request still, sent together
-        replies = list(pool.map(lambda i: extract_json(looker.ask(ASK, [frames[i]], TIMEOUT_S)), picks))
+        replies = list(pool.map(carried(lambda i: extract_json(looker.ask(ASK, [frames[i]], TIMEOUT_S))), picks))
     replies = [r for r in replies if isinstance(r, dict) and all(key in r for key in FIELDS)]
     if not replies:
         return {}

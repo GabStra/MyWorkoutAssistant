@@ -38,6 +38,7 @@ from .policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
 
 STATE = "generate_state.json"
 NO_GOOD_VIDEO = "no good video"
+TIMINGS = "timings.json"
 REPOSITORY = Path(__file__).resolve().parents[2]
 REVIEW_SKIPPED = "visual_review_skipped"
 MEASURED_COMPLETENESS = "source_completeness_measured_not_model_reviewed"
@@ -112,6 +113,12 @@ def _reviewed_interval(output: Path, videos) -> tuple[dict, Path, Path, Window]:
 
 REVIEW_UNAVAILABLE = "output review unavailable"
 OUTPUT_VERDICT = "output review "  # how review_winner words a verdict; unavailability never rejects a window
+
+
+def save_times(folder: Path, times: dict) -> None:
+    """Seconds by stage, beside the exercise's results. Parallel work adds up, so stages can exceed wall time."""
+    if folder.is_dir():
+        (folder / TIMINGS).write_text(json.dumps(times, indent=2), encoding="utf-8")
 
 
 def current_review(output: Path, videos, contract: dict) -> bool:
@@ -429,7 +436,7 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
         support = _stored_support(row["asked"]["support"])
     else:
         pool = ThreadPoolExecutor(1)
-        support = pool.submit(_ask_support, a, registration, video, clock)
+        support = pool.submit(resources.carried(_ask_support), a, registration, video, clock)
         pool.shutdown(wait=False)
     document = json.loads(registration.read_text())
     with timed("feco"):
@@ -641,7 +648,8 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
         state["fitRun"] = run
     if not a.prepared_only and phase != "compute" and not (run and state.get("askedRun") == run):
         try:
-            _select(a, contract, state, save)
+            with resources.timed("discovery"):
+                _select(a, contract, state, save)
             if run:
                 state["askedRun"] = run  # selecting again would drop the windows already searched
         except ClientError as exc:
@@ -704,6 +712,7 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
 
 def command(a: argparse.Namespace) -> int:
     needs_model = not (a.prepared_only and a.defer_review or a.accept_no_visual_review and a.video)
+    times = resources.collect_times()
     try:
         with serving(a.llama_url) if needs_model else contextlib.nullcontext():
             return _generate(a)
@@ -715,6 +724,8 @@ def command(a: argparse.Namespace) -> int:
             raise
         print(f"out of GPU memory, no video was judged; run again: {exc}", file=sys.stderr)
         return EXIT_REJECTED
+    finally:
+        save_times(a.out_dir, times)
 
 
 def _generate(a: argparse.Namespace) -> int:
@@ -835,7 +846,8 @@ def _fit(a, contract: dict, clips: list[dict], unused: list[str] = ()) -> tuple[
     measured = any(row.get("completeness") == "measured" for row in rows
                    if f"{row['id']}@{row['start']}" not in unused)
     gaps = [MEASURED_COMPLETENESS] if measured else []
-    reason = review_winner(output, videos, contract, a.three_module, a.llama_url)
+    with resources.timed("final_review"):
+        reason = review_winner(output, videos, contract, a.three_module, a.llama_url)
     if reason:
         print(reason, file=sys.stderr)
         # a review that could not run says nothing about the window

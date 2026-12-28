@@ -26,7 +26,8 @@ def entries(definitions: list[dict], rows: dict, out_dir: Path) -> list[dict]:
         found.append({"exerciseId": definition["id"], "exerciseName": definition["name"], "status": status,
                       "stage": "v2 generation", "error": row.get("reason") or None, "exitCode": None,
                       "logPath": str(log) if log.is_file() else None,
-                      "reusedExistingSelected": bool(row.get("reused")), "selectionManifestPath": None})
+                      "reusedExistingSelected": bool(row.get("reused")), "selectionManifestPath": None,
+                      "timings": row.get("timings", {})})
     return found
 
 

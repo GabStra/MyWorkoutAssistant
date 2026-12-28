@@ -59,9 +59,10 @@ def fetch(video_id: str) -> Path:
         with tempfile.TemporaryDirectory(dir=kept.parent, prefix="partial-") as partial:
             done = Path(partial) / f"{video_id}.mp4"
             # Nothing reads audio. ``-N`` fetches the pieces of a fragmented stream side by side.
-            _run(["yt-dlp", "-f", VIDEO_FORMAT, "--remux-video", "mp4", "-N", str(DOWNLOAD_FRAGMENTS),
-                  "-o", str(Path(partial) / f"{video_id}.%(ext)s"),
-                  f"https://www.youtube.com/watch?v={video_id}"], 600)
+            with resources.timed("download"):
+                _run(["yt-dlp", "-f", VIDEO_FORMAT, "--remux-video", "mp4", "-N", str(DOWNLOAD_FRAGMENTS),
+                      "-o", str(Path(partial) / f"{video_id}.%(ext)s"),
+                      f"https://www.youtube.com/watch?v={video_id}"], 600)
             if not done.is_file() or not done.stat().st_size:
                 raise ClientError(f"yt-dlp wrote no video: {video_id}")
             done.replace(kept)

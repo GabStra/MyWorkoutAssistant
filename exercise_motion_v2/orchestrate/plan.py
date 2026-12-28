@@ -33,7 +33,7 @@ import threading
 import time
 from pathlib import Path
 
-from ..discovery.llama_server import PEER_ENV, drained, healthy, movable, peer_url, serving
+from ..discovery.llama_server import PEER_ENV, drained, healthy, movable, peer_url, serving, spare_url
 from ..discovery.definition import slug as definition_slug
 from ..discovery.model import ClientError
 from .. import resources
@@ -293,6 +293,7 @@ def prepare_exercise(line: list[str], backends: dict, flags: dict | None = None)
 
 def _child(definition: dict, line: list[str], a, *flags: str) -> int | None:
     folder = a.out_dir / slugify(definition["name"])
+    (folder / generate.TIMINGS).unlink(missing_ok=True)  # a killed process must not leave an earlier one's
     command = [sys.executable, "-m", "exercise_motion_v2.orchestrate", *line, "--prepared-only", *flags]
     # Most exercises have fewer candidates than that, so shares overlap rather than leave cores idle.
     workers = os.environ.get("MWA_MOTION_WORKERS") or str(max(4, (os.cpu_count() or 2) // max(1, a.jobs)))
@@ -387,7 +388,7 @@ def _model_server(a, backends: dict):
         try:
             stack.enter_context(serving(a.llama_url, card=0))
         except ClientError as exc:
-            print(f"{exc}; using the two-card placement", file=sys.stderr)
+            print(f"{exc}; using the other server or the two-card placement", file=sys.stderr)
             stack.enter_context(serving(a.llama_url))
         try:
             yield
@@ -396,14 +397,44 @@ def _model_server(a, backends: dict):
                 stack.close()
 
 
+def _first_card_server(a) -> tuple[bool, str]:
+    """Whether this batch runs its own model server on the first card, and the server already running that it
+    then only borrows. Says which server is used and why. A running server is never stopped."""
+    if a.accept_no_visual_review:
+        return False, ""
+    running = a.llama_url if healthy(a.llama_url) else ""
+    free = resources.free_mib(0)
+    why = ""
+    if os.environ.get("MWA_LLAMA_PHASED") == "0":
+        why = "MWA_LLAMA_PHASED=0"
+    elif not ({0, 1} <= set(resources.visible_cards()) and movable(a.llama_url)):
+        why = "a server can be placed only for a local url on a machine with two cards"
+    elif (free or 0) < resources.LLAMA_MIB:
+        why = f"card 0 has {free} MiB free of the {resources.LLAMA_MIB} the model needs"
+    elif running and not (url := spare_url(a.llama_url)):
+        why = "no free port"
+    if why:
+        print(f"vision model: {f'the running server at {running}' if running else 'two-card placement'} ({why})",
+              flush=True)
+        return False, ""
+    if running:
+        a.llama_url = url
+    print(f"vision model: own server on card 0 at {a.llama_url} (it fits, {free} MiB free)"
+          + (f"; {running} is left running" if running else ""), flush=True)
+    return True, running
+
+
 @contextlib.contextmanager
-def _peer_server(a):
-    """A second server whole on the second card, where it fits beside detection; yields whether it serves."""
-    url = peer_url(a.llama_url)
+def _peer_server(a, running: str = ""):
+    """A second server whole on the second card: the ``running`` one, else one started where it fits beside
+    detection. Yields whether it serves."""
+    url = running if running and healthy(running) else peer_url(a.llama_url)
     with contextlib.ExitStack() as stack:
-        serves = (resources.free_mib(1) or 0) >= resources.LLAMA_MIB + resources.DETECT_MIB and not healthy(url)
+        serves = url == running or (
+            (resources.free_mib(1) or 0) >= resources.LLAMA_MIB + resources.DETECT_MIB and not healthy(url))
         if serves:
             try:
+                # a running one is only held, so that its owner waits for this batch before stopping it
                 stack.enter_context(serving(url, card=1))
                 os.environ[PEER_ENV] = url
                 stack.callback(os.environ.pop, PEER_ENV, None)
@@ -443,7 +474,7 @@ def planned_loads(plan: dict) -> dict[str, list[str]]:
 
 
 def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a, phased: bool = False,
-             progress=lambda: None) -> None:
+             progress=lambda: None, running: str = "") -> None:
     queue = []
     for definition in definitions:
         key = definition["id"]
@@ -498,8 +529,14 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
             outcome["reason"] = generate.no_good_video(folder) or outcome["reason"]
         if problems.get(key) and outcome["status"] != "completed":
             outcome["reason"] = f"{outcome['reason']}; {problems[key]}"
+        generate.save_times(a.out_dir / slugify(definition["name"]), spent.get(key, {}))
         update(key, {**outcome, "timings": spent.get(key, {})})
         print(f"{definition['name']}: {outcome['status']} {outcome['reason']}", flush=True)
+
+    def add_child_times(definition) -> None:
+        path = a.out_dir / slugify(definition["name"]) / generate.TIMINGS
+        if path.is_file():
+            add_times(definition["id"], _read(path))
 
     def finish(definition, data):
         started = time.monotonic()
@@ -507,6 +544,7 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
             outcome = run_exercise(definition, data, lines[definition["id"]], a)
         except Exception as exc:
             outcome = {"status": "failed", "reason": f"{type(exc).__name__}: {exc}"}
+        add_child_times(definition)
         add_times(definition["id"], {"fit_review_package": time.monotonic() - started})
         report(definition, outcome)
 
@@ -518,6 +556,7 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
             reason = "" if code == EXIT_OK else f"generate exited {code}"
         except Exception as exc:
             code, reason = EXIT_REJECTED, f"{type(exc).__name__}: {exc}"
+        add_child_times(definition)
         add_times(definition["id"], {"fit": time.monotonic() - started})
         if code == EXIT_OK:
             return True
@@ -607,7 +646,7 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         if not items:
             return
         generate.close_backends(backends)
-        with _peer_server(a) as overlap:
+        with _peer_server(a, running) as overlap:
             waiting = items
             # One round per extra window at most: a search that keeps failing the same way must not cycle.
             for _ in range(MAX_ALTERNATIVES + 1):
@@ -698,13 +737,14 @@ def command(a: argparse.Namespace) -> int:
             _write(a.out_dir / STATUS, rows)  # the per-exercise fallback reads it, even when nothing runs
             if not a.retained_only:
                 # One server for the whole batch; a fully resumed plan starts none it does not need.
-                # A phased batch starts and stops the server itself, on the reconstruction card: only asked for, and
-                # only safe when no other run uses the machine.
-                phased = (os.environ.get("MWA_LLAMA_PHASED") == "1" and not a.accept_no_visual_review
-                          and {0, 1} <= set(resources.visible_cards()) and movable(a.llama_url))
+                # A phased batch starts and stops its server itself, on the reconstruction card, so the model and
+                # the card stages take turns there.
+                phased, running = _first_card_server(a)
                 with offload.workers(), contextlib.nullcontext() if phased else serving(a.llama_url):
-                    maps["draft_errors"] = draft_missing(plan, definitions, contracts, a)
-                    _run_all(definitions, contracts, maps, rows, a, phased, progress)
+                    drafting = phased and any(d["name"] not in contracts for d in definitions)
+                    with _model_server(a, {}) if drafting else contextlib.nullcontext():
+                        maps["draft_errors"] = draft_missing(plan, definitions, contracts, a)
+                    _run_all(definitions, contracts, maps, rows, a, phased, progress, running)
         except KeyboardInterrupt:
             progress("stopped")
             return EXIT_INTERRUPTED

@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -26,7 +27,7 @@ from pathlib import Path
 from typing import Sequence
 from urllib.parse import urlparse
 
-from .. import cache
+from .. import cache, resources
 from .model import ClientError
 from .reply import extract_json
 
@@ -50,7 +51,7 @@ def chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schem
     request = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", json.dumps(body).encode(),
                                      {"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=timeout_s) as response:
+        with resources.timed("model_request"), urllib.request.urlopen(request, timeout=timeout_s) as response:
             return json.load(response)["choices"][0]["message"]["content"]
     except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError) as exc:
         raise ClientError(str(exc)) from exc
@@ -135,6 +136,19 @@ def peer_url(url: str) -> str:
     return f"{parsed.scheme}://{parsed.hostname}:{parsed.port + 1}"
 
 
+def spare_url(url: str) -> str:
+    """A local url with a free port above ``url``'s and its peer's; empty when there is none."""
+    parsed = urlparse(url)
+    for port in range(parsed.port + 2, parsed.port + 22, 2):
+        with socket.socket() as probe:
+            try:
+                probe.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+        return f"{parsed.scheme}://{parsed.hostname}:{port}"
+    return ""
+
+
 def _locks(url: str) -> list:
     stem = f"mwa-llama-{hashlib.sha256(url.encode()).hexdigest()[:8]}"
     return [open(Path(tempfile.gettempdir()) / f"{stem}-{n}.lock", "a") for n in range(PARALLEL)]
@@ -199,8 +213,8 @@ def _gpus() -> int:
 
 
 def movable(url: str) -> bool:
-    """Whether a server at ``url`` would be ours to place and stop between two cards."""
-    return urlparse(url).hostname in ("127.0.0.1", "localhost") and _gpus() > 1 and not healthy(url)
+    """Whether this machine can place a server of its own for ``url``, and stop it between two cards."""
+    return urlparse(url).hostname in ("127.0.0.1", "localhost") and _gpus() > 1
 
 
 def _model_files() -> tuple[str, str]:

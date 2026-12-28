@@ -17,7 +17,7 @@ from exercise_motion_v2.discovery.prefilter import score_window
 from exercise_motion_v2.discovery.queries import build_queries
 from exercise_motion_v2.discovery.review import search_sources
 from exercise_motion_v2.discovery.segments import candidate_windows, motion_intervals
-from exercise_motion_v2.resources import is_out_of_memory
+from exercise_motion_v2.resources import carried, is_out_of_memory
 
 
 def list_sources(name: str, contract: dict | None = None) -> list[Source]:
@@ -91,7 +91,7 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
             for video_id in order[at:at + edge.PARALLEL_DOWNLOADS]:
                 if video_id not in queued:
                     queued.add(video_id)
-                    ahead.submit(edge.fetch, video_id)
+                    ahead.submit(carried(edge.fetch), video_id)
             paths[s.video_id] = edge.download(s.video_id, workdir / "videos")
         return paths[s.video_id]
 
@@ -99,7 +99,7 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
         pool = ranked[:SUITABILITY_POOL]
         for s in pool:
             queued.add(s.video_id)
-            ahead.submit(edge.fetch, s.video_id)
+            ahead.submit(carried(edge.fetch), s.video_id)
 
         def measured(s: Source) -> dict | None:
             try:

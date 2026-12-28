@@ -273,6 +273,27 @@ def run_on_card(owner: str, job: Callable[[], Result], need_mib: int | Callable[
         return job()
 
 
+_TIMES_LOCK = threading.Lock()
+
+
+def carried(function: Callable) -> Callable:
+    """``function`` for another thread, adding its times to this thread's stage record."""
+    times = getattr(_LOCAL, "times", None)
+
+    def run(*args):
+        _LOCAL.times = times
+        return function(*args)
+
+    return run
+
+
+def add_time(stage: str, seconds: float) -> None:
+    times = getattr(_LOCAL, "times", None)
+    if times is not None:
+        with _TIMES_LOCK:
+            times[stage] = round(times.get(stage, 0.0) + seconds, 3)
+
+
 def collect_times() -> dict[str, float]:
     """Start a fresh stage-time record for this thread; ``timed`` adds wall seconds to it."""
     _LOCAL.times = {}
@@ -285,9 +306,7 @@ def timed(stage: str):
     try:
         yield
     finally:
-        times = getattr(_LOCAL, "times", None)
-        if times is not None:
-            times[stage] = round(times.get(stage, 0.0) + time.monotonic() - start, 3)
+        add_time(stage, time.monotonic() - start)
 
 
 def record(key: str, value) -> None:

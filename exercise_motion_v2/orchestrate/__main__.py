@@ -28,6 +28,7 @@ from .emit import emit_run, slugify, winner_fields
 from .package import package_winner
 from .generate import REVIEW_SKIPPED, add_motion_argument, current_review
 from .legacy import run_legacy
+from ..resources import add_time
 from .pipeline import Pipeline, RunResult, StageSet
 from .policy import (EXIT_INSUFFICIENT_STORAGE, EXIT_INTERRUPTED, EXIT_OK, EXIT_REJECTED, EXIT_USAGE, Policy)
 
@@ -101,6 +102,8 @@ def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
         return EXIT_USAGE
     results = {key: Pipeline(stages, Path(a.cache_dir), policy).run(group) for key, group in groups.items()}
     winners = {key: run.winner for key, run in results.items()}
+    for record in (r for run in results.values() for r in run.records if not r.hit):
+        add_time(f"stage_{record.stage}", record.seconds)
     code = EXIT_OK if winners and all(winners.values()) else EXIT_REJECTED
     candidates = [c for run in results.values() for c in run.candidates]
     emitted = emit_run(candidates, winners, out, inputs)
