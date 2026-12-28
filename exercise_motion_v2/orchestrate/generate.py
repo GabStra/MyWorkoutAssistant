@@ -44,6 +44,7 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 REVIEW_SKIPPED = "visual_review_skipped"
 MEASURED_COMPLETENESS = "source_completeness_measured_not_model_reviewed"
 THREE_FILE = "three.module.0.169.0.js"
+BODY_MODELS = REPOSITORY / "third_party/GVHMR/inputs/checkpoints/body_models"
 
 
 _BACKENDS = threading.Lock()
@@ -52,6 +53,14 @@ _BACKENDS = threading.Lock()
 def default_three_module() -> Path:
     cache = os.environ.get("EXERCISE_MOTION_WEB_ASSET_CACHE") or REPOSITORY / "build/exercise_motion/web-assets"
     return Path(cache) / THREE_FILE
+
+
+def missing_assets(three_module: Path, skip_review: bool) -> list[str]:
+    """Files a run needs that git does not carry. Without this a run fails only after the fits."""
+    missing = [] if BODY_MODELS.is_dir() else [f"body models: {BODY_MODELS}"]
+    if not skip_review and not Path(three_module).is_file():
+        missing.append(f"review renderer: {three_module} (--three-module)")
+    return missing
 
 
 MOTIONS = ("physics", "kinematic")
@@ -205,7 +214,7 @@ def register_parser(subparsers) -> None:
                         help="2D joint detector; a YOLO pose file replaces ViTPose-H")
     parser.add_argument("--bridge-dir", type=Path, default=REPOSITORY / BRIDGE_PACKAGE)
     parser.add_argument("--body-model-root", type=Path,
-                        default=REPOSITORY / "third_party/GVHMR/inputs/checkpoints/body_models")
+                        default=BODY_MODELS)
     parser.add_argument("--static-camera", action="store_true")
     parser.add_argument("--cycles", type=int, default=2, help="also try the top repetition windows")
     parser.add_argument("--role", default="primary")
