@@ -5,12 +5,15 @@ import numpy as np
 import pytest
 
 from exercise_motion_v2.contracts import Execution
-from exercise_motion_v2.dynamics import simulate, steps
+from exercise_motion_v2.contracts import SMPL_NAMES
+from exercise_motion_v2.dynamics import simulate, smooth, steps
 
 from exercise_motion_v2.fit.canonical import _per_stretch, technique_target
 from exercise_motion_v2.source import repetition_spans
 from exercise_motion_v2.source.stepping import steps_of
 from exercise_motion_v2.validate.intent import bearing_joints
+
+from motion_fixtures import at, standing, swing
 
 FPS = 20.0
 NAMES = [f"{side}_{part}" for part in ("shoulder", "hip", "knee", "ankle") for side in ("left", "right")]
@@ -172,16 +175,46 @@ def test_a_weight_transfer_is_demanded_only_of_a_returning_foot_and_only_when_as
     assert steps.return_rows(M, com, P, on) == []
 
 
-def test_a_step_is_planned_harder_only_after_the_body_fails_the_gentler_plan(monkeypatch):
+def stepping_runs(monkeypatch, stands, turned=0.):
+    """``run_balance`` over a stand-in for the simulation; returns the demands tried, the output and the scene."""
+    given = standing(30)
     tried = []
 
     def run(*args):
         scene = args[4]
-        tried.append(scene["step_return_m"])
-        stands = scene["step_return_m"] == .2
-        return dict(metrics=dict(fell=None if stands else {"t": 1}, cycle_change_cm=[0.1] if stands else []))
+        demand = scene["step_return_m"], scene["step_hold_heading"]
+        tried.append(demand)
+        joints = given.copy()
+        if not scene["step_hold_heading"]:
+            angle = np.radians(turned) * np.sin(np.linspace(0, 2 * np.pi, len(given)))
+            joints = swing(joints, list(SMPL_NAMES), "pelvis", angle, axis=1)
+        ok = stands(*demand)
+        return dict(joints=joints, metrics=dict(fell=None if ok else {"t": 1}, cycle_change_cm=[0.1] if ok else []))
 
     monkeypatch.setattr(simulate, "_run", run)
     spec = dict(stepping=("left_foot",))
-    out = simulate.run_balance(None, None, None, None, spec, None, None, 0., None)
-    assert tried == [None, .2] and out["metrics"]["step_return_m"] == .2 and spec["step_return_m"] == .2
+    out = simulate.run_balance(given, None, list(SMPL_NAMES), None, spec, None, None, 0., None)
+    return tried, out, spec
+
+
+def test_a_step_is_planned_harder_only_after_the_body_fails_the_gentler_plan(monkeypatch):
+    tried, out, spec = stepping_runs(monkeypatch, lambda limit, hold: limit == .2)
+
+    assert tried == [(None, False), (.2, False)]
+    assert out["metrics"]["step_return_m"] == spec["step_return_m"] == .2
+
+
+def test_the_chest_is_held_only_when_the_step_twists_it_and_only_if_that_stands(monkeypatch):
+    tried, out, spec = stepping_runs(monkeypatch, lambda limit, hold: True, turned=30)
+    assert tried == [(None, False), (None, True)] and spec["step_hold_heading"]
+
+    tried, out, spec = stepping_runs(monkeypatch, lambda limit, hold: not hold, turned=30)
+    assert not out["metrics"]["step_hold_heading"] and not spec["step_hold_heading"]
+
+
+def test_the_stance_of_a_step_is_both_feet_down_on_straight_legs():
+    J = standing(4)
+    J[1, at("left_ankle")] += [-.4, .1, 0]
+    down = np.array([True, True, False, True])
+
+    assert smooth.standing_on_both(J, down).round(2).tolist() == [1, 0, 0, 1]

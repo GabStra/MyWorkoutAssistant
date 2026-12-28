@@ -296,7 +296,7 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                 mujoco.mj_jac(m, d, J2, None, p2, b2)
                 A.append(3 * (jac - J2))
                 b.append(3 * (p2 - p1))
-            for row, short, w in steps.reach_rows(M, d, f):
+            for row, short, w in [*steps.reach_rows(M, d, f), *steps.heading_rows(M, d, f)]:
                 A.append(w * row[None])
                 b.append(np.atleast_1d(w * short))
             if com is not None:
@@ -674,7 +674,7 @@ def cable_forces(M, J):
 
 
 def build_reference(M, targets, fps, declared, axes=None):
-    M.reach = None
+    M.reach = M.heading = None
     M.free_joints, M.free_legs, M.flat_legs = set(), set(), set()
     Q = ik(M, targets, axes=axes)
     Q = smooth_q(M, Q, max(.05 * fps, .5))
@@ -742,6 +742,8 @@ def build_reference(M, targets, fps, declared, axes=None):
     targets = {j: Jg[j] for j in targets}
     if getattr(M, 'stepping', ()):
         M.reach = steps.around_steps(M, on, fps)
+        if M.step_hold_heading:
+            M.heading = steps.chest_headings(M, Qg)
     posture = (Qg, weight, ball_weight)
     if getattr(M, 'stepping', ()):
         swing = steps.swing_pins(M, P, on, pins)

@@ -1,6 +1,7 @@
 """Build the simulated scene for one smooth motion, run the controller on it, measure and resample the result."""
 import copy
 import time
+from types import SimpleNamespace
 
 import mujoco
 import numpy as np
@@ -494,6 +495,7 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
         M.step_depth_axis = spec.get("step_depth_axis")
         M.stepping = {GROUP_OF_JOINT[joint] for joint in spec.get('stepping', ())}
         M.step_return_m = spec.get('step_return_m')
+        M.step_hold_heading = spec.get('step_hold_heading', False)
         M.weighted = {GROUP_OF_JOINT[limb] for o in spec['objects'] if o['kind'] in ('DUMBBELL', 'BARBELL')
                       for limb in o['contacts']}
         return M
@@ -940,17 +942,33 @@ def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor
     """Simulate the whole body under the controller. Everything returned is in ``target``'s frame.
 
     A movement with steps is planned as close to the input as the body stays up with: each stronger demand on the
-    weight transfer (``steps.RETURN_LIMITS_M``) is made only if the run before it fell or did not settle."""
-    run = lambda scene: _run(target, fit, names, times, scene, contacts, world_rotation, floor_y, bearing, cycles)
+    weight transfer (``steps.RETURN_LIMITS_M``) is made only if the run before it fell or did not settle. If the chest
+    then turns further than the input turns it, the same is tried with its facing held, and that run is kept only if
+    it stands, turns less and keeps the joints as close to the input as the checks ask."""
+    def run(scene):
+        return _run(target, fit, names, times, scene, contacts, world_rotation, floor_y, bearing, cycles)
+
     if not spec.get('stepping'):
         return run(spec)
-    for limit in steps.RETURN_LIMITS_M:
-        scene = dict(copy.deepcopy(spec), step_return_m=limit)
-        out = run(scene)
-        out['metrics']['step_return_m'] = limit
-        changes = out['metrics']['cycle_change_cm']
-        if not out['metrics']['fell'] and changes and changes[-1] < 100 * STEADY_M:
-            break
+    from . import BEND_DEPARTURE_DEG, bend_departure  # the package imports this module
+
+    def plan(hold_heading):
+        for limit in steps.RETURN_LIMITS_M:
+            scene = dict(copy.deepcopy(spec), step_return_m=limit, step_hold_heading=hold_heading)
+            out = run(scene)
+            out['metrics'].update(step_return_m=limit, step_hold_heading=hold_heading)
+            changes = out['metrics']['cycle_change_cm']
+            if not out['metrics']['fell'] and changes and changes[-1] < 100 * STEADY_M:
+                return out, scene, True
+        return out, scene, False
+
+    twist = lambda out: steps.twist_deg(out['joints'], target, list(names))
+    out, scene, stands = plan(False)
+    if stands and twist(out) > steps.TWIST_DEG:
+        held, held_scene, held_stands = plan(True)
+        departure = bend_departure(SimpleNamespace(joints=held['joints'], smooth=target))
+        if held_stands and twist(held) < twist(out) and departure <= BEND_DEPARTURE_DEG:
+            out, scene = held, held_scene
     spec.clear()  # the caller reads what the run made of its scene
     spec.update(scene)
     return out

@@ -122,6 +122,16 @@ def ties(J,fps,K,hold):
         root=np.array([find(i) for i in range(K)])
         lab[:,cols]=root[:,None]; report[name]=held/T
     return lab,report
+def standing_on_both(J,both_down):
+    """(T,) 0..1: both feet down and both legs straight, the stance a step leaves and comes back to."""
+    straight=[]
+    for side in ('left','right'):
+        u=J[:,I(side+'_hip')]-J[:,I(side+'_knee')]; v=J[:,I(side+'_ankle')]-J[:,I(side+'_knee')]
+        angle=np.degrees(np.arccos(np.clip((u*v).sum(1)/np.linalg.norm(u,axis=1)/np.linalg.norm(v,axis=1),-1,1)))
+        straight.append(np.clip((angle-140)/20,0,1))
+    return both_down*np.minimum(*straight)
+
+
 def seen_elbow_bend(inp):
     """(T,) radians: how far the elbows are bent in the pictures, the arms moving as one. An arm counts where it is
     detected and neither of its bones is mostly along the camera ray; both are averaged, gaps filled round the loop."""
@@ -559,6 +569,16 @@ class Fit:
                 for v in (np.array([0,1.,0]),np.cross(s.square,[0,1.,0])):
                     add((P[:,a]-P[:,b])@v/.005,np.repeat(np.arange(T),6),np.concatenate([ix[:,a],ix[:,b]],1).ravel(),
                         np.tile(np.concatenate([v,-v])/.005,T))
+        if s.sel.pose.stepping:   # standing on both feet, the body keeps its place between them: smoothing the steps
+            # either side of it would otherwise carry the stride into the stance
+            v=body_lateral(s.target,NAMES).mean(0); v/=np.linalg.norm(v)
+            stand=standing_on_both(s.target,s.spans[I('left_foot')]&s.spans[I('right_foot')])
+            t_=np.nonzero(stand>0)[0]; g=np.sqrt(stand[t_])/.005
+            ids=[I('pelvis'),I('left_ankle'),I('right_ankle')]
+            for w_ in (np.array([1,-.5,-.5]),np.array([0,1,-1])):     # pelvis between the ankles, ankles apart
+                off_=np.einsum('k,tkc,c->t',w_,(P[:,ids]-s.target[:,ids])[t_],v)
+                add(off_*g,np.repeat(np.arange(len(t_)),9),ix[t_][:,ids].ravel(),
+                    ((w_[:,None]*v).ravel()[None]*g[:,None]).ravel())
         if s.idle:
             v=body_lateral(s.target,NAMES).mean(0); v/=np.linalg.norm(v)
             sep=lambda n: float(np.median((s.target[:,I('left_'+n)]-s.target[:,I('right_'+n)])@v))

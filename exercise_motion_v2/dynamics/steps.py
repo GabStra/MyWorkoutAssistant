@@ -6,6 +6,7 @@ lifts and lands, and where it stands, are the input's.
 import mujoco
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
+from scipy.spatial.transform import Rotation
 
 from ..contacts import runs_cyclic
 
@@ -13,6 +14,9 @@ from ..contacts import runs_cyclic
 # only brake, so what has to arrive over it on momentum is lost by a slightly weaker push. Every such demand moves the
 # movement away from the input, so none is made unless the simulated body cannot carry the input's own transfer
 RETURN_LIMITS_M = (None, .20, .10)
+# a chest turned this much further than the input ever turns it is a twist the movement does not have
+TWIST_DEG = 5.
+HEADING_WEIGHT = 1.
 CLOSER = .8  # "comes back": it lands this much nearer the standing foot than it lifted from
 SWING_CLEARANCE_M = .04  # how high a stepping foot passes over the floor at mid swing, at least
 SWING_PIN = 2.  # weight of the swing path in the pose solve; a planted point's is 4
@@ -131,3 +135,37 @@ def reach_rows(M, d, frame):
             row += sign * (ends[0] - ends[1]) / span @ jac
         out.append((row, longest - span, weight))
     return out
+
+
+def chest_headings(M, Q):
+    """(T, 3, 3) which way the chest faces in each pose."""
+    out = []
+    for q in Q:
+        M.d.qpos[:] = q
+        mujoco.mj_kinematics(M.m, M.d)
+        out.append(M.d.xmat[M.bid['thorax']].reshape(3, 3).copy())
+    return np.array(out)
+
+
+def heading_rows(M, d, frame):
+    """(row, correction, weight) of the pose solve that keeps the chest facing as the movement does: turning the body
+    about the vertical is one way it can move its weight, and nothing else in the solve holds it."""
+    want = getattr(M, 'heading', None)
+    if want is None:
+        return []
+    chest = M.bid['thorax']
+    jac = np.zeros((3, M.m.nv))
+    mujoco.mj_jac(M.m, d, None, jac, d.xpos[chest], chest)
+    # the solve runs on past the end of the loop
+    turn = Rotation.from_matrix(want[frame % len(want)] @ d.xmat[chest].reshape(3, 3).T).as_rotvec()
+    return [(jac[1].copy(), turn[1], HEADING_WEIGHT)]
+
+
+def twist_deg(made, given, names):
+    """How far the shoulders of ``made`` turn about the vertical beyond the range ``given`` turns them through."""
+    def heading(J):
+        line = J[:, names.index('left_shoulder')] - J[:, names.index('right_shoulder')]
+        return np.degrees(np.unwrap(np.arctan2(line[:, 0], line[:, 2])))
+    low, high, turned = heading(given).min(), heading(given).max(), heading(made)
+    turned = turned - 360 * np.round((np.median(turned) - (low + high) / 2) / 360)
+    return float(max(turned.max() - high, low - turned.min(), 0))
