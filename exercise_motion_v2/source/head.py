@@ -131,3 +131,16 @@ def toward_face(points, names, times, to_image, shoulders_seen, hips_seen, face,
     out = points.copy()
     out[:, idx["head"]] = neck + (rotated if cone is None else into_cone(rotated, *cone))
     return out
+
+
+def in_sagittal_plane(points, names):
+    """Points with the head in the body's own forward plane: neck->head leans neither way along the shoulder line."""
+    idx = index_of(names)
+    if not {"head", "neck", "left_shoulder", "right_shoulder"} <= idx.keys():
+        return points
+    across = _unit(points[:, idx["left_shoulder"]] - points[:, idx["right_shoulder"]])
+    offset = points[:, idx["head"]] - points[:, idx["neck"]]
+    ahead = offset - np.sum(offset * across, axis=-1, keepdims=True) * across
+    out = points.copy()
+    out[:, idx["head"]] = points[:, idx["neck"]] + _unit(ahead) * np.linalg.norm(offset, axis=-1, keepdims=True)
+    return out

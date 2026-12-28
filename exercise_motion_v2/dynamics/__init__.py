@@ -30,10 +30,14 @@ from .quality import PAD_GAP_M, posture
 from .replay import record
 from .scene import spec_from_payload
 from .simulate import BAR_END_TOLERANCE_M, MAX_CYCLES, STEADY_M, run_balance, simulated_shaft
-from ..source.head import toward_face
-from .smooth import FitInput, fit_motion
+from ..source.head import in_sagittal_plane, toward_face
+from .drift import image_drift
+from .smooth import FitInput, fit_motion, level_evidence
 
 OWNER = "dynamics"
+# seen trunk lengths a delivered limb may stand farther from the detections than the reconstruction did (drift.py)
+DRIFT_LIMIT = .35  # beyond this a limb is visibly somewhere else: a fall, a foot swept away, an arm thrown
+DRIFT_NOTE = .15  # reported for a look; a declared support or symmetry can rightly move a limb this far
 RANGE_LIMIT_DEG = 1.0  # the controller keeps joints inside their range; more than this is a solver failure
 SNAG = 3.  # a hand or ankle accelerating this many times harder than any of them does in the input was caught on something
 ENDS_STILL = .001   # m per frame squared: below this nothing has been caught, however still the input was
@@ -72,6 +76,7 @@ class Motion:
 def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     candidate = inp.candidate
     pose, clip = candidate.pose, candidate.clip
+    inp = level_evidence(inp)
     smooth = fit_motion(inp)
     names = tuple(pose.joint_names)
     smooth["joints"] = head_to_face(inp, smooth["joints"], smooth["world_rotation"], names)
@@ -150,6 +155,8 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     joints = head_to_face(inp, joints, turn, names)
     out["metrics"]["implement_in_body_cm"] = round(100 * implement_in_body(
         joints, names, held, spec["objects"], out["cable_bar"]), 1)
+    # against the detections themselves, not against what any stage was fitted to
+    out["metrics"]["image_drift"] = image_drift(inp, joints @ turn)
     if bar is not None:  # measured on what is delivered, whether or not the simulation tied the hands to the bar
         out["metrics"]["palms_off_bar_cm"] = round(100 * palms_off_bar(joints, tuple(pose.joint_names), bar), 1)
     anchors = {side: np.asarray(a) for side, a in out["equipment"]["anchors"].items()}
@@ -159,19 +166,23 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
 
 
 def head_to_face(inp: FitInput, joints: np.ndarray, world, names) -> np.ndarray:
-    """The ``joints`` (world = ``world`` @ input) with the head pointing where the camera saw the face."""
+    """The ``joints`` (world = ``world`` @ input) with the head pointing where the camera saw the face. A movement with
+    a sagittal trunk and no head motion of its own keeps the head in the body's forward plane: the face is read by a
+    turn about the view axis, which from an oblique camera tips a head that only nodded over to one side."""
+    pose = inp.candidate.pose
     face = getattr(inp, "face", None)
-    if face is None:
-        return joints
-    at = lambda part: [names.index(f"{side}_{part}") for side in ("left", "right")]
-    seen = (face[:, 2] > .5) & (inp.w[:, at("shoulder") + at("hip")].min(1) > .3)
-    if seen.mean() < .5:
-        return joints
-    cos, sin = inp.image_transform[:2]
-    to_image = (np.array([[cos, -sin], [sin, cos]]) @ np.array([[1., 0, 0], [0, -1., 0]])
-                @ inp.camera @ np.asarray(world).T)
-    return toward_face(joints, names, inp.times, to_image, inp.u[:, at("shoulder")].mean(1),
-                       inp.u[:, at("hip")].mean(1), face[:, :2], seen)
+    if face is not None:
+        at = lambda part: [names.index(f"{side}_{part}") for side in ("left", "right")]
+        seen = (face[:, 2] > .5) & (inp.w[:, at("shoulder") + at("hip")].min(1) > .3)
+        if seen.mean() >= .5:
+            cos, sin = inp.image_transform[:2]
+            to_image = (np.array([[cos, -sin], [sin, cos]]) @ np.array([[1., 0, 0], [0, -1., 0]])
+                        @ inp.camera @ np.asarray(world).T)
+            joints = toward_face(joints, names, inp.times, to_image, inp.u[:, at("shoulder")].mean(1),
+                                 inp.u[:, at("hip")].mean(1), face[:, :2], seen)
+    if pose.execution.torso == "sagittal" and pose.execution.head is None:
+        joints = in_sagittal_plane(joints, names)
+    return joints
 
 
 def clear_of_body(simulate, reference: np.ndarray, names, fps: float) -> tuple[np.ndarray, dict]:
@@ -322,6 +333,8 @@ def checks(motion: Motion) -> tuple[Check, ...]:
             Check("physics_bench_tip_margin_m", m["bench_tip_margin_m"] > 0., m["bench_tip_margin_m"], 0., OWNER),
             Check("physics_bench_wrench", m["bench_wrench_residual"] <= 1e-9, m["bench_wrench_residual"], 1e-9, OWNER),
         )
+    drift = max(m.get("image_drift", {}).values(), default=0.)
+    mount += (Check("image_drift", drift <= DRIFT_LIMIT, drift, DRIFT_LIMIT, OWNER),)
     return mount + (
         Check("physics_steady_state", steady, change, STEADY_M, OWNER),
         Check("physics_implement_in_body_m", inside <= LIMB_PENETRATION_LIMIT_M, inside, LIMB_PENETRATION_LIMIT_M, OWNER),
@@ -343,6 +356,7 @@ def notes(motion: Motion) -> list[str]:
     if m["torque_peak_fraction_max"] > 1:
         out.append(f"above_realistic_strength:{m['torque_peak_fraction_max']:.2f}x:"
                    + "+".join(sorted(n for n, f in m["torque_peak_fraction"].items() if f > 1)))
+    out += [f"image_drift:{pair}:+{d:.2f}" for pair, d in m.get("image_drift", {}).items() if d > DRIFT_NOTE]
     if m["fell"]:
         out.append(f"physics_fall:{m['fell']['why']}@{m['fell']['t']}s")
     if motion.joints is None:
