@@ -47,7 +47,8 @@ def test_sources_are_tried_in_order_until_one_passes(tmp_path, monkeypatch):
     fitted = _fake(monkeypatch, {"a": generate.EXIT_REJECTED, "b": generate.EXIT_OK, "c": generate.EXIT_OK}, prepared)
     a = _arguments(tmp_path, [])
     assert generate._generate(a) == generate.EXIT_OK
-    assert prepared == ["a", "b"] and fitted == [["a"], ["b"]]
+    # once "a" is turned down the rest are prepared together, then judged in order until one passes
+    assert prepared == ["a", "b", "c"] and fitted == [["a"], ["b"]]
     assert generate.no_good_video(a.out_dir) == ""
 
 
@@ -82,3 +83,19 @@ def test_screen_takes_the_motion_view_memoizes_and_orders(tmp_path, monkeypatch)
     assert sorted(videos, key=lambda v: run.screen_order(screen(v))) == ["high", "low", "bad"]
     assert calls == [(v, "side") for v in videos]
     assert run.screener({"motionContext": {}})("low") is None
+
+
+def test_videos_prepared_ahead_are_judged_in_the_order_tried(tmp_path, monkeypatch):
+    prepared = []
+    fitted = _fake(monkeypatch, {"a": generate.EXIT_REJECTED, "b": generate.EXIT_OK, "c": generate.EXIT_OK}, prepared)
+
+    def one(a, row, base, backends):
+        prepared.append(row["id"])
+        row["preparedFor"] = []
+        return {**base, "registration_path": row["id"], "raw_motion_path": row["id"]}
+
+    together = []
+    monkeypatch.setattr(generate, "_prepare", one)
+    monkeypatch.setattr(generate, "_run_stages", lambda a, clips, *extra: together.append(len(clips)))
+    assert generate._generate(_arguments(tmp_path, [])) == generate.EXIT_OK
+    assert prepared == ["a", "b", "c"] and together == [2] and fitted == [["a"], ["b"]]

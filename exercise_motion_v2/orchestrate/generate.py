@@ -412,7 +412,10 @@ def _detect_ahead(a, contract: dict, state: dict, save) -> None:
         _select(a, contract, state, save)
         state["askedRun"] = a.run
     clips, found = [], []
-    want = MAX_ALTERNATIVES if state.get("fitRejected") else 1
+    # after a first rejection the exercise is on the slow path: every further video is detected in this pass
+    fallback = bool(state.get("fitRejected")) or any(
+        row.get("asked", {}).get("run") == a.run and "rejected" in row["asked"] for row in state["selected"])
+    want = MAX_ALTERNATIVES if fallback else 1
     for row in alternatives(a, state, clips, want):
         key = f"{row['id']}@{row['start']}"
         asked = row.get("asked", {}) if row.get("asked", {}).get("run") == a.run else {}
@@ -428,7 +431,7 @@ def _detect_ahead(a, contract: dict, state: dict, save) -> None:
                 continue
         found.append(key)
         clips.append(None)
-        if not row.get("searched"):
+        if not (fallback or row.get("searched")):
             break
     state["detected"], state["more"] = found, bool(clips)
     save()
@@ -704,14 +707,17 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
     state.pop("noGoodVideo", None)
     # once a window has been turned down, the next ones are prepared together and then judged in order
     want = MAX_ALTERNATIVES if state.get("fitRejected") and not a.prepared_only else 1
+    one_at_a_time = not state.get("fitRejected")  # else the remaining videos are prepared and judged together
     for row in alternatives(a, state, clips, want, search=not ahead):
         key = f"{row['id']}@{row['start']}"
         if key in state.get("fitRejected", {}):
             continue
+        if not one_at_a_time:
+            row["ordered"] = True  # judged in turn, the first that passes wins
         if _is_prepared(a, row, state["clips"].get(key)):
             clips.append({**state["clips"][key], **entry_base})
             fitting.append(key)
-            if not row.get("searched"):
+            if one_at_a_time and not row.get("searched"):
                 break  # the next source only if this one is turned down
             continue
         if a.prepared_only:
@@ -731,7 +737,7 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
             if entry is None:
                 a.waiting = True
                 clips.append(None)  # stops the window search as a prepared clip would
-                if not row.get("searched"):
+                if one_at_a_time and not row.get("searched"):
                     save()
                     break
                 continue
@@ -740,7 +746,7 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
             state["failures"].pop(key, None)
             clips.append(state["clips"][key])
             fitting.append(key)
-            if not row.get("searched"):
+            if one_at_a_time and not row.get("searched"):
                 save()
                 break
         except (ClientError, OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
@@ -844,12 +850,12 @@ def _prepare_in_turns(a: argparse.Namespace, backends: dict) -> tuple[dict, list
 
 
 def _trials(path: Path, clips: list[dict]) -> list[tuple[str, dict]]:
-    """(window key, clip) in search order when several searched windows await a verdict, else nothing."""
+    """(window key, clip) in the order tried when several windows await a verdict one by one, else nothing."""
     state = json.loads(path.read_text())
     keys = {entry["registration_path"]: key for key, entry in state["clips"].items()}
-    searched = {f"{row['id']}@{row['start']}" for row in state["selected"] if row.get("searched")}
+    ordered = {f"{row['id']}@{row['start']}" for row in state["selected"] if row.get("searched") or row.get("ordered")}
     trials = [(keys.get(clip["registration_path"]), clip) for clip in clips]
-    return trials if len(trials) > 1 and all(key in searched for key, _ in trials) else []
+    return trials if len(trials) > 1 and all(key in ordered for key, _ in trials) else []
 
 
 def _in_order(a, contract: dict, trials: list) -> tuple[int, str]:
