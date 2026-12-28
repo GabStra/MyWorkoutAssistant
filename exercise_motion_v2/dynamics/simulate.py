@@ -16,7 +16,7 @@ from .quality import PAD_GAP_M
 from .control import simulate
 from .scene import is_level
 from .humanoid import ANCHOR_RADIUS, ANCHOR_UP, FIXTURES, FOOT_PITCH, GROUP_OF_JOINT, Model, Skeleton, vec
-from . import hands
+from . import hands, steps
 from .reference import build_reference, fk
 
 DT = .0005  # s, simulation step
@@ -493,6 +493,7 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
         M.bearing = bearing
         M.step_depth_axis = spec.get("step_depth_axis")
         M.stepping = {GROUP_OF_JOINT[joint] for joint in spec.get('stepping', ())}
+        M.step_return_m = spec.get('step_return_m')
         M.weighted = {GROUP_OF_JOINT[limb] for o in spec['objects'] if o['kind'] in ('DUMBBELL', 'BARBELL')
                       for limb in o['contacts']}
         return M
@@ -936,7 +937,26 @@ def retargeted(target, fit, names, times, spec, contacts, world_rotation, floor_
 
 
 def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing, cycles=MAX_CYCLES) -> dict:
-    """Simulate the whole body under the controller. Everything returned is in ``target``'s frame."""
+    """Simulate the whole body under the controller. Everything returned is in ``target``'s frame.
+
+    A movement with steps is planned as close to the input as the body stays up with: each stronger demand on the
+    weight transfer (``steps.RETURN_LIMITS_M``) is made only if the run before it fell or did not settle."""
+    run = lambda scene: _run(target, fit, names, times, scene, contacts, world_rotation, floor_y, bearing, cycles)
+    if not spec.get('stepping'):
+        return run(spec)
+    for limit in steps.RETURN_LIMITS_M:
+        scene = dict(copy.deepcopy(spec), step_return_m=limit)
+        out = run(scene)
+        out['metrics']['step_return_m'] = limit
+        changes = out['metrics']['cycle_change_cm']
+        if not out['metrics']['fell'] and changes and changes[-1] < 100 * STEADY_M:
+            break
+    spec.clear()  # the caller reads what the run made of its scene
+    spec.update(scene)
+    return out
+
+
+def _run(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing, cycles) -> dict:
     started = time.time()
     M, targets, fps, declared, ref, constraints = retargeted(
         target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing)

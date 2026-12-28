@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from exercise_motion_v2.contracts import Execution
+from exercise_motion_v2.dynamics import simulate, steps
 
 from exercise_motion_v2.fit.canonical import _per_stretch, technique_target
 from exercise_motion_v2.source import repetition_spans
@@ -148,3 +149,39 @@ def test_a_brief_stop_the_foot_travelled_to_or_that_the_cut_shortened_is_still_a
     out = round((home + .6 + pause / 2) * FPS)
     assert steps is not None and steps.planted[:, 1].all()
     assert steps.planted[[0, out, -1], 0].all() and not steps.planted[:, 0].all()
+
+
+def test_a_weight_transfer_is_demanded_only_of_a_returning_foot_and_only_when_asked():
+    points = [(f"{side}_{name}", f"{side}_foot") for side in ("left", "right")
+              for name in ("heel_i", "heel_o", "toe_i", "toe_o")]
+    M = SimpleNamespace(points=points, step_return_m=.1)
+    sole = np.array([[0, 0, 0], [0, 0, .1], [.2, 0, 0], [.2, 0, .1]])
+    P = np.tile(np.vstack([sole, sole + [0, 0, .3]]), (60, 1, 1))
+    P[20:40, 4:] += [0, 0, .5]  # the right foot stands wide between the two swings
+    on = np.ones((60, 8), bool)
+    on[10:20, 4:] = on[40:50, 4:] = False
+    com = np.tile([.1, .5], (60, 1))
+
+    (row, bound), = steps.return_rows(M, com, P, on)  # the step out asks nothing
+
+    lifted = np.flatnonzero(row)
+    assert set(lifted % 60) == {39}  # as the foot lifts to come back
+    reach = lambda point: row @ np.r_[np.full(60, point[0]), np.full(60, point[1])]
+    assert reach([.1, .05]) < bound < reach([.1, .2])  # within 10 cm of the standing foot's middle
+    M.step_return_m = None
+    assert steps.return_rows(M, com, P, on) == []
+
+
+def test_a_step_is_planned_harder_only_after_the_body_fails_the_gentler_plan(monkeypatch):
+    tried = []
+
+    def run(*args):
+        scene = args[4]
+        tried.append(scene["step_return_m"])
+        stands = scene["step_return_m"] == .2
+        return dict(metrics=dict(fell=None if stands else {"t": 1}, cycle_change_cm=[0.1] if stands else []))
+
+    monkeypatch.setattr(simulate, "_run", run)
+    spec = dict(stepping=("left_foot",))
+    out = simulate.run_balance(None, None, None, None, spec, None, None, 0., None)
+    assert tried == [None, .2] and out["metrics"]["step_return_m"] == .2 and spec["step_return_m"] == .2

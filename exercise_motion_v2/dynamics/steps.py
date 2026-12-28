@@ -9,9 +9,10 @@ from scipy.ndimage import gaussian_filter1d
 
 from ..contacts import runs_cyclic
 
-# a foot that comes back to the other is lifted only once the weight is at most this far from the one that stays:
-# one foot can only brake, so what has to arrive over it on momentum alone is lost by a slightly weaker push
-RETURN_COM_M = .10
+# how near the standing foot the weight must be as the other one lifts to come back to it, weakest first: one foot can
+# only brake, so what has to arrive over it on momentum is lost by a slightly weaker push. Every such demand moves the
+# movement away from the input, so none is made unless the simulated body cannot carry the input's own transfer
+RETURN_LIMITS_M = (None, .20, .10)
 CLOSER = .8  # "comes back": it lands this much nearer the standing foot than it lifted from
 SWING_CLEARANCE_M = .04  # how high a stepping foot passes over the floor at mid swing, at least
 SWING_PIN = 2.  # weight of the swing path in the pose solve; a planted point's is 4
@@ -33,7 +34,10 @@ def swings(M, on, foot):
 
 def return_rows(M, com, P, on):
     """(row, bound) half planes on the horizontal centre of mass (n,2), stacked as (all x, all z): as a foot lifts to
-    come back to the other, the weight is nearly over the one that stays."""
+    come back to the other, the weight is within ``M.step_return_m`` of the one that stays (None: no demand)."""
+    limit = getattr(M, 'step_return_m', None)
+    if limit is None:
+        return []
     n = len(com)
     feet = [sole(M, f'{side}_foot') for side in ('left', 'right')]
     out = []
@@ -52,7 +56,7 @@ def return_rows(M, com, P, on):
                 continue
             u = away / distance
             k = np.eye(n)[lift]
-            out.append((np.concatenate([u[0] * k, u[1] * k]), float(u @ stays) + RETURN_COM_M))
+            out.append((np.concatenate([u[0] * k, u[1] * k]), float(u @ stays) + limit))
     return out
 
 
