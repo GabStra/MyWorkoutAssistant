@@ -1,9 +1,10 @@
 """Opt-in ``generate-plan``: run ``generate`` for every exercise of a workout plan, then package the results.
 
-With two cards and no server already running, the GPU work goes in phases so the model has the fast card to
-itself: all source and support questions, then (server stopped) detection, FECO and reconstruction while the CPU
-fits, then the output reviews. A second server of the same model stays on the second card throughout where memory
-allows: it takes overflow questions and reviews each fit as it ends; without it, reviews wait for the last phase.
+With two cards and no server already running, the GPU work goes in phases so that the model and the card stages
+take turns on the fast card: detection of the known windows, then all source and support questions, then (server
+stopped) FECO and reconstruction while the CPU fits, then the output reviews. A second server of the same model
+stays on the second card where memory allows: it only answers while the first is stopped, so each fit is reviewed
+as it ends; without it, reviews wait for the last phase.
 An exercise whose accepted window fails to reconstruct, or whose fit or output review is rejected, goes round again
 with its next source, then with other windows (the same cap as for rejected sources).
 
@@ -33,12 +34,13 @@ import threading
 import time
 from pathlib import Path
 
-from ..discovery.llama_server import PEER_ENV, drained, healthy, movable, peer_url, serving, spare_url
+from ..discovery.llama_server import serving
 from ..discovery.definition import slug as definition_slug
 from ..discovery.model import ClientError
 from .. import resources
 from ..implements import accessory_kind, equipment_kinds, primary_kind
 from .emit import slugify
+from .placement import beside_model, first_card_server, model_server, peer_server
 from . import generate, offload, report
 from .contracts_draft import draft_missing
 from .generate import add_review_arguments, current_review
@@ -378,78 +380,6 @@ def _preparation_groups(queue: list, jobs: int) -> list[tuple[int, list]]:
     return [(1 if discovering else max(1, jobs), items) for (_, discovering), items in sorted(groups.items())]
 
 
-@contextlib.contextmanager
-def _model_server(a, backends: dict):
-    """The server alone on the first card; where it does not fit there, its usual two-card placement."""
-    generate.close_backends(backends)
-    if not healthy(a.llama_url):  # a running server is reused wherever it is: no memory to wait for
-        resources.make_room("llama", 0, resources.LLAMA_MIB)
-    with contextlib.ExitStack() as stack:
-        try:
-            stack.enter_context(serving(a.llama_url, card=0))
-        except ClientError as exc:
-            print(f"{exc}; using the other server or the two-card placement", file=sys.stderr)
-            stack.enter_context(serving(a.llama_url))
-        try:
-            yield
-        finally:
-            with drained(a.llama_url):  # reviews in flight finish before the server goes
-                stack.close()
-
-
-def _first_card_server(a) -> tuple[bool, str]:
-    """Whether this batch runs its own model server on the first card, and the server already running that it
-    then only borrows. Says which server is used and why. A running server is never stopped."""
-    if a.accept_no_visual_review:
-        return False, ""
-    running = a.llama_url if healthy(a.llama_url) else ""
-    free = resources.free_mib(0)
-    why = ""
-    if os.environ.get("MWA_LLAMA_PHASED") == "0":
-        why = "MWA_LLAMA_PHASED=0"
-    elif not ({0, 1} <= set(resources.visible_cards()) and movable(a.llama_url)):
-        why = "a server can be placed only for a local url on a machine with two cards"
-    elif (free or 0) < resources.LLAMA_MIB:
-        why = f"card 0 has {free} MiB free of the {resources.LLAMA_MIB} the model needs"
-    elif running and not (url := spare_url(a.llama_url)):
-        why = "no free port"
-    if why:
-        print(f"vision model: {f'the running server at {running}' if running else 'two-card placement'} ({why})",
-              flush=True)
-        return False, ""
-    if running:
-        a.llama_url = url
-    print(f"vision model: own server on card 0 at {a.llama_url} (it fits, {free} MiB free)"
-          + (f"; {running} is left running" if running else ""), flush=True)
-    return True, running
-
-
-@contextlib.contextmanager
-def _peer_server(a, running: str = ""):
-    """A second server whole on the second card: the ``running`` one, else one started where it fits beside
-    detection. Yields whether it serves."""
-    url = running if running and healthy(running) else peer_url(a.llama_url)
-    with contextlib.ExitStack() as stack:
-        serves = url == running or (
-            (resources.free_mib(1) or 0) >= resources.LLAMA_MIB + resources.DETECT_MIB and not healthy(url))
-        if serves:
-            try:
-                # a running one is only held, so that its owner waits for this batch before stopping it
-                stack.enter_context(serving(url, card=1))
-                os.environ[PEER_ENV] = url
-                stack.callback(os.environ.pop, PEER_ENV, None)
-            except ClientError as exc:
-                print(f"{exc}; continuing with one server", file=sys.stderr)
-                serves = False
-        yield serves
-
-
-def _beside_model() -> tuple[int, ...]:
-    """Cards with room for detection while the server is up."""
-    cards = tuple(card for card in (0, 1) if (resources.free_mib(card) or 0) >= resources.DETECT_MIB)
-    return cards or (1,)
-
-
 def planned_loads(plan: dict) -> dict[str, list[str]]:
     """``generate`` load arguments per definition id, from its first weighted set and that equipment's bar."""
     bars = {e.get("id"): e.get("barWeight") for e in plan.get("equipments") or ()}
@@ -605,6 +535,8 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         with resources.timed("prepare"), resources.working_on(key):
             problems[key] = prepare_exercise(lines[key], backends, flags)
         add_times(key, times)
+        if phase == "detect":
+            return flags  # whatever failed, "ask" meets it again and reports it
         if resources.is_out_of_memory(RuntimeError(problems[key])):
             # fitting what an earlier run prepared could deliver a worse video
             starved.add(key)
@@ -646,27 +578,32 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         if not items:
             return
         generate.close_backends(backends)
-        with _peer_server(a, running) as overlap:
+        with peer_server(a, running) as overlap:
             waiting = items
-            # One round per extra window at most: a search that keeps failing the same way must not cycle.
-            for _ in range(MAX_ALTERNATIVES + 1):
+            # One round per further window at most (given videos are among the arguments): no endless cycling.
+            for _ in range(MAX_ALTERNATIVES + 1 + max(len(item[2]) for item in items)):
                 if not waiting:
                     break
-                # Detection still precedes each question, on the second card, which the model leaves free.
-                with _model_server(a, backends), resources.placed(detector=_beside_model()):
+                generate.close_backends(backends)
+                prepare_all(waiting, "detect")  # on the first card, before the model takes it
+                generate.close_backends(backends)
+                # What only a search with the model finds is detected on the second card, which it leaves free.
+                with model_server(a), resources.placed(detector=beside_model()):
                     asked = prepare_all(waiting, "ask")
                 for item, flags in asked:
-                    if not flags.get("waiting"):  # nothing to compute; the CPU process reports why
+                    if not (flags.get("waiting") or flags.get("pending")):  # nothing to compute or detect
                         submit_fit(item)
                 ready = [item for item, flags in asked if flags.get("waiting")]
                 resources.expect([item[0]["id"] for item in ready], ("feco", "gvhmr"))
                 computed = prepare_all(ready, "compute")
-                waiting = [item for item, flags in computed if flags.get("pending")]
+                waiting = [item for item, flags in asked if flags.get("pending") and not flags.get("waiting")]
+                waiting += [item for item, flags in computed if flags.get("pending")]
             for item in waiting:  # rounds used up; the CPU process reports why
                 submit_fit(item)
             if not fits:
                 return
-            with _model_server(a, backends):
+            generate.close_backends(backends)
+            with model_server(a):
                 for future in concurrent.futures.as_completed(list(fits)):
                     if future.result():
                         review(fits[future])
@@ -739,10 +676,11 @@ def command(a: argparse.Namespace) -> int:
                 # One server for the whole batch; a fully resumed plan starts none it does not need.
                 # A phased batch starts and stops its server itself, on the reconstruction card, so the model and
                 # the card stages take turns there.
-                phased, running = _first_card_server(a)
+                phased, running = first_card_server(a)
                 with offload.workers(), contextlib.nullcontext() if phased else serving(a.llama_url):
                     drafting = phased and any(d["name"] not in contracts for d in definitions)
-                    with _model_server(a, {}) if drafting else contextlib.nullcontext():
+                    # one server on the first card drafts every exercise, side by side
+                    with model_server(a) if drafting else contextlib.nullcontext():
                         maps["draft_errors"] = draft_missing(plan, definitions, contracts, a)
                     _run_all(definitions, contracts, maps, rows, a, phased, progress, running)
         except KeyboardInterrupt:

@@ -21,10 +21,12 @@ from typing import Callable, TypeVar
 
 os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")  # torch indices must mean the same card as nvidia-smi
 # Cards a stage may run on, fastest first; a later one takes a job only while the first has enough work queued
-# that this one finishes it sooner. Override: MWA_STAGE_CARDS="detector=0,1;gvhmr=0".
-STAGE_CARDS = {"detector": (0, 1), "feco": (0, 1), "gvhmr": (0, 1)}
-# Seconds per job on the first and on the slower card, measured on one warm 160-frame clip.
-COST_S = {"detector": (1.7, 7.5), "feco": (5.1, 24.4), "gvhmr": (12.1, 65.1)}
+# that this one finishes it sooner, or lacks the memory for it even with our idle models unloaded.
+# Override: MWA_STAGE_CARDS="detector=0,1;gvhmr=0".
+STAGE_CARDS = {"detector": (0, 1), "feco": (0, 1), "gvhmr": (0, 1), "unidepth": (0, 1)}
+# Seconds per job on the first and on the slower card, measured on one warm 160-frame clip. A stage without a
+# timing waits for the first card. ViTPose detection measured 8 s and 32-45 s per 156 frames.
+COST_S = {"detector": (9.0, 40.0), "feco": (5.1, 24.4), "gvhmr": (12.1, 65.1)}
 _FREE = threading.Condition()
 _BUSY: set[int] = set()
 _STARTED: dict[int, tuple[str | None, float]] = {}  # card -> (stage, start) of its running job
@@ -352,7 +354,7 @@ def _worth_it(stage: str | None, first: int) -> bool:
     """Whether a slower card finishes this job before the busy first card could: everything queued ahead of it
     there, plus the job itself, takes longer than the job does here."""
     if stage not in COST_S:
-        return True
+        return False
     running, started = _STARTED.get(first, (None, 0.0))
     ahead = max(0.0, COST_S[running][0] - (time.monotonic() - started)) if running in COST_S else 0.0
     others = list(_WAITING)
@@ -364,21 +366,38 @@ def _worth_it(stage: str | None, first: int) -> bool:
     return ahead + fast > slow
 
 
+def _choose(cards: tuple[int, ...], need: Callable[[int], int], stage: str | None):
+    """``_claim`` of the card to run on now, or None to wait. Another card is taken only when it finishes the job
+    sooner than waiting, or when another program holds the first one's memory and the other has room."""
+    first = cards[0]
+    own = None if first in _BUSY else _claim([first])
+    short = own is not None and len(cards) > 1 and not _enough(first, need(first))
+    if short:  # our idle models give way: taking turns on the first card beats running on a slower one
+        release(first, keep=stage)
+        short = not _enough(first, need(first))
+    if own and not short:
+        return own
+    for other in cards[1:]:
+        if other in _BUSY or not (_enough(other, need(other)) if short else _worth_it(stage, first)):
+            continue
+        if claimed := _claim([other]):
+            if own and own[1] is not None:
+                own[1].close()  # closing unlocks
+            return claimed
+    return own
+
+
 @contextlib.contextmanager
 def card(cards: tuple[int, ...] = (0,), need: Callable[[int], int] = lambda _: 0, stage: str | None = None):
-    """Exclusive use, across processes, of one of ``cards`` (fastest first): the first idle one with room that is
-    worth using, else the first idle one that is. The wait is recorded as ``card_wait``."""
+    """Exclusive use, across processes, of one of ``cards`` (fastest first), chosen by ``_choose``. The wait is
+    recorded as ``card_wait``."""
     with timed("card_wait"), _FREE:
         _EXPECTED.discard((getattr(_LOCAL, "item", None), stage))
         _WAITING.append(stage)
         _FREE.notify_all()
         try:
             while True:
-                idle = [c for c in cards if c not in _BUSY
-                        and (c == cards[0] or cards[0] not in _BUSY or _worth_it(stage, cards[0]))]
-                if len(idle) > 1:
-                    idle.sort(key=lambda c: not _enough(c, need(c)))  # stable: faster first among equals
-                if claimed := _claim(idle):
+                if claimed := _choose(cards, need, stage):
                     break
                 # the running job's remaining time shrinks, and other processes finish, without a notification
                 _FREE.wait(LOCK_POLL_S)

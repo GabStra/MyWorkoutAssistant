@@ -26,13 +26,14 @@ from pathlib import Path
 from .. import resources
 from . import offload
 from ..discovery import movement
-from ..discovery.llama_server import LlamaCppClient, serving, slot as llama_slot
+from ..discovery.llama_server import LlamaCppClient, serving
 from ..discovery.reply import reply_schema
 from ..discovery.model import Budget, ClientError, Window
 from ..hold import stable_span
 from ..source import measured_complete, MAX_UNMEASURED_S, longest_shot, mirrored_parts, shots, MARGIN_S, load_evidence, load_raw_clip, repetition_span
 from .windows import MAX_ALTERNATIVES, alternatives
 from .emit import slugify
+from .placement import beside_model, first_card_server, model_server
 from .legacy import BRIDGE_PACKAGE
 from .policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
 
@@ -46,18 +47,6 @@ THREE_FILE = "three.module.0.169.0.js"
 
 
 _BACKENDS = threading.Lock()
-
-
-class _Queued:
-    def __init__(self, client, url: str):
-        self.client, self.url = client, url
-
-    def shaped(self, schema: dict) -> "_Queued":
-        return _Queued(self.client.shaped(schema), self.url)
-
-    def ask(self, *args):
-        with llama_slot(self.url) as url:
-            return (self.client if url == self.url else self.client.at(url)).ask(*args)
 
 
 def default_three_module() -> Path:
@@ -154,7 +143,7 @@ def review_winner(output: Path, videos, contract: dict, three_module: Path, llam
         # eight phases: a loop of two turns is at rest on all four quarters
         render(json.loads(skeleton.read_text()), folder, Path(three_module), 8)
         review = review_output(skeleton, video, window, sorted(folder.glob("*.png")), contract,
-                               _Queued(client or vision_client("output", llama_url), llama_url))
+                               client or vision_client("output", llama_url))
         record = output / "review/output_review.json"
         save_review(record, review)
     except Exception as exc:  # fail closed: a review that could not run has not passed
@@ -316,8 +305,7 @@ def _ask_support(a, registration: Path, clip_video: Path, clock: Path) -> dict:
     duration = json.loads(clock.read_text())["frames"]
     window = Window(0.0, duration[-1]["sourceTimeSec"] - duration[0]["sourceTimeSec"])
     frames = edge.review_frames(clip_video, window)
-    with llama_slot(a.llama_url) as url:
-        return observe_support(url, frames, video_sha)
+    return observe_support(a.llama_url, frames, video_sha)
 
 
 def _attach_support(asked, registration: Path, raw_path: Path, clock: Path) -> str:
@@ -357,15 +345,11 @@ def _aspect(video: Path) -> float:
     return width / height
 
 
-def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
-    """One selected source -> a ``run`` clips entry with verified live evidence; None after the "ask" phase."""
-    phase = getattr(a, "phase", None)
-    from ..reconstruct.edge import GvhmrDocker, SpinePose, reconstruct
-    from ..reconstruct.warm import WarmGvhmr
-    from .. import cache as shared_cache
+def _cut_and_detect(a, row: dict) -> tuple[Path, Path, float, Path, bool, Path]:
+    """The window's cut and 2D track, narrowed to one repetition: (video, clock, fps, registration,
+    measured closing, folder)."""
     from ..reconstruct.observe import cut_window, detect_pose
-    from ..resources import FECO_MIB, run_on_card, timed
-    resources.devices(forget=True)  # forget the previous clip's cards
+    from ..resources import timed
     folder = a.out_dir / "candidates-input" / slugify(f"{row['id']}-{row['start']:.3f}")
     with timed("cut"):
         video, clock, fps = cut_window(Path(row["video"]), row["start"], row["end"], folder / f"{folder.name}.mp4")
@@ -407,6 +391,64 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
             with timed("detect"):
                 registration = detect_pose(video, clock, folder / "detector_pose.json", model=a.pose_model)
             row["repetition"] = [round(start, 3), round(end, 3)]
+    return video, clock, fps, registration, measured, folder
+
+
+def _detect_ahead(a, contract: dict, state: dict, save) -> None:
+    """Cut and detect what the coming "ask" phase will review, while no model holds the first card.
+
+    ``state['detected']`` names those windows and ``state['more']`` whether there may be others; "ask" leaves
+    any other window for the next round. Without known windows (a search still needs the model) neither is set.
+    """
+    from ..discovery.definition import MOTION_VIEWS
+    definition = (contract.get("motionContext") or {}).get("exerciseDefinition") or {}
+    state.pop("detected", None)
+    save()
+    if state.get("askedRun") != a.run:
+        # choosing among local videos needs only the detector, unless the model has to name the view first
+        if not a.video or (definition and definition.get("motionView") not in MOTION_VIEWS
+                           and contract.get("completionMode") != "stable_hold"):
+            return
+        _select(a, contract, state, save)
+        state["askedRun"] = a.run
+    clips, found = [], []
+    # after a first rejection the exercise is on the slow path: every further video is detected in this pass
+    fallback = bool(state.get("fitRejected")) or any(
+        row.get("asked", {}).get("run") == a.run and "rejected" in row["asked"] for row in state["selected"])
+    want = MAX_ALTERNATIVES if fallback else 1
+    for row in alternatives(a, state, clips, want):
+        key = f"{row['id']}@{row['start']}"
+        asked = row.get("asked", {}) if row.get("asked", {}).get("run") == a.run else {}
+        if key in state.get("fitRejected", {}) or "rejected" in asked:
+            continue
+        if not (asked or _is_prepared(a, row, state["clips"].get(key))):
+            try:
+                _cut_and_detect(a, row)
+            except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
+                if resources.is_out_of_memory(exc):
+                    raise
+                found.append(key)  # "ask" meets the same failure, records it and goes on
+                continue
+        found.append(key)
+        clips.append(None)
+        if not (fallback or row.get("searched")):
+            break
+    state["detected"], state["more"] = found, bool(clips)
+    save()
+
+
+def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
+    """One selected source -> a ``run`` clips entry with verified live evidence; None after the "ask" phase."""
+    phase = getattr(a, "phase", None)
+    from ..reconstruct.edge import GvhmrDocker, SpinePose, reconstruct
+    from ..reconstruct.warm import WarmGvhmr
+    from .. import cache as shared_cache
+    from ..resources import FECO_MIB, run_on_card, timed
+    resources.devices(forget=True)  # forget the previous clip's cards
+    row.pop("refused", None)
+    video, clock, fps, registration, measured, folder = _cut_and_detect(a, row)
+    contract = json.loads(a.contract.read_text())
+    mode = contract.get("completionMode", "return_to_start")
     if phase == "compute":
         pass  # reviewed, and recorded in the row, by the "ask" phase
     elif a.accept_no_visual_review:
@@ -415,7 +457,7 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
         from .final_review import vision_client, review_source, save_review, whole_window
         with timed("source_review"):
             review = review_source(video, whole_window(video), _posture_checked(contract, registration),
-                                   _Queued(vision_client("source", a.llama_url), a.llama_url), registration,
+                                   vision_client("source", a.llama_url), registration,
                                    measured=measured)
         if measured:
             row["completeness"] = "measured"
@@ -425,6 +467,8 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
             failed = ", ".join(key for key, value in review.criteria.items() if not value)
             # a review that could not run is a processing error, not a verdict on the video
             error = RuntimeError if review.status == "unavailable" else ValueError
+            if error is ValueError and failed:
+                row["refused"] = f"source review {review.status}: {failed}"  # without the model's free text
             raise error(f"source review {review.status}: {failed} {review.reason}".strip())
         row["sourceReview"] = "passed"
     if phase == "ask":
@@ -629,8 +673,9 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
     Returns (contract, clips entries). ``backends`` stays open so a batch can share the loaded models.
     Raises ``OSError``/``ValueError``/``KeyError`` for a bad contract or out-dir.
     ``a.run`` names the invocation: windows rejected by its fits are skipped, earlier invocations' are retried.
-    With ``a.phase`` (and ``a.run``, naming the batch run whose answers are current): "ask" sets ``a.waiting``
-    when a source awaits compute; "compute" sets ``a.pending`` when a further window needs the model first.
+    With ``a.phase`` (and ``a.run``, naming the batch run whose answers are current): "detect" only cuts and
+    detects (``_detect_ahead``);
+    "ask" sets ``a.waiting`` when a source awaits compute; "compute" sets ``a.pending`` when a further window needs the model first.
     """
     a.out_dir.mkdir(parents=True, exist_ok=True)
     contract = json.loads(a.contract.read_text())
@@ -646,6 +691,10 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
     if run and state.get("fitRun") != run:
         state.pop("fitRejected", None)
         state["fitRun"] = run
+    if phase == "detect":
+        _detect_ahead(a, contract, state, save)
+        return contract, []
+    ahead = phase == "ask" and "detected" in state  # only those windows; the rest wait for the first card
     if not a.prepared_only and phase != "compute" and not (run and state.get("askedRun") == run):
         try:
             with resources.timed("discovery"):
@@ -658,14 +707,17 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
     state.pop("noGoodVideo", None)
     # once a window has been turned down, the next ones are prepared together and then judged in order
     want = MAX_ALTERNATIVES if state.get("fitRejected") and not a.prepared_only else 1
-    for row in alternatives(a, state, clips, want):
+    one_at_a_time = not state.get("fitRejected")  # else the remaining videos are prepared and judged together
+    for row in alternatives(a, state, clips, want, search=not ahead):
         key = f"{row['id']}@{row['start']}"
         if key in state.get("fitRejected", {}):
             continue
+        if not one_at_a_time:
+            row["ordered"] = True  # judged in turn, the first that passes wins
         if _is_prepared(a, row, state["clips"].get(key)):
             clips.append({**state["clips"][key], **entry_base})
             fitting.append(key)
-            if not row.get("searched"):
+            if one_at_a_time and not row.get("searched"):
                 break  # the next source only if this one is turned down
             continue
         if a.prepared_only:
@@ -677,12 +729,15 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
         if phase == "compute" and not asked:
             a.pending = True
             break
+        if ahead and key not in state["detected"]:
+            a.pending = True
+            break
         try:
             entry = _prepare(a, row, dict(entry_base), backends)
             if entry is None:
                 a.waiting = True
                 clips.append(None)  # stops the window search as a prepared clip would
-                if not row.get("searched"):
+                if one_at_a_time and not row.get("searched"):
                     save()
                     break
                 continue
@@ -691,7 +746,7 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
             state["failures"].pop(key, None)
             clips.append(state["clips"][key])
             fitting.append(key)
-            if not row.get("searched"):
+            if one_at_a_time and not row.get("searched"):
                 save()
                 break
         except (ClientError, OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
@@ -705,16 +760,22 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
                 row["asked"] = {"run": a.run, "rejected": state["failures"][key]}
             print(f"candidate {key} failed: {exc}", file=sys.stderr)
         save()
+    if ahead and not clips and state["more"]:
+        a.pending = True
     state["fitting"] = fitting
     save()
     return contract, [clip for clip in clips if clip]
 
 
 def command(a: argparse.Namespace) -> int:
+    # a plan's child (``prepared_only``) uses the placement its batch made
+    placed = not a.prepared_only and first_card_server(a)[0]
+    a.placed = placed
     needs_model = not (a.prepared_only and a.defer_review or a.accept_no_visual_review and a.video)
     times = resources.collect_times()
     try:
-        with serving(a.llama_url) if needs_model else contextlib.nullcontext():
+        # alone, nothing asks while the cards compute, so a placed run needs no second server
+        with serving(a.llama_url) if needs_model and not placed else contextlib.nullcontext():
             return _generate(a)
     except ClientError as exc:
         print(f"vision model unavailable: {exc}", file=sys.stderr)
@@ -752,7 +813,7 @@ def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
     retried = fit_rejections(a.out_dir) > 0 and not a.prepared_only
     backends: dict = {}
     try:
-        contract, clips = prepare(a, backends)
+        contract, clips = _prepare_in_turns(a, backends) if getattr(a, "placed", False) else prepare(a, backends)
     except (OSError, ValueError, KeyError) as exc:
         print(f"usage/config error: {exc}", file=sys.stderr)
         return EXIT_USAGE, ""
@@ -762,16 +823,39 @@ def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
         _no_source(a.out_dir / STATE)
         return None if retried else EXIT_REJECTED, ""
     trials = _trials(a.out_dir / STATE, clips)
-    return _in_order(a, contract, trials) if trials else _fit(a, contract, clips)
+    # fitting needs no card, so the model is back on the first one for the output review
+    with model_server(a) if getattr(a, "placed", False) else contextlib.nullcontext():
+        return _in_order(a, contract, trials) if trials else _fit(a, contract, clips)
+
+
+def _prepare_in_turns(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
+    """``prepare`` with the model and the card stages taking turns on the first card."""
+    try:
+        for _ in range(MAX_ALTERNATIVES + 1 + len(a.video or ())):  # one round per further window at most
+            close_backends(backends)
+            a.phase = "detect"
+            prepare(a, backends)
+            a.phase = "ask"
+            with model_server(a), resources.placed(detector=beside_model()):
+                contract, clips = prepare(a, backends)
+            close_backends(backends)
+            if a.waiting:
+                a.phase = "compute"
+                contract, clips = prepare(a, backends)
+            if not a.pending:
+                break
+        return contract, clips
+    finally:
+        a.phase = None
 
 
 def _trials(path: Path, clips: list[dict]) -> list[tuple[str, dict]]:
-    """(window key, clip) in search order when several searched windows await a verdict, else nothing."""
+    """(window key, clip) in the order tried when several windows await a verdict one by one, else nothing."""
     state = json.loads(path.read_text())
     keys = {entry["registration_path"]: key for key, entry in state["clips"].items()}
-    searched = {f"{row['id']}@{row['start']}" for row in state["selected"] if row.get("searched")}
+    ordered = {f"{row['id']}@{row['start']}" for row in state["selected"] if row.get("searched") or row.get("ordered")}
     trials = [(keys.get(clip["registration_path"]), clip) for clip in clips]
-    return trials if len(trials) > 1 and all(key in searched for key, _ in trials) else []
+    return trials if len(trials) > 1 and all(key in ordered for key, _ in trials) else []
 
 
 def _in_order(a, contract: dict, trials: list) -> tuple[int, str]:
