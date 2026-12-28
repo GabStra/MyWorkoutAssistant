@@ -12,7 +12,7 @@ from scipy.spatial.transform import Rotation as Rot
 from ..contacts import holding_rows, runs_cyclic, sole_pitch
 from ..fit.canonical import STEP_CLEAR_M, swing_arc
 from ..physics.body import body_masks
-from ..mannequin import contact_height
+from ..mannequin import BODY_KG, contact_height
 from ..physics.clearance import drawn_body, floor_heights
 from ..physics.grip_selection import select_grip
 from ..render.rig_extras import frame_extras
@@ -22,6 +22,7 @@ from ..validate.intent import bearing_joints
 from . import align
 from .depth import body_lateral, depth_priors, unseen
 from .rig import DOFS, HI, I, LO, NAMES, ND, SH_CONE, SL, Rig, frame_of
+from .scene import DEFAULT_LOAD_KG
 
 DSIG, DMOVE = .08, .012  # metres: the steady sideways offset may be off by DSIG, its change over time by DMOVE
 
@@ -217,10 +218,14 @@ class Fit:
             held=s.current if 'BARBELL' not in s.eq else s.target
             apart=float(np.median(np.linalg.norm(held[:,I('left_wrist')]-held[:,I('right_wrist')],axis=1)))
             s.dist.append(('left_wrist','right_wrist',apart))
-        s.level=False; s.on_back=False
+        s.level=False; s.on_back=False; s.bar_share=0.    # carried bar mass per body mass, for the balance
         if 'BARBELL' in s.eq:
             s.level=True
-            if s.sel.pose.bar_position=='upper_back': s.on_back=True      # the hands keep their place in the chest's own frame
+            if s.sel.pose.bar_position=='upper_back':
+                s.on_back=True      # the hands keep their place in the chest's own frame
+                # the mass the simulation gives the bar (scene.py): counted as the body's own, it throws the hips far
+                # back to balance a hinge and straightens the knees the pictures show bent
+                s.bar_share=(s.sel.clip.load_kg or DEFAULT_LOAD_KG)/BODY_KG
     def angles(s,z): return (s.BI@z[:s.nz]).reshape(s.T,ND)
     def jac_fk(s,A,P):
         J=np.zeros((s.T,72,ND)); h=1e-5
@@ -300,7 +305,13 @@ class Fit:
         # straight, and the belief stays as small as the share seen
         visible=min(1.,max(share,4*share-1))
         s.straight={}       # (side, limb end) -> per frame, how far the images show that limb straight
+        cradle=not s.level and ('left_wrist','right_wrist') in {(a,b) for a,b,_ in s.dist}     # one free weight in both hands
         for joint,a_,c_,part in (('_elbow','_shoulder','_wrist','arms'),('_knee','_hip','_ankle','legs')):
+            # hands brought together on one weight send the elbows out: that bend is in no sagittal plane, so a side
+            # view shows a straight line where the arm is bent
+            if cradle and part=='arms':
+                for n in ('left','right'): s.straight[n,'wrist']=np.zeros(T)
+                continue
             mirrored=getattr(s.sel.pose.execution,part)=='mirrored'
             seen={}; in_view={}; bent={}
             for n in ('left','right'):
@@ -438,7 +449,7 @@ class Fit:
         if standing(s):
             use=sorted({I(n) for a,b,_ in MASS for n in (a,b)}|{I(n) for n in ('left_wrist','right_wrist','left_shoulder','right_shoulder','left_hip','right_hip')})
             at={j:i for i,j in enumerate(use)}
-            load=1. if s.on_back else 0.                    # a bar on the back counts towards the balance
+            load=s.bar_share                                # a bar on the back counts towards the balance
             def mid(Q,a,b): return (Q[:,at[I(a)]]+Q[:,at[I(b)]])/2
             # over the feet it stands on: a foot in the air is no support
             down=np.stack([s.spans[I(n+'_foot')] for n in ('left','right')],1).astype(float)
