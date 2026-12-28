@@ -656,7 +656,7 @@ def command(a: argparse.Namespace) -> int:
         for name in ("report_dir", "incremental_package"):
             if getattr(a, name):
                 setattr(a, name, getattr(a, name).resolve())
-        missing = [] if a.retained_only else generate.missing_assets(a.three_module, a.skip_review)
+        missing = [] if a.retained_only else generate.missing_assets(a.three_module, a.accept_no_visual_review)
         if missing:
             raise ValueError("missing before any work started: " + "; ".join(missing))
         os.chdir(REPOSITORY)  # the lane resolves relative model paths as the CPU processes do
