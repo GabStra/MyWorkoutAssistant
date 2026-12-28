@@ -47,11 +47,10 @@ def fit_input(candidate, window, seen, detector_pose, camera, report) -> FitInpu
         weight[:, j] = np.where(ok, np.nan_to_num(confidence), 0)
 
     if detector_pose.head is not None and "head" in names:  # the face is the only view of where the head points
-        j, ears = names.index("head"), detector_pose.head
-        seen_at = ears[:, 2] > 0
-        uv[:, j] = np.stack([np.interp(seconds, detector_pose.times_s[seen_at], ears[seen_at, a]) for a in (0, 1)], -1)
-        confidence = np.interp(seconds, detector_pose.times_s, ears[:, 2])
-        weight[:, j] = np.where(np.arange(length) < observed, confidence, 0)
+        head_uv, head_w = _head(detector_pose.times_s, detector_pose.head, seconds, uv, weight, np.asarray(candidate.fit.joints, float), names,
+                                camera.matrix @ turn.T, float(np.hypot(*camera.transform[:2])))
+        uv[:, names.index("head")] = head_uv
+        weight[:, names.index("head")] = np.where(np.arange(length) < observed, head_w, 0)
 
     spine_uv, spine_w = _spine(detector_pose, seconds, observed)
     grip = report.grip
@@ -68,6 +67,22 @@ def fit_input(candidate, window, seen, detector_pose, camera, report) -> FitInpu
                     spine_uv=spine_uv, spine_w=spine_w,
                     contacts=contacts,
                     handles=tuple(grip.handles) if grip else (), equipment=tuple(pose.equipment), hold=bool(pose.hold))
+
+
+def _head(times: np.ndarray, ears: np.ndarray, seconds: np.ndarray, uv: np.ndarray, weight: np.ndarray, joints: np.ndarray, names,
+          to_camera: np.ndarray, scale: float) -> tuple[np.ndarray, np.ndarray]:
+    """Image target and confidence of the head: the direction from the seen shoulders to the seen face, at the figure's
+    own reach. A raw face point would tip the head by however far the figure's shoulders sit from the seen ones."""
+    seen_at = ears[:, 2] > 0
+    face = np.stack([np.interp(seconds, times[seen_at], ears[seen_at, a]) for a in (0, 1)], -1)
+    shoulders = [names.index(f"{side}_shoulder") for side in ("left", "right")]
+    middle = uv[:, shoulders].mean(1)
+    reach = scale * np.linalg.norm(((joints[:, names.index("head")] - joints[:, shoulders].mean(1))
+                                    @ to_camera.T)[:, :2], axis=-1)
+    along = face - middle
+    along /= np.maximum(np.linalg.norm(along, axis=-1, keepdims=True), 1e-9)
+    confidence = np.minimum(np.interp(seconds, times, ears[:, 2]), weight[:, shoulders].min(1))
+    return middle + reach[:, None] * along, confidence
 
 
 def _spine(detector_pose, seconds: np.ndarray, observed: int) -> tuple[np.ndarray, np.ndarray]:

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from exercise_motion_v2.dynamics.evidence import _head as _head_target
 from exercise_motion_v2.reconstruct.observe import _head
 from exercise_motion_v2.source.evidence import pose_from_record
 from exercise_motion_v2.validate.source_agreement import Observation, _observed
@@ -48,3 +49,14 @@ def test_a_head_tipped_off_the_seen_face_is_reported():
     assert "video_mismatch:head:direction:30deg" in gaps
     report, gaps = _report(5.0)
     assert not any("head" in gap for gap in gaps)
+
+
+def test_head_target_points_from_the_seen_shoulders_to_the_face_at_the_figure_reach():
+    names = ["left_shoulder", "right_shoulder", "head"]
+    joints = np.tile([[-0.2, 1.4, 0], [0.2, 1.4, 0], [0, 1.65, 0]], (3, 1, 1)).astype(float)
+    uv = np.tile([[0.3, 0.5], [0.5, 0.5], [0, 0]], (3, 1, 1)).astype(float)
+    weight = np.tile([0.9, 0.8, 0.0], (3, 1))
+    ears = np.tile([0.7, 0.5, 0.95], (3, 1))  # straight to the right of the seen shoulders
+    times = np.arange(3.0)
+    target, confidence = _head_target(times, ears, times, uv, weight, joints, names, np.eye(3), 2.0)
+    assert np.allclose(target, [0.4 + 0.5, 0.5]) and np.allclose(confidence, 0.8)

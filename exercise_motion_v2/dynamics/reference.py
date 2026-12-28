@@ -13,9 +13,10 @@ from .solver import proxsuite
 
 # the input's spine follows the observed spine: it is tracked; the pull to neutral only fills what positions leave open
 IKW = dict(pelvis=1., spine1=2., spine2=2., spine3=2., neck=.7, head=.35)
-# pull of each vertebral angle toward neutral; only large hip-to-neck geometry overrides it
+# pull of each vertebral angle toward neutral; only large hip-to-neck geometry overrides it. The neck's is far
+# smaller: the head sits under 10 cm from it, so an equal pull would decide where the head points, not the head.
 SPINE_PRIOR = dict(lumbar_flex=.08, lumbar_side=.08, lumbar_rot=.1, thoracic_flex=.08, thoracic_side=.08, thoracic_rot=.1,
-                   neck_flex=.08, neck_side=.08, neck_rot=.08,
+                   neck_flex=.01, neck_side=.01, neck_rot=.01,
                    girdle_elev=.5, girdle_prot=.5)  # keep each collar near its observed angle
 STRAIGHT_ARM = .25   # sine of the elbow bend under which an arm shows no plane to fold it in
 SEED_GAIN_M = .03    # how much closer a folded start has to settle before it replaces the hanging one
