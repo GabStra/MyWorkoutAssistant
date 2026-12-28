@@ -146,6 +146,10 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     wraps = wraps_handle(joints, tuple(pose.joint_names), spec["objects"], bar)
     if wraps:
         joints = wrap_hands(joints, tuple(pose.joint_names))
+    # the head carries nothing: what the simulated neck did under a bar or its own weight is not what was filmed
+    joints = head_to_face(inp, joints, turn, names)
+    out["metrics"]["implement_in_body_cm"] = round(100 * implement_in_body(
+        joints, names, held, spec["objects"], out["cable_bar"]), 1)
     if bar is not None:  # measured on what is delivered, whether or not the simulation tied the hands to the bar
         out["metrics"]["palms_off_bar_cm"] = round(100 * palms_off_bar(joints, tuple(pose.joint_names), bar), 1)
     anchors = {side: np.asarray(a) for side, a in out["equipment"]["anchors"].items()}
@@ -155,7 +159,7 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
 
 
 def head_to_face(inp: FitInput, joints: np.ndarray, world, names) -> np.ndarray:
-    """The smoothed ``joints`` (world = ``world`` @ input) with the head pointing where the camera saw the face."""
+    """The ``joints`` (world = ``world`` @ input) with the head pointing where the camera saw the face."""
     face = getattr(inp, "face", None)
     if face is None:
         return joints
