@@ -23,7 +23,7 @@ from .ground import CONTACT_TOL_M, FootClearance, foot_clearance, infer_floor
 from .grounding import ground_legs, keep_head_above_floor
 from .hold import hold_bar, hold_rings, hold_weight, separate_dumbbells
 from .grip_held import HeldChoice, bar_spacing, held_margins, select_held
-from .grip_selection import SHARED, GripChoice, select_grip
+from .grip_selection import SHARED, GripChoice, cupped_gap, seen_hand_gap, select_grip
 from .margins import physics_gates
 from .native_foot import NativeFoot, load_native_feet
 from .plan import body_contact_rows, build_support_plan
@@ -59,7 +59,8 @@ def evaluate(points: np.ndarray, names, fps: float, *, times_s: np.ndarray | Non
              rigid_pair: RigidPair | None = None, native_feet: dict[str, NativeFoot] | None = None,
              loop: bool = True, dense: bool = True, dumbbell_sides: tuple[str, ...] = (),
              held: str | None = None, anchor_side: str | None = None,
-             anchor_level: str | None = None, grip_stated: str | None = None) -> PhysicsReport:
+             anchor_level: str | None = None, grip_stated: str | None = None,
+             hands_apart: float | None = None) -> PhysicsReport:
     """Measure contacts, bench support, shoe clearance, articulation and the native physics gates.
 
     ``observed_contact`` (PoseTrack.observed_contact) decides floor contact when given; the geometric
@@ -80,7 +81,7 @@ def evaluate(points: np.ndarray, names, fps: float, *, times_s: np.ndarray | Non
     art = check_articulation(points, names)
     body = body_masks(observed_contact, len(points))
     contacts = contact_list(feet, pads, gaps) + body_contact_rows(body)
-    grip = select_grip(points, names, dumbbell_sides, grip_stated) if dumbbell_sides else None
+    grip = select_grip(points, names, dumbbell_sides, grip_stated, hands_apart) if dumbbell_sides else None
     if held and dumbbell_sides:
         raise ValueError("dumbbells and a held implement are exclusive")
     if held == "BARBELL" and rigid_pair is None:

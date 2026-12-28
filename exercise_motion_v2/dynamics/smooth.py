@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 import scipy.sparse as sp
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter1d, median_filter
 from scipy.spatial.transform import Rotation as Rot
 
 from ..contacts import holding_rows, runs_cyclic, sole_pitch
@@ -15,6 +15,7 @@ from ..physics.body import body_masks
 from ..mannequin import BODY_KG, contact_height
 from ..physics.clearance import drawn_body, floor_heights
 from ..physics.grip_selection import select_grip
+from ..physics.hold import cup_hands
 from ..render.rig_extras import frame_extras
 from ..source.refine import bend_visibility
 from ..validate.policy import RANGE_PRESERVED_RATIO
@@ -121,6 +122,26 @@ def ties(J,fps,K,hold):
         root=np.array([find(i) for i in range(K)])
         lab[:,cols]=root[:,None]; report[name]=held/T
     return lab,report
+def seen_elbow_bend(inp):
+    """(T,) radians: how far the elbows are bent in the pictures, the arms moving as one. An arm counts where it is
+    detected and neither of its bones is mostly along the camera ray; both are averaged, gaps filled round the loop."""
+    T=len(inp.target); scale=float(np.hypot(*inp.image_transform[:2])); bent=np.full((T,2),np.nan)
+    fps=(T-1)/(inp.times[-1]-inp.times[0])
+    for k,side in enumerate(('left','right')):
+        j=[I(f'{side}_{n}') for n in ('shoulder','elbow','wrist')]
+        u=inp.u[:,j[0]]-inp.u[:,j[1]]; v=inp.u[:,j[2]]-inp.u[:,j[1]]
+        lu,lv=np.linalg.norm(u,axis=1),np.linalg.norm(v,axis=1)
+        bones=[np.median(np.linalg.norm(inp.current[:,I(a)]-inp.current[:,I(b)],axis=1))*scale for a,b in
+               ((f'{side}_shoulder',f'{side}_elbow'),(f'{side}_elbow',f'{side}_wrist'))]
+        seen=(inp.w[:,j].min(1)>.5)&(lu>.4*bones[0])&(lv>.4*bones[1])
+        cosine=(u*v).sum(1)/np.maximum(lu*lv,1e-9)
+        bent[seen,k]=np.pi-np.arccos(np.clip(cosine[seen],-1,1))
+    rows=np.nonzero(np.isfinite(bent).any(1))[0]
+    if not len(rows): return np.zeros(T)
+    filled=np.interp(np.arange(T),rows,np.nanmean(bent[rows],axis=1),period=T)
+    return gaussian_filter1d(median_filter(filled,max(3,int(round(fps*.3))|1),mode='wrap'),fps*.1,mode='wrap')
+
+
 class Fit:
     def __init__(s,inp,turn=0.,jerk=SJERK,even=False):
         s.jerk=jerk; s.inp=inp; s.even=even      # elbows keep about one bend
@@ -132,6 +153,9 @@ class Fit:
         s.R,s.yaw_deg,s.yaw_from=align.yaw_to_axis(s.target)
         s.R=Rot.from_euler('y',turn,degrees=True).as_matrix()@s.R; s.yaw_deg+=turn
         s.target=s.target@s.R.T; s.current=s.current@s.R.T; s.pull={}
+        s.apart=getattr(inp.candidate.pose,'hands_apart',None)
+        if apart:=s.apart:     # one head cupped: the footage shows the arms together, not as rebuilt
+            s.target=cup_hands(s.target,NAMES,apart,seen_elbow_bend(inp))
         s.rig=Rig(s.target,s.current); s.A0=s.rig.ik(s.target)
         s.sel=inp.candidate
         if s.sel.clip.held_limbs: s.K+=s.K%2
@@ -217,7 +241,7 @@ class Fit:
             # one weight in both hands holds them as far apart as the kinematic fit held it; a bar, as the input has them
             held=s.current if 'BARBELL' not in s.eq else s.target
             apart=float(np.median(np.linalg.norm(held[:,I('left_wrist')]-held[:,I('right_wrist')],axis=1)))
-            s.dist.append(('left_wrist','right_wrist',apart))
+            s.dist.append(('left_wrist','right_wrist',s.apart or apart))     # cupped: as seen
         s.level=False; s.on_back=False; s.bar_share=0.    # carried bar mass per body mass, for the balance
         if 'BARBELL' in s.eq:
             s.level=True
@@ -305,7 +329,12 @@ class Fit:
         # straight, and the belief stays as small as the share seen
         visible=min(1.,max(share,4*share-1))
         s.straight={}       # (side, limb end) -> per frame, how far the images show that limb straight
-        cradle=not s.level and ('left_wrist','right_wrist') in {(a,b) for a,b,_ in s.dist}     # one free weight in both hands
+        # hands on one cupped head: the elbows keep the bend the pictures show, soft where the arms only look straight
+        soft=seen_elbow_bend(s.inp) if s.apart else None
+        # one free weight in both hands, a palm under each head. Hands cupping one head do not send the elbows out,
+        # so there a straight arm in the picture is read as for any other
+        cradle=(not s.level and not s.apart
+                and ('left_wrist','right_wrist') in {(a,b) for a,b,_ in s.dist})
         for joint,a_,c_,part in (('_elbow','_shoulder','_wrist','arms'),('_knee','_hip','_ankle','legs')):
             # hands brought together on one weight send the elbows out: that bend is in no sagittal plane, so a side
             # view shows a straight line where the arm is bent
@@ -335,7 +364,8 @@ class Fit:
                 rows_=np.nonzero(seen[n]>0)[0]
                 if not len(rows_): continue
                 Sel_=sp.csr_matrix((seen[n][rows_]/np.radians(4),(np.arange(len(rows_)),rows_*ND+SL[n+joint].start)),(len(rows_),T*ND))
-                s.Az=sp.vstack([s.Az,Sel_@s.BI]).tocsr(); s.bz=np.concatenate([s.bz,np.zeros(len(rows_))])
+                kept=soft[rows_]*seen[n][rows_]/np.radians(4) if soft is not None and part=='arms' else np.zeros(len(rows_))
+                s.Az=sp.vstack([s.Az,Sel_@s.BI]).tocsr(); s.bz=np.concatenate([s.bz,kept])
         s.spine=spine_evidence(s)
         flex=[SL[f'spine{k}'].start for k in (1,2,3)]                  # neutral only as far as the curve is not seen
         hold_=np.where(np.isin(cols,flex)[None,:],1-.75*s.spine[0][:,None],1.).ravel()
@@ -503,9 +533,11 @@ class Fit:
         rows=np.arange(T)
         for k,(j,parent,target) in enumerate(terms):
             if s.even and NAMES[j].endswith('wrist'): continue
-            # a straight limb points one way: its two bones cannot each hold a sideways offset of their own
+            # a straight limb points one way: its two bones cannot each hold a sideways offset of their own (the offsets
+            # hands measured on one cupped head give them lie on one line, so those still hold)
             side,joint=NAMES[j].split('_')
-            held_=amp*np.sqrt(1-s.straight[side,'wrist' if joint in ('elbow','wrist') else 'ankle'])
+            one_way=joint in ('elbow','wrist') and s.apart
+            held_=amp*(1 if one_way else np.sqrt(1-s.straight[side,'wrist' if joint in ('elbow','wrist') else 'ankle']))*np.ones(T)
             dev=((P[:,j]-P[:,parent])*x).sum(1)
             cols=np.concatenate([ix[:,j],ix[:,parent]],1).ravel(); rr=np.repeat(rows,6)
             # motion along the ray needs evidence; the steady part is held loosely to the simplest value
@@ -743,7 +775,7 @@ def _fit(inp: FitInput, jerk: float) -> dict:
     if 'DUMBBELL' in pose.equipment and pose.acting_side=='both':    # one weight in both hands
         spacing=dict(((a,b),d) for a,b,d in f.dist)[('left_wrist','right_wrist')]
         for outer in range(3):
-            g=select_grip(f.rig.fk(f.angles(z)),NAMES,(pose.acting_side,),pose.grip)
+            g=select_grip(f.rig.fk(f.angles(z)),NAMES,(pose.acting_side,),pose.grip,pose.hands_apart)
             if g.clearance_m>=0: break
             # the weight touches the arms that hold it: hands a little further apart
             f.dist=[(a,b,min(d-g.clearance_m+.006,spacing+.02)) if (a,b)==('left_wrist','right_wrist') else (a,b,d) for a,b,d in f.dist]   # at most 2 cm

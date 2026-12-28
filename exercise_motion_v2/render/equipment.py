@@ -39,7 +39,8 @@ def _dumbbell_parts():
     return parts
 
 
-def _dumbbell(side, handle, count, shift):
+def _dumbbell(side, handle, count, shift, palms=None):
+    """``palms``: (2,T,3) left and right, given where both cup one head rather than sit under a head each."""
     start, end, center = handle.start, handle.end, handle.center
     if any(v.shape != (count, 3) or not np.isfinite(v).all() for v in (start, end, center)):
         raise ValueError("invalid handle track")
@@ -52,6 +53,10 @@ def _dumbbell(side, handle, count, shift):
              for p, q in zip(center + shift, rotations, strict=True)]
     contacts = ({"left_hand": [-DUMBBELL_HEAD_M, 0, 0], "right_hand": [DUMBBELL_HEAD_M, 0, 0]}
                 if side == "both" else {f"{side}_hand": [0, 0, 0]})
+    if palms is not None:  # where the hands really are on the hanging weight: the body is simulated that far apart
+        frames = Rotation.from_quat(rotations).inv()
+        contacts = {f"{hand}_hand": np.median(frames.apply(palm - center), axis=0).tolist()
+                    for hand, palm in zip(("left", "right"), palms, strict=True)}
     return dict(kind="DUMBBELL", contacts=contacts, parts=_dumbbell_parts(), poses=poses)
 
 
@@ -193,7 +198,7 @@ def _bench(points, names, pads, floor_y, shift):
     return objects
 
 
-def equipment_constraints(points, names, *, equipment, handles, pads, floor_y, vest=None):
+def equipment_constraints(points, names, *, equipment, handles, pads, floor_y, vest=None, palms=None):
     """Build equipmentConstraints from explicit kinds and the corresponding physics geometry."""
     kinds = equipment_kinds(equipment)
     if not kinds:
@@ -212,7 +217,7 @@ def equipment_constraints(points, names, *, equipment, handles, pads, floor_y, v
         raise ValueError("invalid equipment coordinate frame")
     shift = center_xz(points)[0, 0] - points[0, 0]
     build = (lambda side: _held(family, side, handles[side], len(points), shift)) if family else (
-        lambda side: _dumbbell(side, handles[side], len(points), shift))
+        lambda side: _dumbbell(side, handles[side], len(points), shift, palms))
     objects = [build(side) for side in sorted(handles)]
     if "RACK" in kinds:
         objects.append(_rack(objects[0], points, names, floor_y, shift, "BENCH" in kinds))

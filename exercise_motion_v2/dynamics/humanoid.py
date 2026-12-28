@@ -499,7 +499,9 @@ class Model:
                 axis = np.array([0, 0, 1.])
                 if len(hands) > 1:  # two-handed: the axis joins the hands, centre between them
                     d = float(np.linalg.norm(hands[0][1] - hands[1][1]))
-                    if kind == 'CABLE':
+                    if kind == 'DUMBBELL' and spec.get('hands_apart'):  # cupped under one head: as far apart as seen
+                        d = max(spec['hands_apart'] - 2 * GRIP_INSET, 2 * GRIP_INSET)
+                    elif kind == 'CABLE':
                         # the scene's grip points are the drawn shaft ends, which overhang the palms: the hands are as far
                         # apart on the handle as the input has them
                         palm = [J0[ix[s + '_wrist']] * .4 + J0[ix[s + '_hand']] * .6 for s in ('left', 'right')]

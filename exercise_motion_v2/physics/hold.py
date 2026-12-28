@@ -13,7 +13,7 @@ from ..contacts import two_bone
 from ..implements import DUMBBELL_HEAD_M
 from .grip import palm_center
 from .grip_held import HeldChoice, obstacle_gaps, select_held
-from .grip_selection import measure_grip, select_grip, shared_grip
+from .grip_selection import cup_palms, measure_grip, select_grip, shared_grip
 
 CLEARANCE_M = .006          # spare room for the interpolation between stored frames
 # Declared resting place -> (bar ahead of the shoulder line, elbow direction ahead and up), in the trunk's frame.
@@ -63,7 +63,8 @@ def _reach(points, names, targets, elbows=None) -> np.ndarray:
     for _ in range(PASSES):
         for side in ("left", "right"):
             wrist = out[:, names.index(f"{side}_wrist")]
-            solve_arm(out, names, side, wrist + targets[side] - palm_center(out, names, side), elbows)
+            solve_arm(out, names, side, wrist + targets[side] - palm_center(out, names, side),
+                      elbows[side] if isinstance(elbows, dict) else elbows)
     return out
 
 
@@ -193,22 +194,68 @@ def hold_bar(points: np.ndarray, names, fps: float, *, loop: bool, kind: str = "
     return place(push)
 
 
-def hold_weight(points: np.ndarray, names, fps: float, *, loop: bool) -> np.ndarray:
-    """A palm under each head of one free weight, with the weight pushed just clear of the body."""
+def _elbows_in(points, names) -> dict:
+    """Where each elbow aims with the hands together: square to the shoulder line and to the way the arm reaches,
+    so it is not sent out, and to the side the arms mostly bend to, one way for both and the whole clip."""
+    at = lambda name: points[:, names.index(name)]
+    out = at("right_shoulder") - at("left_shoulder")
+    out = out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+    hands = .5 * (at("left_wrist") + at("right_wrist"))
+    pole, bent = {}, 0.
+    for side in ("left", "right"):
+        reach = hands - at(f"{side}_shoulder")
+        normal = np.cross(out, reach - out * np.sum(reach * out, axis=1, keepdims=True))
+        pole[side] = normal / np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-9)
+        bent += float(np.sum((at(f"{side}_elbow") - at(f"{side}_shoulder")) * pole[side]))
+    return {side: way if bent >= 0 else -way for side, way in pole.items()}
+
+
+def cup_hands(points: np.ndarray, names, apart: float, bend: np.ndarray) -> np.ndarray:
+    """Both arms re-solved to hands ``apart`` with each elbow bent ``bend`` (T,) radians, as the footage shows them,
+    and not sent out: arms rebuilt spread that the footage shows together had their depth, and so their bend, guessed
+    wrong. Each arm keeps the way it reaches from between the shoulders to between the hands."""
+    names = tuple(names)
+    at = lambda name: points[:, names.index(name)]
+    pole = _elbows_in(points, names)
+    across = at("right_shoulder") - at("left_shoulder")
+    width = np.linalg.norm(across, axis=1, keepdims=True)
+    across = across / np.maximum(width, 1e-9)
+    reach = .5 * (at("left_wrist") + at("right_wrist") - at("left_shoulder") - at("right_shoulder"))
+    reach = reach - across * np.sum(reach * across, axis=1, keepdims=True)
+    reach = reach / np.maximum(np.linalg.norm(reach, axis=1, keepdims=True), 1e-9)
+    out = points.copy()
+    for side, sign in (("left", 1.), ("right", -1.)):
+        upper = np.linalg.norm(at(f"{side}_elbow") - at(f"{side}_shoulder"), axis=1, keepdims=True)
+        fore = np.linalg.norm(at(f"{side}_wrist") - at(f"{side}_elbow"), axis=1, keepdims=True)
+        length = np.sqrt(upper ** 2 + fore ** 2 + 2 * upper * fore * np.cos(bend)[:, None])
+        inward = (width - apart) / 2
+        ahead = np.sqrt(np.maximum(length ** 2 - inward ** 2, 0.))
+        solve_arm(out, names, side, at(f"{side}_shoulder") + reach * ahead + sign * across * inward, pole[side])
+    return out
+
+
+def hold_weight(points: np.ndarray, names, fps: float, *, loop: bool, apart: float | None = None) -> np.ndarray:
+    """Both hands on one free weight, a palm under each head or (``apart``) both cupping one, with the weight pushed
+    just clear of the body."""
     names = tuple(names)
     left, right = (palm_center(points, names, side) for side in ("left", "right"))
     across = (right - left) / np.maximum(np.linalg.norm(right - left, axis=1, keepdims=True), 1e-9)
-    centre, half = .5 * (left + right), DUMBBELL_HEAD_M
+    centre, half, elbows = .5 * (left + right), DUMBBELL_HEAD_M, None
+    if apart is not None:
+        half, elbows = apart / 2, _elbows_in(points, names)
+
+    def held(points):
+        return points if apart is None else cup_palms(points, names)
 
     def place(push):
-        return place_at(points, names, centre + push[:, None] * direction, across, half)
+        return held(place_at(points, names, centre + push[:, None] * direction, across, half, elbows))
 
-    base = shared_grip(place_at(points, names, centre, across, half), names)
+    base = shared_grip(held(place_at(points, names, centre, across, half, elbows)), names, apart)
     direction = separating_direction(points, names, HeldChoice("DUMBBELL", base.handles, base.margins_m),
                                      centre, fps, loop=loop)
     push = np.full(len(points), np.nan)
     for step in np.arange(0., MAX_PUSH_M + PUSH_STEP_M, PUSH_STEP_M):
-        clear = shared_grip(place(np.full(len(points), step)), names).other_body_m >= CLEARANCE_M
+        clear = shared_grip(place(np.full(len(points), step)), names, apart).other_body_m >= CLEARANCE_M
         push = np.where(np.isnan(push) & clear, step, push)
         if not np.isnan(push).any():
             break

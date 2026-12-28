@@ -1,9 +1,10 @@
 """Choose a consistent dumbbell grip from measured clearance over the entire clip."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.spatial.transform import Rotation, Slerp
 
 from ..implements import DUMBBELL_HEAD_RADIUS_M, grip_rotations
@@ -27,6 +28,7 @@ class GripChoice:
     arm_m: np.ndarray
     pair_m: np.ndarray
     other_body_m: np.ndarray
+    cupped: bool = False  # both hands cup one head of the one weight, not a palm under each
 
     @property
     def margins_m(self):
@@ -148,12 +150,103 @@ def _clearance(points, names, angle_deg, handles):
 SHARED = "both"
 
 
-def shared_grip(points, names) -> GripChoice:
-    """One weight cradled by both hands: a palm under each head, the handle along the line joining them.
+# Two ways both hands hold one weight. A palm under each head puts the palms a head spacing apart; hands closer
+# than one head is wide cannot be doing that, so they cup one head together and the rest hangs below them.
+CUPPED_MAX_M = 2 * DUMBBELL_HEAD_RADIUS_M
+CUPPED_MIN_M = .11      # two forearms either side of the handle
+HAND_HALF_WIDTH_M, HAND_HALF_DEPTH_M = .021, .008   # the drawn hand
+CUP_AT_M = HANDLE_HALF_M + .012 - HAND_HALF_DEPTH_M    # palms along the handle from the middle: flat on the held plate
+PALM_ASIDE_M = HANDLE_RADIUS_M + HAND_HALF_WIDTH_M      # palms from the handle's axis: either side, touching it
+PALM_RISE = np.radians(30.)        # hands angled up to that plate, the wrists below it
+MAX_WRIST_BEND = np.radians(85.)
+MIN_LATERAL_IN_VIEW = .35          # share of the body's left-right axis the camera must see to measure a spacing
+MAX_TILT_DEG, TILT_STEP_DEG = 75, 5
 
-    The detector has no object, so the hold is assumed: two forearms do not fit on one handle.
-    """
+
+def seen_hand_gap(wrists, shoulders, confidence, shoulder_width: float, lateral_in_view: float) -> float | None:
+    """Metres between the wrists sideways, from the detections: their gap along the seen shoulder line, as a share of
+    it. ``wrists``, ``shoulders``: (T,2,2) left and right image points; ``confidence``: (T,) lowest of the four.
+    None where the camera looked too nearly along the shoulders or too little was detected."""
+    across = shoulders[:, 1] - shoulders[:, 0]
+    square = np.sum(across * across, axis=1)
+    good = (confidence >= .5) & np.isfinite(square) & (square > 1e-12) & np.isfinite(wrists).all((1, 2))
+    if lateral_in_view < MIN_LATERAL_IN_VIEW or good.sum() < max(3, .25 * len(good)):
+        return None
+    share = np.sum((wrists[good, 1] - wrists[good, 0]) * across[good], axis=1) / square[good]
+    return float(np.median(np.abs(share)) * shoulder_width)
+
+
+def cupped_gap(seen: float | None) -> float | None:
+    """The spacing of hands cupping one head, or None where the evidence says a palm is under each (or nothing)."""
+    return None if seen is None or seen >= CUPPED_MAX_M else max(seen, CUPPED_MIN_M)
+
+
+def cup_pose(points, names) -> tuple[np.ndarray, np.ndarray]:
+    """``(centre, axis)`` (T,3) of a weight hanging from two hands cupped under its upper head, ``axis`` towards
+    that head. It hangs plumb, and swings aside only as far as the arms and body require, one way for the clip."""
     points = require_finite(points, names)
+    palms = [palm_center(points, names, side) for side in SIDES]
+    middle = (palms[0] + palms[1]) * .5
+    across = unit((palms[1] - palms[0]) * [1., 0., 1.], np.array([1., 0., 0.]))
+    aside = np.cross(np.broadcast_to([0., 1., 0.], across.shape), across)
+    probes, radii = _body_probes(points, names)
+    tilts = np.radians(np.arange(0, MAX_TILT_DEG + 1, TILT_STEP_DEG))
+
+    def pose(tilt, sign):
+        axis = np.cos(tilt)[:, None] * [0., 1., 0.] - sign * np.sin(tilt)[:, None] * aside
+        return middle - CUP_AT_M * axis, axis
+
+    def needed(sign):
+        gaps = np.stack([_body_gap(probes, radii, *pose(np.full(len(points), t), sign)).min(axis=1) for t in tilts])
+        clear = gaps >= 0.
+        best = np.where(clear.any(axis=0), clear.argmax(axis=0), gaps.argmax(axis=0))
+        return float(-np.minimum(gaps[best, np.arange(len(points))], 0.).sum()), float(tilts[best].mean()), sign, tilts[best]
+
+    _, _, sign, tilt = min((needed(sign) for sign in (1., -1.)), key=lambda row: row[:2])
+    window = min(5, len(points))
+    tilt = gaussian_filter1d(maximum_filter1d(tilt, window, mode="wrap"), window / 3, mode="wrap")
+    return pose(tilt, sign)
+
+
+def cup_palms(points, names) -> np.ndarray:
+    """Both wrists bent so the palms sit under the held head, side by side with the handle between them: each hand
+    rises to the plate, square to the line between the wrists, pointing the way the forearms mostly lean."""
+    points = require_finite(points, names)
+    up = np.broadcast_to([0., 1., 0.], (len(points), 3))     # the weight hangs plumb
+    at = lambda name: points[:, names.index(name)]
+    across = unit((at("right_wrist") - at("left_wrist")) * [1., 0., 1.], np.array([1., 0., 0.]))
+    way = np.cross(up, across)
+    way = way / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
+    forearms = {side: unit(at(f"{side}_wrist") - at(f"{side}_elbow"), np.array([0., 1., 0.])) for side in SIDES}
+    if sum(float(np.sum(forearm * way)) for forearm in forearms.values()) < 0:
+        way = -way
+    gap = np.linalg.norm((at("right_wrist") - at("left_wrist")) * [1., 0., 1.], axis=1)
+    out = points.copy()
+    for side, forearm in forearms.items():
+        wrist, hand = names.index(f"{side}_wrist"), names.index(f"{side}_hand")
+        length = np.linalg.norm(points[:, hand] - points[:, wrist], axis=1, keepdims=True)
+        reach = np.linalg.norm(palm_center(points, names, side) - points[:, wrist], axis=1)
+        inward = np.clip((gap / 2 - PALM_ASIDE_M) / np.maximum(reach, 1e-9), -.8, .8)[:, None]   # turned in to the handle
+        aim = np.sqrt(1. - inward ** 2) * way + inward * (across if side == "left" else -across)
+        aim = np.cos(PALM_RISE) * aim + np.sin(PALM_RISE) * up
+        cosine = np.clip(np.sum(forearm * aim, axis=1), -1., 1.)
+        bend = np.arccos(cosine)
+        aside = aim - forearm * cosine[:, None]
+        aside = aside / np.maximum(np.linalg.norm(aside, axis=1, keepdims=True), 1e-9)
+        turn = np.minimum(bend, MAX_WRIST_BEND)[:, None]
+        out[:, hand] = points[:, wrist] + length * (np.cos(turn) * forearm + np.sin(turn) * aside)
+    return out
+
+
+def shared_grip(points, names, apart: float | None = None) -> GripChoice:
+    """One weight held by both hands. ``apart`` (``cupped_gap``): both cup one head. None: a palm under each head,
+    the handle along the line joining them. Two forearms do not fit on one handle."""
+    points = require_finite(points, names)
+    if apart is not None:
+        center, axis = cup_pose(points, names)
+        half = axis * HANDLE_HALF_M
+        return replace(_clearance(points, names, 0., {SHARED: Handle(center - half, center + half, center)}),
+                       cupped=True)
     left, right = (palm_center(points, names, side) for side in SIDES)
     across = unit(right - left, np.array([0., 0., 1.]))
     reach = sum(unit(palm - points[:, names.index(f"{side}_elbow")], np.array([0., 1., 0.]))
@@ -169,10 +262,11 @@ SPARE_M = .006         # room for the interpolation between stored frames
 STATED_GRIPS = {"neutral": 0., "pronated": 90., "supinated": 90.}
 
 
-def select_grip(points, names, sides=SIDES, stated: str | None = None) -> GripChoice:
+def select_grip(points, names, sides=SIDES, stated: str | None = None,
+                apart: float | None = None) -> GripChoice:
     """The grip nearest the intended one that keeps the weight clear, the same for every frame and hand."""
     if tuple(sides) == (SHARED,):
-        return shared_grip(points, names)
+        return shared_grip(points, names, apart)
     # The approved definition decides, else the unstrained palm-in grip; turn only as far as clearance needs.
     target = STATED_GRIPS[stated or "neutral"]
     choices = []
@@ -194,4 +288,4 @@ def sample_grip(grip, points, names, positions, loop):
         half = rotations.apply([HANDLE_HALF_M, 0., 0.])
         center = sample_many(handle.center, positions, loop, "linear")
         handles[side] = Handle(center - half, center + half, center, handle.radius)
-    return _clearance(points, names, grip.angle_deg, handles)
+    return replace(_clearance(points, names, grip.angle_deg, handles), cupped=grip.cupped)

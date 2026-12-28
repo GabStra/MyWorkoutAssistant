@@ -54,6 +54,7 @@ from ..physics.placement import place_on_pads, rest_on_pads
 from ..physics.native_foot import native_foot_payload
 from ..mannequin import CONTACT_JOINTS
 from ..physics.torso import torso_shell
+from ..physics.grip import palm_center
 from ..rig_playback import fixed_rig
 from ..render.rig_extras import frame_extras
 from ..sampling import PLAYBACK_METHOD, dense_cursors, sample_playback
@@ -203,7 +204,9 @@ def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cycli
         if drawn:
             extras["equipmentConstraints"] = equipment_constraints(
                 points, names, equipment=drawn, handles=handles, pads=pads, floor_y=report.floor_y,
-                vest=vest_objects)
+                vest=vest_objects,
+                palms=[palm_center(points, names, side) for side in ("left", "right")]
+                if getattr(report.grip, "cupped", False) else None)
     if (yaw := side_on_yaw(points, names)) is not None:
         extras["wearDisplay"] = {"viewYawDegrees": yaw}
     if clip.ground_contact:
@@ -390,8 +393,30 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         return replace(aligned, equipment=clip.equipment, acting_side=side, visibility=visibility(clip),
                        straight_legs=straight_legs(clip, aligned), unseen_lateral=side_on(clip),
                        anchor=(clip.anchor_side, clip.anchor_level), bar_position=clip.bar_position,
-                       grip=clip.grip, cable_handle=clip.cable_handle,
+                       grip=clip.grip, cable_handle=clip.cable_handle, hands_apart=cupped_hands(clip, aligned),
                        source_repairs=result_of(clip).repairs + repairs)
+
+    def cupped_hands(clip, aligned) -> float | None:
+        """Which way both hands hold one dumbbell, from how far apart the footage shows them."""
+        if not ("DUMBBELL" in clip.equipment and clip.acting_side == physics_pkg.SHARED and clip.registration_sha):
+            return None
+        paths = source_paths(clip, inputs)
+        evidence = load_evidence(paths[1], paths[2], raw=clock_of(clip),
+                                 clock_path=paths[3] if len(paths) > 3 else None)
+        if evidence.pose is None or (depth := view_axis(clip)) is None:
+            return None
+        seen = labelled(clip, evidence)
+        rows = [list(seen.names).index(f"{side}_{joint}") for joint in ("wrist", "shoulder")
+                for side in ("left", "right")]
+        points, confidence = seen.joints[:, rows], seen.confidence[:, rows].min(axis=1)
+        names = list(aligned.joint_names)
+        across = aligned.joints[:, names.index("right_shoulder")] - aligned.joints[:, names.index("left_shoulder")]
+        width = np.linalg.norm(across, axis=1)
+        lateral = (across / width[:, None]).mean(axis=0)
+        lateral, depth = lateral / np.linalg.norm(lateral), depth / np.linalg.norm(depth)
+        in_view = float(np.sqrt(max(0., 1. - float(lateral @ depth) ** 2)))
+        return physics_pkg.cupped_gap(physics_pkg.seen_hand_gap(
+            points[:, :2], points[:, 2:], confidence, float(np.median(width)), in_view))
 
     def visibility(clip) -> tuple:
         """How much the footage vouches for each joint: detector confidence, less where the reconstruction
@@ -513,7 +538,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             return physics_pkg.separate_dumbbells(joints, tuple(pose.joint_names), fps_of(pose), loop=cyclic,
                                                  grip=pose.grip)
         if "DUMBBELL" in pose.equipment and pose.acting_side == physics_pkg.SHARED:
-            held = physics_pkg.hold_weight(joints, tuple(pose.joint_names), fps_of(pose), loop=cyclic)
+            held = physics_pkg.hold_weight(joints, tuple(pose.joint_names), fps_of(pose), loop=cyclic,
+                                           apart=pose.hands_apart)
             return remirrored(pose, held)
         if family == "RINGS":
             return physics_pkg.hold_rings(joints, tuple(pose.joint_names))
@@ -583,7 +609,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
                                     reference=pose.joints, loop=cyclic, dumbbell_sides=sides,
                                     held=held_implement(pose.equipment),
                                     anchor_side=pose.anchor[0], anchor_level=pose.anchor[1],
-                                    grip_stated=pose.grip)
+                                    grip_stated=pose.grip, hands_apart=pose.hands_apart)
 
     def assess(pose, fit_result, report, playback, endpoints):
         art = to_artifact(pose, fit_result, cyclic, report.floor_y)
