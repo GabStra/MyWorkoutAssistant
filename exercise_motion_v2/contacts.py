@@ -138,6 +138,16 @@ def chosen_contacts(rows, points: np.ndarray, names):
         yield row, chosen
 
 
+def floor_supports(rows, points: np.ndarray, names) -> dict[str, bool]:
+    """Joint -> whether it is declared to bear on the floor all the time, for every joint declared to bear there."""
+    out: dict[str, bool] = {}
+    for (part, _, on, _, role, when), chosen in chosen_contacts(rows, points, names):
+        if on == "floor" and role == "bears" and CONTACT_PARTS[part][0] in FLOOR_JOINTS:
+            for joint in chosen:
+                out[joint] = out.get(joint, False) or when == "throughout"
+    return out
+
+
 def resolve_contacts(rows, points: np.ndarray, names) -> tuple[dict, dict, tuple[str, ...]]:
     """(joint -> bears on the floor, sole -> "floor" | "surface" to anchor, contacts that are not enforced).
 

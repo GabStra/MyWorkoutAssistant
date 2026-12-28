@@ -49,6 +49,12 @@ def body_contacts(observation: dict, pose: Pose2D) -> tuple[ContactSpan, ...]:
     return tuple(spans)
 
 
+def resting_height(points: np.ndarray, names, joint: str) -> float:
+    """Height of the joint centre above the surface its part rests on."""
+    part = joint.split("_")[-1]
+    return contact_height(points, names, joint) if part in CONTACT_ENDS else RADIUS_M[part]
+
+
 def _plane(points):
     """(centroid, unit normal, second principal extent) of (N, 3)."""
     centre = points.mean(axis=0)
@@ -69,9 +75,7 @@ def level_on_supports(points: np.ndarray, names, contacts: dict) -> tuple[np.nda
 
     def resting(clip, name):
         position = np.median(clip[masks[name], idx[name]], axis=0)
-        part = name.split("_")[-1]
-        height = contact_height(clip, names, name) if part in CONTACT_ENDS else RADIUS_M[part]
-        return position - [0.0, height, 0.0]
+        return position - [0.0, resting_height(clip, names, name), 0.0]
 
     base: list[str] = []
     for name in sorted(masks, key=lambda n: resting(points, n)[1]):
