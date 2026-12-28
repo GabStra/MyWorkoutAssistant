@@ -485,8 +485,13 @@ class Model:
                 pos = upper_back_mount(np.array([list(p.values())]), tuple(p), radius)[0]
                 self.shaft_radius = radius
                 axis = np.array([1., 0, 0])
-                # the bar rests on the trunk, so the hands carry none of it and are not tied to it (they follow the motion)
-                self.assumed.append(f'ASSUMED {name}: rests on the upper back, rigid to the thorax; hands not constrained to the bar')
+                # the bar rests on the trunk, so the hands carry none of it, but they hold it and cannot leave it
+                for hand, drawn in hands:
+                    half = max(spec['bar_grip_m'] / 2 - GRIP_INSET, GRIP_INSET) if spec.get('bar_grip_m') else abs(drawn[0])
+                    at = pos + axis * (half if hand == 'left' else -half)
+                    self._loop(eq, f'{name}_{hand}_grip', host, hand + '_hand', at - p[bodies[host][1]],
+                               self.grip_local(hand))
+                self.assumed.append(f'ASSUMED {name}: rests on the upper back, rigid to the thorax')
             else:
                 side = hands[0][0]
                 host = side + '_hand'
