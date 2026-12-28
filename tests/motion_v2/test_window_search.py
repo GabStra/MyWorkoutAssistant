@@ -2,15 +2,19 @@
 import json
 from types import SimpleNamespace
 
-from exercise_motion_v2.orchestrate import windows
+import numpy as np
+
+from exercise_motion_v2.orchestrate import slow_motion, windows
 
 
 def test_discovered_videos_take_turns_until_the_search_budget(tmp_path, monkeypatch):
     contract = tmp_path / "contract.json"
     contract.write_text(json.dumps({"completionMode": "return_to_start"}))
-    spans = {"a.mp4": [(20.0, 24.0), (30.0, 34.0), (40.0, 44.0)], "b.mp4": [(8.0, 11.0)]}
+    spans = {"a.mp4": [(12.0, 16.0), (20.0, 24.0), (30.0, 34.0), (40.0, 44.0)], "b.mp4": [(8.0, 11.0)]}
     monkeypatch.setattr(windows, "sampled_pose", lambda video, *_: (video.name, 1.0))
     monkeypatch.setattr(windows, "repetition_spans", lambda frames, *_, **__: spans[frames])
+    replay = {"a.mp4": [(11.0, 17.0)]}  # edited-in slow motion: never offered
+    monkeypatch.setattr(windows.slow_motion, "slowed_spans", lambda video: replay.get(video.name, []))
     args = SimpleNamespace(video=None, prepared_only=False, contract=contract, out_dir=tmp_path, pose_model="m")
     state = {"selected": [{"id": name, "video": f"{name}.mp4", "start": 0.0, "end": 4.0} for name in "ab"]}
 
@@ -45,3 +49,12 @@ def test_a_runs_own_sampled_pose_is_redone_for_another_detector(tmp_path, monkey
         record.write_text(json.dumps({**made, **changed, "pose": {"frames": [{"joints": {}}]}}))
         found = windows._from_detection(record, "s", windows.observe.vitpose.MODEL, 1, 10.0)
         assert (found is not None) == kept
+
+
+def test_repeated_frames_are_a_slowed_replay_only_beside_real_time_footage():
+    moving = np.full(90, 3.0)
+    thirds = np.where(np.arange(90) % 3 == 2, 3.0, 0.1)  # each picture shown three times
+    mixed = slow_motion.slowed_frames(np.r_[moving, thirds], 30.0)
+    assert mixed[120:].all() and not mixed[:60].any()
+    assert not slow_motion.slowed_frames(thirds, 30.0).any()  # repeats all through: a frame-rate conversion
+    assert not slow_motion.slowed_frames(np.r_[moving, np.full(90, 0.1)], 30.0).any()  # a still picture

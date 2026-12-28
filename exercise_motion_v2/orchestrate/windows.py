@@ -13,7 +13,7 @@ from typing import Iterator
 from .. import cache as shared
 from ..reconstruct import observe
 from ..source import alternating_spans, mirrored_parts, repetition_spans
-from . import offload
+from . import offload, slow_motion
 from .emit import slugify
 
 SEARCH_FPS = 10.0
@@ -105,8 +105,11 @@ def _unseen(a, state: dict, contract: dict, mode: str, number: int, video: str) 
         closing = offload.call(repetition_spans, frames, aspect, limit=limit, closing_only=True, regions=regions)
         spans = offload.call(repetition_spans, frames, aspect, limit=limit,
                              mirrored=mirrored_parts(contract.get("bilateralExecution")), regions=regions)
+    replays = offload.call(slow_motion.slowed_spans, Path(video)) if spans else []
     for start, end in spans:
         start, end = round(start, 3), round(end, 3)
+        if slow_motion.mostly_slowed(replays, start, end):
+            continue  # a replay: its motion is not at the body's own speed
         if any(min(end, high) - max(start, low) > 0.5 * (end - start) and high - low < 2 * (end - start)
                for low, high in tried):
             continue  # the same window again

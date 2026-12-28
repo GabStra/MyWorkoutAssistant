@@ -57,6 +57,10 @@ def test_only_a_relocated_foot_steps():
     assert steps.planted[:, 1].all()
     assert not steps.planted[round(1.3 * FPS), 0] and steps.planted[[5, round(3 * FPS)], 0].all()
     assert steps.same_stance(0, len(step) - 1) and not steps.same_stance(0, round(3 * FPS))
+    # planted until the foot has left its place and from the moment it is back: the still test's window is not airtime
+    moving = np.flatnonzero(~steps.planted[:, 0])
+    went = np.flatnonzero((step > .03) & (step < .22))
+    assert set(moving) <= set(np.flatnonzero((step > .01) & (step < .24))) and set(went) <= set(moving)
 
 
 def test_two_feet_exchanging_places_are_a_swapped_label_not_a_step():

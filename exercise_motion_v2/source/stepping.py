@@ -63,7 +63,14 @@ def _foot(times, ankle, hip, torso):
         else:
             held.append([a, b, place])
     planted, places = np.zeros(len(times), bool), np.full((len(times), 2), np.nan)
-    for a, b, place in held:
+    there = [np.linalg.norm(ankle - place, axis=1) < STILL_TORSOS * torso for _, _, place in held]
+    for (a, b, place), at in zip(held, there):
+        # the still test looks STILL_WINDOW_S around a frame, so it drops the foot's last and first instants on the
+        # floor: the foot stands there until it has left the place, and again from the moment it is back on it
+        while a > 0 and at[a - 1] and not planted[a - 1]:
+            a -= 1
+        while b < len(times) and at[b]:
+            b += 1
         planted[a:b], places[a:b] = True, place
     down = [np.median(hip[a:b, 1]) < place[1] - UNDER_HIP_TORSOS * torso for a, b, place in held]
     stepped = False
