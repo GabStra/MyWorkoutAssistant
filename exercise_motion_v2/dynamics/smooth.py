@@ -305,7 +305,13 @@ class Fit:
         # straight, and the belief stays as small as the share seen
         visible=min(1.,max(share,4*share-1))
         s.straight={}       # (side, limb end) -> per frame, how far the images show that limb straight
+        cradle=not s.level and ('left_wrist','right_wrist') in {(a,b) for a,b,_ in s.dist}     # one free weight in both hands
         for joint,a_,c_,part in (('_elbow','_shoulder','_wrist','arms'),('_knee','_hip','_ankle','legs')):
+            # hands brought together on one weight send the elbows out: that bend is in no sagittal plane, so a side
+            # view shows a straight line where the arm is bent
+            if cradle and part=='arms':
+                for n in ('left','right'): s.straight[n,'wrist']=np.zeros(T)
+                continue
             mirrored=getattr(s.sel.pose.execution,part)=='mirrored'
             seen={}; in_view={}; bent={}
             for n in ('left','right'):
