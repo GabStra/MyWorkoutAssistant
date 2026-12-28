@@ -23,7 +23,7 @@ from ..dynamics.quality import gap_notes, pad_gaps, posture
 from ..alternation import alternation_check
 from ..hold import forearm_contacts, still_loop
 from ..source.support_tilt import level_on_supports
-from ..contacts import hold_trunk, resolve_contacts, trunk_joints
+from ..contacts import floor_supports, hold_trunk, resolve_contacts, trunk_joints
 from ..implements import held_implement
 from ..source.clean import rigidify_bones
 from ..contracts import (Artifact, Candidate, Check, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
@@ -284,6 +284,26 @@ def divergence_deg(points, names, seconds, raw) -> dict[str, float]:
     return out
 
 
+def supported(pose, clip):
+    """Declared contacts merged into the observed ones, then the floor levelled from the declared floor supports.
+
+    A knee, wrist or elbow the video only saw staying still (a hand on a handlebar) is not on the floor."""
+    names = tuple(pose.joint_names)
+    still = hold_trunk(pose.joints, names, clip.contacts)
+    pose = replace(pose, joints=still)
+    floor, soles, unenforced = resolve_contacts(clip.contacts, pose.joints, names)
+    declared = floor_supports(clip.contacts, pose.joints, names)
+    claims = {**{joint: mask for joint, mask in (pose.observed_contact or {}).items()
+                 if joint not in CONTACT_JOINTS or joint in declared}, **{
+        joint: np.full(len(pose.times_s), bears) for joint, bears in floor.items() if joint not in pose.stepping}}
+    joints, levelled, repairs = level_on_supports(
+        pose.joints, names, {joint: mask for joint, mask in claims.items() if joint in declared})
+    claims.update(levelled)
+    return replace(pose, joints=joints, observed_contact=claims or None, resting=tuple(soles.items()),
+                   bench_trunk=trunk_joints(clip.contacts, ("bench_or_box",)),
+                   unenforced_contacts=unenforced), repairs
+
+
 def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidence: EvidenceFn | None = None,
                  cyclic: bool = True, cache: StageRunner | None = None, motion: str = "physics") -> StageSet:
     """``inputs`` maps SourceClip.video_sha (sha256 of the raw reconstruction bytes) -> its path.
@@ -425,19 +445,6 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             return None
         yaw = heading_rotation(window_of(clip)) if fit is None else np.eye(3)
         return (evidence.camera.matrix @ yaw.T)[2]
-
-    def supported(pose, clip):
-        """Declared contacts merged into the observed floor contacts, then the floor levelled from them."""
-        names = tuple(pose.joint_names)
-        still = hold_trunk(pose.joints, names, clip.contacts)
-        pose = replace(pose, joints=still)
-        floor, soles, unenforced = resolve_contacts(clip.contacts, pose.joints, names)
-        claims = {**(pose.observed_contact or {}), **{
-            joint: np.full(len(pose.times_s), bears) for joint, bears in floor.items() if joint not in pose.stepping}}
-        joints, claims, repairs = level_on_supports(pose.joints, names, claims)
-        return replace(pose, joints=joints, observed_contact=claims or None, resting=tuple(soles.items()),
-                       bench_trunk=trunk_joints(clip.contacts, ("bench_or_box",)),
-                       unenforced_contacts=unenforced), repairs
 
     def target(pose, clip):
         if cyclic and clip.completion_mode == "return_to_start":
