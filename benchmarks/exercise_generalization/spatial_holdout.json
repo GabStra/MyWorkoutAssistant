@@ -1,0 +1,130 @@
+[
+  {
+    "id": "p1a",
+    "setup": "Use the only pair of rings, hung just above the floor. Take one in each hand and walk your feet back into a plank.",
+    "execution": "Leave both toes on the floor and both hands in the rings throughout. Bend your elbows to lower your chest and press back up.",
+    "gear": "rings",
+    "expected": "clear",
+    "reason": "The two handles bear the hands while the floor bears the feet."
+  },
+  {
+    "id": "p1b",
+    "setup": "Use the only pair of rings, hung just above the floor. Take one in each hand and walk your feet back into a plank.",
+    "execution": "With your hands still gripping both rings under your shoulders, suspend each foot in a separate ring under your ankles. Hold this long plank as you bend your elbows and press back up.",
+    "gear": "rings",
+    "expected": "flag",
+    "reason": "Simultaneous suspension at the shoulders and ankles needs two more rings."
+  },
+  {
+    "id": "p2a",
+    "setup": "Sit near one end of a plain flat bench with no straps, pads or attachments. Plant your feet wide on the floor.",
+    "execution": "Keep your heels hooked under the bench's ankle rollers for the entire set. Lean back slightly from your hips, then sit tall.",
+    "gear": "flat_bench",
+    "expected": "flag",
+    "reason": "The stated foot restraint is absent."
+  },
+  {
+    "id": "p2b",
+    "setup": "Sit near one end of a plain flat bench with no straps, pads or attachments. Plant your feet wide on the floor.",
+    "execution": "Keep both soles pressed against the floor for the entire set. Lean back slightly from your hips, then sit tall.",
+    "gear": "flat_bench",
+    "expected": "clear",
+    "reason": "Ground contact is sufficient for the small weight shift."
+  },
+  {
+    "id": "p3a",
+    "setup": "Sit upright astride the middle of a fixed horizontal bench, feet on the floor on either side.",
+    "execution": "Maintain a tall unsupported spine. Lift one foot an inch, put it down and repeat on the other side.",
+    "gear": "flat_bench",
+    "expected": "clear",
+    "reason": "An upright torso is balanced over the seat without a backrest."
+  },
+  {
+    "id": "p3b",
+    "setup": "Sit upright astride the middle of a fixed horizontal bench, feet on the floor on either side.",
+    "execution": "Keep your upright spine pressed from pelvis to shoulder blades against the bench's vertical back pad. Lift one foot an inch, put it down and repeat on the other side.",
+    "gear": "flat_bench",
+    "expected": "flag",
+    "reason": "A horizontal slab cannot furnish the required vertical back contact."
+  },
+  {
+    "id": "p4a",
+    "setup": "Stand with a rigid straight bar across the front of your thighs. Grip it shoulder-width with both palms up. Do not slide or release either grip.",
+    "execution": "Bend your elbows to bring the bar up to your chest, drawing your hands together until your thumbs touch. Lower it slowly.",
+    "gear": "barbell",
+    "expected": "flag",
+    "reason": "Fixed points on one rigid shaft cannot converge."
+  },
+  {
+    "id": "p4b",
+    "setup": "Stand with a rigid straight bar across the front of your thighs. Grip it shoulder-width with both palms up. Do not slide or release either grip.",
+    "execution": "Bend your elbows to bring the bar up to your chest, keeping your hands shoulder-width apart. Lower it slowly.",
+    "gear": "barbell",
+    "expected": "clear",
+    "reason": "Grip separation remains constant."
+  },
+  {
+    "id": "p5a",
+    "setup": "Lie on your left side with a dumbbell in the right hand, right elbow bent at a right angle and pinned to your side. The right forearm rests across your stomach.",
+    "execution": "Turn the upper arm outward against gravity so the hand arcs upward toward the ceiling. Keep the elbow still, then slowly return.",
+    "gear": "dumbbell",
+    "expected": "clear",
+    "reason": "The rotating upper arm is horizontal and the load gains height."
+  },
+  {
+    "id": "p5b",
+    "setup": "Stand tall with a dumbbell in the right hand, right elbow bent at a right angle and pinned to your side. The right forearm points forward.",
+    "execution": "Turn the upper arm outward against gravity so the hand sweeps sideways in a level arc at constant height. Keep the elbow still, then slowly return.",
+    "gear": "dumbbell",
+    "expected": "flag",
+    "reason": "Gravity has no moment about the vertical upper arm during the level sweep."
+  },
+  {
+    "id": "p6a",
+    "setup": "Face a pulley directly in front at chest height. Hold its taut cable handle at your sternum, elbow bent. The cable pulls the handle straight forward.",
+    "execution": "For the resisted effort, straighten the elbow to drive the handle straight forward at chest height, then bring it back.",
+    "gear": "cable",
+    "expected": "flag",
+    "reason": "Tension does positive work on the stated effort."
+  },
+  {
+    "id": "p6b",
+    "setup": "Face away from a pulley directly behind at chest height. Hold its taut cable handle beside your chest, elbow bent. The cable pulls the handle straight backward.",
+    "execution": "For the resisted effort, straighten the elbow to drive the handle straight forward at chest height, then bring it back.",
+    "gear": "cable",
+    "expected": "clear",
+    "reason": "Tension opposes forward travel."
+  },
+  {
+    "id": "p7a",
+    "setup": "Stand with the upper arm fixed at your side, elbow bent and a dumbbell near your shoulder.",
+    "execution": "Let gravity lower the weight slowly as you straighten your elbow, braking the descent with your elbow flexors. Bend the elbow to lift it back up.",
+    "gear": "dumbbell",
+    "expected": "clear",
+    "reason": "Force along the lowering path is expected during eccentric control."
+  },
+  {
+    "id": "p7b",
+    "setup": "Stand with the upper arm fixed at your side, elbow bent and a dumbbell near your shoulder.",
+    "execution": "For the concentric triceps effort, drive the weight down by straightening your elbow against the dumbbell's downward pull. Bend the elbow to lift it back up.",
+    "gear": "dumbbell",
+    "expected": "flag",
+    "reason": "The claimed resisted extension is assisted by the downward load."
+  },
+  {
+    "id": "p8a",
+    "setup": "Stand with a dumbbell directly beneath your shoulder, arm straight down. Keep the shoulder joint in place.",
+    "execution": "Keeping the weight vertically beneath the joint and your elbow straight, twist the arm about its own vertical axis against the dumbbell's gravity. Reverse the twist.",
+    "gear": "dumbbell",
+    "expected": "flag",
+    "reason": "The gravitational line stays on the rotation axis throughout."
+  },
+  {
+    "id": "p8b",
+    "setup": "Stand with a dumbbell directly beneath your shoulder, arm straight down. Keep the shoulder joint in place.",
+    "execution": "With your elbow straight, lift the arm out to your side against gravity until it is horizontal. Bring it slowly back to the hanging position.",
+    "gear": "dumbbell",
+    "expected": "clear",
+    "reason": "The initial zero moment ends as the weight moves away from the vertical line through the shoulder."
+  }
+]

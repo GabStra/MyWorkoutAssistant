@@ -84,12 +84,18 @@ def reconcile(row, gear, prior, data, candidate, obs):
             and c['contact'] != 'elevated_impact'):
         features.discard('impact_on_support')
     if (obs['roller'] == 'absent' and 'CORE_ROLLER' not in caps
-            and not re.search(r'\b(wheel|roller|rolling|rollers)\b', source + ' ' + text)
+            and not re.search(r'\b(wheel|rollers?|rolling)\b', source)
             and c['contact'] == 'rolling_feet'):
         c['contact'] = 'other'
     if (obs['roller'] == 'hands' and 'CORE_ROLLER' in caps
-            and re.search(r'\b(hold|grip)\w* (?:the |an? )?(?:\w+ )?wheel\b', source)
-            and not re.search(r'feet on|foot straps', source)):
+            and re.search(r'\b(?:hold|grip)\w* (?:the |an? )?(?:\w+ )?(?:wheel|roller|handles?)\b', source)
+            and not re.search(r'\b(?:feet|foot|shins?|ankles?)\b.{0,32}\b(?:on|in|straps?|wheel|roller)\b', source)):
+        # A hand-operated support is an accessory, not a tracked external weight.
+        if (kind == 'none' and c['quantity'] == 'one' and obs['identity'] == 'matches'
+                and obs['control'] == 'shared' and c['hands'] == 'both' and c['grip'] == 'fixed'
+                and len(gear['supports']) == 1 and re.search(r'\b(?:wheel|roller)\b', source)
+                and re.search(r'\b(?:wheel|roller)\b', text) and c['retention'] == 'grip'):
+            c['quantity'] = 'none'
         features.discard('rolling_feet')
         if c['contact'] == 'rolling_feet':
             c['contact'] = 'other'

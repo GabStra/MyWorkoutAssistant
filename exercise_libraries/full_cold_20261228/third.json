@@ -1,0 +1,181 @@
+[
+  {
+    "n": 30,
+    "name": "Single-Dumbbell Front Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell in front of the thighs with a single grip; brace the trunk.",
+    "execution": "Raise the dumbbell forward and upward by flexing the shoulders, keeping a soft elbow, then lower with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 63,
+    "name": "Barbell Squat to Shrug",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one barbell with both hands at thigh level.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS",
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 174,
+    "name": "Barbell Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width under the bar, grip just outside legs, brace trunk, and set hips and chest before lifting.",
+    "execution": "Drive through floor, extend hips and knees together, keep bar close and back neutral, return by hinging.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 176,
+    "name": "Barbell Clean",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, bar over midfoot, grip just outside knees, chest up, back flat.",
+    "execution": "Drive through legs, extend hips and knees, shrug and pull bar close, catch on shoulders in partial squat, stand.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 183,
+    "name": "Weighted Vest Ring Push-Up",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Wear the vest, grip one ring in each hand, and extend into a rigid plank with rings under the shoulders.",
+    "execution": "Lower the chest between the rings with elbows tracking back, then press by driving the rings together while keeping the body rigid.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 231,
+    "name": "Hanging Knee Hold",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Hang from rings with both hands with your thighs raised in front.",
+    "execution": "Keep your hips flexed and your legs still. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 260,
+    "name": "Single-Leg Single-Dumbbell Calf Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand on one leg holding one dumbbell with one hand.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES"
+    ]
+  },
+  {
+    "n": 344,
+    "name": "Single-Arm Dumbbell Thruster",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand at shoulder height.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 41,
+    "name": "Cable Rope Pushdown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing the cable, feet shoulder-width apart. Grasp both rope ends with an overhand grip, elbows tucked at your sides.",
+    "execution": "Keep elbows close to your sides and extend them fully by spreading the rope ends. Return under control to the starting position without letting shoulders move.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 50,
+    "name": "Standing Single-Arm Cable Chest Fly",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand and the pulley behind you.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the load forward, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 160,
+    "name": "Dumbbell Curl to Overhead Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands at thigh level.",
+    "execution": "Curl the load to shoulder height, then press overhead. Lower under control to the start.",
+    "primary": [
+      "FRONT_BICEPS",
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 278,
+    "name": "Single-Arm Dumbbell Floor Fly",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on the floor holding one dumbbell with one hand.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 354,
+    "name": "Barbell Floor Press",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie on the floor with feet planted, grip the barbell slightly wider than shoulder width, and position elbows at roughly forty-five degrees to the torso.",
+    "execution": "Press the bar upward until arms are extended, then lower with control until the upper arms contact the floor; keep wrists stacked over elbows.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  }
+]

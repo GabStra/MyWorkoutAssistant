@@ -1,0 +1,89 @@
+{
+  "supports": [
+    {
+      "id": "S01",
+      "setupCue": "Face the short bench. Place your right sole squarely on its top, leaving the left foot on the floor.",
+      "executionCue": "Push down through the right heel and lift yourself until you are standing on the bench. Step down with the left foot first.",
+      "jointAction": "Right hip and knee extend to raise the body, then flex on the descent.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "S02",
+      "setupCue": "Stand to the left of a low bench with your right side facing it.",
+      "executionCue": "Step sideways onto the bench with your right foot, bring the other foot up beside it, then step back down to the left.",
+      "jointAction": "The leading hip and knee straighten as the trailing foot leaves the floor.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "S03",
+      "setupCue": "Begin on top of a flat bench with feet hip-width apart and the balls of your feet near one end.",
+      "executionCue": "Keep your left foot in place. Bend the left leg to tap the right heel lightly on the floor ahead, then rise again.",
+      "jointAction": "The left hip and knee bend and straighten under the body's weight.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "S04",
+      "setupCue": "Set a low bench in front of you and hold a light weight close to your chest.",
+      "executionCue": "Climb onto the bench leading with your left leg. Balance on that foot as you drive the right knee up, then retrace the movement.",
+      "jointAction": "Left hip and knee extension raise the body while the right hip flexes.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "S05",
+      "setupCue": "Stand on the bench near the wall, heels just beyond the edge. Rest your fingertips against the wall for balance.",
+      "executionCue": "Rise onto the balls of both feet, pause, and lower the heels slowly.",
+      "jointAction": "Both ankles plantarflex on the rise and dorsiflex on the way down.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "S06",
+      "setupCue": "Straddle a low bench, one foot on the floor on either side.",
+      "executionCue": "Step up with the left foot and then the right so both feet are together on the bench. Step off to either side in the same order.",
+      "jointAction": "The hips and knees extend to lift the body and flex to lower it.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "S07",
+      "setupCue": "Plant both palms on the padded bench and walk your feet back along the floor until the body forms a straight line.",
+      "executionCue": "Bend your elbows to bring the chest toward your hands, then push away while maintaining a rigid trunk.",
+      "jointAction": "Elbows flex on the way in and extend on the press.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "S08",
+      "setupCue": "Rest your forearms on a flat bench with elbows directly beneath your shoulders. Keep both sets of toes on the floor behind you.",
+      "executionCue": "Lift one foot a few centimetres from the floor without rolling the pelvis. Replace it and switch sides.",
+      "jointAction": "The moving hip extends slightly while the trunk resists rotation.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "S09",
+      "setupCue": "Keep both feet on the floor in a staggered stance. Hinge forward and support yourself with your left hand on the bench, weight in your right hand.",
+      "executionCue": "Draw the right elbow toward your waist, pause, then slowly let the weight hang again.",
+      "jointAction": "The right shoulder extends and elbow flexes during the pull.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "S10",
+      "setupCue": "Set up in the clear floor space beside a bench, feet under your hips and a dumbbell in each hand.",
+      "executionCue": "Keep both heels down and bend your knees and hips into a squat. Stand tall again.",
+      "jointAction": "Both hips and knees flex on descent and extend to stand.",
+      "benchRole": "none"
+    },
+    {
+      "id": "S11",
+      "setupCue": "Lie face up on a mat a metre away from the bench. Bend both knees and plant your feet on the mat.",
+      "executionCue": "Press through your heels and lift the pelvis until the hips are straight. Lower slowly back to the mat.",
+      "jointAction": "The hips extend and then flex while the knees remain bent.",
+      "benchRole": "none"
+    },
+    {
+      "id": "S12",
+      "setupCue": "Stand on the floor facing a mirror, with the bench well behind you. Let a light band hang between your hands.",
+      "executionCue": "Raise both arms to shoulder height in front of you and draw the hands apart against the band. Return with control.",
+      "jointAction": "Shoulder flexion precedes horizontal abduction and the controlled return.",
+      "benchRole": "none"
+    }
+  ],
+  "triplets": []
+}

@@ -1,0 +1,1107 @@
+{
+  "additive": {
+    "total": 70,
+    "replayed": 62,
+    "eligible": 36,
+    "before": {
+      "REVIEW": 28,
+      "PASS": 41,
+      "REJECT": 1,
+      "usable": 25,
+      "precision": 61.0,
+      "recovery": 69.4
+    },
+    "after": {
+      "PASS": 33,
+      "REVIEW": 36,
+      "REJECT": 1,
+      "usable": 32,
+      "precision": 97.0,
+      "recovery": 88.9
+    },
+    "priorConcerns": 12,
+    "plans": 145,
+    "changes": [
+      {
+        "n": 1,
+        "name": "Dumbbell Bulgarian Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 2,
+        "name": "Hanging Leg Raise",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Specify the knee angle that determines the suspended leg lever",
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 13,
+        "name": "Dumbbell Romanian Deadlift",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 15,
+        "name": "Single-Arm Dumbbell Bench Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 22,
+        "name": "Dumbbell Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Planned moving joints held fixed: knee",
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 25,
+        "name": "Prone Dumbbell Row",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Verify load clearance above the floor at full reach"
+        ]
+      },
+      {
+        "n": 28,
+        "name": "Kneeling Single-Arm High-to-Low Cable Row",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 32,
+        "name": "Single-Dumbbell Romanian Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 33,
+        "name": "Barbell Reverse Lunge",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 34,
+        "name": "Kneeling Single-Arm High-to-Low Cable Chest Press",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 37,
+        "name": "Bench Dip",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 40,
+        "name": "Single-Dumbbell Bulgarian Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 44,
+        "name": "Ring Chin-Up",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Inconsistent grip requirements",
+          "Primary muscles described only as stabilizers: lowerBack",
+          "Specify hand orientation or rotation on freely rotating grips"
+        ]
+      },
+      {
+        "n": 49,
+        "name": "Standing Cable Rope Chest Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Describe the two-hand cable route around the torso"
+        ]
+      },
+      {
+        "n": 55,
+        "name": "Barbell Stiff-Legged Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 56,
+        "name": "Dumbbell Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 58,
+        "name": "Barbell Floor Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Explain how to acquire the rigid load from floor support"
+        ]
+      },
+      {
+        "n": 59,
+        "name": "Single-Arm Dumbbell Floor Fly",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the arm position before drawing inward"
+        ]
+      },
+      {
+        "n": 63,
+        "name": "Prone Incline Two-Handed Dumbbell Scapular Retraction",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Explain how the shared load clears the torso support"
+        ]
+      },
+      {
+        "n": 64,
+        "name": "Prone Dumbbell Scapular Retraction",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Verify load clearance above the floor at full reach"
+        ]
+      },
+      {
+        "n": 69,
+        "name": "Straight-Arm Pull-Up",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Trace changes an elbow identified as fixed"
+        ]
+      },
+      {
+        "n": 70,
+        "name": "Incline Bench Cable Rope Chest Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Describe the two-hand cable route around the torso",
+          "Describe cable clearance around the backrest"
+        ]
+      }
+    ]
+  },
+  "plansOnly": {
+    "total": 70,
+    "replayed": 62,
+    "eligible": 36,
+    "before": {
+      "REVIEW": 28,
+      "PASS": 41,
+      "REJECT": 1,
+      "usable": 25,
+      "precision": 61.0,
+      "recovery": 69.4
+    },
+    "after": {
+      "PASS": 33,
+      "REVIEW": 36,
+      "REJECT": 1,
+      "usable": 32,
+      "precision": 97.0,
+      "recovery": 88.9
+    },
+    "priorConcerns": 0,
+    "plans": 145,
+    "changes": [
+      {
+        "n": 1,
+        "name": "Dumbbell Bulgarian Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 2,
+        "name": "Hanging Leg Raise",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Specify the knee angle that determines the suspended leg lever",
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 13,
+        "name": "Dumbbell Romanian Deadlift",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 15,
+        "name": "Single-Arm Dumbbell Bench Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 22,
+        "name": "Dumbbell Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 25,
+        "name": "Prone Dumbbell Row",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Verify load clearance above the floor at full reach"
+        ]
+      },
+      {
+        "n": 28,
+        "name": "Kneeling Single-Arm High-to-Low Cable Row",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 32,
+        "name": "Single-Dumbbell Romanian Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 33,
+        "name": "Barbell Reverse Lunge",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 34,
+        "name": "Kneeling Single-Arm High-to-Low Cable Chest Press",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 37,
+        "name": "Bench Dip",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 40,
+        "name": "Single-Dumbbell Bulgarian Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 44,
+        "name": "Ring Chin-Up",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Specify hand orientation or rotation on freely rotating grips"
+        ]
+      },
+      {
+        "n": 49,
+        "name": "Standing Cable Rope Chest Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Describe the two-hand cable route around the torso"
+        ]
+      },
+      {
+        "n": 55,
+        "name": "Barbell Stiff-Legged Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 56,
+        "name": "Dumbbell Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 58,
+        "name": "Barbell Floor Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Explain how to acquire the rigid load from floor support"
+        ]
+      },
+      {
+        "n": 59,
+        "name": "Single-Arm Dumbbell Floor Fly",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the arm position before drawing inward"
+        ]
+      },
+      {
+        "n": 63,
+        "name": "Prone Incline Two-Handed Dumbbell Scapular Retraction",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Explain how the shared load clears the torso support"
+        ]
+      },
+      {
+        "n": 64,
+        "name": "Prone Dumbbell Scapular Retraction",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Verify load clearance above the floor at full reach"
+        ]
+      },
+      {
+        "n": 69,
+        "name": "Straight-Arm Pull-Up",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Trace changes an elbow identified as fixed"
+        ]
+      },
+      {
+        "n": 70,
+        "name": "Incline Bench Cable Rope Chest Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Describe the two-hand cable route around the torso",
+          "Describe cable clearance around the backrest"
+        ]
+      }
+    ]
+  },
+  "withoutArchives": {
+    "total": 70,
+    "replayed": 62,
+    "eligible": 36,
+    "before": {
+      "REVIEW": 28,
+      "PASS": 41,
+      "REJECT": 1,
+      "usable": 25,
+      "precision": 61.0,
+      "recovery": 69.4
+    },
+    "after": {
+      "PASS": 35,
+      "REVIEW": 34,
+      "REJECT": 1,
+      "usable": 32,
+      "precision": 91.4,
+      "recovery": 88.9
+    },
+    "priorConcerns": 0,
+    "plans": 0,
+    "changes": [
+      {
+        "n": 1,
+        "name": "Dumbbell Bulgarian Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 2,
+        "name": "Hanging Leg Raise",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Specify the knee angle that determines the suspended leg lever",
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 13,
+        "name": "Dumbbell Romanian Deadlift",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 15,
+        "name": "Single-Arm Dumbbell Bench Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 22,
+        "name": "Dumbbell Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 25,
+        "name": "Prone Dumbbell Row",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Verify load clearance above the floor at full reach"
+        ]
+      },
+      {
+        "n": 28,
+        "name": "Kneeling Single-Arm High-to-Low Cable Row",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 33,
+        "name": "Barbell Reverse Lunge",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 34,
+        "name": "Kneeling Single-Arm High-to-Low Cable Chest Press",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 37,
+        "name": "Bench Dip",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 40,
+        "name": "Single-Dumbbell Bulgarian Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 43,
+        "name": "Single-Dumbbell Split Squat",
+        "usable": false,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 44,
+        "name": "Ring Chin-Up",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Specify hand orientation or rotation on freely rotating grips"
+        ]
+      },
+      {
+        "n": 49,
+        "name": "Standing Cable Rope Chest Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Describe the two-hand cable route around the torso"
+        ]
+      },
+      {
+        "n": 55,
+        "name": "Barbell Stiff-Legged Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 56,
+        "name": "Dumbbell Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 58,
+        "name": "Barbell Floor Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Explain how to acquire the rigid load from floor support"
+        ]
+      },
+      {
+        "n": 59,
+        "name": "Single-Arm Dumbbell Floor Fly",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the arm position before drawing inward"
+        ]
+      },
+      {
+        "n": 63,
+        "name": "Prone Incline Two-Handed Dumbbell Scapular Retraction",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Explain how the shared load clears the torso support"
+        ]
+      },
+      {
+        "n": 64,
+        "name": "Prone Dumbbell Scapular Retraction",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Verify load clearance above the floor at full reach"
+        ]
+      },
+      {
+        "n": 69,
+        "name": "Straight-Arm Pull-Up",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Trace changes an elbow identified as fixed",
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 70,
+        "name": "Incline Bench Cable Rope Chest Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Describe the two-hand cable route around the torso",
+          "Describe cable clearance around the backrest"
+        ]
+      }
+    ]
+  },
+  "cold": {
+    "total": 157,
+    "replayed": 152,
+    "eligible": 121,
+    "before": {
+      "PASS": 94,
+      "REVIEW": 61,
+      "REJECT": 2,
+      "usable": 77,
+      "precision": 81.9,
+      "recovery": 63.6
+    },
+    "after": {
+      "PASS": 90,
+      "REVIEW": 65,
+      "REJECT": 2,
+      "usable": 81,
+      "precision": 90.0,
+      "recovery": 66.9
+    },
+    "priorConcerns": 0,
+    "plans": 0,
+    "changes": [
+      {
+        "n": 91,
+        "name": "Barbell Overhead Triceps Extension",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 147,
+        "name": "Dumbbell Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 231,
+        "name": "Hanging Knee Hold",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Specify the knee angle that determines the suspended leg lever"
+        ]
+      },
+      {
+        "n": 213,
+        "name": "Hanging Knee Raise",
+        "usable": true,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Specify the knee angle that determines the suspended leg lever"
+        ]
+      },
+      {
+        "n": 184,
+        "name": "Incline Bench Dumbbell Front Raise",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 145,
+        "name": "Prone Dumbbell Row",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Verify load clearance above the floor at full reach"
+        ]
+      },
+      {
+        "n": 18,
+        "name": "Ring Pull-Up",
+        "usable": true,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Specify hand orientation or rotation on freely rotating grips"
+        ]
+      },
+      {
+        "n": 37,
+        "name": "Ring Push-Up",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 366,
+        "name": "Single-Arm Dumbbell Bench Press",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 278,
+        "name": "Single-Arm Dumbbell Floor Fly",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the arm position before drawing inward"
+        ]
+      },
+      {
+        "n": 309,
+        "name": "Single-Arm Dumbbell Triceps Kickback",
+        "usable": true,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 362,
+        "name": "Dumbbell Bulgarian Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 61,
+        "name": "Dumbbell Romanian Deadlift",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 52,
+        "name": "Dumbbell Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 85,
+        "name": "Dumbbell Split Squat to Curl",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 355,
+        "name": "Dumbbell Split Squat to Shoulder Press",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 149,
+        "name": "Dumbbell Split Squat to Shrug",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 84,
+        "name": "Single-Dumbbell Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      }
+    ]
+  },
+  "replay": {
+    "total": 205,
+    "replayed": 182,
+    "eligible": 158,
+    "before": {
+      "PASS": 144,
+      "REVIEW": 59,
+      "REJECT": 1,
+      "EARLY": 1,
+      "usable": 120,
+      "precision": 83.3,
+      "recovery": 75.9
+    },
+    "after": {
+      "PASS": 138,
+      "REVIEW": 65,
+      "REJECT": 1,
+      "EARLY": 1,
+      "usable": 122,
+      "precision": 88.4,
+      "recovery": 77.2
+    },
+    "priorConcerns": 0,
+    "plans": 0,
+    "changes": [
+      {
+        "n": 205,
+        "name": "Barbell Curl",
+        "usable": true,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 100,
+        "name": "Barbell Reverse Curl",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 327,
+        "name": "Barbell Romanian Deadlift",
+        "usable": true,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 177,
+        "name": "Barbell Skull Crusher",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 271,
+        "name": "Barbell Stiff-Legged Deadlift",
+        "usable": false,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 41,
+        "name": "Cable Rope Pushdown",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the bent arm start or initial descent before extension"
+        ]
+      },
+      {
+        "n": 337,
+        "name": "Dumbbell Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 280,
+        "name": "Dumbbell Floor Fly",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the arm position before drawing inward"
+        ]
+      },
+      {
+        "n": 135,
+        "name": "Dumbbell Prone Bench Row",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Verify load clearance above the floor at full reach"
+        ]
+      },
+      {
+        "n": 97,
+        "name": "Dumbbell Reverse Lunge",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 242,
+        "name": "Dumbbell Romanian Deadlift",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 46,
+        "name": "Dumbbell Split Squat",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 3,
+        "name": "Prone Single-Dumbbell Scapular Retraction",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Verify load clearance above the floor at full reach"
+        ]
+      },
+      {
+        "n": 38,
+        "name": "Single-Arm Dumbbell Flat Bench Fly",
+        "usable": true,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the arm position before drawing inward"
+        ]
+      },
+      {
+        "n": 234,
+        "name": "Single-Arm Incline Dumbbell Fly",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Establish the arm position before drawing inward"
+        ]
+      },
+      {
+        "n": 343,
+        "name": "Single-Dumbbell Deadlift",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Unresolved movement identity"
+        ]
+      },
+      {
+        "n": 250,
+        "name": "Single-Dumbbell Romanian Deadlift",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 192,
+        "name": "Straight-Arm Pull-Up",
+        "usable": false,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Trace changes an elbow identified as fixed"
+        ]
+      },
+      {
+        "n": 197,
+        "name": "Weighted Vest Reverse Lunge",
+        "usable": true,
+        "before": "REVIEW",
+        "after": "PASS",
+        "reasons": []
+      },
+      {
+        "n": 325,
+        "name": "Weighted Vest Ring Pull-Up",
+        "usable": true,
+        "before": "PASS",
+        "after": "REVIEW",
+        "reasons": [
+          "Specify hand orientation or rotation on freely rotating grips"
+        ]
+      }
+    ]
+  }
+}

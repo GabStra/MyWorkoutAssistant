@@ -34,6 +34,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val MIN_EXERCISE_SESSIONS = 2
+/** The exporter writes "## S1 (date)"; older exports wrote "## S1: date". */
+private val EXERCISE_SESSION_HEADING = Regex("(?m)^## S\\d+[: ]")
 // Gemma 4 E4B/E2B bundles support up to 32K context; 8K keeps KV memory sane on
 // 8GB devices while doubling the evidence budget the compactor works with.
 private const val MODEL_CONTEXT_WINDOW_TOKENS = 8_192
@@ -308,63 +310,69 @@ suspend fun buildExerciseInsightsPrompt(
     workouts: List<Workout>,
     workoutStore: WorkoutStore,
 ): WorkoutInsightsPromptResult {
-    return when (
-        val markdownResult = buildExerciseHistoryMarkdown(
-            exercise = exercise,
-            workoutHistoryDao = workoutHistoryDao,
-            setHistoryDao = setHistoryDao,
-            restHistoryDao = restHistoryDao,
-            exerciseSessionProgressionDao = exerciseSessionProgressionDao,
-            workouts = workouts,
-            workoutStore = workoutStore
-        )
-    ) {
-        is ExerciseHistoryMarkdownResult.Failure -> WorkoutInsightsPromptResult.Failure(markdownResult.message)
-        is ExerciseHistoryMarkdownResult.Success -> {
-            WorkoutInsightsPromptResult.Success(
-                title = "${exercise.name} insights",
-                prompt = buildExerciseToolCallingPrompt(exercise.name),
-                systemPrompt = buildToolEnabledSystemPrompt(EXERCISE_INSIGHTS_TOOL_SYSTEM_PROMPT),
-                toolContext = WorkoutInsightsToolContext.Exercise(
-                    title = "${exercise.name} insights",
-                    exerciseName = exercise.name,
-                    markdown = markdownResult.markdown
-                )
-            )
-        }
+    val history = buildWorkoutHistoryCatalog(
+        workoutHistoryDao, setHistoryDao, restHistoryDao, exerciseSessionProgressionDao, workoutStore
+    )
+    // The same movement counts wherever it was performed, not only under this plan slot.
+    val subjectHistory = history.sessionsFor { done ->
+        done.exerciseId == exercise.id ||
+            done.definitionId != null && exercise.performedAs(done.definitionId)
+    }.filter { it.first.isDone }
+    val export = buildExerciseHistoryMarkdown(
+        exercise = exercise,
+        workoutHistoryDao = workoutHistoryDao,
+        setHistoryDao = setHistoryDao,
+        restHistoryDao = restHistoryDao,
+        exerciseSessionProgressionDao = exerciseSessionProgressionDao,
+        workouts = workouts,
+        workoutStore = workoutStore
+    )
+    if (export is ExerciseHistoryMarkdownResult.Failure && subjectHistory.isEmpty()) {
+        return WorkoutInsightsPromptResult.Failure(export.message)
     }
-}
 
-/** One compact line per previous completed session, oldest-first, for the chat retrieval tool. */
-private fun buildPreviousSessionsToolMarkdown(
-    previousSessionsNewestFirst: List<com.gabstra.myworkoutassistant.shared.WorkoutHistory>,
-): String = previousSessionsNewestFirst
-    .asReversed()
-    .joinToString("\n") { history ->
-        buildString {
-            append(history.date)
-            history.knownStartTimeOrNull()?.let { start ->
-                append(' ')
-                append(start.toLocalTime())
-            }
-            if (history.origin == WorkoutHistoryOrigin.USER_IMPORTED) {
-                append(" | imported (user-reported)")
-            }
-            history.knownDurationSecondsOrNull()?.takeIf { it > 0 }?.let { durationSeconds ->
-                append(" | ")
-                append("${(durationSeconds / 60.0).roundToInt()} minutes")
-            }
-            val heartRates = history.heartBeatRecords.filter { it > 0 }
-            if (heartRates.isNotEmpty()) {
-                append(" | avg ")
-                append(heartRates.average().roundToInt())
-                append(" bpm, peak ")
-                append(heartRates.max())
-                append(" bpm")
-            }
-            if (!history.isDone) append(" | incomplete")
-        }
+    val equipment = workoutStore.equipments.find { it.id == exercise.equipmentId }
+    val header = buildString {
+        append(exercise.name).append(" | Type: ").append(exercise.exerciseType)
+        if (exercise.minReps > 0) append(" | Rep range ${exercise.minReps}-${exercise.maxReps}")
+        append(" | Progression ").append(exercise.progressionMode)
+        equipment?.let { append(" | Equipment ").append(it.name) }
+        if (exercise.notes.isNotBlank()) append("\nNotes: ").append(exercise.notes)
     }
+    val facts = buildList {
+        add("FACT Today's date: ${history.today}")
+        subjectHistory.firstOrNull()?.let { (session, done) ->
+            add("FACT Latest session (${session.date}): ${done.joinToString("; ") { e -> e.workSets.joinToString(", ") { it.line } }}")
+        }
+        subjectHistory.getOrNull(1)?.let { (session, done) ->
+            add("FACT Previous session (${session.date}): ${done.joinToString("; ") { e -> e.workSets.joinToString(", ") { it.line } }}")
+        }
+        history.records(subjectHistory).takeIf { it.isNotBlank() }?.let { add("FACT Best recorded: $it") }
+        val recent = subjectHistory.count { it.first.date > history.today.minusDays(28) }
+        add("FACT Sessions of this exercise in the last 28 days: $recent")
+    }.joinToString("\n")
+
+    return WorkoutInsightsPromptResult.Success(
+        title = "${exercise.name} insights",
+        prompt = buildExerciseToolCallingPrompt(exercise.name),
+        systemPrompt = withAlwaysAvailableFacts(
+            buildToolEnabledSystemPrompt(EXERCISE_INSIGHTS_TOOL_SYSTEM_PROMPT),
+            facts,
+        ),
+        coreFactsBlock = facts,
+        toolContext = WorkoutInsightsToolContext.Exercise(
+            title = "${exercise.name} insights",
+            exerciseName = exercise.name,
+            history = history,
+            subjectHistory = subjectHistory,
+            header = header,
+            markdown = buildString {
+                (export as? ExerciseHistoryMarkdownResult.Success)?.let { appendLine(it.markdown) }
+                append(header).append('\n').append(facts)
+            }
+        )
+    )
+}
 
 /**
  * Legacy behavior compares real start times; when either session only has a date,
@@ -470,9 +478,10 @@ suspend fun buildWorkoutSessionInsightsPrompt(
                         .thenByDescending { it.knownStartTimeOrNull() }
                         .thenByDescending { it.id.toString() }
                 )
-            val historySummaries = historySessions.map { history ->
-                "Session id: ${history.id} | ${buildPreviousSessionsToolMarkdown(listOf(history))}"
-            }
+            val history = buildWorkoutHistoryCatalog(
+                workoutHistoryDao, setHistoryDao, restHistoryDao, exerciseSessionProgressionDao, workoutStore
+            )
+            val sameWorkoutIds = historySessions.mapTo(hashSetOf()) { it.id }
             val sessionFacts = WorkoutSessionFactsBuilder.build(
                 workoutHistory = workoutHistory,
                 previousSessionsNewestFirst = previousSessions,
@@ -482,8 +491,10 @@ suspend fun buildWorkoutSessionInsightsPrompt(
                 restingHeartRate = workoutStore.restingHeartRate,
             )
             val durationDecisions = markdownResult.durationProgressionDecisions
+            val recordedSignals = (listOf("FACT Today's date: ${history.today}") +
+                sessionSignalLines(workoutHistory).map { "FACT $it" }).joinToString("\n")
             val sessionFactsBlock = (listOf(sessionFacts.asPromptBlock()) +
-                durationDecisions.map { it.asFactBlock() }).joinToString("\n\n")
+                durationDecisions.map { it.asFactBlock() } + recordedSignals).joinToString("\n\n")
             val durationNextSessionTargetBullet = durationDecisions.firstOrNull()
                 ?.let(::durationProgressionNextSessionTargetBullet)
             val durationNextSessionTargetDisplayBullet = durationDecisions.firstOrNull()?.let { decision ->
@@ -514,23 +525,20 @@ suspend fun buildWorkoutSessionInsightsPrompt(
                 toolContext = WorkoutInsightsToolContext.WorkoutSession(
                     title = "Workout session insights",
                     workoutLabel = workoutLabel,
-                    previousSessionsMarkdown = historySummaries.take(6).joinToString("\n"),
-                    historySessionSummaries = historySummaries,
-                    loadHistorySession = { sessionId ->
-                        require(historySessions.any { it.id.toString() == sessionId }) {
-                            "Session is outside this workout's available history"
-                        }
+                    history = history.upTo(workoutHistoryId),
+                    previousSessions = history.sessions.filter { it.id in sameWorkoutIds },
+                    loadSessionMarkdown = { sessionId ->
                         // Tool interfaces are synchronous; Room/export work stays on the IO dispatcher.
                         kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
                             when (val result = buildWorkoutSessionMarkdown(
-                                workoutHistoryId = UUID.fromString(sessionId),
+                                workoutHistoryId = sessionId,
                                 workoutHistoryDao = workoutHistoryDao,
                                 setHistoryDao = setHistoryDao,
                                 restHistoryDao = restHistoryDao,
                                 exerciseSessionProgressionDao = exerciseSessionProgressionDao,
                                 workoutStore = workoutStore,
                             )) {
-                                is WorkoutSessionMarkdownResult.Success -> compactWorkoutSessionMarkdown(result.markdown)
+                                is WorkoutSessionMarkdownResult.Success -> result.markdown
                                 is WorkoutSessionMarkdownResult.Failure -> error(result.message)
                             }
                         }
@@ -666,7 +674,7 @@ internal fun compactExerciseHistoryMarkdown(
     markdownCharBudget: Int = TARGET_MARKDOWN_CHAR_BUDGET,
 ): String {
     val trimmed = markdown.trim()
-    val sessionBlocks = splitMarkdownBlocks(trimmed, Regex("(?m)^## S\\d+:"))
+    val sessionBlocks = splitMarkdownBlocks(trimmed, EXERCISE_SESSION_HEADING)
     if (sessionBlocks.size <= 1) return trimmed.takeWithinBudget(markdownCharBudget)
 
     val header = compactExerciseHeader(sessionBlocks.first())
@@ -711,7 +719,7 @@ internal fun compactExerciseHistoryParts(
     markdown: String,
 ): CompactExerciseHistoryParts {
     val trimmed = markdown.trim()
-    val sessionBlocks = splitMarkdownBlocks(trimmed, Regex("(?m)^## S\\d+:"))
+    val sessionBlocks = splitMarkdownBlocks(trimmed, EXERCISE_SESSION_HEADING)
     if (sessionBlocks.size <= 1) {
         return CompactExerciseHistoryParts(
             header = trimmed,
@@ -786,8 +794,9 @@ private fun compactExerciseSessionBlock(
     }
 
     if (compactedSubsections.isEmpty()) {
-        return listOf(heading)
-            .plus(metadataLines)
+        // The current exporter uses level-3 headings; keep those blocks or the sets are lost.
+        val level3 = headingBlockLines.any { it.startsWith("### ") }
+        return (if (level3) headingBlockLines else listOf(heading).plus(metadataLines))
             .joinToString("\n")
             .takeWithinBudget(MAX_SECTION_CHAR_BUDGET)
     }

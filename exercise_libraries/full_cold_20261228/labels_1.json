@@ -1,0 +1,740 @@
+[
+  {
+    "n": 2,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 5,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 20,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 47,
+    "verdict": "issue",
+    "reason": "Stops at the catch without specifying an above-parallel catch, standing up or resetting the bar.",
+    "target": ""
+  },
+  {
+    "n": 50,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 53,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 56,
+    "verdict": "issue",
+    "reason": "From shoulder width, only a hip shift is cued. No lateral step or wide stance establishes the lunge.",
+    "target": ""
+  },
+  {
+    "n": 59,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 62,
+    "verdict": "uncertain",
+    "reason": "No starting bar position or way to get the bar over the chest from the floor without a rack is given.",
+    "target": ""
+  },
+  {
+    "n": 65,
+    "verdict": "uncertain",
+    "reason": "It is unclear whether the torso rests against the incline or sits upright independently.",
+    "target": ""
+  },
+  {
+    "n": 68,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 71,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 74,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 77,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 80,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 83,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 86,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 89,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Lat pulldowns primarily work the back, not thigh adductors."
+  },
+  {
+    "n": 92,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 95,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 98,
+    "verdict": "ok",
+    "reason": "",
+    "target": "The punch targets serratus anterior rather than the obliques."
+  },
+  {
+    "n": 101,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 104,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Protraction primarily works serratus anterior, not upper-back retractors."
+  },
+  {
+    "n": 107,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 110,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 113,
+    "verdict": "incomplete",
+    "reason": "Both cues missing.",
+    "target": ""
+  },
+  {
+    "n": 116,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 119,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 122,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 125,
+    "verdict": "incomplete",
+    "reason": "Execution missing.",
+    "target": ""
+  },
+  {
+    "n": 128,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 131,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 134,
+    "verdict": "issue",
+    "reason": "Ends at the thighs without returning the arms overhead.",
+    "target": ""
+  },
+  {
+    "n": 137,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 140,
+    "verdict": "uncertain",
+    "reason": "A slight hinge with the arms near the thighs may leave the lift mostly lateral instead of targeting the rear delts.",
+    "target": ""
+  },
+  {
+    "n": 143,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 146,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 149,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 152,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 155,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 158,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 161,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 164,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 167,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 170,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 173,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 176,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 179,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 182,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 185,
+    "verdict": "uncertain",
+    "reason": "The bar is at rack height but it is unclear whether it has been taken onto the shoulders and cleared from the hooks.",
+    "target": ""
+  },
+  {
+    "n": 188,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 191,
+    "verdict": "issue",
+    "reason": "Ends at the squeeze without lowering the dumbbells.",
+    "target": ""
+  },
+  {
+    "n": 194,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 197,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 200,
+    "verdict": "uncertain",
+    "reason": "Reaching forward is ambiguous between arms hanging below the shoulders and an unsupported forward raise.",
+    "target": ""
+  },
+  {
+    "n": 203,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 206,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 209,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 212,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 215,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 218,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 221,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 224,
+    "verdict": "issue",
+    "reason": "Neither a palms-toward-you grip nor rotation into that grip distinguishes the chin-up.",
+    "target": "The lower back stabilizes rather than drives the chin-up."
+  },
+  {
+    "n": 227,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 230,
+    "verdict": "incomplete",
+    "reason": "Both cues missing.",
+    "target": ""
+  },
+  {
+    "n": 233,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 236,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 239,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 242,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 245,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 248,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 251,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 254,
+    "verdict": "issue",
+    "reason": "Starts under a racked bar and descends without unracking or clearing the hooks.",
+    "target": ""
+  },
+  {
+    "n": 257,
+    "verdict": "uncertain",
+    "reason": "It is unclear how to brace one side of the torso on a flat bench while standing hinged.",
+    "target": "The supported row does not primarily train the lower back."
+  },
+  {
+    "n": 260,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 263,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 266,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 269,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 272,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 275,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 278,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 281,
+    "verdict": "issue",
+    "reason": "Stops at the pull without lowering back to the hang.",
+    "target": ""
+  },
+  {
+    "n": 284,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 287,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 290,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 293,
+    "verdict": "issue",
+    "reason": "Raised thighs alone allow a tuck. The straight legs held horizontally are missing.",
+    "target": ""
+  },
+  {
+    "n": 296,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 299,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 302,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 305,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 308,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 311,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 314,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 317,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 320,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 323,
+    "verdict": "uncertain",
+    "reason": "Reaching forward is ambiguous between arms hanging below the shoulders and an unsupported forward raise.",
+    "target": ""
+  },
+  {
+    "n": 326,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 329,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 332,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 335,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 338,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 341,
+    "verdict": "issue",
+    "reason": "An overhand grip throughout describes a pull-up instead of a chin-up.",
+    "target": ""
+  },
+  {
+    "n": 344,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 347,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 350,
+    "verdict": "uncertain",
+    "reason": "The foot support could mean the floor or an unlisted elevated prop.",
+    "target": ""
+  },
+  {
+    "n": 353,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 356,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 359,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 362,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 365,
+    "verdict": "issue",
+    "reason": "The lift ends without a controlled return to the floor.",
+    "target": ""
+  },
+  {
+    "n": 368,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  }
+]

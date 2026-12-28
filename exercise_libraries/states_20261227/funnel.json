@@ -1,0 +1,287 @@
+[
+  {
+    "group": "previous",
+    "names": [
+      "Dumbbell Hip Hinge",
+      "Dumbbell Romanian Deadlift"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Bodyweight Inverted Row",
+      "Ring Row"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Barbell Hack Squat",
+      "Barbell Behind-the-Back Deadlift"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "extra",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Weighted Vest Bench Lunge",
+      "Weighted Vest Reverse Lunge"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Ring Inverted Row",
+      "Ring Row"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "neighbors"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Ab Wheel Kneeling Rollout",
+      "Ab Wheel Rollout"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Cable Kickback",
+      "Cable Glute Kickback"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Cable Reverse Rope Pushdown",
+      "Cable Rope Pushdown"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Weighted Vest Squat Rack Row",
+      "Weighted Vest Inverted Row"
+    ],
+    "linked": true,
+    "stages": [
+      "neighbors",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Weighted Vest Ring Dip Hold",
+      "Weighted Vest Ring Support Hold"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Rack Australian Pull-Up",
+      "Rack Incline Row"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Weighted Vest Ring Inverted Row",
+      "Weighted Vest Ring Row"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "neighbors"
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Dumbbell Reverse Fly",
+      "Dumbbell Rear Delt Fly"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "fresh",
+    "names": [
+      "Spin Bike Tempo Interval",
+      "Steady-State Spin Cycling"
+    ],
+    "linked": false,
+    "stages": [
+      "alternatingVsBilateral",
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "signatureBlocked"
+    ]
+  },
+  {
+    "group": "fresh",
+    "names": [
+      "Dumbbell Row",
+      "Single Dumbbell Bench-Supported Row"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "differentLoad",
+      "extra",
+      "reverse",
+      "reverseSame"
+    ]
+  },
+  {
+    "group": "fresh",
+    "names": [
+      "Ab Wheel Plank",
+      "Ab Wheel Kneeling Rollout"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "differentLoad",
+      "extra",
+      "reverse",
+      "reverseSame"
+    ]
+  },
+  {
+    "group": "fresh",
+    "names": [
+      "Ab Wheel Rollout",
+      "Ab Wheel Kneeling Rollout"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "holdout",
+    "names": [
+      "Kneeling Ab Wheel Rollout",
+      "Ab Wheel Rollout"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "group": "live",
+    "names": [
+      "Spin Bike Alternate-Leg Drive",
+      "Steady-State Spin Bike Ride"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "neighbors"
+    ]
+  }
+]

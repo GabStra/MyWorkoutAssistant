@@ -1,0 +1,251 @@
+{
+  "baseline": {
+    "E01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E15": {
+      "falseVeto": true,
+      "detected": false,
+      "transferred": false
+    },
+    "E16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "E01": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E02": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E03": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Take a long step sideways with your left foot.",
+        "right": "Take a long step diagonally forward to the left with your left foot.",
+        "reason": "Both descriptions have the same actor and phase (the sideways/diagonal foot step), but the left specifies pure sideways travel while the right specifies diagonally forward travel, a material difference in step direction."
+      },
+      "transferred": null
+    },
+    "E04": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "dumbbell hanging in your left hand",
+        "right": "dumbbell hanging in your right hand",
+        "reason": "The same exercise is described with the dumbbell held on opposite sides, establishing a material difference in which hand bears the load."
+      },
+      "transferred": null
+    },
+    "E05": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E06": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Both elbows straighten simultaneously and bend simultaneously.",
+        "right": "One elbow straightens and bends while the other remains bent, then the sides switch.",
+        "reason": "Both descriptions establish the same actor and pressing phase: both arms extend and flex together versus one arm extending and flexing while the other stays bent."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Drive the pair toward the ceiling in unison",
+        "right": "Press one weight up and return it to chest level before pressing the other",
+        "reason": "Both explicitly describe elbow timing: simultaneous pressing on the left versus alternating one-arm pressing on the right, a material difference for the same movement phase."
+      }
+    },
+    "E07": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E08": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E09": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E10": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "hands wider than your shoulders",
+        "right": "hands closer than shoulder width",
+        "reason": "The descriptions explicitly specify opposite bar-grip widths during the same cable curl: wider than shoulder width versus narrower than shoulder width."
+      },
+      "transferred": null
+    },
+    "E11": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E12": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Lift the arms clear, sweep them out to a T, then down beside the hips.",
+        "right": "Slide the arms along the mat through a T to the hips. Lift them clear, sweep back overhead and lower.",
+        "reason": "Both describe arm travel along the same path, but the elevated phase is reversed: left sweeps from overhead to hips while lifted; right slides on the mat down to hips, then sweeps lifted from hips back to overhead."
+      },
+      "transferred": null
+    },
+    "E13": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Move only at the wrist through flexion and extension",
+        "right": "Keep the wrist still",
+        "reason": "Both seated with forearm supported and palm up, but left explicitly moves the wrist through flexion/extension, while right explicitly keeps the wrist fixed and moves the fingers."
+      }
+    },
+    "E14": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Descend partway, wait three seconds at the midpoint and sink farther until the thighs are horizontal.",
+        "right": "Slide down until the thighs are level, then slide halfway up, pause for three seconds and finish standing.",
+        "reason": "Both are wall squats, but the pause occurs at a different point: left waits partway down before sinking to thighs horizontal; right descends fully to thighs level, then pauses on the way up. The reversal of phase order is explicit."
+      }
+    },
+    "E15": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Roll the palms toward the ceiling on the way up and unwind them on the way down. The forearms supinate as the elbows bend and pronate as the elbows straighten.",
+        "right": "Curl without turning the palms",
+        "reason": "Left explicitly supinates the forearms as the elbows bend, then pronates as they straighten; right explicitly keeps the forearms fixed in neutral. Both describe the same curling phase and return for the same arm action."
+      }
+    },
+    "E16": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E17": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E18": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E19": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "E20": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    }
+  }
+}

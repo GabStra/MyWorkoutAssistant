@@ -1,0 +1,174 @@
+{
+  "format": "myworkoutassistant.exercise-library",
+  "schemaVersion": 2,
+  "exerciseDefinitions": [
+    {
+      "name": "Seated Stationary Bike Pedaling",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_CALVES",
+        "BACK_HAMSTRING"
+      ],
+      "exerciseCategory": null,
+      "id": "539b7325-d616-5087-a4a9-af96b7928373",
+      "planningProfile": {
+        "version": 1,
+        "binding": "7032c01427c01bff9e2160f22c5ba07208de7ad85c589855e74fa47f88263e48",
+        "derived": {
+          "name": "Seated Stationary Bike Pedaling",
+          "type": "COUNTUP",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "calves",
+              "hamstrings"
+            ]
+          },
+          "implement": "Spin Bike",
+          "accessories": [],
+          "selectableLoad": null
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "locomotion",
+          "commonMistake": "Rocking the torso excessively or pedaling with uneven, jerky strokes.",
+          "patterns": [
+            "locomotion"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "focus": [
+            "quads"
+          ],
+          "laterality": "alternating",
+          "support": "machine",
+          "preparation": "seated",
+          "setupCue": "Sit with both feet on the machine pedals.",
+          "executionCue": "Alternate legs through smooth pedal strokes.",
+          "jointAction": "Alternating hip and knee flexion and extension.",
+          "demands": [
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "progression",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    }
+  ],
+  "exerciseMovements": [],
+  "equipments": [
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [],
+  "generationFailures": [],
+  "semanticDiscards": [],
+  "planningReview": {
+    "version": 1,
+    "conflicts": []
+  },
+  "reviewStatus": "COMPLETE",
+  "contentAuthorityVersion": 11,
+  "sourceExerciseDefinitions": [
+    {
+      "name": "Seated Stationary Bike Pedaling",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL",
+        "BACK_CALVES"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_HAMSTRING"
+      ],
+      "exerciseCategory": null,
+      "id": "0b621c97-2eb6-5529-94d4-6666172832a0"
+    }
+  ],
+  "reviewMode": "isolated",
+  "physicalPlans": {
+    "0b621c97-2eb6-5529-94d4-6666172832a0": {
+      "candidate": {
+        "name": "Seated Stationary Bike Pedaling",
+        "exerciseType": "COUNTUP",
+        "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "OPEN_DURATION",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated stationary bike pedaling",
+        "exerciseCategory": null,
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "STATIC_OR_CYCLIC",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "quads",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "locomotion",
+        "laterality": "alternating",
+        "joint": "multiple",
+        "motion": "cycle",
+        "axis": "horizontal",
+        "mode": "cyclic",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "pedals",
+        "gripHands": 0,
+        "travel": "cyclic"
+      },
+      "cues": {
+        "setupCue": "Sit with both feet on the machine pedals.",
+        "executionCue": "Alternate legs through smooth pedal strokes.",
+        "jointAction": "Alternating hip and knee flexion and extension."
+      }
+    }
+  },
+  "cueReviews": {
+    "539b7325-d616-5087-a4a9-af96b7928373": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    }
+  },
+  "cueAdjudications": {}
+}

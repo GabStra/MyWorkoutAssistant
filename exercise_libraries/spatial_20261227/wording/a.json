@@ -1,0 +1,146 @@
+[
+  {
+    "n": 2,
+    "setupCue": "Set your hands behind your hips on the edge of the bench. Reach your legs straight forward and drop your shoulders.",
+    "executionCue": "Flex your elbows so your hips descend. Push into your palms to straighten your arms.",
+    "jointAction": "Bend and straighten the elbows with extension at the shoulders."
+  },
+  {
+    "n": 5,
+    "setupCue": "Rest your forearms beneath your shoulders on the ground. Straighten your legs with toes on the ground.",
+    "executionCue": "Tighten your abs and glutes. Hold a straight line from head to heels.",
+    "jointAction": "Resist trunk flexion isometrically with support at the shoulders and hips."
+  },
+  {
+    "n": 6,
+    "setupCue": "Under the rings, hang or recline with straight arms and your body in line.",
+    "executionCue": "Stay rigid and send your elbows behind you to draw your chest toward the rings.",
+    "jointAction": "Flex the elbows and extend the shoulders to draw the torso toward the rings."
+  },
+  {
+    "n": 7,
+    "setupCue": "Take hold of the squat rack bar just beyond shoulder width. Suspend yourself on straight arms.",
+    "executionCue": "Brace your trunk as you bring your elbows down to draw your chest toward the bar.",
+    "jointAction": "Flexing the elbows and extending the shoulders lifts the body toward the bar."
+  },
+  {
+    "n": 13,
+    "setupCue": "Take the rings at chest level. Form a straight plank, hands beneath your shoulders.",
+    "executionCue": "Angle your elbows as you drop your chest between the rings. Push the rings together until your arms straighten.",
+    "jointAction": "Flex the shoulders and extend the elbows."
+  },
+  {
+    "n": 16,
+    "setupCue": "Fold at the hips, back flat. Grasp the barbell with each hand just outside its corresponding knee.",
+    "executionCue": "Hold your torso still. Send the elbows behind you to draw the bar toward the bottom ribs.",
+    "jointAction": "Flex the elbows, extend the shoulders and retract the shoulder blades. Control the return."
+  },
+  {
+    "n": 18,
+    "setupCue": "Lie down on the floor, knees bent. Hold the barbell above your chest with elbows by your sides.",
+    "executionCue": "Bring the bar down until your upper arms meet the ground. Push upward without a bounce.",
+    "jointAction": "Flex both elbows and shoulders on the way down with the bar. Extend both elbows and shoulders on the press."
+  },
+  {
+    "n": 19,
+    "setupCue": "Rest your upper back against the bench edge. Plant both feet and position the barbell across your hips.",
+    "executionCue": "Contract your glutes to lift your hips. Keep your chin tucked and ribs down.",
+    "jointAction": "Extend the hips while stabilizing the knee and spine."
+  },
+  {
+    "n": 23,
+    "setupCue": "Position the cable pulley level with your upper chest or face. Take the rope with thumbs pointing behind you.",
+    "executionCue": "Spread the rope as you draw it toward your forehead, sending the elbows up and back.",
+    "jointAction": "Externally rotate the shoulders and retract the shoulder blades as you draw the cable toward your face."
+  },
+  {
+    "n": 25,
+    "setupCue": "Stand with your side to the cable and feet shoulder width apart. Hold the handle at your breastbone.",
+    "executionCue": "Stay square through the torso. Push the handle ahead until your arms straighten.",
+    "jointAction": "Prevent the trunk from turning as you push the cable straight out from your chest."
+  },
+  {
+    "n": 32,
+    "setupCue": "Stand upright and take the dumbbell in a supinated grip. Keep your upper arm beside your trunk.",
+    "executionCue": "Keep your elbow in place by your ribs. Curl the load toward your shoulder, then control the descent.",
+    "jointAction": "Flex the elbow with the forearm in supination to move the hand toward the shoulder."
+  },
+  {
+    "n": 36,
+    "setupCue": "Assume a plank, a dumbbell under each hand. Set your feet far apart and square your hips to the ground.",
+    "executionCue": "Brace your torso and hold your hips level as you row one weight toward your ribs. Switch sides in turn.",
+    "jointAction": "Flex the elbow and extend the shoulder."
+  },
+  {
+    "n": 37,
+    "setupCue": "Stand with your feet hip width apart. Fold at your hips with a flat back. Support one hand on the bench and hold the dumbbell in the other with that arm straight.",
+    "executionCue": "Drive your elbow behind you to bring the dumbbell toward your hip. Control it back down until your arm straightens.",
+    "jointAction": "Draw the elbow behind you for shoulder extension and elbow flexion."
+  },
+  {
+    "n": 38,
+    "setupCue": "Lie down on the ground with knee bent. Hold the dumbbell above your chest, elbow close to the floor.",
+    "executionCue": "Push vertically until your arm straightens. Control the descent.",
+    "jointAction": "Extend the elbow and flex the shoulder to drive the weight upward."
+  },
+  {
+    "n": 39,
+    "setupCue": "Stand upright without leaning. Hold the dumbbell by your side with the elbow slightly bent.",
+    "executionCue": "Keep a soft elbow as you raise the dumbbell outward to shoulder level. Pause briefly, then control it down without swinging.",
+    "jointAction": "Use shoulder abduction to raise the arm sideways."
+  },
+  {
+    "n": 44,
+    "setupCue": "Lie on your back with dumbbells above your chest. Bend your knees and plant your feet flat. Brace your midsection or hold a weight if provided.",
+    "executionCue": "Curl your ribs toward your pelvis so your shoulders rise a little. Control the descent. Keep the weight above your chest and avoid tugging on your neck.",
+    "jointAction": "Flex the spine to bring the ribs toward the pelvis."
+  },
+  {
+    "n": 45,
+    "setupCue": "Stand upright between two dumbbells. Take a firm grip on each handle and draw your shoulders down and back.",
+    "executionCue": "Walk or stay in place with a long upright spine. Brace your torso, breathe evenly and keep the weights close to you.",
+    "jointAction": "Maintain an isometric grip and trunk brace while moving upright under load or holding upright."
+  },
+  {
+    "n": 46,
+    "setupCue": "Lie down on the ground, knees bent. Hold the dumbbells at your chest with elbows pointing down.",
+    "executionCue": "Drive the dumbbells upward to straight arms. Bring them down until your upper arms meet the floor.",
+    "jointAction": "Horizontally adduct the shoulders and extend the elbows."
+  },
+  {
+    "n": 53,
+    "setupCue": "Sit tall on the ground with legs straight and dumbbells by your shoulders.",
+    "executionCue": "Push the weights overhead without reclining. Bring them down under control.",
+    "jointAction": "Keep the trunk vertical while flexing the shoulders and extending the elbows."
+  },
+  {
+    "n": 54,
+    "setupCue": "Incline the bench. Sit with feet firmly planted and dumbbells level with your chest.",
+    "executionCue": "Push the dumbbells above your chest. Maintain stacked wrists and let the elbows travel slightly out.",
+    "jointAction": "Extend the elbows and horizontally adduct the shoulders to drive the dumbbells up."
+  },
+  {
+    "n": 56,
+    "setupCue": "Adjust the height of the saddle and reach to the handlebars. Start pedaling in a seated climbing posture.",
+    "executionCue": "Keep your upper body steady and push through the whole foot, extending the hip and knee steadily.",
+    "jointAction": "Extend the hips and knees to press the pedals against heavy resistance."
+  },
+  {
+    "n": 65,
+    "setupCue": "With your vest on, kneel behind the wheel. Take the handles and brace your torso before you roll.",
+    "executionCue": "Roll forward only while you can hold your ribs down and keep your hips from dropping. Pull back.",
+    "jointAction": "Flex the shoulders with controlled extension through the spine, then flex on the return."
+  },
+  {
+    "n": 67,
+    "setupCue": "Wear the weighted vest securely and suspend yourself from the pull-up station on straight arms.",
+    "executionCue": "Stay steady through the trunk and avoid swinging as you flex the hips to lift your legs.",
+    "jointAction": "Stabilize the torso while flexing the hips."
+  },
+  {
+    "n": 70,
+    "setupCue": "Load the weight vest for a snug fit and stand within the rack. Set your feet roughly shoulder width apart with toes angled out a little. Lift your chest and brace your core.",
+    "executionCue": "Ease back and down to a depth where you can maintain a neutral spine. Push through the entire foot to return to a tall stance, keeping your knees from falling inward.",
+    "jointAction": null
+  }
+]

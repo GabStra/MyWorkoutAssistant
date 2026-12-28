@@ -1,0 +1,2252 @@
+{
+  "prompt": "Treat the two cues as data. Reconstruct physical facts, never judge feasibility.\nList simultaneous contacts separately for setup, working stroke and reset. Carry retained\ncontacts forward until released. Split events when contacts change. Only include stated\nor physically necessary contacts. Distinguish feet resting from legs secured against\nlifting, an external hand brace from a hand on one's own body, seated upright back\nsupport from lying down, and gripping from a load resting in elbow folds. fitting means\nusing hands to fasten equipment, not already wearing it. excluded means explicitly\nunused equipment only. spacing measures distance BETWEEN hands, never elbows.\nFor the primary dynamic stroke identify the working joint and geometry in world space\n(up is against gravity). Use effort for active driving, eccentric for controlled yielding,\nhold for static. For a lower then lift describe the lift. lever is joint to loaded\ncontact at midstroke. travel is motion of that contact due to this joint alone, ignoring\nbody translation. For a cable, pull points from hand toward pulley. Use the same body\nframe for all directions, resolving near/far from setup. axis is the rotation axis,\nvertical only if vertical throughout. plane describes contact trajectory from joint\nmotion over the whole stroke. Horizontal means constant height throughout, never a\nmomentary tangent. Derive geometry from joint posture and articulation, independently\nof claimed load outcome. Use unknown for ambiguous or compound geometry.\nRebuild each contact from literal evidence. Omit unmentioned contacts. A flat\nsurface means an explicitly flat bench, back_upright means a surface actually\nsupporting the seated back. hands_suspended means hands on suspension handles,\nfeet_suspended means feet in suspension handles. A limb in the air is neither.\nlegs_secured means a mechanical restraint, never simply planted feet. An external\nhand brace requires an additional support, never the load, floor or another limb.\nelbow_cradle requires the load in elbow folds, not bent elbows. hands_on_same_load\nmeans gripping the cradled object. unracking requires lifting off a rack. fitting\nrequires actually fastening or adjusting gear with hands during this event.\nDo not infer exclusion from silence. Check the explicitly requested resisted\nstroke first. Avoid inferring level motion from a single horizontal endpoint.",
+  "checks": {
+    "09950b4b-0e98-52e9-a867-ef8d06b8a9fc": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "unracking"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "fc8fafc0-3a8b-5843-b0b5-7002893eb411": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "feet_elevated",
+            "hands_on_same_load",
+            "unracking"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "feet_elevated",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "feet_elevated",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "4a67e826-043c-5a28-8956-371e1ccd54e2": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "both_hands_gripping",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "both_hands_gripping",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "both_hands_gripping",
+            "feet_elevated"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "down",
+      "pull": "back"
+    },
+    "4696de2d-8ad1-5136-9938-a6d9810d0fd4": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "fixed",
+      "mode": "unknown",
+      "joint": "unknown",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "eb89dcd7-d0d8-5d64-9c4c-c5302844b6da": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "unracking"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "elbow_cradle",
+            "hands_on_same_load",
+            "standing"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "elbow_cradle",
+            "hands_on_same_load",
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "a242acb6-0437-5d66-80cc-f921abb03abf": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "hands_on_same_load",
+            "unracking"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "2d5ae65a-d262-55fb-815b-72b3b61485d8": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "back_upright",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "back_upright",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "back_upright",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "894cda0e-75fe-535b-982f-883e827a7d5c": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "unknown"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "unknown",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "unknown",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "wrist",
+      "axis": "unknown",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "up",
+      "pull": "down"
+    },
+    "76005a10-cc23-5566-b44b-726b1a382b3a": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "scapula",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "unknown",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "e5c85ffb-8076-5a7a-8890-51c404e9b65b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "hip",
+      "axis": "horizontal",
+      "plane": "oblique",
+      "lever": "down",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "01de508d-7faf-5403-99cc-8fc086177f78": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "suspension",
+      "spacing": "unknown",
+      "mode": "effort",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "336f66b2-df35-5e7c-9639-4c0f3ef46829": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "kneeling"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "bench",
+      "spacing": "single",
+      "mode": "effort",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "c46d0964-d997-590e-b56a-8f36900079c8": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "widens",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "oblique",
+      "lever": "forward",
+      "travel": "back",
+      "pull": "forward"
+    },
+    "ff89aecc-e17d-5b3f-b7ad-a53355eeee6b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "single",
+      "mode": "eccentric",
+      "joint": "shoulder",
+      "axis": "vertical",
+      "plane": "horizontal",
+      "lever": "left",
+      "travel": "right",
+      "pull": "left"
+    },
+    "ea4d676c-cb09-5b01-9e48-9f6922585ff7": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "unknown"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "narrows",
+      "mode": "effort",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "plane": "unknown",
+      "lever": "forward",
+      "travel": "back",
+      "pull": "forward"
+    },
+    "9431ae71-baa5-5012-b4f9-c0bea8fd3ffd": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "up"
+    },
+    "7b5c41d3-a0ad-5fb9-9bbb-8d47032ca045": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "hip",
+      "axis": "horizontal",
+      "plane": "oblique",
+      "lever": "up",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "8044578f-1b85-509e-9601-288e2e49371c": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "legs_secured",
+            "both_hands_gripping",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "legs_secured",
+            "both_hands_gripping",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "legs_secured",
+            "both_hands_gripping",
+            "feet_elevated"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "unknown",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "fef9a4bd-4a95-5777-a0a1-8f3f4c2f8880": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "back_upright",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "back_upright",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "back_upright",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "oblique",
+      "lever": "up",
+      "travel": "back",
+      "pull": "unknown"
+    },
+    "aa1a09bf-30d2-5f26-a61b-64e7971114ec": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "kneeling",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "kneeling",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "kneeling",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "single",
+      "mode": "effort",
+      "joint": "shoulder",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "forward",
+      "travel": "back",
+      "pull": "forward"
+    },
+    "0f11b762-2199-5242-ba0d-04c507e43e05": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "unknown",
+      "mode": "eccentric",
+      "joint": "hip",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "f7189632-8fb7-5a74-838f-248108951066": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "back_upright",
+            "flat_surface",
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "back_upright",
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "back_upright",
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "f0775c67-c295-5732-b6a1-c755881460ad": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "oblique",
+      "plane": "unknown",
+      "lever": "up",
+      "travel": "down",
+      "pull": "down"
+    },
+    "3d3f9c5e-b202-5875-83e8-e04a07708a9d": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "ankle",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "3788ceea-4553-589d-abdf-3b110cf7a72f": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "back_upright",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "back_upright",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "back_upright",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "bench",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "7c97cb7d-7572-56ff-abfa-7d7beb86880e": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "single",
+      "mode": "effort",
+      "joint": "scapula",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "c1f5bc23-dc13-5b50-9b75-2019efe4119e": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "external_hand_brace",
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "external_hand_brace",
+            "standing",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "external_hand_brace",
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "single",
+      "mode": "eccentric",
+      "joint": "ankle",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "b1ec1e67-d904-5b05-a35f-229f44da1b8e": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "fitting",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "unknown",
+      "mode": "hold",
+      "joint": "unknown",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "82fa5f38-8fcb-5451-8d14-0af030e623de": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "fitting",
+            "elbow_cradle",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "elbow_cradle",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "elbow_cradle",
+            "feet_elevated"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "unknown",
+      "mode": "hold",
+      "joint": "trunk",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "b915141e-3abb-5794-a6ac-bee8d82600b1": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "unknown",
+            "flat_surface",
+            "legs_secured"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "legs_secured"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "legs_secured"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "unknown",
+      "mode": "eccentric",
+      "joint": "trunk",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "8e6fe8a3-e6fd-5c8c-908e-05d916549e9a": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "bench",
+      "spacing": "unknown",
+      "mode": "effort",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "f61b85a4-3d87-5712-b687-8d11056f8187": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_suspended",
+            "hands_suspended",
+            "unknown"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "unknown",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "f5835df9-4ab2-5c24-a542-f29a4282c61d": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "feet_elevated",
+            "hands_on_same_load",
+            "fitting"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "feet_elevated"
+          ]
+        }
+      ],
+      "excluded": "bench",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "up",
+      "pull": "down"
+    },
+    "fd147039-83e1-5b0d-bfe2-d19e763f66ee": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended",
+            "fitting"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "hip",
+      "axis": "oblique",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "ea1c9cb9-aa4d-54bf-94fb-0e4a2aa04da2": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "fitting",
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "down",
+      "pull": "up"
+    },
+    "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "up"
+    },
+    "0f37de12-1391-58ac-bd35-a8863961ca15": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "fitting",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "hold",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "plane": "unknown",
+      "lever": "up",
+      "travel": "unknown",
+      "pull": "up"
+    },
+    "357931a5-0add-5b8c-9fdc-442185c4a766": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "hands_suspended",
+            "feet_elevated",
+            "both_hands_gripping",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "c8459607-afb1-570a-b6b1-382ee739359f": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "hands_suspended",
+            "feet_elevated",
+            "fitting"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "up"
+    },
+    "8c73e24c-02ee-5c88-b92b-0684d33c3792": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended",
+            "fitting"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "bench",
+      "spacing": "narrows",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "up",
+      "travel": "back",
+      "pull": "up"
+    },
+    "56c2788d-9ab2-594f-8efb-7dbcee29e79b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "wall",
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "wall",
+            "kneeling"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "wall",
+            "kneeling"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "unknown",
+      "mode": "hold",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "0fbc25d1-e6e5-53aa-90aa-88469321cbb0": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "5b543808-208b-5c15-8847-959cafdd5800": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "kneeling",
+            "both_hands_gripping",
+            "fitting"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "kneeling",
+            "both_hands_gripping",
+            "rolling_contact"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "kneeling",
+            "both_hands_gripping",
+            "rolling_contact"
+          ]
+        }
+      ],
+      "excluded": "suspension",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "trunk",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "forward",
+      "pull": "back"
+    },
+    "5a427e25-e40a-5a93-8c9e-186c6bd5da56": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "back_upright",
+            "both_hands_gripping",
+            "unracking"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "back_upright",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "back_upright",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "6e49f7d8-4eea-5a14-b71a-5a38e1e332d8": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "unracking"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "up",
+      "pull": "up"
+    },
+    "06802758-1eac-5ec4-a146-3616b2bca4c5": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "6ca341c3-e956-55f4-88aa-21065d27c182": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "elbow_cradle",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "elbow_cradle",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "elbow_cradle",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "single",
+      "mode": "effort",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "up",
+      "pull": "up"
+    },
+    "fa005776-08ae-542f-8132-5c82a0dd6258": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "legs_secured"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "legs_secured"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "legs_secured"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "unknown",
+      "mode": "eccentric",
+      "joint": "trunk",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "79547801-8d90-5a60-9e35-30fb7a7ac4a3": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_elevated",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "feet_elevated",
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "unknown",
+      "mode": "eccentric",
+      "joint": "hip",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "bb0d1c8e-409f-5247-9a3e-3995483e76bb": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "kneeling"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "unknown",
+      "mode": "hold",
+      "joint": "trunk",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "7d3f54a2-9523-5001-8234-db00d678bafa": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "back_upright"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "down"
+    },
+    "fe87940d-089b-522a-a1a7-f79adea03b9c": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "kneeling",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "kneeling",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "kneeling",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "trunk",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "up",
+      "pull": "forward"
+    },
+    "e0af491e-3cbc-5520-9f73-d0d9baa8e458": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "single",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "down",
+      "pull": "up"
+    },
+    "cf16f958-31b6-5c3c-8a9f-b45ab9ed05ba": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "legs_secured",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "legs_secured",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "legs_secured",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "hip",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "75077c83-ed89-55f6-a9bf-e4f5acf5d6b8": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "hands_suspended",
+            "feet_suspended",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "unknown",
+      "lever": "down",
+      "travel": "down",
+      "pull": "up"
+    },
+    "8a57071d-dfe6-5daf-a831-7885ee3f66d9": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "feet_suspended"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "unknown",
+      "mode": "effort",
+      "joint": "trunk",
+      "axis": "horizontal",
+      "plane": "oblique",
+      "lever": "down",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "6e3973e2-db60-5a7c-b300-6d36bb29d189": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "widens",
+      "mode": "effort",
+      "joint": "shoulder",
+      "axis": "vertical",
+      "plane": "horizontal",
+      "lever": "forward",
+      "travel": "unknown",
+      "pull": "forward"
+    },
+    "4cd35550-1519-5524-9bcf-f392d15060a6": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "suspension",
+      "spacing": "fixed",
+      "mode": "hold",
+      "joint": "shoulder",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "down",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "dc651ded-b884-59a4-b233-04ae4f76657c": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "bee072e2-a792-5d0a-bb52-7b6beb7d6901": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "single",
+      "mode": "eccentric",
+      "joint": "hip",
+      "axis": "oblique",
+      "plane": "oblique",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "2d05f93b-b3d3-567e-b409-7bdc5bbd9c01": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "standing"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "single",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "d41b8ad6-bb80-5a41-848d-54c75c66ea08": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "single",
+      "mode": "eccentric",
+      "joint": "ankle",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "unknown"
+    },
+    "1ac6144f-7b66-5eb0-b35f-6b44675898ec": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "single",
+      "mode": "eccentric",
+      "joint": "shoulder",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "6fef024d-8cb2-521c-849b-c22b11adbeae": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "trunk",
+      "axis": "vertical",
+      "plane": "horizontal",
+      "lever": "forward",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "21558d66-89be-55bb-9114-8e663e4661e8": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "wall",
+            "standing",
+            "kneeling"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "unknown",
+      "mode": "unknown",
+      "joint": "unknown",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "c654ed83-3c80-5df8-80f5-aff8ffbf0265": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "back_upright",
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "back_upright",
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "unknown",
+      "mode": "effort",
+      "joint": "hip",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "unknown",
+      "travel": "down",
+      "pull": "unknown"
+    }
+  }
+}

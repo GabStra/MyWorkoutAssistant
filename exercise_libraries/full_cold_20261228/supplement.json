@@ -1,0 +1,15 @@
+[
+  {
+    "n": 370,
+    "name": "Cable Wood Chop",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with torso neutral and pulley at chest height to your left. Hold the handle in your left hand at arm's length straight ahead with the cable taut.",
+    "execution": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  }
+]

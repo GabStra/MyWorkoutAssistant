@@ -1,0 +1,39 @@
+{
+  "shared": 79,
+  "previous": {
+    "pairs": 24,
+    "withSignals": 36,
+    "withProgression": 19
+  },
+  "revised": {
+    "pairs": 21,
+    "withSignals": 0,
+    "withProgression": 0
+  },
+  "familyOnly": {
+    "pairs": 26,
+    "withSignals": 0,
+    "withProgression": 0
+  },
+  "adjustable": 70,
+  "titleRows": 31,
+  "titleChanges": 15,
+  "flagCounts": {
+    "1": {
+      "issue": 2,
+      "uncertain": 2,
+      "ok": 3
+    },
+    "2": {
+      "issue": 2,
+      "uncertain": 1
+    },
+    "3": {
+      "issue": 2
+    }
+  },
+  "sameRequirementDifferentDecision": [
+    "Barbell Stiff-Legged Deadlift",
+    "Barbell Sumo Deadlift"
+  ]
+}

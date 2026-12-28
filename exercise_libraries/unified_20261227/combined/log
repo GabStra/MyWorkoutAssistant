@@ -1,0 +1,88 @@
+Stage 1/3: Enumerating exercises in 7 bounded batch(es) with up to 7 concurrent request(s).
+Inventory batch 1/7 (accessory movements) / Enumerating exercises: request started (attempt 1/3).Inventory batch 2/7 (Barbell) / Enumerating exercises: request started (attempt 1/3).
+
+Inventory batch 3/7 (Dumbbell Pair) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 4/7 (Weight Vest) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 6/7 (Single Dumbbell) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 7/7 (Spin Bike) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 2/7 (Barbell) / Enumerating exercises: received 10 valid distinct candidate(s).
+Inventory batch 1/7 (accessory movements) / Enumerating exercises: validation repaired 2 candidate(s).
+  - Weighted Pull-Up with Weight Vest
+  - Weighted Ab Wheel Rollout with Weight VestInventory batch 2/7 complete: 10 distinct candidate(s).
+
+Inventory batch 1/7 (accessory movements) / Enumerating exercises: received 13 valid distinct candidate(s).
+Inventory batch 1/7 complete: 13 distinct candidate(s).
+Inventory batch 3/7 (Dumbbell Pair) / Enumerating exercises: validation repaired 6 candidate(s).
+  - Dumbbell Goblet Squat
+  - Dumbbell Renegade Row
+  - Dumbbell Hip Thrust
+  - Dumbbell Farmer Carry
+  - Dumbbell Single-Leg Romanian Deadlift
+  ... 1 more repaired.
+Inventory batch 3/7 (Dumbbell Pair) / Enumerating exercises: received 14 valid distinct candidate(s).
+Inventory batch 7/7 (Spin Bike) / Enumerating exercises: received 10 valid distinct candidate(s).Inventory batch 3/7 complete: 14 distinct candidate(s).
+
+Inventory batch 7/7 complete: 10 distinct candidate(s).
+Inventory batch 6/7 (Single Dumbbell) / Enumerating exercises: received 10 valid distinct candidate(s).
+Inventory batch 4/7 (Weight Vest) / Enumerating exercises: validation repaired 6 candidate(s).
+  - Weight Vest Push-Up
+  - Weight Vest Squat
+  - Weight Vest Forward Lunge
+  - Weight Vest Glute Bridge
+  - Weight Vest Inverted Row
+  ... 1 more repaired.Inventory batch 6/7 complete: 10 distinct candidate(s).
+
+Inventory batch 4/7 (Weight Vest) / Enumerating exercises: received 9 valid distinct candidate(s).
+Inventory batch 4/7 complete: 9 distinct candidate(s).
+Inventory batch 5/7 (Cable) / Enumerating exercises: request started (attempt 1/3).
+Inventory batch 5/7 (Cable) / Enumerating exercises: received 13 valid distinct candidate(s).
+Inventory batch 5/7 complete: 13 distinct candidate(s).
+Semantic validation removed 3 impractical or redundant candidate(s).
+Stage 2/3: Reusing 0 validated drafts and emitting 74 definition(s) in 19 batch(es) with 7 worker(s).
+Definition batch 2/19: individual emission fallback for 1/4 candidate(s).
+  - Barbell Bent-Over Row: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['BACK_BICEPS']
+Definition batch 6/19 finished; 1/19 complete.
+Definition batch 3/19 finished; 2/19 complete.
+Definition batch 7/19 finished; 3/19 complete.Definition batch 4/19: individual emission fallback for 1/4 candidate(s).
+  - Cable Anti-Rotation Hold: Definition requires at least one primary muscle group
+Definition batch 2/19 finished; 4/19 complete.
+Definition batch 1/19 finished; 5/19 complete.
+
+Definition batch 8/19 finished; 6/19 complete.
+Definition batch 9/19 finished; 7/19 complete.
+Definition batch 4/19 finished; 8/19 complete.Definition batch 11/19: individual emission fallback for 1/4 candidate(s).
+  - Nordic Hamstring Curl: Definition changed candidate-owned field requiredAccessoryEquipmentIds
+
+Definition batch 13/19 finished; 9/19 complete.
+Definition batch 11/19 finished; 10/19 complete.
+Definition batch 17/19 finished; 11/19 complete.Definition batch 5/19: individual emission fallback for 2/4 candidate(s).
+  - Cable Lat Pulldown: Definition contains muscle groups outside the allowed enum list at /secondaryMuscleGroups: ['BACK_BICEPS']
+  - Cable Pallof Press: Definition requires at least one primary muscle group
+Definition batch 10/19 finished; 12/19 complete.
+
+Definition batch 12/19 finished; 13/19 complete.
+Definition batch 5/19 finished; 14/19 complete.
+Definition batch 16/19 finished; 15/19 complete.
+Definition batch 14/19 finished; 16/19 complete.
+Definition batch 18/19 finished; 17/19 complete.
+Definition batch 19/19 finished; 18/19 complete.
+Definition batch 15/19: individual emission fallback for 1/4 candidate(s).
+  - Single-Dumbbell Farmer Carry: Definition requires at least one primary muscle group
+Definition batch 15/19 finished; 19/19 complete.
+Stage 3/3: Reviewing muscle semantics and physical feasibility.
+Reviewing muscle semantics in 4 batch(es) with up to 4 concurrent batch(es).
+Reviewing physical feasibility by two-review consensus in 4 batch(es) with up to 3 concurrent batch(es).
+Muscles batches complete: 1/4
+Muscles batches complete: 2/4
+Muscles batches complete: 3/4Feasibility batches complete: 1/4
+
+Muscles batches complete: 4/4
+Feasibility batches complete: 2/4
+Feasibility batches complete: 3/4
+Feasibility batches complete: 4/4
+Physical feasibility kept 74 definition(s) and discarded 0 definition(s).
+Deterministic validation kept 74 definition(s) and excluded 0 unresolved definition(s).
+Independent audit input ready: 58
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 17611.43it/s]
+Completed 58
+Elapsed 76.9

@@ -132,3 +132,31 @@ def test_handle_count_and_independent_paths_are_distinct():
     assert not equipment_checks(row, items)
     facts['setupCue'] = 'Hold both handles attached to separate cables.'
     assert 'SECOND_CABLE_STATION' in equipment_checks(row, items)[0]
+
+
+@pytest.mark.parametrize('cue, missing', [
+    ('Take the handle at a low pulley.', 'LOW_PULLEY'),
+    ('Use the cable high.', 'HIGH_PULLEY'),
+    ('Grip the rope attached low.', 'LOW_PULLEY'),
+    ('Hold the handle high and keep your shoulders low.', None),
+    ('Use a rope in both hands.', None),
+    ('Grip the handle with both hands.', 'two-hand grip'),
+    ('Face the cable handle, brace and grasp with both hands.', 'two-hand grip'),
+    ('Hold the handle in one hand at chest height.', None),
+    ('Avoid the low pulley. Hold the handle.', None),
+])
+def test_cable_evidence_is_local_to_the_pulley_and_grip(cue, missing):
+    from exercise_library_generator_pkg.movement_contract import equipment_checks
+
+    row, items = example()
+    items['line']['capabilities'].extend(['ADJUSTABLE_PULLEY', 'ROPE_ATTACHMENT'])
+    items['other']['capabilities'].extend(['HIGH_PULLEY', 'LOW_PULLEY'])
+    row.update(requiredAccessoryEquipmentIds=['other'], planningProfile=dict(inferred=dict(setupCue=cue)))
+    checks = equipment_checks(row, items)
+    if missing:
+        assert missing in checks[0]
+    else:
+        assert not checks
+    if missing and missing.endswith('_PULLEY'):
+        items['line']['capabilities'].append(missing)
+        assert not equipment_checks(row, items)

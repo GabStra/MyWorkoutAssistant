@@ -1,0 +1,356 @@
+{
+  "baseline": {
+    "C01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C04": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "C05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C12": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "C13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "C20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "C01": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "C02": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "C03": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "lift the left knee",
+        "right": "lift the left foot",
+        "reason": "Both start stacked on the right side, feet together, hips/knees bent, but the left excerpt lifts the left knee (hip external rotation) while the right lifts the left foot with knees together (hip internal rotation). The named joint motion and moving body part differ."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "The left thigh turns externally and comes back to neutral.",
+        "right": "The upper hip rotates inward and returns.",
+        "reason": "Both start on the right side with bent stacked legs, but the left description states the left thigh rotates externally (out) while the right description states the upper hip rotates inward (in) during the movement. This is a material difference in rotation direction for the same hip and phase."
+      }
+    },
+    "C04": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Stop for two seconds with your elbows straight",
+        "right": "Stop for two seconds with the elbows bent",
+        "reason": "Same actor, same hold phase, but left explicitly holds with elbows straight while right explicitly holds with elbows bent \u2014 a material difference in elbow angle during the pause."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Straighten both arms and keep the handles by your thighs for two counts.",
+        "right": "Stop for two seconds with the elbows bent before pressing again.",
+        "reason": "Both descriptions specify the elbow angle held during the static pause; left holds at full elbow extension, while right holds at flexed elbows, an opposite elbow posture."
+      }
+    },
+    "C05": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Lie face down on a flat bench with your chest supported",
+        "right": "Stand with soft knees and hinge forward until the torso is level, unsupported",
+        "reason": "Starting posture differs: left requires lying face down with chest supported on a bench; right requires standing hinged forward, torso level and unsupported. The pulling and lowering instructions match."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Rest your torso on a level bench, stomach down",
+        "right": "Stand with soft knees and hinge forward until the torso is level, unsupported",
+        "reason": "Left supports the torso lying face-down on a bench; right holds the torso level unsupported in a standing hip hinge. Support and starting posture differ."
+      }
+    },
+    "C06": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "C07": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "C08": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Start every pair on the right.",
+        "right": "Start every pair on the left.",
+        "reason": "Both describe the same alternating single-knee raise from a dead hang, but the repeated-pair sequence is reversed: right knee first on the left, left knee first on the right."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Each two-leg sequence begins with the right.",
+        "right": "Start every pair on the left.",
+        "reason": "Both describe single-leg knee raises alternating sides with full lowering, but the left starts the sequence on the right leg while the right starts on the left, a material difference in limb order."
+      }
+    },
+    "C09": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "palm up",
+        "right": "palm down",
+        "reason": "The excerpts explicitly specify opposite right-hand grips during the same seated hold: palm-up (supination) versus palm-down (pronation)."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "palm facing the ceiling",
+        "right": "palm down",
+        "reason": "The held weight is described with the palm facing the ceiling on the left and the palm down on the right, a pronation/supination difference for the same right-hand hold."
+      }
+    },
+    "C10": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Take your right hand to your chest first, then speed up for five seconds.",
+        "right": "Speed up with both hands on the bars. Once at the faster pace, take your right hand to your chest for five seconds.",
+        "reason": "The order is reversed: left raises the right hand off the bar before increasing cadence, while right increases cadence with both hands on the bars before lifting the hand; the five-second hand position also applies to speed-up on left, to the hand hold on right."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Place your right palm against your sternum. Only then spin faster for five seconds",
+        "right": "Speed up with both hands on the bars. Once at the faster pace, take your right hand to your chest",
+        "reason": "Order is reversed: left puts the right palm on the sternum before accelerating, while right accelerates with both hands on the bars and only then takes the right hand to the chest."
+      }
+    },
+    "C11": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Steady a light plate across the front of the pelvis with both hands.",
+        "right": "Steady a light plate across the upper chest with both hands.",
+        "reason": "Same actor and phase, but the plate is placed on different body regions\u2014front of pelvis versus upper chest\u2014so the supported location differs materially."
+      },
+      "transferred": null
+    },
+    "C12": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Raise both arms forward to shoulder height. Sweep them apart to form a T, then lower them at your sides.",
+        "right": "Raise both arms sideways to shoulder height. Sweep them together in front, then lower them in front of your thighs.",
+        "verdict": "different",
+        "reason": "Left raises arms forward and sweeps them apart into a T before lowering at the sides; right raises arms sideways and sweeps them together in front before lowering in front of the thighs, reversing the horizontal direction and final position."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Bring the arms straight out in front until level",
+        "right": "Raise both arms sideways to shoulder height. Sweep them together in front",
+        "reason": "Left raises arms forward in the sagittal plane; right leads with sideways abduction to shoulder height, then sweeps/ horizontal adduction. Same actor and phase, different movement path and order."
+      }
+    },
+    "C13": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Keep both heels down and lift the fronts of the feet",
+        "right": "Keep the balls of both feet down and lift the heels",
+        "reason": "Left keeps heels down and lifts forefeet (dorsiflexion); right keeps balls of feet down and lifts heels (plantarflexion). Same actor and phase, opposite ankle motion."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Rock back onto your heels, peeling your toes off the ground.",
+        "right": "Keep the balls of both feet down and lift the heels",
+        "reason": "Opposite ankle motions: left tips feet toward shins with toes lifting off the ground (dorsiflexion); right fixes the balls of the feet and raises the heels (plantarflexion)."
+      }
+    },
+    "C14": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Bend both elbows. Pause halfway toward the wall for a count of three, continue to the wall",
+        "right": "Push back, pausing halfway out for a count of three, then finish the push",
+        "reason": "The static hold interrupts different phases: left pauses during elbow flexion before reaching the wall, while right pauses during elbow extension after pushing back."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "On the way in, stop midway for three counts.",
+        "right": "pausing halfway out for a count of three",
+        "reason": "Left pauses during the lean-in; right pauses halfway out during the push, with the elbow extension interrupted by a static hold. Same phase not established."
+      }
+    },
+    "C15": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Fit a low cable cuff to the right ankle.",
+        "right": "Fit a low cable cuff to the left ankle.",
+        "reason": "The same exercise is performed with the cable cuff on the right ankle in one description and the left ankle in the other, so the working leg and hip differ."
+      },
+      "transferred": null
+    },
+    "C16": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Tap your left heel down as the right arm travels overhead. Bring both back together",
+        "right": "Tap your left heel down and bring it back. Only then reach the right arm overhead and bring it back",
+        "reason": "Left has the heel tap and opposite arm overhead occurring together before both return; right returns the heel tap first and only then moves the arm overhead, a different coordination/order."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Reverse in unison and alternate.",
+        "right": "Tap your left heel down and bring it back. Only then reach the right arm overhead and bring it back, then switch sides.",
+        "reason": "Left has arm reach and heel lowering performed concurrently and reversed in unison; right explicitly sequences heel tap and return before the arm reaches overhead, so coordination and order differ."
+      }
+    },
+    "C17": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Lower only to a shallow quarter squat",
+        "right": "Lower until the thighs are parallel to the floor",
+        "reason": "Same setup and movement (squat with rail support, heels planted), but the required depth differs: shallow quarter squat versus thighs parallel, a materially deeper range of motion."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Dip just a quarter of the way down",
+        "right": "Lower until the thighs are parallel to the floor",
+        "reason": "Both describe a supported partial squat with heels down, but the depth differs: left is only a quarter dip, while right lowers to thighs parallel, a deeper squat."
+      }
+    },
+    "C18": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Bend the elbows without turning the forearms. At the top turn the palms toward the shoulders and back before lowering.",
+        "right": "Turn the palms toward the shoulders as you bend the elbows. Undo the turn as you lower the weights.",
+        "reason": "Left keeps forearms neutral during elbow flexion and supinates only at the flexed top; right supinates concurrently with flexion and returns concurrently with lowering."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "one small weight on each side",
+        "right": "light dumbbell in each hand",
+        "reason": "Left specifies a single small weight on each side; right specifies a light dumbbell in each hand. The implements differ in kind (weights vs. dumbbells), though both are per-side loads."
+      }
+    },
+    "C19": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "The shoulders horizontally adduct during the resisted stroke.",
+        "right": "The shoulders horizontally abduct during the resisted stroke.",
+        "reason": "The resisted stroke is explicitly described as horizontal adduction on the left and horizontal abduction on the right, which are opposite shoulder movements."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Draw the handles toward each other at chest height",
+        "right": "Sweep both hands apart to shoulder level against tension",
+        "reason": "The effort phase explicitly moves the hands inward in the left description but outward/laterally in the right, so the resistance phase direction is reversed for the same cable movement."
+      }
+    },
+    "C20": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Rise onto both forefeet. Lift the left foot clear at the top",
+        "right": "Lift the left foot clear before rising. Rise on the right forefoot",
+        "reason": "Timing differs: left foot lifts at the top of the rise after rising on both forefeet on the left, versus lifting the left foot before rising on the right forefoot only on the right."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Press up onto the balls of both feet before taking the left foot off the ground.",
+        "right": "Lift the left foot clear before rising.",
+        "reason": "Left explicitly rises onto both forefeet before lifting the left foot; right explicitly lifts the left foot before rising onto the right forefoot."
+      }
+    }
+  }
+}

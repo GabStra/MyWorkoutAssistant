@@ -6,7 +6,7 @@ from pathlib import Path
 
 from benchmark import decisions, read, save
 from plan_generate import digest, generate
-from exercise_library_generator_pkg import catalogue_review, execution, mechanics
+from exercise_library_generator_pkg import catalogue_review
 
 FIELDS = ('setupCue', 'executionCue', 'jointAction')
 ROOT = Path(__file__).resolve().parents[2] / 'exercise_libraries'
@@ -31,10 +31,9 @@ def render(row, original, variant):
 
 def validate(row, items, call):
     # No neighbors or batch peers can leak a paraphrase or affect its interpretation.
-    source = mechanics.screen([row], items, call, 1)
-    prior = execution.audit([row], items, source, call)
-    result, = decisions([row], catalogue_review.audit([row], items, prior, call, sources=source))
-    return dict(mechanics=source[0], execution=prior[0], catalogue=result)
+    report = catalogue_review.review_library([row], items, call)
+    result, = decisions([row], report['catalogueReview'])
+    return dict(mechanics=report['mechanics'][0], execution=report['execution'][0], catalogue=result)
 
 
 def run(folder, variant, stage, live, workers):

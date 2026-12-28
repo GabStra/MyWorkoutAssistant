@@ -1,0 +1,1935 @@
+[
+  {
+    "n": 1,
+    "name": "Weighted Vest Straight-Arm Pull-Up",
+    "decision": "PASS",
+    "verdict": "uncertain",
+    "reason": "A straight-elbow hang permits a small scapular lift, but drawing the upper arms to the torso requires an unspecified body-angle change.",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "hands_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [
+        "hands_suspended"
+      ],
+      "absent": []
+    }
+  },
+  {
+    "n": 2,
+    "name": "Seated Two-Handed Dumbbell Front Raise",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 3,
+    "name": "Weighted Vest Standing Calf Raise",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 4,
+    "name": "Weighted Vest Split Squat",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "laterality: observed bilateral, declared unilateral"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "feet_suspended",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 5,
+    "name": "Dumbbell Prone Bench Row",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Physical plan not confirmed: setupCue (Prone with the arms reaching forward does not establish the downward-hanging start needed for the dumbbells to be rowed upward; it conflicts with the execution cue's upward loaded travel.)"
+    ],
+    "matched": false
+  },
+  {
+    "n": 6,
+    "name": "Prone Dumbbell Scapular Retraction",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 7,
+    "name": "Seated Incline Dumbbell Overhead Triceps Extension",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "No valid independent movement identity"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "feet_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [
+        "back_upright"
+      ],
+      "absent": []
+    }
+  },
+  {
+    "n": 8,
+    "name": "Barbell Hack Squat",
+    "decision": "PASS",
+    "verdict": "issue",
+    "reason": "The setup omits the behind-the-legs bar position defining a barbell hack squat.",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "feet_suspended",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 9,
+    "name": "Standing Dumbbell Calf Raise",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 10,
+    "name": "Single-Arm Dumbbell Romanian Deadlift",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "feet_suspended",
+        "hands_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 11,
+    "name": "Standing Dumbbell Overhead Press",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 12,
+    "name": "Weighted Vest Ab Wheel Plank",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 13,
+    "name": "Dumbbell Farmer's Walk",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Physical plan not confirmed: primary target"
+    ],
+    "matched": false
+  },
+  {
+    "n": 14,
+    "name": "Weighted Vest Single-Leg Romanian Deadlift",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface",
+        "hands_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 15,
+    "name": "Seated Single-Arm Dumbbell Lateral Raise",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 16,
+    "name": "Two-Handed Bent-Over Dumbbell Row",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 17,
+    "name": "Weighted Vest Walk",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "No valid independent movement identity"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 18,
+    "name": "Standing Single-Arm Cable Chest Fly",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "hands_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 19,
+    "name": "Incline Dumbbell Serratus Punch",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 20,
+    "name": "Barbell Standing Calf Raise",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    }
+  },
+  {
+    "n": 21,
+    "name": "Dumbbell Romanian Deadlift to Shrug",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "legs_secured"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 22,
+    "name": "Seated Single-Arm Dumbbell Palms-Up Wrist Curl",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "both_hands_gripping",
+        "feet_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 23,
+    "name": "Seated Barbell Reverse Wrist Curl",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 24,
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [
+        "external_hand_brace"
+      ],
+      "absent": []
+    }
+  },
+  {
+    "n": 25,
+    "name": "Single-Leg Dumbbell Calf Raise",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 26,
+    "name": "Standing Single-Arm Dumbbell Overhead Triceps Extension",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 27,
+    "name": "Seated Incline Bench Single-Arm Cable Fly",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": false
+  },
+  {
+    "n": 28,
+    "name": "Incline Bench Dumbbell Rear Delt Fly",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 29,
+    "name": "Half-Kneeling Right-Arm Cable Straight-Arm Pulldown",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "hands_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 30,
+    "name": "Ring-Assisted Squat",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": [
+        "hands_suspended"
+      ]
+    },
+    "revised": {
+      "extra": [],
+      "absent": [
+        "external_hand_brace",
+        "hands_suspended"
+      ]
+    }
+  },
+  {
+    "n": 31,
+    "name": "Weighted Vest Good Morning",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 32,
+    "name": "Single-Arm Incline Dumbbell Fly",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 33,
+    "name": "Standing Single-Arm Cable Row",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 34,
+    "name": "Single-Arm Dumbbell Split Squat",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 35,
+    "name": "Weighted Vest Incline Plank",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "feet_suspended"
+      ],
+      "absent": [
+        "external_hand_brace"
+      ]
+    },
+    "revised": {
+      "extra": [],
+      "absent": [
+        "external_hand_brace"
+      ]
+    }
+  },
+  {
+    "n": 36,
+    "name": "Standing Overhead Dumbbell Triceps Extension",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 37,
+    "name": "Single-Arm Dumbbell Bent-Over Row",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 38,
+    "name": "Single-Arm Cable Triceps Pushdown",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 39,
+    "name": "Seated Incline Bench Cable Rope Scapular Retraction",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [
+        "back_upright",
+        "external_hand_brace"
+      ],
+      "absent": []
+    }
+  },
+  {
+    "n": 40,
+    "name": "Incline Bench Single-Arm Cable Pulldown",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 41,
+    "name": "Supine Dumbbell Scapular Protraction",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Physical plan not confirmed: primary target"
+    ],
+    "matched": false
+  },
+  {
+    "n": 42,
+    "name": "Standing Single-Arm Cable Trunk Rotation",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 43,
+    "name": "Weighted Vest Kneeling Good Morning",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Resistance has no component along the reported path"
+    ],
+    "matched": false
+  },
+  {
+    "n": 44,
+    "name": "Standing Single-Arm High-to-Low Cable Chest Press",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Resistance has no component along the reported path"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 45,
+    "name": "Dumbbell Squat to Curl",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Unresolved movement identity"
+    ],
+    "matched": false
+  },
+  {
+    "n": 46,
+    "name": "Standing Single-Arm High-to-Low Cable Row",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 47,
+    "name": "Kneeling Cable Pallof Hold",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 48,
+    "name": "Hanging Leg Curl Hold on Rings",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "matched": false
+  },
+  {
+    "n": 49,
+    "name": "Standing Dumbbell Palms-Up Wrist Curl",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 50,
+    "name": "Two-Handed Dumbbell Bench Press",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 51,
+    "name": "Dumbbell Shrug",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 52,
+    "name": "Standing Calf Raise with One-Hand Ring Support",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": [
+        "hands_suspended"
+      ]
+    },
+    "revised": {
+      "extra": [],
+      "absent": [
+        "external_hand_brace"
+      ]
+    }
+  },
+  {
+    "n": 53,
+    "name": "Seated Barbell Wrist Curl",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 54,
+    "name": "Straight-Arm Pull-Up",
+    "decision": "PASS",
+    "verdict": "uncertain",
+    "reason": "A straight-elbow hang permits a small scapular lift, but drawing the upper arms to the torso requires an unspecified body-angle change.",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "feet_suspended",
+        "hands_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [
+        "hands_suspended"
+      ],
+      "absent": []
+    }
+  },
+  {
+    "n": 55,
+    "name": "Dumbbell Floor Fly",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "No valid independent movement identity"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 56,
+    "name": "Single-Arm Cable Pallof Hold",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 57,
+    "name": "Dumbbell Curl to Overhead Press",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 58,
+    "name": "Seated Dumbbell Shoulder Press",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 59,
+    "name": "Prone Dumbbell Scapular Retraction",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 60,
+    "name": "Single-Arm Dumbbell Serratus Punch",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Physical plan not confirmed: primary target"
+    ],
+    "matched": false
+  },
+  {
+    "n": 61,
+    "name": "Single-Arm Dumbbell Flat Bench Fly",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 62,
+    "name": "Single-Arm Dumbbell Farmer's Carry",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Physical plan not confirmed: primary target"
+    ],
+    "matched": false
+  },
+  {
+    "n": 63,
+    "name": "Seated Spin Bike Cycling",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "feet_suspended",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 64,
+    "name": "Kneeling Barbell Overhead Press",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 65,
+    "name": "Ab Wheel Plank",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": false
+  },
+  {
+    "n": 66,
+    "name": "Dumbbell Suitcase Squat",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "laterality: observed unilateral, declared bilateral"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 67,
+    "name": "Standing Single-Arm Cable Chest Press",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Unresolved movement identity"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 68,
+    "name": "Seated Single-Arm Dumbbell Front Raise",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 69,
+    "name": "Single-Arm Dumbbell Romanian Deadlift to Shrug",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 70,
+    "name": "Single-Arm Dumbbell Shrug",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 71,
+    "name": "Weighted Vest Ring Straight-Arm Pull-Up",
+    "decision": "PASS",
+    "verdict": "uncertain",
+    "reason": "The hang does not specify body angle or the limited range available for a straight-arm lift.",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "feet_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 72,
+    "name": "Seated Incline Bench Single-Arm Cable Serratus Punch",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 73,
+    "name": "Dumbbell Thruster",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "external_hand_brace",
+        "feet_suspended",
+        "legs_secured"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 74,
+    "name": "Prone Incline Dumbbell Reverse Fly",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "The working stroke rotates about a vertical axis or moves the load at constant height"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 75,
+    "name": "Weighted Vest Ring Pull-Up",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 76,
+    "name": "Seated Single-Arm Dumbbell Reverse Wrist Curl",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 77,
+    "name": "Weighted Vest Nordic Hamstring Curl",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Physical plan not confirmed: executionCue (The described 'lean forward' with hips straight is a hip-hinge/eccentric lowering, not knee flexion; the cue also prescribes a movement phase not clearly aligned with the stated knee-flexion effort, so execution is not supported as written.)"
+    ],
+    "matched": false
+  },
+  {
+    "n": 78,
+    "name": "Seated Barbell Overhead Press",
+    "decision": "earlier exclusion",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": false
+  },
+  {
+    "n": 79,
+    "name": "Standing Single-Arm Cable Lat Pulldown",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Physical plan not confirmed: primary target"
+    ],
+    "matched": false
+  },
+  {
+    "n": 80,
+    "name": "Single-Arm Cable Scapular Protraction",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "Physical plan not confirmed: primary target"
+    ],
+    "matched": false
+  },
+  {
+    "n": 81,
+    "name": "Bent-Over Dumbbell Scapular Retraction",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 82,
+    "name": "Weighted Vest High Plank with Feet in Rings",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 83,
+    "name": "Ipsilateral Dumbbell Split Squat",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "feet_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 84,
+    "name": "Single-Arm Dumbbell Thruster",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 85,
+    "name": "Standing Cable Trunk Rotation",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 86,
+    "name": "Ring-Assisted Split Squat",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": [
+        "external_hand_brace",
+        "hands_suspended"
+      ]
+    },
+    "revised": {
+      "extra": [],
+      "absent": [
+        "external_hand_brace"
+      ]
+    }
+  },
+  {
+    "n": 87,
+    "name": "Standing Dumbbell Wrist Extension",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 88,
+    "name": "Barbell Front Raise",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 89,
+    "name": "Single-Leg Dumbbell Calf Raise",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 90,
+    "name": "Ring-Assisted Single-Leg Calf Raise",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": [
+        "hands_suspended"
+      ]
+    },
+    "revised": {
+      "extra": [],
+      "absent": [
+        "external_hand_brace"
+      ]
+    }
+  },
+  {
+    "n": 91,
+    "name": "Single-Arm Dumbbell Curl to Overhead Press",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 92,
+    "name": "Standing Single-Arm Cable Reverse Fly",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 93,
+    "name": "Single-Arm Bent-Over Dumbbell Reverse Fly",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 94,
+    "name": "Single-Arm Dumbbell Romanian Deadlift to Curl",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 95,
+    "name": "Barbell Z Press",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 96,
+    "name": "Single-Arm Seated Cable Lat Pulldown",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 97,
+    "name": "Single-Arm Cable Scapular Retraction",
+    "decision": "REVIEW",
+    "verdict": "ok",
+    "reason": "",
+    "held": [
+      "No valid independent movement trace",
+      "The driven contact travels in the same direction as the external pull during active effort"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 98,
+    "name": "Single-Arm Cable Straight-Arm Pulldown",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 99,
+    "name": "Kneeling Cable Rotation to the Right",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "back_upright",
+        "flat_surface"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 100,
+    "name": "Dumbbell Romanian Deadlift to Biceps Curl",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "feet_suspended",
+        "hands_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 101,
+    "name": "Ring-Assisted Single-Leg Romanian Deadlift",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "absent": [
+        "external_hand_brace",
+        "hands_suspended"
+      ]
+    },
+    "revised": {
+      "extra": [],
+      "absent": [
+        "external_hand_brace"
+      ]
+    }
+  },
+  {
+    "n": 102,
+    "name": "Half-Kneeling Single-Arm Dumbbell Overhead Press",
+    "decision": "PASS",
+    "verdict": "ok",
+    "reason": "",
+    "held": [],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "both_hands_gripping"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [],
+      "absent": []
+    }
+  },
+  {
+    "n": 103,
+    "name": "Hanging L-Sit",
+    "decision": "REVIEW",
+    "verdict": "uncertain",
+    "reason": "The cue fixes hip flexion but leaves knee extension and thigh height unspecified, allowing a tuck instead of an L position.",
+    "held": [
+      "No valid independent movement trace",
+      "No valid independent movement identity"
+    ],
+    "matched": true,
+    "previous": {
+      "extra": [
+        "feet_suspended",
+        "hands_suspended"
+      ],
+      "absent": []
+    },
+    "revised": {
+      "extra": [
+        "hands_suspended"
+      ],
+      "absent": []
+    }
+  }
+]

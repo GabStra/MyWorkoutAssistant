@@ -3,6 +3,8 @@ from collections import defaultdict
 from itertools import combinations
 import re
 
+from .mechanics import PHYSICS
+
 
 _SKIP = set('the and with your from into then under control while keeping keep for through to at a an of in on as'.split())
 
@@ -39,20 +41,30 @@ def _fingerprint(row, items):
     )
 
 
-def load_key(row):
+def resistance_owner(row, items):
+    """Recover a sole wearable load filed as a support without changing its binding."""
+    if row.get('equipmentId'):
+        return row.get('equipmentId')
+    loads = [key for key in row.get('requiredAccessoryEquipmentIds') or ()
+             if PHYSICS.get(items.get(key, {}).get('type'), (None, None))[1] == 'torso_mount']
+    return loads[0] if len(loads) == 1 else None
+
+
+def load_key(row, items):
+    owner = resistance_owner(row, items)
     tracking = row['exerciseType']
-    if row.get('equipmentId') and tracking in ('WEIGHT', 'BODY_WEIGHT'):
+    if owner and tracking in ('WEIGHT', 'BODY_WEIGHT'):
         tracking = 'resistance'
-    return row.get('equipmentId'), tracking
+    return owner, tracking
 
 
 def neighbors(rows, items, *, limit=4):
-    """Rank within primary inventory and tracking type, allowing different supports."""
+    """Rank within physical load and tracking type, allowing different supports."""
     groups = defaultdict(dict)
     scores = {}
     for row in rows:
         key = row['id']
-        groups[load_key(row)][key] = _fingerprint(row, items)
+        groups[load_key(row, items)][key] = _fingerprint(row, items)
         scores[key] = []
     for group in groups.values():
         for left, right in combinations(group, 2):
@@ -64,3 +76,38 @@ def neighbors(rows, items, *, limit=4):
                 scores[right].append((-score, left))
     return {key: [peer for _, peer in sorted(matches)[:max(0, limit)]]
             for key, matches in scores.items()}
+
+
+def physical_setup(row, items):
+    owner, tracking = load_key(row, items)
+    supports = tuple(sorted(k for k in row.get('requiredAccessoryEquipmentIds') or () if k != owner))
+    return owner, tracking, supports
+
+
+def physical_identity(row, items, motion):
+    """Index the physical task independently of naming, storage slot and rep start."""
+    owner, tracking, supports = physical_setup(row, items)
+    # A cycle alone cannot identify a timed prescription (intensity and intervals matter).
+    if tracking in ('COUNTUP', 'COUNTDOWN') or not motion or not motion.actions:
+        return None
+    if {'unknown', 'other'} & set(motion.positions + motion.actions):
+        return None
+    # Keep directed transitions. Only a closed cycle can start at another phase.
+    path = tuple((start, action if start == end else 'transition', end)
+                 for start, action, end in zip(motion.positions[:-1], motion.actions, motion.positions[1:], strict=True))
+    if motion.positions[0] == motion.positions[-1]:
+        path = min(path[i:] + path[:i] for i in range(len(path)))
+    # Inferred interfaces are checked in confirmation, never added to the inventory.
+    return owner, tracking, supports, path
+
+
+def physical_pairs(rows, items, motions):
+    """Identity collisions are proposals. Never merge from a coarse trace alone."""
+    groups = defaultdict(list)
+    for row in rows:
+        key = row['id']
+        identity = physical_identity(row, items, motions.get(key))
+        if identity:
+            for peer in groups[identity]:
+                yield tuple(sorted((peer, key)))
+            groups[identity].append(key)

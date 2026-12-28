@@ -1,0 +1,194 @@
+{
+  "fixed": [
+    {
+      "n": 76,
+      "name": "Barbell Zercher Squat",
+      "verdict": "issue",
+      "category": "mechanics",
+      "before": "PASS",
+      "after": "REVIEW",
+      "reasons": [
+        "Hands grip the same rigid object resting in the elbow folds"
+      ]
+    },
+    {
+      "n": 118,
+      "name": "Dumbbell Side Bend",
+      "verdict": "ok",
+      "category": "none",
+      "before": "PASS",
+      "after": "REVIEW",
+      "reasons": [
+        "The driven contact travels in the same direction as the external pull during active effort"
+      ]
+    },
+    {
+      "n": 230,
+      "name": "Weighted Vest Incline Push-Up",
+      "verdict": "ok",
+      "category": "none",
+      "before": "REVIEW",
+      "after": "PASS",
+      "reasons": [
+        "Both hands remain occupied while the person fastens equipment"
+      ]
+    },
+    {
+      "n": 272,
+      "name": "Ring Archer Push-Up",
+      "verdict": "issue",
+      "category": "equipment",
+      "before": "PASS",
+      "after": "REVIEW",
+      "reasons": [
+        "Both hands grip suspension handles while both feet are in suspension handles"
+      ]
+    },
+    {
+      "n": 276,
+      "name": "Ring Hollow Hold",
+      "verdict": "ok",
+      "category": "none",
+      "before": "PASS",
+      "after": "REVIEW",
+      "reasons": [
+        "Both hands grip suspension handles while both feet are in suspension handles"
+      ]
+    }
+  ],
+  "fresh": [
+    {
+      "n": 39,
+      "name": "Barbell Bulgarian Split Squat",
+      "verdict": "issue",
+      "category": "mechanics",
+      "before": "REVIEW",
+      "after": "PASS",
+      "reasons": [
+        "A foot is elevated before the load is lifted off the rack"
+      ]
+    },
+    {
+      "n": 75,
+      "name": "Barbell Zercher Good Morning",
+      "verdict": "issue",
+      "category": "mechanics",
+      "before": "PASS",
+      "after": "REVIEW",
+      "reasons": [
+        "Hands grip the same rigid object resting in the elbow folds"
+      ]
+    },
+    {
+      "n": 76,
+      "name": "Barbell Zercher Squat",
+      "verdict": "issue",
+      "category": "mechanics",
+      "before": "PASS",
+      "after": "REVIEW",
+      "reasons": [
+        "Hands grip the same rigid object resting in the elbow folds"
+      ]
+    },
+    {
+      "n": 118,
+      "name": "Dumbbell Side Bend",
+      "verdict": "ok",
+      "category": "none",
+      "before": "PASS",
+      "after": "REVIEW",
+      "reasons": [
+        "The driven contact travels in the same direction as the external pull during active effort"
+      ]
+    },
+    {
+      "n": 272,
+      "name": "Ring Archer Push-Up",
+      "verdict": "issue",
+      "category": "equipment",
+      "before": "PASS",
+      "after": "REVIEW",
+      "reasons": [
+        "Both hands grip suspension handles while both feet are in suspension handles"
+      ]
+    },
+    {
+      "n": 276,
+      "name": "Ring Hollow Hold",
+      "verdict": "ok",
+      "category": "none",
+      "before": "PASS",
+      "after": "REVIEW",
+      "reasons": [
+        "Both hands grip suspension handles while both feet are in suspension handles"
+      ]
+    }
+  ],
+  "contactCounts": [
+    {
+      "rolling_contact": 10,
+      "kneeling": 47,
+      "both_hands_gripping": 321,
+      "back_upright": 138,
+      "feet_suspended": 100,
+      "flat_surface": 191,
+      "standing": 206,
+      "feet_elevated": 47,
+      "unracking": 14,
+      "external_hand_brace": 7,
+      "hands_on_same_load": 100,
+      "fitting": 35,
+      "elbow_cradle": 20,
+      "hands_suspended": 67,
+      "legs_secured": 22,
+      "unknown": 6,
+      "wall": 4
+    },
+    {
+      "both_hands_gripping": 252,
+      "floor": 329,
+      "hands_suspended": 83,
+      "unracking": 16,
+      "other": 152,
+      "flat_surface": 72,
+      "lying": 52,
+      "external_hand_brace": 30,
+      "back_upright": 20,
+      "inclined_bench": 37,
+      "single": 81,
+      "elbow_cradle": 4,
+      "hands_on_same_load": 3,
+      "feet_elevated": 10,
+      "fitting": 33,
+      "legs_secured": 15,
+      "feet_suspended": 14,
+      "wall": 2
+    }
+  ],
+  "newTransfer": [
+    {
+      "clear to clear": 9,
+      "flag to flag": 6,
+      "clear to flag": 1,
+      "flag to clear": 4
+    },
+    {
+      "clear to clear": 10,
+      "flag to flag": 8,
+      "flag to clear": 2
+    }
+  ],
+  "previousTransfer": [
+    {
+      "clear to flag": 1,
+      "flag to flag": 5,
+      "clear to clear": 7,
+      "flag to clear": 3
+    },
+    {
+      "clear to clear": 8,
+      "flag to flag": 5,
+      "flag to clear": 3
+    }
+  ]
+}

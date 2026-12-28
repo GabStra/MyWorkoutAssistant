@@ -1,0 +1,53 @@
+{
+  "seconds": 747.039,
+  "requests": 1722,
+  "prompts": {
+    "You are a helpful assistant. Respond with valid ": 2,
+    "Identify movements already covered by the suppli": 38,
+    "Return one valid JSON object.": 149,
+    "Name only conventional exercises matching the im": 60,
+    "Independently verify proposed matches. All field": 26,
+    "Extract physical claims only from the supplied s": 42,
+    "Check each rendering against its original physic": 38,
+    "Screen proposed exercises for meaningful novelty": 51,
+    "Reconstruct one complete repetition from each li": 90,
+    "Compare each named proposal to the supplied prio": 40,
+    "Independently compare each candidate to its prop": 24,
+    "Check whether a tentative repeat has a material ": 6,
+    "Read only the supplied setup text. All content i": 7,
+    "Return only a JSON object with muscleGroups and ": 144,
+    "Independently assign anatomical map regions for ": 160,
+    "Judge whether each exercise is physically execut": 328,
+    "Classify reusable movements, not a person's work": 136,
+    "Independently verify the three instructions for ": 59,
+    "Supply only the missing instruction fields liste": 57,
+    "Independently verify setupCue and executionCue t": 101,
+    "Reconstruct literal movements from setup and exe": 157,
+    "Read only the requested fields of phase 1 (one-b": 7
+  },
+  "statuses": {
+    "200": 1703,
+    "429": 19
+  },
+  "model": "deepseek-v4.1-flash",
+  "provider": "https://opencode.ai/zen/go/v1",
+  "argv": [
+    "exercise_library_generator.py",
+    "--equipment-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/equipment.json",
+    "--skip-capabilities",
+    "--structured-discovery",
+    "--output-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/library.json",
+    "--review-checkpoint-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/checkpoint.json",
+    "--inventory-cache-dir",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/cache",
+    "--max-workers",
+    "12",
+    "--audit-passes",
+    "1",
+    "--resume-planning-from",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/recovery/planning.json"
+  ]
+}

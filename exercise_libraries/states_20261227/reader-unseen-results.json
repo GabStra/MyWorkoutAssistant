@@ -1,0 +1,609 @@
+{
+  "baseline": {
+    "E01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "E01": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Press overhead and return to the shoulders. Then lower both weights to your sides and curl them back up.",
+        "right": "Lower the weights to your sides and curl them back up. Then press overhead and return to the shoulders.",
+        "actor": "arm",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The overhead press is performed before lowering the weights to the sides and curling them back up.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The overhead press is performed before lowering the weights to the sides and curling them back up. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Begin upright in a neutral grip with two dumbbells racked at shoulder level. Complete an overhead press, bringing the pair back to the rack position. Follow it with the lowering and lifting halves of a hammer curl.",
+        "right": "Stand with a dumbbell at each shoulder, palms facing one another. Lower the weights to your sides and curl them back up. Then press overhead and return to the shoulders.",
+        "actor": "arm",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The overhead press is completed before the hammer curl lowering and lifting.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The overhead press is completed before the hammer curl lowering and lifting. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "E02": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Pull your chin clear of the bar, hold for two seconds, then lower to straight arms and immediately repeat.",
+        "right": "Pull your chin clear of the bar and immediately lower to straight arms. Hang there for two seconds before the next pull.",
+        "actor": "body",
+        "phase": "hold",
+        "axis": "timing",
+        "event": "The two-second hold occurs at the top, with the chin clear of the bar, before lowering to straight arms.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The two-second hold occurs at the top, with the chin clear of the bar, before lowering to straight arms. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "start in a long-arm hang. Lift until the chin passes above the bar. Stay there for a count of two seconds and descend, starting the next pull as soon as the arms are long.",
+        "right": "Hang from a fixed bar with an overhand grip and arms straight. Pull your chin clear of the bar and immediately lower to straight arms. Hang there for two seconds before the next pull.",
+        "actor": "body",
+        "phase": "hold",
+        "axis": "timing",
+        "event": "The two-second hold occurs with the chin above the bar, before descending.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The two-second hold occurs with the chin above the bar, before descending. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "E03": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Take a long step sideways with your left foot.",
+        "right": "Take a long step diagonally forward to the left with your left foot.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The left foot travels straight sideways from the starting stance.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left foot travels straight sideways from the starting stance. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "E04": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Balance on your right foot with a dumbbell hanging in your left hand and the other hand on your hip.",
+        "right": "Balance on your right foot with a dumbbell hanging in your right hand and the other hand on your hip.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "side",
+        "event": "The dumbbell hangs from the left hand while the right foot supports the body.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The dumbbell hangs from the left hand while the right foot supports the body. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "E05": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Start in a high plank with a slider under each palm and toes planted on the floor. Glide both hands away from your feet and back without moving your toes.",
+        "right": "Start in a high plank with a slider under each foot and palms planted on the floor. Glide both feet away from your hands and back without moving your palms.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "participation",
+        "event": "The hands, on sliders, are the moving body part gliding away from and back toward the fixed toes.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hands, on sliders, are the moving body part gliding away from and back toward the fixed toes. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "E06": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Push the two weights up together and bring them down together to chest level.",
+        "right": "Press one weight up and return it to chest level before pressing the other. Keep the waiting weight down.",
+        "actor": "load",
+        "phase": "effort",
+        "axis": "timing",
+        "event": "The two dumbbells are pressed upward simultaneously rather than sequentially.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The two dumbbells are pressed upward simultaneously rather than sequentially. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Drive the pair toward the ceiling in unison and lower the pair as one to the starting height.",
+        "right": "Press one weight up and return it to chest level before pressing the other. Keep the waiting weight down.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "order",
+        "event": "Press both dumbbells simultaneously toward the ceiling rather than pressing one up and returning it before pressing the other.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Press both dumbbells simultaneously toward the ceiling rather than pressing one up and returning it before pressing the other. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "E07": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand holding a rail lightly, feet parallel and flat. Squat with the heels down, stand fully, then rise onto your toes and settle the heels again.",
+        "right": "Stand holding a rail lightly, feet parallel and flat. Squat with the heels down. As you stand, lift your heels so you reach your toes just as you stand fully. Settle the heels again.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "timing",
+        "event": "Heels lift only after standing fully, not during the stand-up.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Heels lift only after standing fully, not during the stand-up. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Finish standing up before lifting both heels and lowering them again.",
+        "right": "As you stand, lift your heels so you reach your toes just as you stand fully. Settle the heels again.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "order",
+        "event": "The heels lift only after standing up fully.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The heels lift only after standing up fully. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "E08": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Tip both knees to the right, then return to center. Keep both shoulder blades down.",
+        "right": "Keep the knees centered and both hips down. Reach your left arm across to the right, lifting the left shoulder blade, then return.",
+        "actor": "knee",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Both knees tip to the right.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both knees tip to the right. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Let the legs roll as a unit toward the right side and recover to the middle, pinning the backs of both shoulders to the mat.",
+        "right": "Keep the knees centered and both hips down. Reach your left arm across to the right, lifting the left shoulder blade, then return.",
+        "actor": "trunk",
+        "phase": "effort",
+        "axis": "support",
+        "event": "The legs roll as a unit toward the right while the backs of both shoulders remain pinned to the mat.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The legs roll as a unit toward the right while the backs of both shoulders remain pinned to the mat. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "E09": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Row the weight to the ribs with your right elbow brushing your side",
+        "right": "Row the weight to the ribs with your right elbow flared out at shoulder height",
+        "actor": "elbow",
+        "phase": "effort",
+        "axis": "placement",
+        "event": "During the pull, the right elbow moves close along the side rather than outward to shoulder height.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the pull, the right elbow moves close along the side rather than outward to shoulder height. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "E10": {
+      "falseVeto": null,
+      "detected": {
+        "left": "hands wider than your shoulders",
+        "right": "hands closer than shoulder width",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "width",
+        "event": "The hands grip the bar wider than shoulder width.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hands grip the bar wider than shoulder width. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Take an upright stance, grasping the straight cable attachment from underneath outside shoulder width, bar at your thighs.",
+        "right": "Stand holding a straight cable bar at thigh level with palms up and hands closer than shoulder width.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "width",
+        "event": "At the starting grip, the hands are placed outside shoulder width on the bar.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "At the starting grip, the hands are placed outside shoulder width on the bar. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "E11": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Start half kneeling with the left knee on a pad and the right foot planted ahead.",
+        "right": "Start half kneeling with the right knee on a pad and the left foot planted ahead.",
+        "actor": "knee",
+        "phase": "start",
+        "axis": "side",
+        "event": "The left knee is on the pad and the right foot is planted ahead at the start.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left knee is on the pad and the right foot is planted ahead at the start. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "E12": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lie face down, forehead on a towel and arms extended overhead on the mat. Lift the arms clear, sweep them out to a T, then down beside the hips. Lower them and slide back overhead.",
+        "right": "Lie face down, forehead on a towel and arms extended overhead on the mat. Slide the arms along the mat through a T to the hips. Lift them clear, sweep back overhead and lower.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "order",
+        "event": "The arms are lifted clear BEFORE they are lowered beside the hips; in the other sequence the arms slide along the mat to the hips BEFORE being lifted clear.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The arms are lifted clear BEFORE they are lowered beside the hips; in the other sequence the arms slide along the mat to the hips BEFORE being lifted clear. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Float the hands off the floor and trace a semicircle through an arms-wide position to your sides. Set them down and glide along the floor to start.",
+        "right": "Slide the arms along the mat through a T to the hips. Lift them clear, sweep back overhead and lower.",
+        "actor": "hand",
+        "phase": "transition",
+        "axis": "order",
+        "event": "During the arm sweep from overhead toward the sides, the hands are lifted clear of the floor rather than sliding along it until they reach the sides.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the arm sweep from overhead toward the sides, the hands are lifted clear of the floor rather than sliding along it until they reach the sides. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "E13": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Sit with the right forearm supported palm up on your thigh, wrist just beyond the knee, holding a light dumbbell. Keep the fingers closed and curl the palm toward the forearm",
+        "right": "Sit with the right forearm supported palm up on your thigh, wrist just beyond the knee, holding a light dumbbell. Keep the wrist still. Let the handle roll toward the fingertips, then close the fingers to draw it back into the palm",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "contact",
+        "event": "At effort, after the starting pose, the hand curls the dumbbell toward the forearm rather than opening the fingers to let the dumbbell roll away",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "At effort, after the starting pose, the hand curls the dumbbell toward the forearm rather than opening the fingers to let the dumbbell roll away (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Keeping a closed grip, bend the hand up toward the inside of the forearm and let it ease back.",
+        "right": "Keep the wrist still. Let the handle roll toward the fingertips, then close the fingers to draw it back into the palm.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "role",
+        "event": "The hand bends upward toward the inside of the forearm while the grip stays closed.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hand bends upward toward the inside of the forearm while the grip stays closed. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "E14": {
+      "falseVeto": null,
+      "detected": {
+        "left": "pausing for three seconds halfway to a seated position",
+        "right": "slide halfway up, pause for three seconds and finish standing",
+        "actor": "body",
+        "phase": "transition",
+        "axis": "timing",
+        "event": "The three-second pause occurs on the descent halfway to the seated position, while moving down rather than up.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The three-second pause occurs on the descent halfway to the seated position, while moving down rather than up. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Descend partway, wait three seconds at the midpoint and sink farther until the thighs are horizontal.",
+        "right": "Slide down until the thighs are level, then slide halfway up, pause for three seconds and finish standing.",
+        "actor": "body",
+        "phase": "throughout",
+        "axis": "order",
+        "event": "A three-second pause occurs at the midpoint after descending partway and before sinking to thighs horizontal on the left, whereas on the right it occurs after sliding down to thighs level and sliding halfway up, before finishing standing.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "A three-second pause occurs at the midpoint after descending partway and before sinking to thighs horizontal on the left, whereas on the right it occurs after sliding down to thighs level and sliding halfway up, before finishing standing. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "E15": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand with dumbbells hanging at your sides, palms facing your thighs. As you curl, turn the palms upward.",
+        "right": "Stand with dumbbells hanging at your sides, palms facing your thighs. Curl without turning the palms and lower with the hands still facing inward.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The palms rotate upward during the curl.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The palms rotate upward during the curl. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Hold a weight in each hand at arm\u2019s length while upright. Begin with a neutral grip. Roll the palms toward the ceiling on the way up and unwind them on the way down.",
+        "right": "Stand with dumbbells hanging at your sides, palms facing your thighs. Curl without turning the palms and lower with the hands still facing inward.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "grip",
+        "event": "During the upward curl, rotate the palms from neutral toward the ceiling.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the upward curl, rotate the palms from neutral toward the ceiling. (required vs excluded)",
+        "property": {
+          "action": "grip",
+          "side": "both",
+          "landmark": "none",
+          "left": "supinated",
+          "right": "neutral"
+        },
+        "change": "substituted"
+      }
+    },
+    "E16": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Turn the chest to the left first, then across to the right and back to center.",
+        "right": "Turn the chest to the right first, then across to the left and back to center.",
+        "actor": "trunk",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The initial chest turn is toward the left.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The initial chest turn is toward the left. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": null
+    },
+    "E17": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Set up in a side plank on the right forearm with the elbow on the floor, feet stacked on the floor.",
+        "right": "Set up in a side plank on the right forearm with the elbow on a low bench, feet stacked on the floor.",
+        "actor": "elbow",
+        "phase": "start",
+        "axis": "placement",
+        "event": "The supporting right elbow is placed on the floor.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The supporting right elbow is placed on the floor. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "E18": {
+      "falseVeto": null,
+      "detected": {
+        "left": "holding a single dumbbell vertically against your sternum with both hands",
+        "right": "holding a single dumbbell vertically at arm\u2019s length in front of your sternum with both hands",
+        "actor": "arm",
+        "phase": "throughout",
+        "axis": "contact",
+        "event": "The dumbbell is held against the sternum rather than at arm\u2019s length in front of it.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The dumbbell is held against the sternum rather than at arm\u2019s length in front of it. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Begin upright with both hands cradling one vertical dumbbell close against the breastbone.",
+        "right": "Stand tall holding a single dumbbell vertically at arm\u2019s length in front of your sternum with both hands.",
+        "actor": "load",
+        "phase": "start",
+        "axis": "placement",
+        "event": "At the start, the dumbbell is held close against the breastbone rather than at arm\u2019s length in front of the sternum.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "At the start, the dumbbell is held close against the breastbone rather than at arm\u2019s length in front of the sternum. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "E19": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lift the left foot clear and lower on the right alone. Replace the left foot at the bottom.",
+        "right": "Keep both forefeet on the edge and lower on both feet together.",
+        "actor": "foot",
+        "phase": "return",
+        "axis": "participation",
+        "event": "The left foot is lifted clear so that lowering occurs on the right alone, then the left foot is replaced at the bottom.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left foot is lifted clear so that lowering occurs on the right alone, then the left foot is replaced at the bottom. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Take the left foot off the step before sinking on the right foot, setting the left back down only after you finish.",
+        "right": "Keep both forefeet on the edge and lower on both feet together.",
+        "actor": "foot",
+        "phase": "return",
+        "axis": "participation",
+        "event": "During the lowering phase, the left foot is removed from the step while the right foot lowers, and the left is not set back down until after finishing.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the lowering phase, the left foot is removed from the step while the right foot lowers, and the left is not set back down until after finishing. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "E20": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Reach the left arm forward and right leg back together. Return both to the floor together.",
+        "right": "Reach the left arm forward and return the hand to the floor. Only then extend the right leg back and replace the knee.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "order",
+        "event": "The left arm and right leg reach outward simultaneously, rather than one moving only after the other returns.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left arm and right leg reach outward simultaneously, rather than one moving only after the other returns. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "From all fours, line up wrists under shoulders and knees under the pelvis. Lengthen the left arm in front at the same time as the right leg reaches behind. Put the hand and knee down simultaneously.",
+        "right": "Start on hands and knees with palms below shoulders and knees below hips. Reach the left arm forward and return the hand to the floor. Only then extend the right leg back and replace the knee.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "timing",
+        "event": "The left arm reaches forward at the same time as the right leg extends back.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left arm reaches forward at the same time as the right leg extends back. (required vs excluded)",
+        "change": "reordered"
+      }
+    }
+  }
+}

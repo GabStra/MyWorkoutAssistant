@@ -458,7 +458,8 @@ private suspend fun LiteRtLmInsightsRepository.generateToolCallingResponse(
             response = response,
             debugRecorder = transportRequest.debugRecorder,
         )
-        for (round in 0 until MAX_INSIGHTS_TOOL_ROUNDS) {
+        // The extra round refuses further retrieval so the turn still ends in an answer.
+        for (round in 0..MAX_INSIGHTS_TOOL_ROUNDS) {
             coroutineContext.ensureActive()
             val toolCalls = when (response) {
                 is LlmSessionResponse.ToolCalls -> response.calls
@@ -489,10 +490,14 @@ private suspend fun LiteRtLmInsightsRepository.generateToolCallingResponse(
                     renderForInsightLog(arguments),
                     transportRequest.debugRecorder,
                 )
-                val payload = toolExecutor.executeToJsonString(
-                    name = toolCall.name,
-                    arguments = arguments.toNamedMap(),
-                )
+                val payload = if (round == MAX_INSIGHTS_TOOL_ROUNDS) {
+                    TOOL_BUDGET_EXHAUSTED_PAYLOAD
+                } else {
+                    toolExecutor.executeToJsonString(
+                        name = toolCall.name,
+                        arguments = arguments.toNamedMap(),
+                    )
+                }
                 logWorkoutInsightsBlock(
                     LiteRtLmInsightsRepository.LOG_TAG,
                     "${transportRequest.requestLogLabel}_tool_round_${round + 1}_${toolCall.name}_result",
@@ -526,7 +531,8 @@ private suspend fun LiteRtLmInsightsRepository.generateToolCallingResponse(
             LiteRtLmInsightsRepository.LOG_TAG,
             "${transportRequest.requestLogLabel}_tool_loop_exit reason=tool_budget_exhausted rounds=$MAX_INSIGHTS_TOOL_ROUNDS"
         )
-        return (response as? LlmSessionResponse.Text)?.text.orEmpty()
+        return (response as? LlmSessionResponse.Text)?.text
+            ?: context.getString(R.string.loc_tool_budget_exhausted)
     } finally {
         session.close()
     }

@@ -1,0 +1,72 @@
+{
+  "all": {
+    "total": 70,
+    "verdicts": {
+      "ok": 46,
+      "incomplete": 1,
+      "issue": 13,
+      "uncertain": 10
+    },
+    "targets": 6,
+    "novelty": {
+      "distinct": 62,
+      "uncertain": 2,
+      "duplicate": 6
+    },
+    "newSetup": 28,
+    "accepted": 25
+  },
+  "published": {
+    "total": 41,
+    "verdicts": {
+      "ok": 29,
+      "uncertain": 10,
+      "issue": 2
+    },
+    "targets": 1,
+    "novelty": {
+      "uncertain": 1,
+      "distinct": 36,
+      "duplicate": 4
+    },
+    "newSetup": 21,
+    "accepted": 25
+  },
+  "held": {
+    "total": 29,
+    "verdicts": {
+      "ok": 17,
+      "incomplete": 1,
+      "issue": 11
+    },
+    "targets": 5,
+    "novelty": {
+      "distinct": 26,
+      "duplicate": 2,
+      "uncertain": 1
+    },
+    "newSetup": 7,
+    "accepted": 0
+  },
+  "accepted": {
+    "total": 25,
+    "verdicts": {
+      "ok": 25
+    },
+    "targets": 0,
+    "novelty": {
+      "distinct": 25
+    },
+    "newSetup": 17,
+    "accepted": 25
+  },
+  "gear": {
+    "Dumbbell": 5,
+    "Cable": 8,
+    "Weight Vest": 4,
+    "Dumbbell Pair": 4,
+    "Barbell": 2,
+    "Rings": 1,
+    "Ab Wheel": 1
+  }
+}

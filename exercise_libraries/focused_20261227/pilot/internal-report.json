@@ -1,0 +1,877 @@
+[
+  {
+    "id": 0,
+    "status": "ALIGNED_EVIDENCE",
+    "conflicts": [],
+    "agreements": 2,
+    "execution": [
+      {
+        "side": "right",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "right",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ],
+    "declaration": [
+      {
+        "side": "right",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "right",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "status": "REVIEW",
+    "conflicts": [
+      "right elbow during first: extended to flexed vs flexed to extended",
+      "right elbow during second: flexed to extended vs extended to flexed"
+    ],
+    "agreements": 0,
+    "execution": [
+      {
+        "side": "right",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "right",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ],
+    "declaration": [
+      {
+        "side": "right",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "right",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "status": "REVIEW",
+    "conflicts": [
+      "left elbow during first: extended to flexed vs flexed to extended",
+      "left elbow during second: flexed to extended vs extended to flexed"
+    ],
+    "agreements": 0,
+    "execution": [
+      {
+        "side": "left",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ],
+    "declaration": [
+      {
+        "side": "left",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "left",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "status": "ALIGNED_EVIDENCE",
+    "conflicts": [],
+    "agreements": 2,
+    "execution": [
+      {
+        "side": "left",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ],
+    "declaration": [
+      {
+        "side": "left",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "left",
+        "phase": "first",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "left",
+        "phase": "second",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "right",
+        "phase": "second",
+        "actor": "knee",
+        "start": "contact",
+        "end": "contact"
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "right",
+        "phase": "first",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "right",
+        "phase": "second",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "first",
+        "actor": "knee",
+        "start": "contact",
+        "end": "contact"
+      },
+      {
+        "side": "left",
+        "phase": "second",
+        "actor": "knee",
+        "start": "contact",
+        "end": "contact"
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "right",
+        "phase": "untimed",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "untimed",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "right",
+        "phase": "untimed",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "untimed",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "hand",
+        "start": "contact",
+        "end": "contact"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "hand",
+        "start": "contact",
+        "end": "contact"
+      }
+    ],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "hand",
+        "start": "contact",
+        "end": "contact"
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "hand",
+        "start": "contact",
+        "end": "contact"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "hand",
+        "start": "contact",
+        "end": "contact"
+      }
+    ],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "hand",
+        "start": "fixed",
+        "end": "moving"
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "left",
+        "phase": "untimed",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "right",
+        "phase": "untimed",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "right",
+        "phase": "untimed",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "left",
+        "phase": "untimed",
+        "actor": "leg",
+        "start": "fixed",
+        "end": "fixed"
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [
+      {
+        "side": "right",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "right",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "right",
+        "phase": "first",
+        "actor": "wrist",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "right",
+        "phase": "second",
+        "actor": "wrist",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "wrist",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "elbow",
+        "start": "contact",
+        "end": "contact"
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [
+      {
+        "side": "right",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "right",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "right",
+        "phase": "first",
+        "actor": "wrist",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "right",
+        "phase": "second",
+        "actor": "wrist",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "wrist",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "elbow",
+        "start": "contact",
+        "end": "contact"
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "ankle",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "ankle",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": []
+  },
+  {
+    "id": 29,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "untimed",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "status": "UNRESOLVED",
+    "conflicts": [],
+    "agreements": 0,
+    "execution": [],
+    "declaration": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  }
+]

@@ -1,0 +1,816 @@
+{
+  "restored": {
+    "01fd288e-6cea-5ba5-ac29-84c30492f127": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "032e99d4-0e82-592c-af42-63a0f1fddff5": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "04ef9614-6cde-53cf-b777-08143d664579": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "054eca26-1cad-5186-839a-acffaf0b9b85": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "0857235f-bec1-5cbc-a178-c3f3229b1b73": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "0c734d31-541c-555a-8cb8-2e7e8ac88c92": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "1842a4bc-82f1-5c0c-9e31-e117cd638355": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "1ae320c0-7dcf-5dc0-854c-1671d13184dc": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "1e53db1f-fb0c-5826-a27e-fcdc1c5fbd37": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "2108ed6b-19b6-5f2d-88da-82fb7dd1ce61": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "22d617dc-4e37-510a-b356-6f0017b880c0": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "26641c20-3c79-5245-9fe9-a18d66ef59eb": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "28b68a80-7626-5776-ba30-11af37f48205": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "2fc73dcd-2b09-5fad-b474-9814087b0870": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "30b1c31b-f748-5887-a1af-cb79ca9261d3": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "30e1cd76-df38-5c93-8f3a-91511265ffa6": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "324d51ae-189e-5ed4-94aa-9926ff2d3d6d": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "32e1547a-5179-5681-8fb9-ae24a2b301a2": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "34cc3c71-0d9f-5644-a49d-c6c72a78e5d3": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "351ae069-7457-577f-b340-5d4fedc668d4": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "36c06cff-959b-5345-a2ee-5e77479b267e": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "3ce84b4e-a8dc-53d4-8b3a-a0654286f2e7": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "3d13fb7a-9989-5838-90c6-2034942e09ba": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "3d3f9c5e-b202-5875-83e8-e04a07708a9d": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "3e63eed9-6e82-5bbe-a34a-a323fa5ac0b4": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "3ee3a8b1-45e6-5d9b-8576-bea4dcee3a61": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "3f44da01-e928-5a61-b7ef-ae515f03ceda": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "41986e86-7b39-58ef-a54e-834286f14f11": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "455a2c73-444d-55d4-9e07-6f6bf8b6ee39": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "46a81701-5e2d-527d-89ce-9ff1fb06fcbc": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "47d17e6c-5cbf-534c-9512-a99864983bfb": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "4a67e826-043c-5a28-8956-371e1ccd54e2": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "4e740eee-e8e6-5344-9fa6-38b3a2b29155": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "4ec9d805-1ba6-5a3b-850a-570882977754": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "5009b201-630f-5dff-9698-0f6fc51b7ad3": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "501b457d-a7f2-5684-b570-e90d99536710": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "514259f3-fcf9-5f1b-a780-7ba05a015f74": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "534976b5-b042-5a7b-a681-08da3dc5141e": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "54204bc0-785c-52d1-afc8-59ef550de5b6": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "59c871ed-c48e-55a2-8aa8-49d37161c446": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "5b581fc2-0fe5-574e-8f40-c0b263f7ad18": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "65373aca-90f4-5981-8b67-d4f10de894dd": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "66d07bc3-0818-5faa-98d6-159623645fda": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "6c874a29-86d1-503f-9838-03f9d948c55d": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "6e1a8d11-d449-52c0-8228-3f3e7f307af0": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "71046f8f-9f36-53a0-8900-86844bb6f261": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "726acc10-d68d-5c01-b5a6-6b4cef7e1cf0": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "7481b2ff-9438-5f3c-886f-a9ae737023d1": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "74e2b27c-58b6-562f-8871-bdc2d6ac6154": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "75ae2524-1d4f-5bd6-9028-5c996aa78c9d": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "77c648b0-246c-52fd-afaa-a688d0e881cb": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "7abbaf07-ebd6-5c50-914f-d6a7316daa82": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "7c97cb7d-7572-56ff-abfa-7d7beb86880e": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "80d71c68-e521-5e4f-b7d3-b71cbccba154": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "821c5ead-a92a-5e5a-b25b-72652e434aaa": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "844b63d6-8c74-57c7-b6a4-c63d22ced760": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "84c6a6fb-c0e9-5e4a-adfe-8b40a283be73": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "86174076-54ec-564e-99d1-c7ac9cd2a0b3": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "86878d4d-9a7e-57ee-bf02-8b1d13ed8d46": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "8716f7c8-c5bc-5194-a9d9-d1cea5c58a40": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "894cda0e-75fe-535b-982f-883e827a7d5c": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "8b28c81d-a20c-5e9e-87e7-520fb69ce95d": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "8bdd2021-d416-5f13-9fd9-820a5f035770": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "8c0b164a-08fb-5e48-bc22-19f86bb74bcf": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "8de092d3-b561-5728-9d0f-08dabb7a2717": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "8edbecee-2207-5eb1-b6ab-df0eef95a790": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "8f59e94d-5089-5044-aefc-cb8124673f40": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "92dfd17f-6899-5313-9d9d-94ba3f0c9ba6": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "98930070-c8e2-5425-9595-b6dd8e6220b2": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "9b04fadf-7025-5244-bf03-a919a7d5f597": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "9c77cfae-7940-55f3-8273-dcf3a6652a9a": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "9d6bcd5d-220f-561d-b6a5-acb6392b88a5": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "9eee8ae8-cf30-5135-a942-17e69e9d87de": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "a26bced5-9bf3-5beb-9e6e-c56ef09e39d2": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "a4a8dc45-7ddb-5044-9834-e25fc60507c4": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "a86b8a15-b4ed-533f-9036-6f806311ce5e": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "a9291cac-2f94-543e-ade2-b12897c5c1e2": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "abd4a12e-8084-5401-ae77-5722075862b6": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "b10afa20-387c-53ec-8741-5e0314a5ec79": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "b1e2b600-c635-55a6-aae3-bf3aec1302b1": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "b2bebd87-9a3d-5b1e-b36b-a9d7d50d5166": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "b7833c17-b91f-534d-967c-95d587b88215": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "b807738b-3704-5cf3-91f8-4f097b37764f": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "b911b17e-b35e-5cdc-95e6-2536adddfa19": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "baa6f016-d539-5274-9373-9e3f86c63f31": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "bb68127c-780c-57c9-aadf-fe6625f0add6": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "bc69b8ce-9497-54fb-8bdd-68d29b9a500a": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "bee658cf-bfbd-5e54-982f-df4b21d4ca1d": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "c547ede2-5422-5b85-a2cd-5702104c6c49": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "c9335893-83ad-5510-a333-8f361b770c83": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "c9cd4f7e-a899-5359-80b9-74470affc258": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "cd1ef8e4-4f67-5279-aba3-52cbf0c44cb6": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "cf32d6d8-7ba0-530f-b358-a39b8c28ff51": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "d098ae56-f5da-55a6-bec9-cb78682207d1": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "d6c491ea-5982-5ae0-bf02-609ad685c827": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "d730a08f-9577-500d-82c4-8d0eb10b2816": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "d7fdfc8c-9be4-5328-95f9-ba7aec93de4f": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "da578a17-8d9d-54c7-a7ff-98578d75c4e5": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "dd9ad448-63e6-5a56-8441-2b8fa8473afd": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "ddd8b4c9-0cfa-50f9-984f-ecb016ff618c": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "e006c736-a89e-5b9e-830d-643526bb76f0": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "e3cc411c-f3a1-5ba6-959e-4986eab4ae78": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "e49b2810-b31d-59f0-b868-c184e7db3d64": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "eaee2c5d-2518-5087-b72e-bec58a19f739": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "ede0d4b6-fe4c-5661-a8c6-8162b4630cbe": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "f21c95e8-461c-5155-94a0-caf7295c5159": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "f4d6be7b-85b8-5cc9-b1bc-eb08dbc988b9": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "f7907253-1e40-53ac-910e-4911795f81e9": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "f9894b6d-9411-52c8-aace-afc5585372dc": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "fb4ca6aa-90e9-5413-839b-530c14865d29": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "fc640723-0d6f-5036-bbb6-9219f186c3a7": {
+      "archive": "full_blind_20261227",
+      "source": "solver"
+    },
+    "fe87940d-089b-522a-a1a7-f79adea03b9c": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "ff8b68f9-b014-5e56-bf43-c4ba7856aadc": {
+      "archive": "full_blind_20261227",
+      "source": "proposal"
+    },
+    "01cb7569-906f-5ff1-b895-fbe8863f7bba": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "02c19b1a-c127-5980-9968-3679e7e7ee68": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "09950b4b-0e98-52e9-a867-ef8d06b8a9fc": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "0c15de09-ce5a-5f8e-9256-11c358790e2f": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "1ab8d50a-3402-597c-b2f2-f6ee8c8d9649": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "1ffb8d82-9bc1-59c0-ab47-2d56c2f82633": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "22443e63-0553-5f7a-b257-91f75440ac24": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "26f1ea5a-8fa4-577f-a9b2-696180daa2f0": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "2a759c72-ad6f-5297-b7c8-2508367a5d34": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "3048235e-f2e7-5d6e-8665-956ff7921c46": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "404416ed-6768-54ce-a168-26bbb95998f2": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "4675fc18-1356-50bb-9ef7-98ee0fa2a377": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "4984de2b-b4b5-533c-80bd-57c871bb3d2c": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "55a8bf27-691c-5c8c-b29a-ff835c976254": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "569c54e1-1abc-57a5-91dc-2deefd3086df": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "5c9fd2b2-047b-5c35-aaa0-6eec22347508": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "5d79b519-7a68-50cb-8775-9147ac8f23bb": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "6b53ed10-e5da-52cf-a20c-c7e54e7aa6f2": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "70ae5c6f-6f53-5ee6-9574-400d761215d5": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "70c18d4e-fc6b-53ec-8829-ca258d6d58ce": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "71d9a6c5-a8e3-51e9-903e-26d724fc34e6": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "7a1db73c-1d57-5057-b429-bc103c7cf426": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "7b2d79d1-feb5-51b9-809e-ae9ce236b1bf": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "800844b9-34df-5381-b5de-c77112f08ea0": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "88015e84-fa93-5c69-884f-6989831a4893": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "9615cb17-cc0c-56a9-860e-8011432c5b6e": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "a2e90dd5-2ceb-5bef-86ca-8e0eea18ec14": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "a73b21cb-b218-5854-b02e-eccd05131ae5": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "a7e66969-1ec5-535b-b874-f1d8737fd7d4": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "a97325eb-6057-58e3-9fc8-799ed17b785a": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "adfa040b-4a86-5fca-8c16-4a0c97e6c6ff": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "ae870b21-64c9-5582-87bc-dbbe40e324b2": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "af9752c1-71af-561f-a18c-ed4a3720564d": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "b0e3f4a1-88c1-5b65-92a4-aac117066af8": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "b2813c4d-d00b-55d4-81d1-866eb57635fd": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "b2ab7504-680f-5516-b815-3146c1990e49": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "b55f4b30-1b82-5002-a269-b492095575bf": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "bfcfca2a-7ac7-5f52-abd0-3ec15cd89c83": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "c43df18d-b03e-5c4c-8554-c720c7b2ae19": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "cd8a6af9-be57-5732-8c4d-2f4ffcab6c47": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "d0bdeaab-4e7b-5987-9610-38033e60c04f": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "d830d4fa-5b64-5439-8457-454f865cb148": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "dec161b9-7cea-5b9d-97c0-ab0a2ca846a6": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "df465aec-7a8e-5cd2-8d2f-58211653b385": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "ea1c9cb9-aa4d-54bf-94fb-0e4a2aa04da2": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "f45971cc-f71e-5a3b-855a-d3947c7049dc": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "f5469017-df4a-5eff-93b5-906c3a9c0de5": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "f5835df9-4ab2-5c24-a542-f29a4282c61d": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "fc8fafc0-3a8b-5843-b0b5-7002893eb411": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "fd147039-83e1-5b0d-bfe2-d19e763f66ee": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "fef9a4bd-4a95-5777-a0a1-8f3f4c2f8880": {
+      "archive": "full_blind_20261227/broader",
+      "source": "proposal"
+    },
+    "01de508d-7faf-5403-99cc-8fc086177f78": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "01df43cd-01ba-5dba-b212-5b045b37ce30": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "04aabd5f-0b6e-5bb0-b928-448d86694caf": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "05accf28-56b0-5f2c-a30f-de23f81c5803": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "1d61fdde-6175-5585-b76f-70fee55c2748": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "20b84ac2-b60e-5f2b-8a73-e4f21d2a142c": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "22477711-dd08-5f27-b3b7-502b27341e61": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "2d0ce948-010a-5dd0-8707-14f069d8ca04": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "32e5dfb3-129f-5392-95a0-1dff5d306cca": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "5af23356-b768-548a-a694-c150a07bb8be": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "77f9bdc0-fc0e-5bdf-aa8e-243aa3380372": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "977b0aac-3ad7-5b38-840e-f93c8ed5f729": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "9f948d7b-b523-59c4-bb00-3f74e2efb391": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "b9a3c7df-9d21-587a-ac9d-c89e870c0076": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "cd6d3c16-01bb-52ed-b905-65f0ed8f25ef": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "daaa96c9-e871-5cc7-a4f8-f0f2c18ceb76": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "dca9d2e7-2f23-5b36-9160-2c146b6f85e6": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "e72b4d91-3c11-5f76-bd11-d84ebf43ef60": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "ec9cb3e3-2904-562a-8d17-b1f152f3fb8b": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "f0267840-3060-5264-a498-fd3d4112b760": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "f02ef510-d746-59a9-9d22-027ee8d3f916": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "f17d7d24-f6fd-5e02-b0e1-9336851fdb16": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "fcf6c685-8d55-5b77-80a8-ab0859fa6009": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "ff17892b-ae74-5a0f-b041-20917e289c2e": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "ff89aecc-e17d-5b3f-b7ad-a53355eeee6b": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    },
+    "ffff4e6e-31c2-5fcb-acbd-2c039d9bf3a6": {
+      "archive": "coverage_20261227_aeUkdU",
+      "source": "solver"
+    }
+  },
+  "rejected": [
+    {
+      "id": "4606636e-cef5-5ec5-b3e1-8509c3943b97",
+      "archive": "full_blind_20261227",
+      "reason": "Unbound conventional proposal"
+    },
+    {
+      "id": "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64",
+      "archive": "full_blind_20261227",
+      "reason": "Unbound conventional proposal"
+    },
+    {
+      "id": "567d5772-3dee-5990-828e-7682a0259dbe",
+      "archive": "full_blind_20261227",
+      "reason": "Unbound conventional proposal"
+    },
+    {
+      "id": "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e",
+      "archive": "full_blind_20261227",
+      "reason": "Unbound conventional proposal"
+    },
+    {
+      "id": "f0775c67-c295-5732-b6a1-c755881460ad",
+      "archive": "full_blind_20261227",
+      "reason": "Unbound conventional proposal"
+    },
+    {
+      "id": "8917b709-cc44-5b04-b3a0-5cf3d42a9c65",
+      "archive": "full_blind_20261227/broader",
+      "reason": "Unbound conventional proposal"
+    }
+  ]
+}

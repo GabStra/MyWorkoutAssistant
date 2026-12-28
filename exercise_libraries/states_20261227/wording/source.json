@@ -1,0 +1,146 @@
+[
+  {
+    "n": 2,
+    "setupCue": "Hands on bench edge behind hips, legs extended forward, shoulders down.",
+    "executionCue": "Bend elbows to lower hips, then press through palms to extend arms.",
+    "jointAction": "Elbow flexion and extension with shoulder extension."
+  },
+  {
+    "n": 5,
+    "setupCue": "Forearms on floor under shoulders, legs extended, toes on floor.",
+    "executionCue": "Brace abs and glutes, keep body straight from head to heels.",
+    "jointAction": "Isometric trunk flexion resistance with shoulder and hip support."
+  },
+  {
+    "n": 6,
+    "setupCue": "Hang or lean back under the rings with arms extended and body straight.",
+    "executionCue": "Pull the chest toward the rings by driving elbows back while keeping the body rigid.",
+    "jointAction": "Elbow flexion and shoulder extension pull the torso toward the rings."
+  },
+  {
+    "n": 7,
+    "setupCue": "Grip the squat rack bar with hands slightly wider than shoulders and hang with arms extended.",
+    "executionCue": "Pull the chest toward the bar by driving elbows down while keeping the trunk braced.",
+    "jointAction": "Elbow flexion and shoulder extension pull the body upward toward the bar."
+  },
+  {
+    "n": 13,
+    "setupCue": "Grip rings at chest height, set body in straight plank with hands under shoulders.",
+    "executionCue": "Lower chest between rings with elbows angled, then press rings together to straight arms.",
+    "jointAction": "shoulder flexion and elbow extension"
+  },
+  {
+    "n": 16,
+    "setupCue": "Hinge at hips with flat back, grip barbell just outside knees.",
+    "executionCue": "Pull bar toward lower ribs by driving elbows back, keeping torso still.",
+    "jointAction": "Elbow flexion with shoulder extension and scapular retraction, then controlled return"
+  },
+  {
+    "n": 18,
+    "setupCue": "Lie on floor with knees bent, grip barbell over chest with elbows at sides.",
+    "executionCue": "Lower bar until upper arms touch floor, then press up without bouncing.",
+    "jointAction": "Elbow and shoulder flexion to lower bar, then elbow and shoulder extension to press"
+  },
+  {
+    "n": 19,
+    "setupCue": "Upper back on bench edge, feet planted, barbell across hips.",
+    "executionCue": "Drive hips up by squeezing glutes, keep ribs down and chin tucked.",
+    "jointAction": "Hip extension with knee and spine stabilized."
+  },
+  {
+    "n": 23,
+    "setupCue": "Set cable pulley at upper chest or face height and grip the rope with thumbs back",
+    "executionCue": "Pull the rope apart toward the forehead while driving elbows high and back",
+    "jointAction": "Pull cable toward the face with shoulder external rotation and scapular retraction"
+  },
+  {
+    "n": 25,
+    "setupCue": "Stand side-on to the cable with feet shoulder-width and handle held at the sternum",
+    "executionCue": "Press the handle forward until arms are straight while keeping the torso square",
+    "jointAction": "Resist trunk rotation while pressing the cable straight out from the chest"
+  },
+  {
+    "n": 32,
+    "setupCue": "Stand tall holding the dumbbell with a supinated grip, upper arm close to the torso.",
+    "executionCue": "Curl the weight toward the shoulder while keeping the elbow fixed near the ribs, then lower under control.",
+    "jointAction": "Elbow flexion with the forearm supinated, bringing the hand toward the shoulder."
+  },
+  {
+    "n": 36,
+    "setupCue": "Start in a plank with each hand on a dumbbell, feet wide and hips square to the floor.",
+    "executionCue": "Row one dumbbell toward the ribs while bracing the trunk and keeping hips level, then alternate sides.",
+    "jointAction": "Elbow flexion and shoulder extension"
+  },
+  {
+    "n": 37,
+    "setupCue": "Stand with feet hip-width, hinge at hips with flat back, one hand supported on bench, other holding dumbbell with arm extended.",
+    "executionCue": "Pull dumbbell toward hip by driving elbow back, then lower under control to extended arm.",
+    "jointAction": "Pull elbow back to extend shoulder and flex elbow."
+  },
+  {
+    "n": 38,
+    "setupCue": "Lie on floor, knee bent, dumbbell held over chest with elbow near floor.",
+    "executionCue": "Press straight up until arm is extended, then lower with control.",
+    "jointAction": "Press weight up by extending elbow and flexing shoulder."
+  },
+  {
+    "n": 39,
+    "setupCue": "Stand tall, dumbbell at side, slight bend in elbow, avoid leaning.",
+    "executionCue": "Lift the dumbbell out to shoulder height with a slight elbow bend, pause briefly, then lower under control without swinging.",
+    "jointAction": "Abduct shoulder to lift arm out to the side."
+  },
+  {
+    "n": 44,
+    "setupCue": "Lie face up holding dumbbells over chest, knees bent, feet flat; brace core or hold a weight if given.",
+    "executionCue": "Curl ribcage toward pelvis, lifting shoulders slightly, then lower with control; keep weight over chest and avoid pulling neck.",
+    "jointAction": "Spinal flexion, drawing the ribcage toward the pelvis."
+  },
+  {
+    "n": 45,
+    "setupCue": "Stand tall between two dumbbells, grip each handle firmly, and set the shoulders down and back.",
+    "executionCue": "Walk or hold with a tall spine, braced trunk and steady breathing while keeping the weights close to the body.",
+    "jointAction": "Isometric grip and trunk bracing while the loaded body moves or holds upright."
+  },
+  {
+    "n": 46,
+    "setupCue": "Lie on floor with knees bent, dumbbells at chest, elbows angled down",
+    "executionCue": "Press dumbbells up until arms straight, then lower until upper arms touch floor",
+    "jointAction": "Shoulder horizontal adduction and elbow extension"
+  },
+  {
+    "n": 53,
+    "setupCue": "Sit on floor with legs extended, dumbbells at shoulders, torso tall.",
+    "executionCue": "Press dumbbells overhead without leaning back; lower under control.",
+    "jointAction": "Shoulder flexion and elbow extension with trunk held upright."
+  },
+  {
+    "n": 54,
+    "setupCue": "Set the bench to incline; sit with dumbbells at chest level and feet planted.",
+    "executionCue": "Press the dumbbells over the chest with wrists stacked and elbows tracking slightly outward.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension press the dumbbells upward."
+  },
+  {
+    "n": 56,
+    "setupCue": "Set saddle height and handlebar reach; begin pedaling in a seated climb position.",
+    "executionCue": "Drive through the full foot with steady hip and knee extension while keeping the torso stable.",
+    "jointAction": "Hip and knee extension drive pedals against heavy resistance."
+  },
+  {
+    "n": 65,
+    "setupCue": "Kneel behind wheel with vest on; grip handles and brace trunk before rolling",
+    "executionCue": "Roll out only as far as you can keep ribs down and hips from sagging, then pull back",
+    "jointAction": "Shoulder flexion with controlled spinal extension, then flexion back"
+  },
+  {
+    "n": 67,
+    "setupCue": "Hang from pull-up station with arms extended and wear weight vest securely.",
+    "executionCue": "Raise legs by flexing hips while keeping torso stable and avoiding swing.",
+    "jointAction": "Hip flexion with trunk stabilization."
+  },
+  {
+    "n": 70,
+    "setupCue": "Load the weight vest snugly and stand inside the rack with feet about shoulder-width, toes slightly turned out, chest tall and core braced.",
+    "executionCue": "Sit back and down under control to a depth you can hold with a neutral spine, then drive through the whole foot to stand tall without letting the knees cave.",
+    "jointAction": null
+  }
+]

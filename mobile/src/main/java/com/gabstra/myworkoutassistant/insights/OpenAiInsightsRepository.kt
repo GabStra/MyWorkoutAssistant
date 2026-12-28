@@ -352,7 +352,8 @@ class OpenAiInsightsRepository(
             transportRequest.prompt,
             transportRequest.debugRecorder,
         )
-        for (round in 0 until MAX_INSIGHTS_TOOL_ROUNDS) {
+        // The extra round offers no tools so the turn still ends in an answer.
+        for (round in 0..MAX_INSIGHTS_TOOL_ROUNDS) {
             coroutineContext.ensureActive()
             val builder = applyMaxOutputTokensIfSet(
                 ChatCompletionCreateParams.builder()
@@ -362,7 +363,7 @@ class OpenAiInsightsRepository(
                 transportRequest,
             )
 
-            toolExecutor.openAiFunctionDefinitions().forEach { definition ->
+            toolExecutor.openAiFunctionDefinitions().takeIf { round < MAX_INSIGHTS_TOOL_ROUNDS }.orEmpty().forEach { definition ->
                 builder.addTool(ChatCompletionFunctionTool.builder().function(definition).build())
             }
 
@@ -433,7 +434,7 @@ class OpenAiInsightsRepository(
             LiteRtLmInsightsRepository.LOG_TAG,
             "${transportRequest.requestLogLabel}_tool_loop_exit reason=tool_budget_exhausted rounds=$MAX_INSIGHTS_TOOL_ROUNDS"
         )
-        return context.getString(R.string.loc_unable_synthesis_budget)
+        return context.getString(R.string.loc_tool_budget_exhausted)
     }
 
     private fun buildChatCompletionParams(

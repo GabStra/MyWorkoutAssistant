@@ -1,0 +1,164 @@
+{
+  "fresh": {
+    "total": 45,
+    "requests": 1113,
+    "labels": {
+      "ok": 41,
+      "uncertain": 4
+    },
+    "caught": 0,
+    "missed": 0,
+    "falseAlarms": 4,
+    "coverage": 35,
+    "beforeCoverage": 25,
+    "before": 48,
+    "gained": [
+      "Barbell Back Squat",
+      "Barbell Bent-Over Scapular Retraction",
+      "Barbell Biceps Curl",
+      "Barbell Split Squat",
+      "Bent-Over Barbell Row",
+      "Bodyweight Squat with Ring Balance",
+      "Cable Anti-Rotation Hold (Single Handle, Standing)",
+      "Cable Pallof Rotation",
+      "Dumbbell Bent-Over Row",
+      "Dumbbell One-Arm Bent-Over Row",
+      "Dumbbell One-Arm Floor Press",
+      "Dumbbell One-Arm Overhead Press",
+      "Dumbbell One-Arm Romanian Deadlift",
+      "Dumbbell Overhead Press",
+      "Dumbbell Romanian Deadlift",
+      "Dumbbell Split Squat",
+      "Dumbbell Squat",
+      "Hanging Hamstring Isometric",
+      "Hanging Leg Hold",
+      "Incline Seated Barbell Shrug",
+      "Seated Stationary Cycling",
+      "Single-Arm Cable Chest Press",
+      "Single-Arm Cable Pulldown",
+      "Single-Arm Cable Romanian Deadlift",
+      "Single-Arm Cable Row",
+      "Single-Arm Cable Squat",
+      "Single-Leg Bodyweight Calf Raise",
+      "Standing Stationary Cycling",
+      "Straight-Arm Pull-Up",
+      "Weighted Hip Hinge",
+      "Weighted Pull-Up",
+      "Weighted Ring Inverted Row",
+      "Weighted Split Squat",
+      "Weighted Squat",
+      "Weighted Walking"
+    ],
+    "lost": [
+      "Barbell Bent-Over Row",
+      "Barbell Curl",
+      "Barbell Front Raise",
+      "Barbell Front Squat",
+      "Barbell Overhead Triceps Extension",
+      "Barbell Standing Calf Raise",
+      "Bench-Supported Plank Hold",
+      "Bodyweight Hip Hinge",
+      "Bodyweight Squat with Ring Support",
+      "Dumbbell Bent-Over Scapular Retraction",
+      "Dumbbell Curl",
+      "Dumbbell Overhead Triceps Extension",
+      "Dumbbell Prone Horizontal Abduction",
+      "Dumbbell Shoulder Press",
+      "Hanging Straight-Leg Raise Hold",
+      "Nordic Hip Extension",
+      "One-Arm Dumbbell Bench Press",
+      "One-Arm Dumbbell Fly",
+      "Pull-Up",
+      "Ring Foot-Supported Plank Hold",
+      "Single-Arm Dumbbell Bent-Over Row",
+      "Single-Arm Dumbbell Scapular Retraction",
+      "Single-Arm Dumbbell Squat",
+      "Single-Arm Dumbbell Standing Calf Raise",
+      "Single-Dumbbell Shrug",
+      "Standing Single-Arm Cable Chest Fly",
+      "Standing Single-Arm Cable Chest Press",
+      "Standing Single-Arm Cable Curl",
+      "Standing Single-Arm Cable Lateral Raise",
+      "Standing Single-Arm Cable Overhead Triceps Extension",
+      "Standing Single-Arm Cable Pulldown",
+      "Standing Single-Arm Cable Row",
+      "Standing Single-Arm Cable Shoulder Flexion",
+      "Standing Single-Arm Cable Shoulder Press",
+      "Stationary Bike Pedaling",
+      "Weighted Bodyweight Squat",
+      "Weighted Elevated-Hand Plank",
+      "Weighted Standing Calf Raise"
+    ],
+    "calls": {
+      "generation": 478,
+      "review": 635
+    },
+    "beforeCalls": {
+      "generation": 450,
+      "review": 683
+    }
+  },
+  "verified": {
+    "total": 59,
+    "requests": 504,
+    "labels": {
+      "ok": 51,
+      "uncertain": 8
+    },
+    "caught": 0,
+    "missed": 0,
+    "falseAlarms": 7,
+    "coverage": 41,
+    "beforeCoverage": 45,
+    "before": 66,
+    "gained": [
+      "Cable Pulldown to Isometric Hold",
+      "Weight Vest Bear Crawl"
+    ],
+    "lost": [
+      "Barbell Hip Thrust",
+      "Cable Anti-Rotation Hold",
+      "Cable Bulgarian Split Squat",
+      "Dumbbell Turkish Get-Up",
+      "Flat Dumbbell-Free Bench Dip",
+      "Nordic Hamstring Curl",
+      "Rack Pull-Up",
+      "Spin Bike Warm-Up Cycling",
+      "Weight Vest Dip"
+    ],
+    "calls": {
+      "generation": 219,
+      "review": 285
+    },
+    "beforeCalls": {
+      "generation": 155,
+      "review": 357
+    }
+  },
+  "frozen": {
+    "previous": {
+      "total": 296,
+      "changed": 0
+    },
+    "fresh": {
+      "total": 85,
+      "changed": 0
+    },
+    "holdout": {
+      "total": 85,
+      "changed": 0
+    },
+    "live": {
+      "total": 64,
+      "changed": 0
+    },
+    "blind": {
+      "total": 85,
+      "changed": 1
+    },
+    "unseen": {
+      "total": 112,
+      "changed": 0
+    }
+  }
+}

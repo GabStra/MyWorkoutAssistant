@@ -1,0 +1,770 @@
+[
+  {
+    "n": 4,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 41,
+    "verdict": "uncertain",
+    "reason": "Elbows are tucked but no bent starting position or downward push is given. Spreading the rope alone does not establish a pushdown.",
+    "target": ""
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 50,
+    "verdict": "uncertain",
+    "reason": "The arm’s open starting position is unspecified, leaving the fly arc and return point unclear.",
+    "target": ""
+  },
+  {
+    "n": 53,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 58,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 66,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 68,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 71,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 74,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 76,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 79,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 83,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 85,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 87,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 90,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 94,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 96,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 99,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 101,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 103,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 110,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 114,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 117,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 119,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 122,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 124,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 128,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 130,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 132,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 137,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 139,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 143,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 146,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 149,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 152,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 155,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 158,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 160,
+    "verdict": "uncertain",
+    "reason": "The return from overhead to thigh level does not specify reversing the press to shoulder level before uncurling.",
+    "target": ""
+  },
+  {
+    "n": 162,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 165,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 167,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 169,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 171,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 173,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 175,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 178,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 180,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 182,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 186,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 189,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 193,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 195,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 197,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 199,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 202,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 204,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 206,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 209,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 213,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 217,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 220,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 223,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 226,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 228,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 232,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 235,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 237,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 242,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 244,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 248,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 251,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 259,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 261,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 263,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 265,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 268,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 270,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 273,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 275,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 278,
+    "verdict": "uncertain",
+    "reason": "The starting arm position is missing, so the lateral opening and safe floor endpoint of the return are unclear.",
+    "target": ""
+  },
+  {
+    "n": 285,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 287,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 290,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 292,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 298,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 300,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 302,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 305,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 308,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 311,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 313,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 315,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 317,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 319,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 324,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 326,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 328,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 331,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 334,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 336,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 339,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 342,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 345,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 347,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 349,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 354,
+    "verdict": "issue",
+    "reason": "No rack is linked and the setup omits how to get the bar into pressing position from the floor and back down.",
+    "target": ""
+  },
+  {
+    "n": 356,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 359,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 361,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 363,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 367,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  }
+]

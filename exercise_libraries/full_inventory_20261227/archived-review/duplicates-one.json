@@ -1,0 +1,68 @@
+[
+  {
+    "n": 7,
+    "duplicateOf": 19,
+    "confidence": "uncertain",
+    "reason": "Both pull the chest to the same bar from a hang. Neither specifies whether the palms face toward or away from the lifter, the intended chin-up distinction."
+  },
+  {
+    "n": 21,
+    "duplicateOf": 25,
+    "confidence": "uncertain",
+    "reason": "Both pull from a full ring hang to the chest. The cues omit whether the rings turn into a supinated grip for the chin-up."
+  },
+  {
+    "n": 34,
+    "duplicateOf": 31,
+    "confidence": "confirmed",
+    "reason": "Both raise and lower both heels on the floor with the same body weight and light ring balance assistance. Using one or two hands for balance does not change the calf loading."
+  },
+  {
+    "n": 40,
+    "duplicateOf": 63,
+    "confidence": "uncertain",
+    "reason": "Both row a bar to the lower ribs from a held hip hinge. Row 40 leaves grip orientation open, while 63 explicitly requires an underhand grip."
+  },
+  {
+    "n": 73,
+    "duplicateOf": 66,
+    "confidence": "uncertain",
+    "reason": "Both describe a standing overhand barbell hinge with the bar close to the legs. Row 73 gives no straighter knee position or different bottom point to distinguish it."
+  },
+  {
+    "n": 84,
+    "duplicateOf": 101,
+    "confidence": "uncertain",
+    "reason": "Both perform a seated two-hand rope pulldown to the chest. Only 101 links a bench, so whether 84 uses the same seat or sits on the floor is unresolved."
+  },
+  {
+    "n": 89,
+    "duplicateOf": 88,
+    "confidence": "uncertain",
+    "reason": "The fly cues prescribe the same elbow-extending press, but the loaded hand is on the forward-foot side instead of the kneeling side. A deliberate stance variation would change stabilization."
+  },
+  {
+    "n": 126,
+    "duplicateOf": 131,
+    "confidence": "uncertain",
+    "reason": "The neutral-grip option duplicates the standing hammer curl. A required supinated grip or active supination would distinguish the curl."
+  },
+  {
+    "n": 169,
+    "duplicateOf": 192,
+    "confidence": "confirmed",
+    "reason": "Both start upright with a dumbbell at each side, hinge with slightly bent knees and weights close to the legs, then drive the hips forward. Neither cues a separate floor pull."
+  },
+  {
+    "n": 176,
+    "duplicateOf": 192,
+    "confidence": "uncertain",
+    "reason": "The side-held option repeats the standing two-dumbbell hip hinge. Holding the weights against the chest would give the good morning a distinct loading position."
+  },
+  {
+    "n": 189,
+    "duplicateOf": 177,
+    "confidence": "confirmed",
+    "reason": "Palms facing the thighs with arms at the sides gives the same neutral grip as the hammer curl. Both bend the elbows with stationary upper arms and no cued pronation."
+  }
+]

@@ -1,0 +1,149 @@
+[
+  {
+    "n": 7,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "The name suggests supination but the instructions do not distinguish this grip from #19.",
+    "duplicateOf": null
+  },
+  {
+    "n": 21,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "The ring orientation or hand rotation needs clarification to distinguish this from #25.",
+    "duplicateOf": null
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both feet plantarflex and the rings provide balance only. The app maps both calf regions to calves.",
+    "duplicateOf": null
+  },
+  {
+    "n": 34,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same two-foot heel raise with rings only for balance as #31. The unsupported tag also conflicts with the hand contact.",
+    "duplicateOf": 31
+  },
+  {
+    "n": 41,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "The cue puts the rear foot on the bench before taking the loaded bar, while the metadata omits the bench support.",
+    "duplicateOf": null
+  },
+  {
+    "n": 73,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Knee position and depth do not establish the distinction from the barbell hinge in #66.",
+    "duplicateOf": null
+  },
+  {
+    "n": 86,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "Clarify pulley offset relative to the arm. The setup gives both side-on and front directions.",
+    "duplicateOf": null
+  },
+  {
+    "n": 115,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Seated raise loads the working knee with the foot planted. Both calf regions map to calves.",
+    "duplicateOf": null
+  },
+  {
+    "n": 132,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Specify whether the legs and shoulders hover to distinguish the hollow hold from a normal floor press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 145,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "Both feet are planted but the cue raises only one heel. Clarify which foot bears the load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 157,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm the joined straight arms and central weight clear the incline pad at the head end.",
+    "duplicateOf": null
+  },
+  {
+    "n": 158,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm the shared dumbbell can rise toward the torso without striking the bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 189,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Palms facing the thighs with arms at the sides repeats the neutral grip of #177. A reverse curl requires pronation.",
+    "duplicateOf": 177
+  },
+  {
+    "n": 194,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A load on each knee resists heel elevation. The application maps FRONT_CALVES to the calf group.",
+    "duplicateOf": null
+  },
+  {
+    "n": 203,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "Confirm the elbows start bent. Weights already overhead may leave little room for the first extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 206,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Straddling the bench permits supported forearms and free wrists over the end.",
+    "duplicateOf": null
+  },
+  {
+    "n": 211,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "Overhead arms can have flexed elbows, but the start of the first extension is unspecified.",
+    "duplicateOf": null
+  },
+  {
+    "n": 223,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The instructions explicitly lift the hips off the floor before the dip and finish with an extended-elbow hold.",
+    "duplicateOf": null
+  },
+  {
+    "n": 234,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Repeated forefoot hops and overhead arm sweeps are consistent with the named action and calf group.",
+    "duplicateOf": null
+  },
+  {
+    "n": 237,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Only abdominal stabilizers are listed. Repeated active hip flexion is not represented in either muscle list.",
+    "duplicateOf": null
+  },
+  {
+    "n": 255,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both planted feet support the vested heel rise and both listed muscle regions map to calves.",
+    "duplicateOf": null
+  }
+]

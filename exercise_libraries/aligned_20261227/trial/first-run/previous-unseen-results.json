@@ -1,0 +1,366 @@
+{
+  "baseline": {
+    "E01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "E20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "E01": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Then lower both weights to your sides and curl them back up.",
+        "right": "Lower the weights to your sides and curl them back up. Then press overhead and return to the shoulders.",
+        "reason": "Left sequence performs the overhead press before lowering and curling; right performs the lowering and curl before the overhead press, reversing the order of the press and curl phases."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Complete an overhead press, bringing the pair back to the rack position. Follow it with the lowering and lifting halves of a hammer curl.",
+        "right": "Lower the weights to your sides and curl them back up. Then press overhead and return to the shoulders.",
+        "reason": "The exercises occur in opposite order: the left performs the overhead press first and follows it with a hammer curl, while the right performs the curl first and then presses overhead."
+      }
+    },
+    "E02": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Pull your chin clear of the bar, hold for two seconds, then lower to straight arms",
+        "right": "Pull your chin clear of the bar and immediately lower to straight arms. Hang there for two seconds",
+        "reason": "The two-second hold occurs at the top (chin clear of the bar) before lowering on the left, but at the bottom (hanging with straight arms) after lowering on the right, so the same pause is placed in opposite phases of the repetition."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Stay there for a count of two seconds",
+        "right": "Hang there for two seconds",
+        "reason": "In the left description the two-second hold is at the top with the chin above the bar; in the right it is a hang at the bottom with straight arms. This is a phase reversal of the timed pause."
+      }
+    },
+    "E03": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Take a long step sideways with your left foot.",
+        "right": "Take a long step diagonally forward to the left with your left foot.",
+        "reason": "Both descriptions have the same actor and phase (the sideways/diagonal foot step), but the left specifies pure sideways travel while the right specifies diagonally forward travel, a material difference in step direction."
+      },
+      "transferred": null
+    },
+    "E04": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "dumbbell hanging in your left hand",
+        "right": "dumbbell hanging in your right hand",
+        "reason": "The same exercise is described with the dumbbell held on opposite sides, establishing a material difference in which hand bears the load."
+      },
+      "transferred": null
+    },
+    "E05": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Start in a high plank with a slider under each palm and toes planted on the floor.",
+        "right": "Start in a high plank with a slider under each foot and palms planted on the floor.",
+        "reason": "Left places sliders under the palms and keeps toes fixed while gliding the hands; right places sliders under the feet and keeps palms fixed while gliding the feet. The moving and supporting body parts are reversed, with no phase inversion."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "both hands on gliding discs",
+        "right": "slider under each foot",
+        "reason": "Same high-plank body line and move-and-return path, but the gliding contact is assigned to opposite body parts: the left side slides the hands on discs with feet anchored, while the right side glides sliders under the feet with palms planted."
+      }
+    },
+    "E06": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Both elbows straighten simultaneously and bend simultaneously.",
+        "right": "One elbow straightens and bends while the other remains bent, then the sides switch.",
+        "reason": "Both descriptions establish the same actor and pressing phase: both arms extend and flex together versus one arm extending and flexing while the other stays bent."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Drive the pair toward the ceiling in unison",
+        "right": "Press one weight up and return it to chest level before pressing the other",
+        "reason": "Both explicitly describe elbow timing: simultaneous pressing on the left versus alternating one-arm pressing on the right, a material difference for the same movement phase."
+      }
+    },
+    "E07": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Finish standing up before lifting both heels",
+        "right": "lift your heels so you reach your toes just as you stand fully",
+        "reason": "The left explicitly sequences full standing before heel lifting; the right makes heel raise coincide with reaching full standing, a different order of hip extension and plantarflexion."
+      }
+    },
+    "E08": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Tip both knees to the right",
+        "right": "Keep the knees centered",
+        "reason": "Both start supine with hips/knees bent and arms spread, but the left moves the knees to the right while the right keeps the knees centered and reaches the left arm across, a different limb path despite equivalent setup."
+      },
+      "transferred": null
+    },
+    "E09": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "right elbow brushing your side",
+        "right": "right elbow flared out at shoulder height",
+        "reason": "Both describe a right-arm dumbbell row to the ribs, but the left keeps the elbow close to the side while the right flares it out at shoulder height, a distinct arm path."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "keeping the working elbow tucked against your body",
+        "right": "with your right elbow flared out at shoulder height",
+        "reason": "Both row a right-hand dumbbell to the ribs with left-hand support, but the left keeps the right elbow tucked against the body while the right flares the elbow out at shoulder height, a material difference in arm path."
+      }
+    },
+    "E10": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "hands wider than your shoulders",
+        "right": "hands closer than shoulder width",
+        "reason": "The descriptions explicitly specify opposite bar-grip widths during the same cable curl: wider than shoulder width versus narrower than shoulder width."
+      },
+      "transferred": null
+    },
+    "E11": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Start half kneeling with the left knee on a pad and the right foot planted ahead.",
+        "right": "Start half kneeling with the right knee on a pad and the left foot planted ahead.",
+        "reason": "The starting half-kneeling position reverses which knee is on the pad and which foot is planted, a material difference in support and posture."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Set your left knee on a cushion, right sole flat in front",
+        "right": "Start half kneeling with the right knee on a pad and the left foot planted ahead",
+        "reason": "The starting half-kneeling posture is reversed: left explicit has the left knee down and right foot forward, while right explicit has the right knee down and left foot forward. Both use the right arm and press overhead, but the groundwork differs."
+      }
+    },
+    "E12": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Lift the arms clear, sweep them out to a T, then down beside the hips.",
+        "right": "Slide the arms along the mat through a T to the hips. Lift them clear, sweep back overhead and lower.",
+        "reason": "Both describe arm travel along the same path, but the elevated phase is reversed: left sweeps from overhead to hips while lifted; right slides on the mat down to hips, then sweeps lifted from hips back to overhead."
+      },
+      "transferred": null
+    },
+    "E13": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Keep the fingers closed and curl the palm toward the forearm",
+        "right": "Let the handle roll toward the fingertips, then close the fingers to draw it back into the palm",
+        "reason": "Left fixes the fingers and moves the wrist to curl the palm toward the forearm. Right fixes the wrist and moves the fingers, allowing the handle to roll to the fingertips and closing the fingers to draw it back. Same starting posture, opposite joint action."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Move only at the wrist through flexion and extension",
+        "right": "Keep the wrist still",
+        "reason": "Both seated with forearm supported and palm up, but left explicitly moves the wrist through flexion/extension, while right explicitly keeps the wrist fixed and moves the fingers."
+      }
+    },
+    "E14": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "pausing for three seconds halfway to a seated position. Continue until the thighs are level",
+        "right": "Slide down until the thighs are level, then slide halfway up, pause for three seconds",
+        "reason": "The pause occurs on the descent halfway down in the left description, but on the ascent after reaching level thighs in the right, reversing the phase and order of the hold."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Descend partway, wait three seconds at the midpoint and sink farther until the thighs are horizontal.",
+        "right": "Slide down until the thighs are level, then slide halfway up, pause for three seconds and finish standing.",
+        "reason": "Both are wall squats, but the pause occurs at a different point: left waits partway down before sinking to thighs horizontal; right descends fully to thighs level, then pauses on the way up. The reversal of phase order is explicit."
+      }
+    },
+    "E15": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "As you curl, turn the palms upward. Reverse the turn while lowering.",
+        "right": "Curl without turning the palms and lower with the hands still facing inward.",
+        "reason": "Both start with palms facing thighs, but the left rotates palms upward during the curl and reverses on lowering, while the right keeps palms inward throughout\u2014a material difference in hand orientation during flexion and lowering."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Roll the palms toward the ceiling on the way up and unwind them on the way down. The forearms supinate as the elbows bend and pronate as the elbows straighten.",
+        "right": "Curl without turning the palms",
+        "reason": "Left explicitly supinates the forearms as the elbows bend, then pronates as they straighten; right explicitly keeps the forearms fixed in neutral. Both describe the same curling phase and return for the same arm action."
+      }
+    },
+    "E16": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Lead with a leftward twist of the torso, pass through the middle to face right and finish centered.",
+        "right": "Turn the chest to the right first, then across to the left and back to center.",
+        "reason": "The rotation order is reversed: the left side twists left first then right, while the right side turns right first then left."
+      }
+    },
+    "E17": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "with the elbow on the floor",
+        "right": "with the elbow on a low bench",
+        "reason": "The support surface under the right elbow differs: floor versus low bench, changing the side-plank setup while the side, phase, and body-line action match."
+      },
+      "transferred": null
+    },
+    "E18": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "holding a single dumbbell vertically against your sternum",
+        "right": "holding a single dumbbell vertically at arm\u2019s length in front of your sternum",
+        "reason": "Same actor and squat phase, but the load position differs: left holds the dumbbell against the sternum, while right holds it extended at arm's length in front of the sternum."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "one vertical dumbbell",
+        "right": "holding a single dumbbell vertically at arm\u2019s length in front of your sternum",
+        "reason": "Both start upright with one vertical dumbbell and squat to thigh parallel; however the left places it cradled close against the breastbone/chest, while the right holds it at arm\u2019s length in front of the sternum, a distinct support distance and path."
+      }
+    },
+    "E19": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Lift the left foot clear and lower on the right alone. Replace the left foot at the bottom.",
+        "right": "Keep both forefeet on the edge and lower on both feet together.",
+        "reason": "Left describes lowering on the right foot alone after lifting the left foot clear; right describes lowering on both feet together with both forefeet kept on the edge. This is a material difference in the foot/leg action during the lowering phase."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Take the left foot off the step before sinking on the right foot, setting the left back down only after you finish.",
+        "right": "lower on both feet together",
+        "reason": "Left removes the left foot before lowering on the right alone; right keeps both feet on the edge and lowers on both together, a material difference in foot contact and load during lowering."
+      }
+    },
+    "E20": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Reach the left arm forward and right leg back together.",
+        "right": "Reach the left arm forward and return the hand to the floor. Only then extend the right leg back and replace the knee.",
+        "reason": "The left excerpt has the arm and opposite leg reach/return simultaneously; the right excerpt sequences full arm reach/return before beginning the leg extension, a material timing and coordination difference."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Lengthen the left arm in front at the same time as the right leg reaches behind",
+        "right": "Reach the left arm forward and return the hand to the floor. Only then extend the right leg back",
+        "reason": "Left description makes arm raise and leg extension simultaneous; right explicitly sequences them, returning the hand to the floor before extending the right leg."
+      }
+    }
+  }
+}

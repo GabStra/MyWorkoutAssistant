@@ -1,0 +1,236 @@
+{
+  "baseline": {
+    "D01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D07": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "D08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D09": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "D10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "D01": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Sit upright on a bike with both feet secured in the pedals",
+        "right": "Sit upright on a bike with the left foot secured in its pedal and the right on a stationary footrest clear of the crank",
+        "reason": "Both sides establish a single-leg versus two-leg difference: the left has both feet secured in the pedals and alternating downstrokes between legs; the right has only the left foot secured in its pedal and the right foot on a stationary footrest clear of the crank."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "using both legs",
+        "right": "using only the left leg",
+        "reason": "Left requires pedaling with both legs; right secures the right foot off the crank and cycles only the left leg. Same actor and pedaling phase, materially different limb involvement."
+      }
+    },
+    "D02": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Pull yourself forward to the handles, elbows tracking back.",
+        "right": "Elbows flex and extend without shoulder movement.",
+        "reason": "Left has the upper arms move backward as the elbows flex during the pull; right explicitly says elbows flex and extend without shoulder movement, so the shoulder/arm action differs in the pulling phase."
+      }
+    },
+    "D03": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Squeeze both knees inward against the ball",
+        "right": "Press the knees outward against the loop",
+        "reason": "With knees together against a ball, squeezing inward is hip adduction; with a loop around both knees, pressing outward is hip abduction. The same supine posture is used but the applied force direction and target action are opposite."
+      },
+      "transferred": null
+    },
+    "D04": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "tuck bent elbows at the sides",
+        "right": "with straight arms reaching forward",
+        "reason": "The descriptions specify different starting elbow angles for the same cable exercise: bent elbows versus straight arms. The left uses elbow extension/flexion, while the right specifies fixed elbows and shoulder movement."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Straighten both arms toward the floor and slowly bend them again without moving the upper arms. The elbows extend and flex.",
+        "right": "Sweep the arms down to the thighs from the shoulders and return with the elbows still straight.",
+        "reason": "Left explicitly flexes and extends the elbows; right keeps elbows straight and moves at the shoulders. Same actor, side, and phase, but a material joint-motion difference."
+      }
+    },
+    "D05": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Kneel on a mat with the hands shoulder-width apart on a sliding board.",
+        "right": "Kneel on a sliding board with both palms fixed on the mat ahead of you.",
+        "reason": "The moving surface is attached to different body parts and travels in opposite directions: left fixes the knees on the mat and slides the hands on a board; right fixes the hands on the mat and slides the knees on a board."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Rest on both knees and put the palms on the same slider.",
+        "right": "Kneel on a sliding board with both palms fixed on the mat ahead of you.",
+        "reason": "Left has palms on the sliding board and knees on the floor; right has knees on the sliding board and palms fixed on the mat. The support/contact roles are reversed, a material difference in the same phase."
+      }
+    },
+    "D06": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "arm straight beside the thigh",
+        "right": "holding one weight in the right hand directly overhead",
+        "reason": "Both stand tall and walk ten metres holding a weight in the right hand, but the left places the straight arm beside the thigh while the right holds the weight directly overhead."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Start upright with a single load hanging from the right hand.",
+        "right": "Stand tall holding one weight in the right hand directly overhead.",
+        "reason": "Both use one weight in the right hand while walking forward, but the left starts with the loaded arm hanging down and the right starts with the weight held directly overhead, an explicit posture difference."
+      }
+    },
+    "D07": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Raise the upper leg toward the ceiling without bending the knee.",
+        "right": "Lift the lower leg toward the ceiling, then lower it to the mat.",
+        "reason": "Left starts with both legs straight and raises the upper (right) leg for hip abduction; right bends the right knee and lifts the lower (left) leg for hip adduction. Different leg and movement."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Rest on your left side with straight legs stacked.",
+        "right": "Lie on the left side with the right knee bent",
+        "reason": "Both specify left-side lying, but left starts with straight legs stacked, while right starts with the right knee bent; this is an explicit knee-angle difference for the same starting position."
+      }
+    },
+    "D08": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "knees straight",
+        "right": "hold a deep knee bend",
+        "reason": "Left specifies straight knees throughout, while right specifies a deep knee bend held throughout; both use heels moving on a step with heels free and ankle plantarflexion/dorsiflexion. The knee position is materially different."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "legs extended",
+        "right": "hold a deep knee bend",
+        "reason": "Both hold the heels free and move ankles through plantarflexion and dorsiflexion, but the left requires extended knees throughout while the right requires a bent-knee position throughout."
+      }
+    },
+    "D09": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "feet flat and knees bent",
+        "right": "left foot planted and right leg extended off the ground",
+        "reason": "Left uses both feet planted with knees bent, supporting bilateral hip extension; right uses only the planted left foot with the right leg held clear, making the movement single-leg support."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Push through both feet to lift the hips",
+        "right": "through the left foot only",
+        "reason": "Both are supine hip lifts, but the left drives through both planted feet while the right explicitly uses only the left foot, with the right leg held clear; unilateral support is a material difference in support and coordination."
+      }
+    },
+    "D10": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Stand with both palms pressed together in front of the sternum, holding a cable handle anchored to the left. Reach both hands straight ahead and pull them back without turning the torso.",
+        "right": "Rotate the chest to the right, taking the grip with you, then turn back. Keep the elbows straight.",
+        "reason": "Left explicitly has no torso rotation and elbow flexion/extension; right explicitly rotates the chest while keeping elbows straight. Same trunk-resistance phase, different movement pattern."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Push the grip directly forward",
+        "right": "Rotate the chest to the right",
+        "reason": "The left push extends the arms forward with trunk facing ahead and shoulders/pelvis square, while the right rotates the trunk right with elbows kept straight. Different movement path and trunk/arm coordination."
+      }
+    },
+    "D11": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Sweep the straight arms out to the sides until they line up with the shoulders",
+        "right": "Lift the straight arms forward toward the head to form a Y",
+        "reason": "Both start prone with weights under shoulders and straight arms, but left moves arms laterally to shoulder level, while right moves them forward/overhead, a material difference in arm travel."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Raise the weights sideways into a T",
+        "right": "Lift the straight arms forward toward the head to form a Y",
+        "reason": "Both start prone with straight arms, but the left raises the arms laterally to a T, while the right lifts them forward/overhead to a Y. This is a material difference in arm travel during the effort."
+      }
+    },
+    "D12": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Reach the right arm ahead and the left leg behind at the same time.",
+        "right": "Only then extend the left leg back",
+        "reason": "Left performs arm and leg reach simultaneously; right sequences the arm reach first, then extends the leg. Same starting posture but different coordination timing for the same limb actions."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Extend the left leg back as you send the opposite arm forward. Bring hand and knee down together.",
+        "right": "Reach the right arm forward and return the hand to the mat. Only then extend the left leg back and return the knee.",
+        "reason": "Left moves leg and opposite arm together and returns hand/knee simultaneously; right completes and returns the arm before extending and returning the leg."
+      }
+    }
+  }
+}

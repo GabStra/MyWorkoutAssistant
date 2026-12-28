@@ -1,0 +1,868 @@
+[
+  {
+    "n": 2,
+    "category": "mechanics",
+    "rootCause": "Setup transitions collapsed into a starting pose",
+    "evidence": "The wheel starts in the hands at standing height. The trace advances then retreats with no transition to the floor or rise back to standing.",
+    "missingCheck": "Replay prerequisite contacts in order through entry and exit, including any release, loading and regrip.",
+    "name": "Ab Wheel Standing Rollout",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 4,
+    "category": "equipment",
+    "rootCause": "Linked equipment is not used",
+    "evidence": "Rings are linked but the cues direct the user to keep them clear. The plan records no bearing and the reading contains no contacts.",
+    "missingCheck": "Check both directions of the equipment binding, including explicit non-use and alternate floor contacts.",
+    "name": "Bodyweight Squat",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 15,
+    "category": "mechanics",
+    "rootCause": "Spatial constraints absent from the pose model",
+    "evidence": "A kneeling pose and two handles survive extraction. The relation placing the knees beneath a wheel on the floor is lost.",
+    "missingCheck": "Retain relative positions and pivot, clearance and counterbalance constraints for all participating segments.",
+    "name": "Kneeling Ab Wheel Hold",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 17,
+    "category": "metadata",
+    "rootCause": "Working metadata detached from observed joint motion",
+    "evidence": "The plan asserts a hinge and hip extension. The cues keep the hips extended through a knee pivot and the reading captures the torso moving as a unit.",
+    "missingCheck": "Compare declared pattern, laterality and plane with working joint motion in the torso frame, excluding setup positions and incidental bracing.",
+    "name": "Nordic Hamstring Curl",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Planned moving joints held fixed: hip",
+      "Hip hinge declared with fixed hips"
+    ]
+  },
+  {
+    "n": 25,
+    "category": "equipment",
+    "rootCause": "Contact capacity and rigid coupling lost",
+    "evidence": "The plan suspends the feet while the hands grip the same pair of rings. The trace contains a single rings token and zero support hands.",
+    "missingCheck": "Allocate simultaneous limb contacts to individual interfaces and enforce the fixed geometry of a shared implement.",
+    "name": "Ring Push-Up",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 36,
+    "category": "mechanics",
+    "rootCause": "Spatial constraints absent from the pose model",
+    "evidence": "The plan asserts knee extension. The cue only hinges with the bar behind the legs, and the reading captures the vertical bar path without knee clearance.",
+    "missingCheck": "Retain relative positions and pivot, clearance and counterbalance constraints for all participating segments.",
+    "name": "Barbell Behind-the-Back Deadlift",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Primary muscles described only as stabilizers: quads",
+      "Planned moving joints held fixed: knee"
+    ]
+  },
+  {
+    "n": 38,
+    "category": "metadata",
+    "rootCause": "Primary mover and stabilization conflated",
+    "evidence": "The plan specifies trunk stabilization and the torso stays hinged, yet both the primary list and the trace classify the lower back as a driver.",
+    "missingCheck": "Compare muscle roles with the moving joints and task objective. Distinguish intentional isometrics from incidental bracing during another joint's movement.",
+    "name": "Barbell Bent-Over Row",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Primary muscles described only as stabilizers: lowerBack"
+    ]
+  },
+  {
+    "n": 39,
+    "category": "mechanics",
+    "rootCause": "Setup transitions collapsed into a starting pose",
+    "evidence": "The rear foot goes on the bench before the loaded bar is taken onto the back. The trace begins in the split stance after both operations.",
+    "missingCheck": "Replay prerequisite contacts in order through entry and exit, including any release, loading and regrip.",
+    "name": "Barbell Bulgarian Split Squat",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 40,
+    "category": "mechanics",
+    "rootCause": "Setup transitions collapsed into a starting pose",
+    "evidence": "The text racks the bar immediately before lowering. The trace has bench and bar contacts but no change from supported to free load.",
+    "missingCheck": "Replay prerequisite contacts in order through entry and exit, including any release, loading and regrip.",
+    "name": "Barbell Close-Grip Bench Press",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Planned moving joints held fixed: scapula"
+    ]
+  },
+  {
+    "n": 59,
+    "category": "metadata",
+    "rootCause": "Primary mover and stabilization conflated",
+    "evidence": "The working actions involve shoulder, elbow and scapula. A flat back is held during the pull, yet lumbar muscles are primary and the trace calls them drivers.",
+    "missingCheck": "Compare muscle roles with the moving joints and task objective. Distinguish intentional isometrics from incidental bracing during another joint's movement.",
+    "name": "Barbell Pendlay Row",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Primary muscles described only as stabilizers: lowerBack"
+    ]
+  },
+  {
+    "n": 63,
+    "category": "metadata",
+    "rootCause": "Primary mover and stabilization conflated",
+    "evidence": "The cue fixes the torso. The plan includes hip stabilization, yet the primary list and trace both promote the lower back to a driver.",
+    "missingCheck": "Compare muscle roles with the moving joints and task objective. Distinguish intentional isometrics from incidental bracing during another joint's movement.",
+    "name": "Barbell Reverse Grip Row",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Primary muscles described only as stabilizers: lowerBack"
+    ]
+  },
+  {
+    "n": 67,
+    "category": "mechanics",
+    "rootCause": "Force direction not related to the working joint",
+    "evidence": "A slight upward bar path is captured, but the plan calls for scapular retraction while standing. Raising the implement does not establish a resisting force against retraction.",
+    "missingCheck": "Resolve the anchor or gravity vector in the actor's frame and test its moment around the relevant joint. Require evidence of tension for suspended work.",
+    "name": "Barbell Scapular Retraction",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 76,
+    "category": "mechanics",
+    "rootCause": "Contact capacity and rigid coupling lost",
+    "evidence": "The cue puts the bar in elbow creases with hands beneath it. The plan substitutes shoulder loading and the reading records no grip owner.",
+    "missingCheck": "Allocate simultaneous limb contacts to individual interfaces and enforce the fixed geometry of a shared implement.",
+    "name": "Barbell Zercher Squat",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 81,
+    "category": "mechanics",
+    "rootCause": "Force direction not related to the working joint",
+    "evidence": "The cue specifies the far hand relative to a side pulley. The reading reduces the path to forward and back, and the plan lacks the lateral anchor needed to test assistance.",
+    "missingCheck": "Resolve the anchor or gravity vector in the actor's frame and test its moment around the relevant joint. Require evidence of tension for suspended work.",
+    "name": "Cable Horizontal Adduction",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 85,
+    "category": "metadata",
+    "rootCause": "Muscle roles collapse during normalization",
+    "evidence": "BACK_TRICEPS is primary and FRONT_TRICEPS secondary. The projected profile displays only primary triceps, concealing the overlap.",
+    "missingCheck": "Canonicalize raw primary and secondary tags separately and compare for intersections before merging or deduplicating.",
+    "name": "Cable Rope Pushdown",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Primary and secondary share anatomical roles: triceps"
+    ]
+  },
+  {
+    "n": 89,
+    "category": "identity",
+    "rootCause": "Named task not checked against defining actions",
+    "evidence": "The generated plan and cues agree on pressing and elbow extension. The trace shows bent to straight elbows, which conflicts with the named fly.",
+    "missingCheck": "Independently derive the named task's distinguishing joint path, endpoint or invariant and compare with executed actions, not just the generated plan.",
+    "name": "Half-Kneeling Single-Arm Cable Fly",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 90,
+    "category": "metadata",
+    "rootCause": "Primary mover and stabilization conflated",
+    "evidence": "The trace puts lower back among braces and never among drivers. The raw primary list nevertheless includes BACK_LOWER_BACK.",
+    "missingCheck": "Compare muscle roles with the moving joints and task objective. Distinguish intentional isometrics from incidental bracing during another joint's movement.",
+    "name": "Half-Kneeling Single-Arm Cable High Pulldown",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 110,
+    "category": "metadata",
+    "rootCause": "Target vocabulary lacks the responsible muscle",
+    "evidence": "The solver specifies scapular protraction with a straight elbow and chest as target. The trace cannot represent the audited serratus target.",
+    "missingCheck": "Detect unsupported anatomical targets and request review rather than substituting a nearby muscle group.",
+    "name": "Single-Arm Cable Scapular Protraction",
+    "fixed": "PASS",
+    "freshControl": "REVIEW",
+    "fresh": "REVIEW",
+    "findings": [
+      "No valid independent movement trace"
+    ]
+  },
+  {
+    "n": 117,
+    "category": "equipment",
+    "rootCause": "Required contacts lack a bound resource",
+    "evidence": "The plan selects a flat bench. The trace records both bench and back pad for upright seated work with no separate backrest.",
+    "missingCheck": "Bind every required contact to a specific available interface, checking support location, orientation and restraint capability separately.",
+    "name": "Dumbbell Seated Bench-Supported Overhead Triceps Extension",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 136,
+    "category": "mechanics",
+    "rootCause": "Force direction not related to the working joint",
+    "evidence": "The upright arm hangs beside the body. The trace has unknown travel during retraction and the force check never establishes resistance against the scapular motion.",
+    "missingCheck": "Resolve the anchor or gravity vector in the actor's frame and test its moment around the relevant joint. Require evidence of tension for suspended work.",
+    "name": "Single-Arm Dumbbell Scapular Retraction",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 143,
+    "category": "equipment",
+    "rootCause": "Required contacts lack a bound resource",
+    "evidence": "The reading counts one support hand in each phase. The declaration says unsupported and no accessory is linked.",
+    "missingCheck": "Bind every required contact to a specific available interface, checking support location, orientation and restraint capability separately.",
+    "name": "Single-Arm Standing Dumbbell Calf Raise",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 156,
+    "category": "metadata",
+    "rootCause": "Target vocabulary lacks the responsible muscle",
+    "evidence": "The solver uses a straight-arm scapular glide. The trace labels the driver other and the chest a brace, yet chest is the primary target.",
+    "missingCheck": "Detect unsupported anatomical targets and request review rather than substituting a nearby muscle group.",
+    "name": "Two-Hand Incline Dumbbell Scapular Protraction",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 158,
+    "category": "metadata",
+    "rootCause": "Target vocabulary lacks the responsible muscle",
+    "evidence": "The solver specifies scapular protraction with straight arms. Both the plan and the trace use chest, while the actual target has no dedicated token.",
+    "missingCheck": "Detect unsupported anatomical targets and request review rather than substituting a nearby muscle group.",
+    "name": "Dumbbell Bench Scapular Protraction",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 163,
+    "category": "metadata",
+    "rootCause": "Muscle roles collapse during normalization",
+    "evidence": "BACK_CALVES is primary and FRONT_CALVES secondary. The projected profile displays only the primary group.",
+    "missingCheck": "Canonicalize raw primary and secondary tags separately and compare for intersections before merging or deduplicating.",
+    "name": "Dumbbell Calf Raise",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Primary and secondary share anatomical roles: calves"
+    ]
+  },
+  {
+    "n": 166,
+    "category": "duplicate",
+    "rootCause": "Equivalent tasks fragmented across representations",
+    "evidence": "Peer #188 is in REVIEW. Both hinge from standing with paired weights and softly bent knees. Targets differ and the traces follow load versus hip. Only one version passed.",
+    "missingCheck": "Compare normalized load, support and working motion across phases. Separate review-only peers from surviving duplicates and avoid using incidental stabilizers or inferred targets as identity keys.",
+    "name": "Dumbbell Deadlift",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 179,
+    "category": "mechanics",
+    "rootCause": "Stage prerequisites or resets not verified",
+    "evidence": "The trace contains a lateral step and descent only. A step plus lowering counts as two strokes despite no movement back to standing.",
+    "missingCheck": "Check each loaded stage's starting state and terminal reset, including steps, compound actions and transitions between different joints.",
+    "name": "Dumbbell Lateral Lunge",
+    "fixed": "PASS",
+    "freshControl": "REVIEW",
+    "fresh": "REVIEW",
+    "findings": [
+      "No valid independent movement trace"
+    ]
+  },
+  {
+    "n": 190,
+    "category": "mechanics",
+    "rootCause": "Stage prerequisites or resets not verified",
+    "evidence": "The loaded path is down, up, up. The hip reversal is present, but the final shoulder elevation never reverses.",
+    "missingCheck": "Check each loaded stage's starting state and terminal reset, including steps, compound actions and transitions between different joints.",
+    "name": "Dumbbell Romanian Deadlift to Shrug",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Planned moving joints held fixed: trunk"
+    ]
+  },
+  {
+    "n": 212,
+    "category": "metadata",
+    "rootCause": "Muscle roles collapse during normalization",
+    "evidence": "The unilateral plan still contains BACK_CALVES as primary and FRONT_CALVES as secondary. The normalized profile drops the overlap.",
+    "missingCheck": "Canonicalize raw primary and secondary tags separately and compare for intersections before merging or deduplicating.",
+    "name": "Single-Leg Dumbbell Calf Raise",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Primary and secondary share anatomical roles: calves"
+    ]
+  },
+  {
+    "n": 221,
+    "category": "equipment",
+    "rootCause": "Required contacts lack a bound resource",
+    "evidence": "The feet must be secured, but only a flat bench and vest are represented. Neither the reading nor the bearing captures a foot restraint.",
+    "missingCheck": "Bind every required contact to a specific available interface, checking support location, orientation and restraint capability separately.",
+    "name": "Weighted Vest Bench Sit-Up",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 242,
+    "category": "mechanics",
+    "rootCause": "Setup transitions collapsed into a starting pose",
+    "evidence": "Two hands take the rings before the vest is strapped on. The reading records rings and vest together and loses the order of those operations.",
+    "missingCheck": "Replay prerequisite contacts in order through entry and exit, including any release, loading and regrip.",
+    "name": "Weighted Vest Ring Hang",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 246,
+    "category": "metadata",
+    "rootCause": "Primary mover and stabilization conflated",
+    "evidence": "The torso is explicitly braced as the chest moves toward the rings. The trace calls lower back a driver and the primary list agrees despite no trunk action.",
+    "missingCheck": "Compare muscle roles with the moving joints and task objective. Distinguish intentional isometrics from incidental bracing during another joint's movement.",
+    "name": "Weighted Vest Ring Row",
+    "fixed": "REVIEW",
+    "freshControl": "REVIEW",
+    "fresh": "REVIEW",
+    "findings": [
+      "No valid independent movement trace",
+      "Primary muscles described only as stabilizers: lowerBack"
+    ]
+  },
+  {
+    "n": 255,
+    "category": "equipment",
+    "rootCause": "Required contacts lack a bound resource",
+    "evidence": "The cue calls for a wall. The trace reduces that vertical surface to a back pad, and the plan records no support.",
+    "missingCheck": "Bind every required contact to a specific available interface, checking support location, orientation and restraint capability separately.",
+    "name": "Weighted Vest Wall Sit",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 259,
+    "category": "equipment",
+    "rootCause": "Required contacts lack a bound resource",
+    "evidence": "The legs must be secured while the torso extends beyond the bench. Only a flat bench contact is retained.",
+    "missingCheck": "Bind every required contact to a specific available interface, checking support location, orientation and restraint capability separately.",
+    "name": "Bench Cobra Extension",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 261,
+    "category": "identity",
+    "rootCause": "Linked equipment is not used",
+    "evidence": "A bench remains linked while floor contact is specified for the body and feet. The plan records floor bearing and the trace has no bench.",
+    "missingCheck": "Check both directions of the equipment binding, including explicit non-use and alternate floor contacts.",
+    "name": "Bench Glute Bridge",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 263,
+    "category": "identity",
+    "rootCause": "Linked equipment is not used",
+    "evidence": "The bench remains linked while the forearm and feet are on the floor. The reading contains only floor contacts.",
+    "missingCheck": "Check both directions of the equipment binding, including explicit non-use and alternate floor contacts.",
+    "name": "Bench Side Plank",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 268,
+    "category": "mechanics",
+    "rootCause": "Spatial constraints absent from the pose model",
+    "evidence": "The plan fixes the knee and extends the hip. The starting body is prone with restrained ankles, yet the reading assigns an upward translation to hip extension without a feasible pivot.",
+    "missingCheck": "Retain relative positions and pivot, clearance and counterbalance constraints for all participating segments.",
+    "name": "Nordic Hamstring Bridge",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 272,
+    "category": "equipment",
+    "rootCause": "Contact capacity and rigid coupling lost",
+    "evidence": "Both hands grip rings while both feet require suspension. The trace records paired ownership, zero support hands and no independent foot interface.",
+    "missingCheck": "Allocate simultaneous limb contacts to individual interfaces and enforce the fixed geometry of a shared implement.",
+    "name": "Ring Archer Push-Up",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 273,
+    "category": "mechanics",
+    "rootCause": "Force direction not related to the working joint",
+    "evidence": "The reading shows standing elbow flexion with no lean away from the rings. Neither arm alignment nor bodyweight tension follows from the elbow path alone.",
+    "missingCheck": "Resolve the anchor or gravity vector in the actor's frame and test its moment around the relevant joint. Require evidence of tension for suspended work.",
+    "name": "Ring Biceps Curl",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 275,
+    "category": "mechanics",
+    "rootCause": "Setup transitions collapsed into a starting pose",
+    "evidence": "The transition from a straight hang into shoulder extension is compressed to rotation and a hold. Body orientation and passage around the suspension point are absent.",
+    "missingCheck": "Replay prerequisite contacts in order through entry and exit, including any release, loading and regrip.",
+    "name": "Ring German Hang",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Planned moving joints held fixed: elbow, shoulder"
+    ]
+  },
+  {
+    "n": 280,
+    "category": "mechanics",
+    "rootCause": "Setup transitions collapsed into a starting pose",
+    "evidence": "The reading actually includes a rise and descent before the pull. A check for a closed pull does not account for entry into top support from below.",
+    "missingCheck": "Replay prerequisite contacts in order through entry and exit, including any release, loading and regrip.",
+    "name": "Ring Pull-Up",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 281,
+    "category": "mechanics",
+    "rootCause": "Force direction not related to the working joint",
+    "evidence": "The plan records standing bodyweight work with no bearing. Ring separation is observed, but there is no body inclination establishing tension against the sweep.",
+    "missingCheck": "Resolve the anchor or gravity vector in the actor's frame and test its moment around the relevant joint. Require evidence of tension for suspended work.",
+    "name": "Ring Reverse Fly",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 283,
+    "category": "identity",
+    "rootCause": "Named task not checked against defining actions",
+    "evidence": "The cue reverses at inversion and the trace records a closed trunk rotation. The defining passage through inversion into shoulder extension is absent.",
+    "missingCheck": "Independently derive the named task's distinguishing joint path, endpoint or invariant and compare with executed actions, not just the generated plan.",
+    "name": "Ring Skin-the-Cat",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 286,
+    "category": "mechanics",
+    "rootCause": "Spatial constraints absent from the pose model",
+    "evidence": "The reading follows the trunk through the hinge. It loses the free leg, which is instructed to descend with the torso rather than counterbalance it.",
+    "missingCheck": "Retain relative positions and pivot, clearance and counterbalance constraints for all participating segments.",
+    "name": "Ring-Assisted Single-Leg Romanian Deadlift",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 287,
+    "category": "duplicate",
+    "rootCause": "Equivalent tasks fragmented across representations",
+    "evidence": "Peer #248 passed. Both are timed vested floor holds. The vest changes from accessory to primary, and entry or exit shifts between setup and execution.",
+    "missingCheck": "Compare normalized load, support and working motion across phases. Separate review-only peers from surviving duplicates and avoid using incidental stabilizers or inferred targets as identity keys.",
+    "name": "Weight Vest Side Plank",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Unresolved movement identity"
+    ]
+  },
+  {
+    "n": 289,
+    "category": "metadata",
+    "rootCause": "Working metadata detached from observed joint motion",
+    "evidence": "The plan assigns a hinge and hip extension. A fixed torso angle is explicit while the trace tracks only the rising and falling bar.",
+    "missingCheck": "Compare declared pattern, laterality and plane with working joint motion in the torso frame, excluding setup positions and incidental bracing.",
+    "name": "Barbell Bent-Over Shrug",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Planned moving joints held fixed: hip",
+      "Hip hinge declared with fixed hips"
+    ]
+  },
+  {
+    "n": 297,
+    "category": "mechanics",
+    "rootCause": "Joint direction copied from wording",
+    "evidence": "The cue calls motion from above the chest toward overhead shoulder extension. The trace only encodes descent and ascent, so the reversed anatomical term survives.",
+    "missingCheck": "Reconstruct joint angles from the stated start, endpoint and torso orientation before comparing the named directions.",
+    "name": "Barbell Pullover",
+    "fixed": "PASS",
+    "freshControl": "REVIEW",
+    "fresh": "REVIEW",
+    "findings": [
+      "Resistance has no component along the reported path"
+    ]
+  },
+  {
+    "n": 302,
+    "category": "metadata",
+    "rootCause": "Required contacts lack a bound resource",
+    "evidence": "The setup requires a seated backrest. The plan selects a flat bench and the trace records bench and bar without the back support.",
+    "missingCheck": "Bind every required contact to a specific available interface, checking support location, orientation and restraint capability separately.",
+    "name": "Barbell Seated Overhead Press",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "bench: observed upright, declared flat"
+    ]
+  },
+  {
+    "n": 309,
+    "category": "equipment",
+    "rootCause": "Contact capacity and rigid coupling lost",
+    "evidence": "A rigid bar is shared between both hands. The trace retains only elbow extension, with no check that the hand spacing can follow the named movement.",
+    "missingCheck": "Allocate simultaneous limb contacts to individual interfaces and enforce the fixed geometry of a shared implement.",
+    "name": "Barbell Tate Press",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 313,
+    "category": "duplicate",
+    "rootCause": "Equivalent tasks fragmented across representations",
+    "evidence": "Peer #38 passed. Both use a hinged shared bar and lower-rib pull. One plan adds trunk stabilization and the traces track load versus elbow.",
+    "missingCheck": "Compare normalized load, support and working motion across phases. Separate review-only peers from surviving duplicates and avoid using incidental stabilizers or inferred targets as identity keys.",
+    "name": "Barbell Yates Row",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 314,
+    "category": "mechanics",
+    "rootCause": "Contact capacity and rigid coupling lost",
+    "evidence": "The cue requires both an elbow cradle and a hand grip on one bar. The plan and trace retain the grip but lose the second contact site.",
+    "missingCheck": "Allocate simultaneous limb contacts to individual interfaces and enforce the fixed geometry of a shared implement.",
+    "name": "Barbell Zercher Lunge",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 315,
+    "category": "duplicate",
+    "rootCause": "Equivalent tasks fragmented across representations",
+    "evidence": "Peer #328 is in REVIEW. The plans have the same kneeling rope trunk flexion with fixed hips. The readers split between shared and paired ownership. Only one version passed.",
+    "missingCheck": "Compare normalized load, support and working motion across phases. Separate review-only peers from surviving duplicates and avoid using incidental stabilizers or inferred targets as identity keys.",
+    "name": "Cable Crunch",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 316,
+    "category": "mechanics",
+    "rootCause": "Force direction not related to the working joint",
+    "evidence": "The cue specifies the near hand and a lateral pulley. The plan has no anchor direction and the trace records rotation with unknown loaded travel.",
+    "missingCheck": "Resolve the anchor or gravity vector in the actor's frame and test its moment around the relevant joint. Require evidence of tension for suspended work.",
+    "name": "Cable External Rotation",
+    "fixed": "PASS",
+    "freshControl": "REVIEW",
+    "fresh": "REVIEW",
+    "findings": [
+      "No valid independent movement trace"
+    ]
+  },
+  {
+    "n": 334,
+    "category": "metadata",
+    "rootCause": "Primary mover and stabilization conflated",
+    "evidence": "The arm pulls while the torso remains hinged. The trace records lower back only among braces, contrary to its primary label.",
+    "missingCheck": "Compare muscle roles with the moving joints and task objective. Distinguish intentional isometrics from incidental bracing during another joint's movement.",
+    "name": "Single-Arm Dumbbell Bent-Over Row",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Primary muscles described only as stabilizers: lowerBack"
+    ]
+  },
+  {
+    "n": 344,
+    "category": "mechanics",
+    "rootCause": "Force direction not related to the working joint",
+    "evidence": "The forearm rotates outward with the elbow tucked at the ribs. The trace records rotation and unknown travel, leaving gravity's moment about the upper arm untested.",
+    "missingCheck": "Resolve the anchor or gravity vector in the actor's frame and test its moment around the relevant joint. Require evidence of tension for suspended work.",
+    "name": "Single-Arm Dumbbell Standing External Rotation",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 353,
+    "category": "metadata",
+    "rootCause": "Working metadata detached from observed joint motion",
+    "evidence": "The plan is bilateral, but the reading records a single grip and the cue describes one bent elbow. The grip and working side were not reconciled.",
+    "missingCheck": "Compare declared pattern, laterality and plane with working joint motion in the torso frame, excluding setup positions and incidental bracing.",
+    "name": "Single-Dumbbell Standing Overhead Press",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "laterality: observed unilateral, declared bilateral"
+    ]
+  },
+  {
+    "n": 354,
+    "category": "duplicate",
+    "rootCause": "Equivalent tasks fragmented across representations",
+    "evidence": "Peer #133 is in REVIEW. Both perform a hinged single-arm outward sweep. One plan adds scapular stabilization and the trace follows the load instead of the arm. Only one version passed.",
+    "missingCheck": "Compare normalized load, support and working motion across phases. Separate review-only peers from surviving duplicates and avoid using incidental stabilizers or inferred targets as identity keys.",
+    "name": "Single-Dumbbell Standing Rear-Delt Fly",
+    "fixed": "PASS",
+    "freshControl": "REVIEW",
+    "fresh": "REVIEW",
+    "findings": [
+      "No valid independent movement trace"
+    ]
+  },
+  {
+    "n": 358,
+    "category": "equipment",
+    "rootCause": "Required contacts lack a bound resource",
+    "evidence": "The feet must be secured while the torso overhangs the bench. The reading substitutes floor contact for restraint.",
+    "missingCheck": "Bind every required contact to a specific available interface, checking support location, orientation and restraint capability separately.",
+    "name": "Dumbbell Back Extension",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 362,
+    "category": "mechanics",
+    "rootCause": "Stage prerequisites or resets not verified",
+    "evidence": "The first effort brings the weights to shoulder height. The next effort is another rise to shoulder height without opening the elbows or reestablishing a lower start.",
+    "missingCheck": "Check each loaded stage's starting state and terminal reset, including steps, compound actions and transitions between different joints.",
+    "name": "Dumbbell Curl to Front Raise",
+    "fixed": "PASS",
+    "freshControl": "REVIEW",
+    "fresh": "REVIEW",
+    "findings": [
+      "Unclosed elbows transition: straight to bent"
+    ]
+  },
+  {
+    "n": 366,
+    "category": "identity",
+    "rootCause": "Named task not checked against defining actions",
+    "evidence": "The plan claims elbow extension and shoulder flexion. The trace tracks only elbows and the cues omit the distinguishing press path toward the upper chest.",
+    "missingCheck": "Independently derive the named task's distinguishing joint path, endpoint or invariant and compare with executed actions, not just the generated plan.",
+    "name": "Dumbbell Jm Press",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Planned moving joints held fixed: shoulder"
+    ]
+  },
+  {
+    "n": 367,
+    "category": "mechanics",
+    "rootCause": "Stage prerequisites or resets not verified",
+    "evidence": "The reading has two rising strokes and two descents. The required bend into pressing position is never established between the raise and the press.",
+    "missingCheck": "Check each loaded stage's starting state and terminal reset, including steps, compound actions and transitions between different joints.",
+    "name": "Dumbbell Lateral Raise to Overhead Press",
+    "fixed": "PASS",
+    "freshControl": "REVIEW",
+    "fresh": "REVIEW",
+    "findings": [
+      "No valid independent movement trace"
+    ]
+  },
+  {
+    "n": 369,
+    "category": "metadata",
+    "rootCause": "Working metadata detached from observed joint motion",
+    "evidence": "The plan projects a frontal plane from shoulder abduction. The trace records a prone torso with arms moving out from below to torso level, losing the transverse plane in body coordinates.",
+    "missingCheck": "Compare declared pattern, laterality and plane with working joint motion in the torso frame, excluding setup positions and incidental bracing.",
+    "name": "Dumbbell Prone T-Raise",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 372,
+    "category": "mechanics",
+    "rootCause": "Joint direction copied from wording",
+    "evidence": "The cue labels movement behind the head shoulder extension. The reading repeats the same joint term and the plan lists both directions without testing their order.",
+    "missingCheck": "Reconstruct joint angles from the stated start, endpoint and torso orientation before comparing the named directions.",
+    "name": "Dumbbell Pullover",
+    "fixed": "PASS",
+    "freshControl": "REVIEW",
+    "fresh": "REVIEW",
+    "findings": [
+      "Resistance has no component along the reported path"
+    ]
+  },
+  {
+    "n": 377,
+    "category": "mechanics",
+    "rootCause": "Stage prerequisites or resets not verified",
+    "evidence": "A step and lower-body reversal are present. The elbows finish straight after starting bent, with no reset of the overhead load before the side switch.",
+    "missingCheck": "Check each loaded stage's starting state and terminal reset, including steps, compound actions and transitions between different joints.",
+    "name": "Dumbbell Reverse Lunge to Overhead Press",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 378,
+    "category": "mechanics",
+    "rootCause": "Stage prerequisites or resets not verified",
+    "evidence": "The setup and top of the lift both specify shoulder height. The reading supplies an upward path without encoding the initial height.",
+    "missingCheck": "Check each loaded stage's starting state and terminal reset, including steps, compound actions and transitions between different joints.",
+    "name": "Dumbbell Seated Lateral Raise",
+    "fixed": "PASS",
+    "freshControl": "PASS",
+    "fresh": "PASS",
+    "findings": []
+  },
+  {
+    "n": 379,
+    "category": "mechanics",
+    "rootCause": "Force direction not related to the working joint",
+    "evidence": "The seated rotation keeps upper arms fixed. The trace labels the forearm stationary in both directions and never tests gravity against the intended rotational axis.",
+    "missingCheck": "Resolve the anchor or gravity vector in the actor's frame and test its moment around the relevant joint. Require evidence of tension for suspended work.",
+    "name": "Dumbbell Seated Shoulder External Rotation",
+    "fixed": "PASS",
+    "freshControl": "REVIEW",
+    "fresh": "REVIEW",
+    "findings": [
+      "No valid independent movement trace"
+    ]
+  },
+  {
+    "n": 382,
+    "category": "mechanics",
+    "rootCause": "Force direction not related to the working joint",
+    "evidence": "The upright pull has backward effort and a downward return. A rising hand can load elbow flexion while leaving the backward scapular action poorly resisted.",
+    "missingCheck": "Resolve the anchor or gravity vector in the actor's frame and test its moment around the relevant joint. Require evidence of tension for suspended work.",
+    "name": "Dumbbell Standing Row",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "Unresolved movement identity"
+    ]
+  },
+  {
+    "n": 396,
+    "category": "duplicate",
+    "rootCause": "Equivalent tasks fragmented across representations",
+    "evidence": "Peer #251 passed. Both use a fixed split stance and a vest. The squat versus lunge label and ancillary ankle actions differ despite the same front-leg return.",
+    "missingCheck": "Compare normalized load, support and working motion across phases. Separate review-only peers from surviving duplicates and avoid using incidental stabilizers or inferred targets as identity keys.",
+    "name": "Weight Vest Split Squat",
+    "fixed": "REVIEW",
+    "freshControl": "PASS",
+    "fresh": "REVIEW",
+    "findings": [
+      "laterality: observed alternating, declared unilateral"
+    ]
+  }
+]

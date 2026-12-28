@@ -1,0 +1,20 @@
+[
+  {
+    "n": 49,
+    "peer": 60,
+    "verdict": "distinct",
+    "reason": "A split squat keeps the feet planted in a split stance. The reverse lunge steps back and returns on alternating sides."
+  },
+  {
+    "n": 53,
+    "peer": -111,
+    "verdict": "uncertain",
+    "reason": "Both describe a top-down, close-bar hip hinge. Neither specifies knee bend or bottom position to confirm a distinct stiff-legged variant."
+  },
+  {
+    "n": 55,
+    "peer": -40,
+    "verdict": "distinct",
+    "reason": "A hanging leg raise conventionally lifts extended legs, creating a longer lever than raising bent knees."
+  }
+]

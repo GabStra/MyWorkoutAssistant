@@ -1,0 +1,1302 @@
+{
+  "fixture": "dc940585b53c63712ae285da8c72d43c438573423178fdf2c04dc22cbaf07652",
+  "provider": "https://opencode.ai/zen/go/v1",
+  "model": "deepseek-v4.1-flash",
+  "spatialReadings": {
+    "p1a": {
+      "stroke": "Bend your elbows to lower your chest and press back up.",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "down",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        }
+      ]
+    },
+    "p1b": {
+      "stroke": "bend the elbows and press back up",
+      "mode": "unknown",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "feet_suspended"
+          ]
+        }
+      ]
+    },
+    "p2a": {
+      "stroke": "Seated on a plain flat bench: lean back slightly from the hips, then sit tall, with heels hooked under the bench's ankle rollers the entire set.",
+      "mode": "unknown",
+      "joint": "trunk",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "back",
+      "pull": "unknown",
+      "spacing": "single",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_suspended",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_suspended",
+            "flat_surface"
+          ]
+        }
+      ]
+    },
+    "p2b": {
+      "stroke": "Lean back slightly from the hips, then sit tall.",
+      "mode": "unknown",
+      "joint": "trunk",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "back",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "flat_surface"
+          ]
+        }
+      ]
+    },
+    "p3a": {
+      "stroke": "maintain a tall unsupported spine; lift one foot an inch, put it down, repeat on the other side",
+      "mode": "unknown",
+      "joint": "trunk",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface"
+          ]
+        }
+      ]
+    },
+    "p3b": {
+      "stroke": "lift one foot an inch, put it down and repeat on the other side",
+      "mode": "effort",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "up",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "back_upright",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_elevated",
+            "back_upright",
+            "flat_surface"
+          ]
+        }
+      ]
+    },
+    "p4a": {
+      "stroke": "Stand with a rigid straight bar across the front of your thighs. Grip it shoulder-width with both palms up. Do not slide or release either grip. Bend your elbows to bring the bar up to your chest, drawing your hands together until your thumbs touch. Lower it slowly.",
+      "mode": "unknown",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "up",
+      "pull": "unknown",
+      "spacing": "narrows",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        }
+      ]
+    },
+    "p4b": {
+      "stroke": "Elbow flexion lifting the bar from thighs to chest (barbell curl); lowering is the eccentric phase",
+      "mode": "unknown",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "up",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        }
+      ]
+    },
+    "p5a": {
+      "stroke": "Turn the upper arm outward against gravity so the hand arcs upward toward the ceiling; keep the elbow still; slowly return.",
+      "mode": "unknown",
+      "joint": "shoulder",
+      "axis": "oblique",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "up",
+      "pull": "unknown",
+      "spacing": "single",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "single",
+            "floor",
+            "flat_surface",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "single",
+            "floor",
+            "flat_surface",
+            "other"
+          ]
+        }
+      ]
+    },
+    "p5b": {
+      "stroke": "Turn the upper arm outward against gravity so the hand sweeps sideways in a level arc at constant height. Keep the elbow still, then slowly return.",
+      "mode": "effort",
+      "joint": "shoulder",
+      "axis": "vertical",
+      "plane": "horizontal",
+      "lever": "forward",
+      "travel": "right",
+      "pull": "unknown",
+      "spacing": "single",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "single",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "single",
+            "floor"
+          ]
+        }
+      ]
+    },
+    "p6a": {
+      "stroke": "Elbow extension pressing the cable handle straight forward at chest height against a cable pulling forward, then returning.",
+      "mode": "unknown",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "horizontal",
+      "lever": "forward",
+      "travel": "forward",
+      "pull": "forward",
+      "spacing": "fixed",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        }
+      ]
+    },
+    "p6b": {
+      "stroke": "single-arm cable push: elbow extension driving the handle straight forward from beside the chest",
+      "mode": "unknown",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "forward",
+      "pull": "back",
+      "spacing": "single",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "single",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "single",
+            "floor"
+          ]
+        }
+      ]
+    },
+    "p7a": {
+      "stroke": "elbow extension eccentric lowering then elbow flexion lift (dumbbell curl eccentric phase)",
+      "mode": "unknown",
+      "joint": "elbow",
+      "axis": "oblique",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "down",
+      "pull": "down",
+      "spacing": "single",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "single",
+            "floor",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "single",
+            "floor",
+            "other"
+          ]
+        }
+      ]
+    },
+    "p7b": {
+      "stroke": "Elbow extension (triceps kickback)",
+      "mode": "unknown",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "up",
+      "travel": "down",
+      "pull": "down",
+      "spacing": "single",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "single",
+            "floor",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "single",
+            "floor",
+            "other"
+          ]
+        }
+      ]
+    },
+    "p8a": {
+      "stroke": "External rotation twist of a straight, hanging arm \u2014 twist the arm about the vertical axis against the dumbbell's gravity, then reverse",
+      "mode": "unknown",
+      "joint": "shoulder",
+      "axis": "vertical",
+      "plane": "horizontal",
+      "lever": "down",
+      "travel": "unknown",
+      "pull": "unknown",
+      "spacing": "single",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "single",
+            "floor",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "single",
+            "floor",
+            "other"
+          ]
+        }
+      ]
+    },
+    "p8b": {
+      "stroke": "lift the arm out to your side against gravity until it is horizontal (shoulder lateral raise with a straight elbow, then lower slowly)",
+      "mode": "unknown",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "up",
+      "pull": "unknown",
+      "spacing": "single",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "single",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "single",
+            "floor"
+          ]
+        }
+      ]
+    }
+  },
+  "physicalIdentities": {
+    "p1a": {
+      "actions": [
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "shoulder",
+          "stabilization"
+        ],
+        [
+          "scapula",
+          "stabilization"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ],
+        [
+          "hip",
+          "stabilization"
+        ],
+        [
+          "knee",
+          "stabilization"
+        ],
+        [
+          "ankle",
+          "stabilization"
+        ]
+      ],
+      "fixed": [
+        "ankle",
+        "hip",
+        "knee",
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "chest",
+        "shoulders",
+        "triceps"
+      ],
+      "stabilizers": [
+        "abs",
+        "calves",
+        "glutes",
+        "lowerBack",
+        "obliques",
+        "quads"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "horizontal_press",
+      "position": "prone",
+      "laterality": "bilateral",
+      "support": "suspended",
+      "grip": "neutral",
+      "stance": "narrow",
+      "loadSite": "hands"
+    },
+    "p1b": {
+      "actions": [
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "elbow",
+          "extension"
+        ]
+      ],
+      "fixed": [
+        "ankle",
+        "hip",
+        "knee",
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "chest",
+        "shoulders",
+        "triceps"
+      ],
+      "stabilizers": [
+        "abs",
+        "back",
+        "glutes",
+        "hamstrings",
+        "lowerBack",
+        "obliques",
+        "quads",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "horizontal_press",
+      "position": "plank",
+      "laterality": "bilateral",
+      "support": "suspended",
+      "grip": "neutral",
+      "stance": "narrow",
+      "loadSite": "hands"
+    },
+    "p2a": {
+      "actions": [
+        [
+          "trunk",
+          "flexion"
+        ],
+        [
+          "trunk",
+          "extension"
+        ]
+      ],
+      "fixed": [
+        "hip",
+        "knee"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "abs",
+        "lowerBack"
+      ],
+      "stabilizers": [
+        "hamstrings",
+        "quads"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "flexion",
+      "position": "seated",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat",
+      "stance": "wide",
+      "loadSite": "torso"
+    },
+    "p2b": {
+      "actions": [
+        [
+          "trunk",
+          "stabilization"
+        ],
+        [
+          "hip",
+          "stabilization"
+        ]
+      ],
+      "fixed": [
+        "hip",
+        "knee",
+        "trunk"
+      ],
+      "planes": [],
+      "primary": [
+        "abs",
+        "lowerBack",
+        "obliques",
+        "quads"
+      ],
+      "stabilizers": [
+        "calves",
+        "glutes",
+        "hamstrings"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isometric",
+      "position": "seated",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat",
+      "stance": "wide",
+      "loadSite": "body"
+    },
+    "p3a": {
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "flexion"
+        ],
+        [
+          "ankle",
+          "dorsiflexion"
+        ]
+      ],
+      "fixed": [],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "quads"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack",
+        "obliques"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "other",
+      "position": "seated",
+      "laterality": "alternating",
+      "support": "bench",
+      "bench": "flat",
+      "stance": "wide",
+      "loadSite": "body"
+    },
+    "p3b": {
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "flexion"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "hip",
+          "extension"
+        ]
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "abs",
+        "quads"
+      ],
+      "stabilizers": [
+        "back",
+        "glutes",
+        "hamstrings",
+        "lowerBack"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "seated",
+      "laterality": "alternating",
+      "support": "bench",
+      "bench": "upright",
+      "loadSite": "body"
+    },
+    "p4a": {
+      "actions": [
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "shoulder",
+          "flexion"
+        ],
+        [
+          "scapula",
+          "protraction"
+        ]
+      ],
+      "fixed": [
+        "ankle",
+        "knee",
+        "trunk",
+        "wrist"
+      ],
+      "planes": [
+        "sagittal",
+        "transverse"
+      ],
+      "primary": [
+        "biceps",
+        "forearms",
+        "shoulders"
+      ],
+      "stabilizers": [
+        "abs",
+        "back",
+        "calves",
+        "glutes",
+        "lowerBack",
+        "quads",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "grip": "supinated",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "p4b": {
+      "actions": [
+        [
+          "elbow",
+          "flexion"
+        ]
+      ],
+      "fixed": [
+        "ankle",
+        "hip",
+        "knee",
+        "trunk",
+        "wrist"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "biceps",
+        "forearms"
+      ],
+      "stabilizers": [
+        "abs",
+        "glutes",
+        "lowerBack",
+        "quads",
+        "shoulders"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "grip": "supinated",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "p5a": {
+      "actions": [
+        [
+          "shoulder",
+          "external_rotation"
+        ]
+      ],
+      "fixed": [
+        "elbow",
+        "trunk"
+      ],
+      "planes": [
+        "transverse"
+      ],
+      "primary": [
+        "shoulders"
+      ],
+      "stabilizers": [
+        "abs",
+        "obliques"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "rotation",
+      "position": "other",
+      "laterality": "unilateral",
+      "support": "floor",
+      "grip": "neutral",
+      "loadSite": "hands"
+    },
+    "p5b": {
+      "actions": [
+        [
+          "shoulder",
+          "external_rotation"
+        ]
+      ],
+      "fixed": [
+        "elbow",
+        "scapula",
+        "trunk"
+      ],
+      "planes": [
+        "transverse"
+      ],
+      "primary": [
+        "shoulders"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack",
+        "obliques",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "rotation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "grip": "neutral",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "p6a": {
+      "actions": [
+        [
+          "elbow",
+          "extension"
+        ]
+      ],
+      "fixed": [],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "triceps"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack",
+        "shoulders"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "horizontal_press",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "p6b": {
+      "actions": [
+        [
+          "elbow",
+          "extension"
+        ]
+      ],
+      "fixed": [
+        "scapula",
+        "shoulder",
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "triceps"
+      ],
+      "stabilizers": [
+        "abs",
+        "back",
+        "lowerBack",
+        "shoulders",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "standing_supported",
+      "grip": "neutral",
+      "loadSite": "hands"
+    },
+    "p7a": {
+      "actions": [
+        [
+          "elbow",
+          "flexion"
+        ]
+      ],
+      "fixed": [
+        "shoulder"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "biceps",
+        "forearms"
+      ],
+      "stabilizers": [
+        "abs",
+        "back",
+        "shoulders"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "grip": "supinated",
+      "loadSite": "hands"
+    },
+    "p7b": {
+      "actions": [
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "shoulder",
+          "stabilization"
+        ]
+      ],
+      "fixed": [
+        "shoulder",
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "triceps"
+      ],
+      "stabilizers": [
+        "abs",
+        "forearms",
+        "lowerBack",
+        "shoulders"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "grip": "neutral",
+      "loadSite": "hands"
+    },
+    "p8a": {
+      "actions": [
+        [
+          "shoulder",
+          "stabilization"
+        ],
+        [
+          "shoulder",
+          "rotation"
+        ]
+      ],
+      "fixed": [
+        "elbow"
+      ],
+      "planes": [
+        "transverse"
+      ],
+      "primary": [
+        "shoulders"
+      ],
+      "stabilizers": [
+        "abs",
+        "back",
+        "lowerBack",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "grip": "neutral",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "p8b": {
+      "actions": [
+        [
+          "shoulder",
+          "abduction"
+        ]
+      ],
+      "fixed": [
+        "elbow"
+      ],
+      "planes": [
+        "frontal"
+      ],
+      "primary": [
+        "shoulders"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "grip": "neutral",
+      "loadSite": "hands"
+    }
+  },
+  "spatialChecks": {
+    "p3b": {
+      "stroke": "lift one foot an inch, put it down and repeat on the other side",
+      "mode": "effort",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "up",
+      "pull": "unknown",
+      "spacing": "single",
+      "excluded": "unknown",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "back_upright",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "back_upright",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "floor",
+            "back_upright",
+            "flat_surface"
+          ]
+        }
+      ]
+    },
+    "p4a": {
+      "stroke": "bend the elbows to bring the bar up to the chest; lower it slowly",
+      "mode": "unknown",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "up",
+      "pull": "unknown",
+      "spacing": "narrows",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "floor"
+          ]
+        }
+      ]
+    },
+    "p5b": {
+      "stroke": "Turn the upper arm outward so the hand sweeps sideways in a level arc",
+      "mode": "unknown",
+      "joint": "shoulder",
+      "axis": "vertical",
+      "plane": "horizontal",
+      "lever": "forward",
+      "travel": "right",
+      "pull": "unknown",
+      "spacing": "single",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "single",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "single",
+            "floor"
+          ]
+        }
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "p1a",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p1b",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p2a",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p2b",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p3a",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p3b",
+      "expected": "flag",
+      "observed": "flag",
+      "reasons": [
+        "The seated upright back rests against a support on a flat bench"
+      ]
+    },
+    {
+      "id": "p4a",
+      "expected": "flag",
+      "observed": "flag",
+      "reasons": [
+        "Distance between the gripping hands changes while both grips remain fixed on one object"
+      ]
+    },
+    {
+      "id": "p4b",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p5a",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p5b",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p6a",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p6b",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p7a",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p7b",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p8a",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p8b",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    }
+  ],
+  "correct": 10
+}

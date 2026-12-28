@@ -1,0 +1,400 @@
+1 shared load advances retreats
+2 shared load advances retreats
+3 none load descends rises
+4 none load descends rises
+5 shared load descends rises
+6 shared load descends rises
+7 shared load rises descends
+8 none load descends rises
+9 shared load descends rises
+10 none load descends rises
+11 shared load rises descends
+12 shared load rises stays_fixed descends
+13 shared load descends rises
+14 shared load rises descends
+15 shared trunk stays_fixed
+16 none load descends rises
+17 shared load rises descends
+18 none load descends rises
+19 none load rises descends
+20 none hip flexes extends
+21 none load rises descends
+22 shared load rises descends
+23 shared load stays_fixed descends rises
+24 shared elbow stays_extended
+25 none load descends rises
+26 shared load rises
+27 shared load descends rises
+28 shared load rises descends
+29 none load descends rises
+30 shared load rises descends
+31 shared load rises descends
+32 shared load rises descends
+33 none load ? descends rises
+34 shared load rises descends
+35 shared load descends rises
+36 shared load rises stays_fixed descends
+37 shared load rises stays_fixed descends
+38 shared load descends rises
+39 shared load rises descends
+40 none load rises descends
+41 shared load descends rises
+42 single trunk stays_fixed
+43 shared load rises descends
+44 none hip flexes extends
+45 none load descends rises
+46 none pelvis rises descends
+47 none body descends rises
+48 none body descends rises
+49 none body descends rises
+50 shared load moves_closer moves_away
+51 single arm adducts abducts
+52 single load descends rises
+53 single load moves_closer moves_away
+54 shared load moves_closer moves_away
+55 shared load descends rises
+56 single load moves_away moves_closer
+57 shared load descends rises
+58 none body rises descends
+59 none body descends rises
+60 pair load descends rises
+61 pair load rises descends
+62 none load rises descends
+63 none load rises descends
+64 pair load rises descends
+65 pair load rises descends
+66 pair load rises rises descends
+67 pair load descends rises
+68 pair load rises descends
+69 pair load descends rises
+70 pair load descends rises
+71 pair load descends rises
+72 pair trunk stays_fixed
+73 pair load descends rises
+74 pair load descends rises
+75 pair load rises descends
+76 pair load descends rises
+77 pair load descends rises
+78 pair load rises
+79 none load rises descends
+80 pair load rises descends
+81 pair load descends rises
+82 pair load rises descends
+83 pair load rises descends
+84 pair load descends
+85 pair load rises descends
+86 pair trunk stays_fixed
+87 pair load rises descends
+88 pair load descends rises rises descends
+89 pair load rises stays_fixed descends
+90 pair load rises descends
+91 pair load rises descends
+92 pair load rises stays_fixed descends
+93 pair load descends rises
+94 pair load descends rises rises
+95 pair load descends rises rises
+96 shared load descends rises
+97 none load rises stays_fixed descends
+98 pair load rises descends
+99 pair load rises stays_fixed descends
+100 single load descends rises
+101 pair load descends rises
+102 pair load descends rises
+103 pair load descends rises
+104 pair load descends rises rises
+105 pair load descends rises rises descends
+106 pair load descends rises descends
+107 pair load descends rises rises descends
+108 pair load rises descends
+109 pair load descends rises
+110 pair load descends rises
+111 pair load rises descends
+112 none trunk stays_fixed
+113 shared load descends rises
+114 left load advances retreats
+115 right load advances retreats
+116 single load descends rises
+117 right load retreats advances
+118 none hip flexes extends
+119 none hip flexes extends
+120 none body rises descends
+121 shared load descends rises
+122 pair load rises descends
+123 pair load descends rises
+124 pair load rises descends
+125 none trunk stays_fixed
+126 single load retreats advances
+127 shared load advances retreats
+128 pair load rises descends
+129 none body descends rises
+130 shared load descends rises
+131 shared load retreats advances
+132 shared load advances retreats
+133 single load advances retreats
+134 shared load stays_fixed
+135 shared load rises descends
+136 shared load rises descends
+137 shared load advances retreats
+138 shared load retreats advances
+139 pair load descends rises
+140 none hip flexes extends
+141 single load advances retreats
+142 single load retreats advances
+143 none body descends rises
+144 none body stays_fixed
+145 pair load rises stays_fixed descends
+146 none body rises descends
+147 none body stays_fixed
+148 none body rises descends
+149 none hip stays_extended flexes
+150 none hip flexes extends
+151 none body stays_fixed
+152 none body descends rises
+153 none body descends rises
+154 none heel rises descends
+155 none knee flexes extends
+156 none heel rises stays_fixed descends
+157 none foot rises descends
+158 shared load advances retreats
+159 shared load retreats ? advances
+160 shared load retreats advances
+161 pair load rises descends
+162 pair load rises stays_fixed descends
+163 single load retreats advances
+164 shared load rises descends
+165 single load retreats advances
+166 single load advances retreats
+167 single load descends rises
+168 single load moves_closer moves_away
+169 single load advances retreats
+170 single load descends rises
+171 single load rises descends
+172 single load rises rises descends descends
+173 single body advances
+174 single load rises descends
+175 single load rises descends
+176 single load rises descends
+177 single load descends rises
+178 single shoulder rotates_out rotates_in
+179 single load rises stays_fixed descends
+180 single load rises
+181 single load rises stays_fixed descends
+182 none>single>single load rises descends
+183 single load rises descends
+184 single elbow stays_extended stays_extended
+185 single load rises descends
+186 single load rises descends
+187 single load rises descends
+188 single load rises descends
+189 single elbow extends flexes
+190 single load rises descends
+191 single heel rises stays_fixed descends
+192 single body descends rises
+193 ? load stays_fixed rises
+194 single load rises descends
+195 shared load rises descends
+196 single load rises descends
+197 single body descends rises
+198 ? load descends rises
+199 none load rises stays_fixed descends
+200 single knee flexes extends
+201 none pelvis rises descends
+202 pair heel rises descends
+203 single hip flexes extends
+204 none leg moves moves
+205 none leg moves
+206 none leg moves
+207 none leg moves
+208 shared load advances retreats
+209 shared load retreats advances
+210 shared load retreats advances
+211 none heel rises descends
+212 single load retreats advances
+213 none leg moves
+214 shared load rises descends
+215 shared load rises descends
+216 shared load rises descends
+217 none trunk stays_fixed
+218 none trunk stays_fixed
+219 none hand advances retreats
+220 none body descends rises
+221 none trunk flexes extends
+222 none body descends rises
+223 none knee flexes extends
+224 none body descends rises ? rises
+225 none body descends rises
+226 none body descends rises
+227 none hip flexes extends
+228 none hip flexes extends
+229 none trunk stays_fixed
+230 none body descends rises
+231 none body descends rises descends stays_fixed
+232 none body rises descends rises descends
+233 none hip flexes extends
+234 none knee flexes stays_flexed extends
+235 none hip flexes extends ?
+236 none body descends rises
+237 none body rises descends
+238 none body descends rises
+239 none knee flexes extends
+240 none body descends rises
+241 none hand moves_closer moves_away
+242 none body stays_fixed descends
+243 none trunk stays_fixed
+244 none body rises descends
+245 none body descends rises
+246 none body rises descends
+247 none elbow flexes extends
+248 none trunk stays_fixed
+249 none heel rises descends
+250 none hip flexes extends
+251 none knee flexes extends
+252 none body descends rises
+253 none heel rises descends
+254 none body advances
+255 none body stays_fixed
+256 none hand advances retreats
+257 none hand advances retreats
+258 shared load stays_fixed rises descends
+259 shared load rises rises descends
+260 shared load rises descends
+261 shared load descends rises
+262 shared load rises descends
+263 shared load rises descends
+264 shared load rises stays_fixed
+265 shared load rises descends
+266 shared load descends rises
+267 shared load descends rises
+268 ? load descends rises rises
+269 none ? ? ?
+270 shared load advances retreats
+271 shared load rises descends
+272 shared load rises descends
+273 shared load rises stays_fixed descends
+274 none ? ? ?
+275 none load descends rises
+276 none load rises descends
+277 shared load rises descends
+278 shared load rises descends
+279 shared load descends rises
+280 shared load rises descends
+281 none body advances descends rises advances
+282 shared load rises descends
+283 shared body advances descends rises retreats
+284 none body descends rises
+285 none trunk extends flexes
+286 none body descends rises
+287 none pelvis rises descends
+288 none knee extends flexes
+289 none pelvis rises stays_fixed descends
+290 none body rises descends
+291 none body rises descends
+292 none pelvis descends rises
+293 shared trunk flexes extends
+294 single shoulder rotates_out rotates_in
+295 single load rises descends
+296 shared load rises descends
+297 shared hip extends
+298 single wrist extends flexes
+299 pair load rises descends
+300 shared load descends rises
+301 shared load rises descends
+302 shared load rises descends
+303 single load descends rises
+304 single body descends rises
+305 none leg retreats advances
+306 pair trunk extends stays_fixed flexes
+307 pair load rises descends
+308 none load rises descends
+309 single load rises descends
+310 pair heel rises descends
+311 pair load rises descends
+312 pair load rises advances retreats descends
+313 pair load rises descends
+314 pair load rises descends
+315 pair load rises descends
+316 pair load rises descends
+317 pair load rises rises descends descends
+318 shared load rises descends
+319 single load stays_fixed moves stays_fixed moves
+320 pair load rises descends
+321 pair load rises descends
+322 none body rises descends
+323 pair load descends rises
+324 pair load descends rises
+325 pair load rises rises descends descends
+326 pair load rises descends
+327 pair body retreats descends rises ?
+328 pair load descends rises
+329 pair load rises descends
+330 pair shoulder rotates_out rotates_in
+331 pair load descends rises
+332 pair load rises descends
+333 pair load rises descends
+334 pair load rises descends
+335 pair load ? rises
+336 pair load descends rises
+337 pair load rises descends
+338 pair elbow extends flexes
+339 single body moves rises rises moves stays_fixed descends moves descends
+340 pair load rises descends
+341 shared load advances stays_fixed
+342 shared trunk flexes extends
+343 none body rises stays_fixed descends
+344 none body stays_fixed
+345 none hip flexes extends
+346 none hip flexes extends
+347 none body descends rises
+348 none elbow flexes extends
+349 none body descends rises
+350 none body stays_fixed
+351 none body stays_fixed
+352 none pelvis rises
+353 none hip flexes stays_flexed
+354 none hip flexes extends
+355 none body rises descends
+356 none arm abducts adducts
+357 none body rises descends
+358 none pelvis rises rises descends
+359 none body stays_fixed
+360 none body descends
+361 none hip flexes extends
+362 single load rises ?
+363 single load rises descends
+364 single load rises descends
+365 ? load rises descends
+366 single load rises descends
+367 single load rises descends
+368 single load rises descends
+369 single load rises descends
+370 single load retreats ?
+371 single load rises descends
+372 single load rises descends
+373 single shoulder rotates_out rotates_in
+374 single load advances descends
+375 single load rises descends
+376 shared load descends rises
+377 shared load moves moves
+378 shared knee flexes extends
+379 single load descends rises descends
+380 single load rises descends
+381 shared load moves
+382 single load rises descends
+383 single load rises descends
+384 ? load moves
+385 single load ? rises descends
+386 ? load rises descends
+387 none leg moves
+388 none knee extends
+389 none leg moves
+390 none heel rises descends
+391 none pelvis rises descends
+392 none body descends rises
+393 none body descends rises
+394 none body stays_fixed
+395 none body descends rises
+396 none knee flexes extends
+397 none body rises descends
+398 none body stays_fixed
+399 none body advances
+400 none pelvis ? rises descends

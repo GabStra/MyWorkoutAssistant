@@ -1,0 +1,38 @@
+{
+  "unseen": {
+    "requests": 571,
+    "catalogueRequests": 248,
+    "requestBytes": 1641593,
+    "responseBytes": 299117
+  },
+  "blind": {
+    "requests": 444,
+    "catalogueRequests": 186,
+    "requestBytes": 1296710,
+    "responseBytes": 242535
+  },
+  "previous": {
+    "requests": 2854,
+    "catalogueRequests": 710,
+    "requestBytes": 6816144,
+    "responseBytes": 811208
+  },
+  "fresh": {
+    "requests": 460,
+    "catalogueRequests": 174,
+    "requestBytes": 1340686,
+    "responseBytes": 234156
+  },
+  "holdout": {
+    "requests": 559,
+    "catalogueRequests": 236,
+    "requestBytes": 1517856,
+    "responseBytes": 239431
+  },
+  "live": {
+    "requests": 262,
+    "catalogueRequests": 102,
+    "requestBytes": 785326,
+    "responseBytes": 152668
+  }
+}

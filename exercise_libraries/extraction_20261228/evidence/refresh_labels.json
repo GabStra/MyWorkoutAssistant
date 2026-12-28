@@ -1,0 +1,52 @@
+[
+  {
+    "n": 100,
+    "verdict": "ok",
+    "reason": "Left knee down and right hand overhead match the specified side. The straight arm pulls down from a high cable."
+  },
+  {
+    "n": 101,
+    "verdict": "ok",
+    "reason": "The inclined bench and high cable support the seated single-arm pull with the elbow drawn down."
+  },
+  {
+    "n": 102,
+    "verdict": "ok",
+    "reason": "The inclined seat, rear cable and inward arc with a soft elbow describe a single-arm chest fly."
+  },
+  {
+    "n": 103,
+    "verdict": "ok",
+    "reason": "The standing setup and straight-arm sweep from overhead to the side match the high-cable pulldown."
+  },
+  {
+    "n": 104,
+    "verdict": "ok",
+    "reason": "The bent elbow extends against a high cable while the upper arm remains still."
+  },
+  {
+    "n": 105,
+    "verdict": "ok",
+    "reason": "An adjustable bench set flat supports the seated high-cable pull with the elbow moving toward the side."
+  },
+  {
+    "n": 106,
+    "verdict": "ok",
+    "reason": "The standing position, rear pulley and inward sweep at chest height match the chest fly."
+  },
+  {
+    "n": 107,
+    "verdict": "ok",
+    "reason": "The standing overhead grip and downward elbow path match a single-arm lat pulldown."
+  },
+  {
+    "n": 108,
+    "verdict": "ok",
+    "reason": "The front pulley resists the outward sweep at chest height. The fixed elbow bend distinguishes the reverse fly from a row."
+  },
+  {
+    "n": 109,
+    "verdict": "ok",
+    "reason": "The front cable and backward elbow drive toward the ribs match a standing single-arm row."
+  }
+]

@@ -1,0 +1,192 @@
+[
+  {
+    "name": "Ab Wheel Rollout",
+    "old": [
+      "No valid independent movement identity"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Barbell Romanian Deadlift",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Barbell Shrug",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Bulgarian Split Squat",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Cable Rope Pushdown",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Cable Straight Arm Pulldown",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Dumbbell Calf Raise",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Dumbbell Floor Fly",
+    "old": [
+      "No valid independent movement identity"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Dumbbell Hip Thrust",
+    "old": [
+      "Unclosed position transition: seated to supported",
+      "Unconfirmed: Grip ownership disagrees with 2 tracked implement(s)",
+      "Unconfirmed: Repeated effort without observable reversal"
+    ],
+    "new": [
+      "Grip ownership disagrees with 2 tracked implement(s)"
+    ],
+    "label": "issue"
+  },
+  {
+    "name": "Dumbbell Prone Bench Row",
+    "old": [
+      "Physical plan not confirmed: setupCue (Prone with the arms reaching forward does not establish the downward-hanging start needed for the dumbbells to be rowed upward; it conflicts with the execution cue's upward loaded travel.)"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Dumbbell Romanian Deadlift",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Goblet Squat",
+    "old": [
+      "No valid independent movement identity"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Hanging L-Sit",
+    "old": [
+      "No valid independent movement trace",
+      "No valid independent movement identity"
+    ],
+    "new": null,
+    "label": "uncertain"
+  },
+  {
+    "name": "Seated Incline Dumbbell Overhead Triceps Extension",
+    "old": [
+      "No valid independent movement identity"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Seated Single-Arm Dumbbell Lateral Raise",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Single-Arm Dumbbell Romanian Deadlift",
+    "old": null,
+    "new": [
+      "laterality: observed unilateral, declared bilateral"
+    ],
+    "label": "ok"
+  },
+  {
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "old": [
+      "No valid independent movement identity"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Single-Dumbbell Lateral Lunge",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Single-Dumbbell Reverse Lunge",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Standing Single-Arm Cable Trunk Rotation",
+    "old": [
+      "No valid independent movement trace"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Weighted Vest Nordic Hamstring Curl",
+    "old": [
+      "Physical plan not confirmed: executionCue (The described 'lean forward' with hips straight is a hip-hinge/eccentric lowering, not knee flexion; the cue also prescribes a movement phase not clearly aligned with the stated knee-flexion effort, so execution is not supported as written.)"
+    ],
+    "new": null,
+    "label": "ok"
+  },
+  {
+    "name": "Weighted Vest Ring Straight-Arm Pull-Up",
+    "old": null,
+    "new": [
+      "executionCue",
+      "jointAction"
+    ],
+    "label": "uncertain"
+  },
+  {
+    "name": "Weighted Vest Walk",
+    "old": [
+      "No valid independent movement identity"
+    ],
+    "new": null,
+    "label": "ok"
+  }
+]

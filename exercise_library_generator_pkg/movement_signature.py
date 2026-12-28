@@ -4,6 +4,7 @@ import re
 
 from .movement_keys import load_key
 from .motion_evidence import Motion, cue_relations
+from .structured_relations import Fact, oppositions
 
 
 @dataclass(frozen=True)
@@ -13,26 +14,47 @@ class Signature:
     contacts: frozenset
     actions: tuple
     position: str
-    path: str | None
-    grip: str | None
-    modifiers: frozenset
+    trace_path: str | None
     pattern: frozenset
-    relations: frozenset
+    relations: frozenset[Fact]
+
+    @property
+    def path(self):
+        # A single cited path can identify an exact match. Compare it only at its phase.
+        paths = {f.value for f in self.relations if f.action == 'path'}
+        return self.trace_path or (next(iter(paths)) if len(paths) == 1 else None)
 
     def incompatible(self, other, *, compare_load=True):
         return ((compare_load and self.load != other.load) or self.load[-1] != other.load[-1]
-                or self.modifiers != other.modifiers
-                or any(site == other_site and a != b for site, a in self.relations
-                       for other_site, b in other.relations)
-                or any(a and b and a != b for a, b in ((self.limbs, other.limbs),
-                        (self.path, other.path), (self.grip, other.grip)))
-                or (self.path == other.path == 'vertical' and not (self.grip and other.grip))
+                or {self.limbs, other.limbs} in ({'unilateral', 'alternating'}, {'unilateral', 'bilateral'})
+                or any(oppositions(self.relations, other.relations))
+                or (self.trace_path and other.trace_path and self.trace_path != other.trace_path)
                 or bool(self.contacts and other.contacts and self.contacts.isdisjoint(other.contacts)))
+
+    @property
+    def grips(self):
+        return {f for f in self.relations if f.action == 'grip'}
+
+    def same_trace(self, other):
+        """Enough positive evidence for a second opinion, never a link on its own."""
+        return (self.load == other.load and bool(self.contacts) and self.contacts == other.contacts
+                and self.position == other.position and self.position not in ('unknown', 'other')
+                and bool(self.actions) and self.actions == other.actions
+                and not {'unknown', 'other'} & set(self.actions) and self.path == other.path
+                and not self.incompatible(other))
+
+    def can_link(self, other):
+        """Compatible descriptions still need evidence for material differences."""
+        if self.path == other.path == 'vertical' and not self.grips.intersection(other.grips):
+            return False
+        if {self.limbs, other.limbs} == {'alternating', 'bilateral'}:
+            return self.identifiable() and other.identifiable()
+        return True
 
     def identifiable(self):
         # Sparse traces may veto a match, but cannot independently establish one.
         return (all((self.limbs, self.actions, self.contacts, self.path, self.pattern))
-                and (self.path != 'vertical' or self.grip) and self.pattern != {'isolation'}
+                and (self.path != 'vertical' or bool(self.grips)) and self.pattern != {'isolation'}
                 and self.position not in ('other', 'unknown') and 'unknown' not in self.actions
                 and 'other' not in self.actions)
 
@@ -44,7 +66,8 @@ def signature(row, items, trace):
     surfaces = motion.contacts
     position = motion.positions[0]
     actions = motion.actions
-    load = row.get('equipmentId')
+    key = load_key(row, items)
+    load = key[0]
     gear = items.get(load, {})
     worn = gear.get('type') == 'WEIGHTVEST' or any(
         items.get(k, {}).get('type') == 'WEIGHTVEST' for k in row.get('requiredAccessoryEquipmentIds') or [])
@@ -52,31 +75,17 @@ def signature(row, items, trace):
                            'parallel_support', 'knee_anchor', 'platform', 'cable_bar'}
     if gear.get('type') in ('BARBELL', 'DUMBBELL', 'DUMBBELLS'):
         contacts.add('held')
-    grip = next((role for role, pattern in (
-        ('supinated', r'underhand|supinated|palms (?:up|facing (?:you\b|inward toward))'),
-        ('pronated', r'overhand|pronated|palms (?:down|facing away)'),
-        ('neutral', r'neutral grip|palms facing (?:each other|inward)')) if re.search(pattern, text)), None)
-    modifiers = frozenset(k for k, pattern in (
-        ('elevated', r'(?:feet|heels|foot) (?:elevated|on (?:a |the |an )?(?:adjustable )?(?:bench|box))'),
-        ('seated', r'\bseated\b|\bsit on\b'),
-        ('pause', r'\b(?:pause|hold) for \d'), ('partial', r'\b(?:partial|halfway|half range)\b'),
-        ('wide', r'\bwide grip\b|grip wide'), ('narrow', r'\b(?:close|narrow) grip\b'),
-        ('one_leg', r'\b(?:one|single) (?:foot|leg)\b'),
-        ('one_arm', r'\b(?:one|single) (?:arm|hand)\b')) if re.search(pattern, text))
+    relations = cue_relations(facts.get('setupCue') or '', facts.get('executionCue') or '')
+    if facts.get('laterality') == 'alternating':
+        relations |= {Fact('body', 'unknown', 'throughout', 'timing', 'alternating', 'none', 'perform')}
     if motion.working_arm == 'one' and facts.get('laterality') == 'unilateral':
-        modifiers |= {'one_arm'}
+        relations |= {Fact('arm', 'unknown', 'throughout', 'participation', 'single', 'none', 'perform')}
     if 'bench' in surfaces and facts.get('bench'):
-        modifiers |= {facts['bench']}
+        relations |= {Fact('bench', 'unknown', 'throughout', 'inclination', facts['bench'], 'none', 'perform')}
     pattern = frozenset(facts.get('patterns') or ()) - {'other'}
     if re.search(r'\bhinge\b', text) and re.search(r'\b(?:squat|knees? and hips|hips and knees)\b', text):
         pattern = frozenset({'hip_knee_extension'})
     path = None
-    if re.search(r'behind (?:the |your )?(?:legs|thighs|body)\b', text):
-        path = 'posterior'
-    elif re.search(r'(?:in front of|down) (?:the |your )?thighs', text):
-        path = 'anterior'
-    elif re.search(r'(?:beside (?:the |your )?thighs|at (?:your |the )?sides)', text):
-        path = 'lateral'
     if 'pull' in actions and contacts & {'rings', 'fixed_hang_bar'}:
         if ('row' in pattern and
                 re.search(r'feet|heels|beneath|underneath|lean back|chest height', text)):
@@ -93,6 +102,5 @@ def signature(row, items, trace):
         contacts.add('foot_floor')
         if actions == ('lower', 'raise'):
             actions = ('lower', 'extend')
-    return Signature((*load_key(row), worn), facts.get('laterality'), frozenset(contacts),
-                     actions, position, path, grip, modifiers, pattern,
-                     cue_relations(facts.get('setupCue') or '', facts.get('executionCue') or ''))
+    return Signature((*key, worn), facts.get('laterality'), frozenset(contacts),
+                     actions, position, path, pattern, relations)

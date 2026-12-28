@@ -67,7 +67,8 @@ suspend fun prepareExerciseHistoryChatContext(
                 diagnostic = promptResult.message,
             )
         is WorkoutInsightsPromptResult.Success -> {
-            val toolContext = promptResult.toolContext
+            val toolContext = (promptResult.toolContext as? WorkoutInsightsToolContext.Exercise)
+                ?.copy(crossWorkoutTools = true)
                 ?: return WorkoutHistoryChatPrepareResult.Failure(
                     reason = WorkoutHistoryChatFailureReason.CHAT_PREPARATION_FAILED,
                     diagnostic = "Missing tool context for exercise chat.",
@@ -75,7 +76,10 @@ suspend fun prepareExerciseHistoryChatContext(
             WorkoutHistoryChatPrepareResult.Ready(
                 title = WorkoutHistoryChatTitle.Exercise(exercise.name),
                 toolContext = toolContext,
-                systemPrompt = buildHistoryChatToolCallingSystemPrompt("one exercise"),
+                systemPrompt = withAlwaysAvailableFacts(
+                    systemPrompt = buildHistoryChatToolCallingSystemPrompt("one exercise"),
+                    coreFactsBlock = promptResult.coreFactsBlock,
+                ),
             )
         }
     }
@@ -107,7 +111,8 @@ suspend fun prepareWorkoutSessionHistoryChatContext(
                 diagnostic = promptResult.message,
             )
         is WorkoutInsightsPromptResult.Success -> {
-            val toolContext = promptResult.toolContext
+            val toolContext = (promptResult.toolContext as? WorkoutInsightsToolContext.WorkoutSession)
+                ?.copy(crossWorkoutTools = true)
                 ?: return WorkoutHistoryChatPrepareResult.Failure(
                     reason = WorkoutHistoryChatFailureReason.CHAT_PREPARATION_FAILED,
                     diagnostic = "Missing tool context for workout chat.",

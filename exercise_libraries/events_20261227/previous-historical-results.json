@@ -1,0 +1,286 @@
+{
+  "baseline": {
+    "R01": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "R02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R04": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "R05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R09": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "R10": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "R11": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "R12": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "R13": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "R14": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "R15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R20": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "R01": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R02": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R03": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Reach both hands straight ahead to chest height and pause.",
+        "right": "Reach both hands out to either side to chest height and pause.",
+        "reason": "The left has both hands reach forward, while the right has them reach laterally to the sides; the same kneeling, chest-height, elbows-extended phase is described with a different hand trajectory."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Lift your hands in front of you",
+        "right": "Reach both hands out to either side",
+        "reason": "Both start kneeling upright with hands by thighs and lift to chest height with straight arms, but the left raises the hands forward while the right raises them laterally to the sides, a material direction difference."
+      }
+    },
+    "R04": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Raise both arms laterally to about 45 degrees from vertical",
+        "right": "Lift your arms forward halfway to shoulder height",
+        "reason": "Same actor/phase (raising both arms from sides), but the left specifies lateral elevation to ~45\u00b0 from vertical, while the right specifies forward flexion to shoulder height \u2014 a different plane and endpoint."
+      }
+    },
+    "R05": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R06": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R07": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R08": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R09": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R10": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "behind your thighs",
+        "right": "in front of your thighs",
+        "reason": "The dowel's placement relative to the thighs at the start differs: behind the thighs on the left versus in front on the right, a material physical difference for the same grip and movement."
+      },
+      "transferred": null
+    },
+    "R11": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R12": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R13": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "take an underhand grip on the straight bar",
+        "right": "take an overhand grip on the straight bar",
+        "reason": "The excerpts explicitly specify opposite hand orientations on the bar: underhand versus overhand grip, a material difference in the grasping posture."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "grasp the straight attachment with palms up",
+        "right": "take an overhand grip on the straight bar",
+        "reason": "The descriptions specify opposite forearm rotations during the same rowing movement: palms up (supinated) versus overhand (pronated)."
+      }
+    },
+    "R14": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "pronated grip",
+        "right": "supinated grip",
+        "reason": "Opposite forearm rotation is specified for the same starting position and movement: pronated versus supinated grip, a material change in hand/forearm posture."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "using an overhand grip",
+        "right": "in a supinated grip",
+        "reason": "Both describe a supine light-bar overhead-to-brow movement with fixed upper arms and elbow flexion/extension, but the starting hand grip is explicitly overhand (pronated) on the left and supinated on the right."
+      }
+    },
+    "R15": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R16": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Begin with wrist flexion.",
+        "right": "Begin with wrist extension.",
+        "reason": "Both describe the same seated setup and supported forearm, but the opening wrist movement differs explicitly: flexion on the left versus extension on the right."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Bend the hand toward the palm side first.",
+        "right": "Begin with wrist extension.",
+        "reason": "Both describe seated wrist movement with the elbow at 90 degrees, but the initial direction differs: palm-side flexion on the left versus extension on the right."
+      }
+    },
+    "R17": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R18": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Start with dorsiflexion of both ankles.",
+        "right": "Start with plantarflexion of both ankles.",
+        "reason": "Same seated setup and both-ankle movement, but the initial phase differs: dorsiflexion (lifting forefeet) versus plantarflexion (pointing forefeet), which are opposite ankle actions."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Draw the tops of your feet toward your shins first.",
+        "right": "Start with plantarflexion of both ankles.",
+        "reason": "Both describe bilateral ankle movement from neutral, but left explicitly starts with dorsiflexion (toes toward shins), while right starts with plantarflexion (pointing feet away). This is the same actor, body part, and phase, with opposite directions."
+      }
+    },
+    "R19": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Lie face up on a mat",
+        "right": "Lie face down on a mat",
+        "reason": "The starting posture differs explicitly: supine (face up) versus prone (face down) on the mat."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Settle onto your back",
+        "right": "Lie face down on a mat",
+        "reason": "Both describe a glute squeeze with legs and hips still, but the starting posture differs: supine on the back versus prone face down."
+      }
+    },
+    "R20": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Stand upright with a light dumbbell at each shoulder.",
+        "right": "Sit upright on a bench with a light dumbbell at each shoulder.",
+        "reason": "The starting posture is explicitly standing on the left and seated on a bench on the right; both otherwise describe the same overhead press."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Begin on your feet, torso vertical",
+        "right": "Sit upright on a bench",
+        "reason": "Both describe an overhead dumbbell press, but the starting posture differs: standing on feet with vertical torso versus seated upright on a bench."
+      }
+    }
+  }
+}

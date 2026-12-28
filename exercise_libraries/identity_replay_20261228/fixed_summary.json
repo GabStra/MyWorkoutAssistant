@@ -1,0 +1,186 @@
+{
+  "decisions": {
+    "PASS": {
+      "ok": 167,
+      "issue": 47,
+      "uncertain": 15
+    },
+    "REVIEW": {
+      "issue": 81,
+      "ok": 65,
+      "uncertain": 17
+    },
+    "REJECT": {
+      "issue": 8
+    }
+  },
+  "total": {
+    "ok": 232,
+    "issue": 136,
+    "uncertain": 32
+  },
+  "originalPublished": 400,
+  "retained": 229,
+  "retainedVerdicts": {
+    "ok": 167,
+    "issue": 47,
+    "uncertain": 15
+  },
+  "missedByIssue": {
+    "mechanics": 24,
+    "metadata": 6,
+    "equipment": 10,
+    "duplicate": 3,
+    "identity": 4
+  },
+  "oldAlerts": {
+    "issue": 46,
+    "uncertain": 12,
+    "ok": 31
+  },
+  "held": {
+    "issue": 89,
+    "ok": 65,
+    "uncertain": 17
+  },
+  "newlyHeldFromPass": {
+    "issue": 43,
+    "ok": 34,
+    "uncertain": 5
+  },
+  "alertsOrHeld": {
+    "issue": 89,
+    "ok": 65,
+    "uncertain": 17
+  },
+  "byIssue": {
+    "duplicate": 19,
+    "mechanics": 35,
+    "metadata": 20,
+    "identity": 8,
+    "equipment": 6,
+    "tracking": 1
+  },
+  "inventory": {
+    "eligible": 253,
+    "solver": 69,
+    "proposal": 126
+  },
+  "matchedRepeatedEffort": {
+    "eligible": 79,
+    "withoutPaths": 79,
+    "withPaths": 79
+  },
+  "mutationTotals": {
+    "pairs": 1818,
+    "controlFailures": 156,
+    "reviews": 362,
+    "mutationsBlocked": 1784,
+    "newDetections": 1629,
+    "rejections": 1267
+  },
+  "mutations": {
+    "truncate after first stroke": {
+      "pairs": 310,
+      "controlFailures": 35,
+      "reviews": 275,
+      "mutationsBlocked": 310,
+      "newDetections": 275
+    },
+    "reverse only return path": {
+      "pairs": 302,
+      "controlFailures": 31,
+      "rejections": 237,
+      "mutationsBlocked": 269,
+      "newDetections": 238,
+      "reviews": 1
+    },
+    "renamed duplicate": {
+      "pairs": 392,
+      "controlFailures": 0,
+      "rejections": 392,
+      "mutationsBlocked": 392,
+      "newDetections": 392
+    },
+    "simultaneous overallocated hands": {
+      "pairs": 247,
+      "controlFailures": 41,
+      "rejections": 206,
+      "mutationsBlocked": 247,
+      "newDetections": 206
+    },
+    "elbow plantarflexion": {
+      "pairs": 58,
+      "controlFailures": 0,
+      "rejections": 58,
+      "mutationsBlocked": 58,
+      "newDetections": 58
+    },
+    "elbow invalid_action": {
+      "pairs": 58,
+      "controlFailures": 0,
+      "rejections": 58,
+      "mutationsBlocked": 58,
+      "newDetections": 58
+    },
+    "declare gravity-assisted resistance": {
+      "pairs": 119,
+      "controlFailures": 16,
+      "rejections": 103,
+      "mutationsBlocked": 119,
+      "newDetections": 103
+    },
+    "repeat effort instead of reverse": {
+      "pairs": 92,
+      "controlFailures": 12,
+      "reviews": 71,
+      "mutationsBlocked": 92,
+      "newDetections": 80,
+      "rejections": 9
+    },
+    "change held object count": {
+      "pairs": 149,
+      "controlFailures": 21,
+      "rejections": 128,
+      "mutationsBlocked": 148,
+      "newDetections": 128
+    },
+    "invalid lever": {
+      "pairs": 32,
+      "controlFailures": 0,
+      "rejections": 32,
+      "mutationsBlocked": 32,
+      "newDetections": 32
+    },
+    "reversed load travel": {
+      "pairs": 32,
+      "controlFailures": 0,
+      "rejections": 32,
+      "mutationsBlocked": 32,
+      "newDetections": 32
+    },
+    "replace hold with movement": {
+      "pairs": 15,
+      "controlFailures": 0,
+      "reviews": 15,
+      "mutationsBlocked": 15,
+      "newDetections": 15
+    },
+    "two grips on one handle": {
+      "pairs": 9,
+      "controlFailures": 0,
+      "rejections": 9,
+      "mutationsBlocked": 9,
+      "newDetections": 9
+    },
+    "change owner with no transfer": {
+      "pairs": 3,
+      "controlFailures": 0,
+      "rejections": 3,
+      "mutationsBlocked": 3,
+      "newDetections": 3
+    }
+  },
+  "model": "deepseek-v4.1-flash",
+  "validReadings": 392
+}

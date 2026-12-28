@@ -1,0 +1,1664 @@
+{
+  "structuredDiscovery": true,
+  "catalogueEnabled": true,
+  "catalogueMatches": [],
+  "catalogueExclusions": [
+    {
+      "name": "Barbell Deadlift",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Sumo Deadlift",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Bent-Over Row",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Pendlay Row",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Power Clean",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Clean",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Romanian Deadlift",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Stiff-Legged Deadlift",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Glute Bridge",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Floor Press",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Curl",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Reverse Curl",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Shrug",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Overhead Triceps Extension",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL"
+      ]
+    },
+    {
+      "name": "Barbell Back Squat",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "RACKED_BAR_SUPPORT"
+      ]
+    },
+    {
+      "name": "Barbell Front Squat",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "RACKED_BAR_SUPPORT"
+      ]
+    },
+    {
+      "name": "Barbell Overhead Press",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "RACKED_BAR_SUPPORT"
+      ]
+    },
+    {
+      "name": "Barbell Good Morning",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "RACKED_BAR_SUPPORT"
+      ]
+    },
+    {
+      "name": "Barbell Split Squat",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "RACKED_BAR_SUPPORT"
+      ]
+    },
+    {
+      "name": "Barbell Reverse Lunge",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "RACKED_BAR_SUPPORT"
+      ]
+    },
+    {
+      "name": "Barbell Bench Press",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "FLAT_BENCH",
+        "RACKED_BAR_SUPPORT"
+      ]
+    },
+    {
+      "name": "Barbell Close-Grip Bench Press",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "FLAT_BENCH",
+        "RACKED_BAR_SUPPORT"
+      ]
+    },
+    {
+      "name": "Barbell Incline Bench Press",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "INCLINE_BENCH",
+        "RACKED_BAR_SUPPORT"
+      ]
+    },
+    {
+      "name": "Barbell Hip Thrust",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Barbell Skull Crusher",
+      "primary": "BARBELL",
+      "missing": [
+        "BARBELL",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Bent-Over Row",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Front Squat",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Deadlift",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Romanian Deadlift",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Push Press",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Floor Press",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Reverse Lunge",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Split Squat",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Walking Lunge",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Lateral Lunge",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Lateral Raise",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Front Raise",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Rear Delt Fly",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Bicep Curl",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Hammer Curl",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Reverse Curl",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Shrug",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Calf Raise",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS"
+      ]
+    },
+    {
+      "name": "Dumbbell Bench Press",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Bulgarian Split Squat",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Hip Thrust",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Fly",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Skull Crusher",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Incline Bench Press",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS",
+        "INCLINE_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Incline Row",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS",
+        "INCLINE_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Incline Fly",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS",
+        "INCLINE_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Incline Curl",
+      "primary": "DUMBBELLS",
+      "missing": [
+        "DUMBBELLS",
+        "INCLINE_BENCH"
+      ]
+    },
+    {
+      "name": "Goblet Squat",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Dumbbell Deadlift",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Dumbbell Romanian Deadlift",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Dumbbell Reverse Lunge",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Dumbbell Split Squat",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Dumbbell Lateral Lunge",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Single-Arm Dumbbell Floor Press",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Single-Arm Dumbbell Overhead Press",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Single-Leg Dumbbell Romanian Deadlift",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Dumbbell Turkish Get-Up",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Single-Arm Dumbbell Curl",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Single-Arm Dumbbell Hammer Curl",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Dumbbell Lateral Raise",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Dumbbell Front Raise",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Dumbbell Side Bend",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Dumbbell Overhead Triceps Extension",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Single-Arm Dumbbell Triceps Kickback",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL"
+      ]
+    },
+    {
+      "name": "Single-Arm Dumbbell Row",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Single-Arm Dumbbell Bench Press",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Bulgarian Split Squat",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Hip Thrust",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Dumbbell Pullover",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Single-Arm Dumbbell Incline Bench Press",
+      "primary": "DUMBBELL",
+      "missing": [
+        "DUMBBELL",
+        "INCLINE_BENCH"
+      ]
+    },
+    {
+      "name": "Cable Rope Pushdown",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Crunch",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Straight Arm Pulldown",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Face Pull",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Hammer Curl",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Pull-Through",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Lateral Raise",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Front Raise",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Bicep Curl",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Pallof Press",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Pulldown",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Cable Reverse Curl",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE"
+      ]
+    },
+    {
+      "name": "Pull-Up",
+      "primary": null,
+      "missing": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "name": "Chin-Up",
+      "primary": null,
+      "missing": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "name": "Hanging Knee Raise",
+      "primary": null,
+      "missing": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "name": "Hanging Leg Raise",
+      "primary": null,
+      "missing": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "name": "Ring Pull-Up",
+      "primary": null,
+      "missing": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "name": "Ring Chin-Up",
+      "primary": null,
+      "missing": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "name": "Ring Dip",
+      "primary": null,
+      "missing": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "name": "Ring Row",
+      "primary": null,
+      "missing": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "name": "Ring Push-Up",
+      "primary": null,
+      "missing": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "name": "Elevated Ring Row",
+      "primary": null,
+      "missing": [
+        "GYMNASTIC_RINGS",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Incline Push-Up",
+      "primary": null,
+      "missing": [
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Bulgarian Split Squat",
+      "primary": null,
+      "missing": [
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Bench Dip",
+      "primary": null,
+      "missing": [
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "name": "Nordic Hamstring Curl",
+      "primary": null,
+      "missing": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    {
+      "name": "Ab Wheel Rollout",
+      "primary": null,
+      "missing": [
+        "CORE_ROLLER"
+      ]
+    },
+    {
+      "name": "Weighted Vest Squat",
+      "primary": "WEIGHTVEST",
+      "missing": [
+        "WEIGHTVEST"
+      ]
+    },
+    {
+      "name": "Weighted Vest Reverse Lunge",
+      "primary": "WEIGHTVEST",
+      "missing": [
+        "WEIGHTVEST"
+      ]
+    },
+    {
+      "name": "Weighted Vest Push-Up",
+      "primary": "WEIGHTVEST",
+      "missing": [
+        "WEIGHTVEST"
+      ]
+    },
+    {
+      "name": "Weighted Vest Pull-Up",
+      "primary": "WEIGHTVEST",
+      "missing": [
+        "WEIGHTVEST",
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "name": "Weighted Vest Ring Dip",
+      "primary": "WEIGHTVEST",
+      "missing": [
+        "WEIGHTVEST",
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "name": "Weighted Vest Ring Row",
+      "primary": "WEIGHTVEST",
+      "missing": [
+        "WEIGHTVEST",
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "name": "Weighted Vest Ring Push-Up",
+      "primary": "WEIGHTVEST",
+      "missing": [
+        "WEIGHTVEST",
+        "GYMNASTIC_RINGS"
+      ]
+    }
+  ],
+  "inventoryScopes": [
+    {
+      "scope": "exercises that require at least one listed accessory and use no primary weight-loaded equipment; equipmentId must be null and requiredAccessoryEquipmentIds must be non-empty. Do not include exercises that can be performed without any supplied equipment or accessory",
+      "cacheHit": false,
+      "rejected": [
+        "No compatible physical plans for this equipment scope",
+        "No compatible physical plans for this equipment scope"
+      ],
+      "enumeratedPlans": 0,
+      "count": 0
+    },
+    {
+      "scope": "exercises whose primary equipment is Spin Bike with exact equipmentId 567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "cacheHit": false,
+      "rejected": [
+        "Standing spin bike pedaling: Phase 1, hip: Cyclic joint action requires a complete cycle and cyclic travel | Phase 1, knee: Cyclic joint action requires a complete cycle and cyclic travel | Phase 1, ankle: Cyclic joint action requires a complete cycle and cyclic travel | position: expected standing, observed seated | Support roles: expected [], observed ['platform']"
+      ],
+      "enumeratedPlans": 4,
+      "mechanicalCoverage": [
+        {
+          "inputPlans": 2,
+          "libraryRows": 0,
+          "transferHolds": [],
+          "ambiguous": [],
+          "equivalentVariants": 0,
+          "covered": [],
+          "available": 2,
+          "newOffers": 2,
+          "offeredPlans": {
+            "C0": {
+              "target": "quads",
+              "plane": "sagittal",
+              "position": "seated",
+              "pattern": "locomotion",
+              "laterality": "alternating",
+              "joint": "multiple",
+              "motion": "cycle",
+              "axis": "horizontal",
+              "mode": "cyclic",
+              "anchor": "none",
+              "lever": "offset",
+              "torso": "braced",
+              "demand": "HIGH",
+              "supports": {},
+              "supportHands": 0,
+              "percentage": null,
+              "contact": "pedals",
+              "gripHands": 0,
+              "travel": "cyclic"
+            },
+            "C1": {
+              "target": "quads",
+              "plane": "sagittal",
+              "position": "standing",
+              "pattern": "locomotion",
+              "laterality": "alternating",
+              "joint": "multiple",
+              "motion": "cycle",
+              "axis": "horizontal",
+              "mode": "cyclic",
+              "anchor": "none",
+              "lever": "offset",
+              "torso": "braced",
+              "demand": "HIGH",
+              "supports": {},
+              "supportHands": 0,
+              "percentage": null,
+              "contact": "pedals",
+              "gripHands": 0,
+              "travel": "cyclic"
+            }
+          },
+          "outcomes": {
+            "C0": "rendered",
+            "C1": "reserve"
+          },
+          "attempts": [
+            [
+              "C0"
+            ]
+          ]
+        },
+        {
+          "inputPlans": 2,
+          "libraryRows": 1,
+          "transferHolds": [],
+          "ambiguous": [],
+          "equivalentVariants": 0,
+          "covered": [
+            {
+              "plan": {
+                "target": "quads",
+                "plane": "sagittal",
+                "position": "seated",
+                "pattern": "locomotion",
+                "laterality": "alternating",
+                "joint": "multiple",
+                "motion": "cycle",
+                "axis": "horizontal",
+                "mode": "cyclic",
+                "anchor": "none",
+                "lever": "offset",
+                "torso": "braced",
+                "demand": "HIGH",
+                "supports": {},
+                "supportHands": 0,
+                "percentage": null,
+                "contact": "pedals",
+                "gripHands": 0,
+                "travel": "cyclic"
+              },
+              "source": "current",
+              "name": "Seated Stationary Bike Pedaling"
+            }
+          ],
+          "available": 1,
+          "priority": {
+            "C0": "variant"
+          },
+          "newOffers": 0,
+          "offeredPlans": {
+            "C0": {
+              "target": "quads",
+              "plane": "sagittal",
+              "position": "standing",
+              "pattern": "locomotion",
+              "laterality": "alternating",
+              "joint": "multiple",
+              "motion": "cycle",
+              "axis": "horizontal",
+              "mode": "cyclic",
+              "anchor": "none",
+              "lever": "offset",
+              "torso": "braced",
+              "demand": "HIGH",
+              "supports": {},
+              "supportHands": 0,
+              "percentage": null,
+              "contact": "pedals",
+              "gripHands": 0,
+              "travel": "cyclic"
+            }
+          },
+          "outcomes": {
+            "C0": "reject"
+          },
+          "attempts": [
+            [
+              "C0"
+            ]
+          ]
+        }
+      ],
+      "selections": [
+        {
+          "offered": 2,
+          "selected": [
+            "C0"
+          ],
+          "alternates": [
+            "C1"
+          ]
+        },
+        {
+          "offered": 1,
+          "selected": [
+            "C0"
+          ],
+          "alternates": []
+        }
+      ],
+      "proposedPlans": 3,
+      "validatedPlans": 3,
+      "renderedPlans": [
+        {
+          "candidate": {
+            "name": "Seated Stationary Bike Pedaling",
+            "exerciseType": "COUNTUP",
+            "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+            "bodyWeightPercentage": null,
+            "requiredAccessoryEquipmentIds": [],
+            "executionMode": "OPEN_DURATION",
+            "resistanceMode": "EXTERNAL_LOAD",
+            "movementKey": "seated stationary bike pedaling",
+            "exerciseCategory": null,
+            "requiredCapabilities": [
+              "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+            ],
+            "implementUsage": [
+              {
+                "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+                "quantity": 1
+              }
+            ],
+            "jointDemand": "STATIC_OR_CYCLIC",
+            "loadingDemand": "HIGH",
+            "warmupDemand": "HIGH"
+          },
+          "plan": {
+            "target": "quads",
+            "plane": "sagittal",
+            "position": "seated",
+            "pattern": "locomotion",
+            "laterality": "alternating",
+            "joint": "multiple",
+            "motion": "cycle",
+            "axis": "horizontal",
+            "mode": "cyclic",
+            "anchor": "none",
+            "lever": "offset",
+            "torso": "braced",
+            "demand": "HIGH",
+            "supports": {},
+            "supportHands": 0,
+            "percentage": null,
+            "contact": "pedals",
+            "gripHands": 0,
+            "travel": "cyclic"
+          },
+          "cues": {
+            "setupCue": "Sit with both feet on the machine pedals.",
+            "executionCue": "Alternate legs through smooth pedal strokes.",
+            "jointAction": "Alternating hip and knee flexion and extension."
+          }
+        }
+      ],
+      "compiledPlans": [
+        {
+          "plan": {
+            "target": "quads",
+            "plane": "sagittal",
+            "position": "seated",
+            "pattern": "locomotion",
+            "laterality": "alternating",
+            "joint": "multiple",
+            "motion": "cycle",
+            "axis": "horizontal",
+            "mode": "cyclic",
+            "anchor": "none",
+            "lever": "offset",
+            "torso": "braced",
+            "demand": "HIGH",
+            "supports": {},
+            "supportHands": 0,
+            "percentage": null,
+            "contact": "pedals",
+            "gripHands": 0,
+            "travel": "cyclic"
+          },
+          "cues": {
+            "setupCue": "Sit with both feet on the machine pedals.",
+            "executionCue": "Alternate legs through smooth pedal strokes.",
+            "jointAction": "Alternating hip and knee flexion and extension."
+          },
+          "name": "Seated stationary bike pedaling"
+        },
+        {
+          "plan": {
+            "target": "quads",
+            "plane": "sagittal",
+            "position": "standing",
+            "pattern": "locomotion",
+            "laterality": "alternating",
+            "joint": "multiple",
+            "motion": "cycle",
+            "axis": "horizontal",
+            "mode": "cyclic",
+            "anchor": "none",
+            "lever": "offset",
+            "torso": "braced",
+            "demand": "HIGH",
+            "supports": {},
+            "supportHands": 0,
+            "percentage": null,
+            "contact": "pedals",
+            "gripHands": 0,
+            "travel": "cyclic"
+          },
+          "cues": {
+            "setupCue": "Stand with both feet on the machine pedals.",
+            "executionCue": "Alternate legs through smooth pedal strokes.",
+            "jointAction": "Alternating hip and knee flexion and extension."
+          },
+          "name": "Standing spin bike pedaling"
+        }
+      ],
+      "reconstructions": [
+        {
+          "plan": {
+            "target": "quads",
+            "plane": "sagittal",
+            "position": "seated",
+            "pattern": "locomotion",
+            "laterality": "alternating",
+            "joint": "multiple",
+            "motion": "cycle",
+            "axis": "horizontal",
+            "mode": "cyclic",
+            "anchor": "none",
+            "lever": "offset",
+            "torso": "braced",
+            "demand": "HIGH",
+            "supports": {},
+            "supportHands": 0,
+            "percentage": null,
+            "contact": "pedals",
+            "gripHands": 0,
+            "travel": "cyclic"
+          },
+          "description": {
+            "name": "Seated stationary bike pedaling",
+            "setupCue": "Sit with both feet on the machine pedals.",
+            "executionCue": "Alternate legs through smooth pedal strokes.",
+            "jointAction": "Alternating hip and knee flexion and extension."
+          },
+          "rigid": false,
+          "primaryType": "CARDIO_MACHINE",
+          "observed": {
+            "position": "seated",
+            "contact": "pedals",
+            "anchor": "none",
+            "gripHands": 0,
+            "supportHands": 0,
+            "supports": [],
+            "phases": [
+              {
+                "mode": "cyclic",
+                "travel": "cyclic",
+                "connection": "maintained",
+                "actions": [
+                  [
+                    "hip",
+                    "cycle",
+                    "sagittal"
+                  ],
+                  [
+                    "knee",
+                    "cycle",
+                    "sagittal"
+                  ]
+                ]
+              }
+            ],
+            "conflict": null
+          },
+          "status": "PASS",
+          "errors": []
+        },
+        {
+          "plan": {
+            "target": "quads",
+            "plane": "sagittal",
+            "position": "standing",
+            "pattern": "locomotion",
+            "laterality": "alternating",
+            "joint": "multiple",
+            "motion": "cycle",
+            "axis": "horizontal",
+            "mode": "cyclic",
+            "anchor": "none",
+            "lever": "offset",
+            "torso": "braced",
+            "demand": "HIGH",
+            "supports": {},
+            "supportHands": 0,
+            "percentage": null,
+            "contact": "pedals",
+            "gripHands": 0,
+            "travel": "cyclic"
+          },
+          "description": {
+            "name": "Standing spin bike pedaling",
+            "setupCue": "Stand with both feet on the machine pedals.",
+            "executionCue": "Alternate legs through smooth pedal strokes.",
+            "jointAction": "Alternating hip and knee flexion and extension."
+          },
+          "rigid": false,
+          "primaryType": "CARDIO_MACHINE",
+          "observed": {
+            "position": "seated",
+            "contact": "pedals",
+            "anchor": "none",
+            "gripHands": 0,
+            "supportHands": 0,
+            "supports": [
+              "platform"
+            ],
+            "phases": [
+              {
+                "mode": "cyclic",
+                "travel": "cyclic",
+                "connection": "maintained",
+                "actions": [
+                  {
+                    "joint": "hip",
+                    "motion": "cycle",
+                    "plane": "sagittal",
+                    "start": "neutral",
+                    "end": "neutral"
+                  },
+                  {
+                    "joint": "knee",
+                    "motion": "cycle",
+                    "plane": "sagittal",
+                    "start": "neutral",
+                    "end": "neutral",
+                    "pivot": "moving"
+                  },
+                  {
+                    "joint": "ankle",
+                    "motion": "cycle",
+                    "plane": "sagittal",
+                    "start": "neutral",
+                    "end": "neutral"
+                  }
+                ]
+              }
+            ],
+            "conflict": null
+          },
+          "errors": [
+            "Phase 1, hip: Cyclic joint action requires a complete cycle and cyclic travel",
+            "Phase 1, knee: Cyclic joint action requires a complete cycle and cyclic travel",
+            "Phase 1, ankle: Cyclic joint action requires a complete cycle and cyclic travel",
+            "position: expected standing, observed seated",
+            "Support roles: expected [], observed ['platform']"
+          ],
+          "status": "REJECT",
+          "trajectory": [
+            {
+              "mode": "cyclic",
+              "travel": "cyclic",
+              "connection": "maintained",
+              "joints": {
+                "hip": "neutral",
+                "knee": "neutral",
+                "ankle": "neutral"
+              },
+              "work": "unresolved",
+              "contact": "pedals",
+              "gripHands": 0,
+              "supportHands": 0,
+              "supports": [
+                "platform"
+              ],
+              "startJoints": {
+                "hip": "neutral",
+                "knee": "neutral",
+                "ankle": "neutral"
+              }
+            }
+          ],
+          "secondTrajectory": [
+            {
+              "mode": "cyclic",
+              "travel": "cyclic",
+              "connection": "maintained",
+              "joints": {
+                "hip": "cycle",
+                "knee": "cycle",
+                "ankle": "cycle"
+              },
+              "work": "unresolved",
+              "contact": "pedals",
+              "gripHands": 0,
+              "supportHands": 0,
+              "supports": [
+                "platform"
+              ],
+              "startJoints": {
+                "hip": "cycle",
+                "knee": "cycle",
+                "ankle": "cycle"
+              }
+            }
+          ],
+          "second": {
+            "position": "seated",
+            "contact": "pedals",
+            "anchor": "none",
+            "gripHands": 0,
+            "supportHands": 0,
+            "supports": [
+              "platform"
+            ],
+            "phases": [
+              {
+                "mode": "cyclic",
+                "travel": "cyclic",
+                "connection": "maintained",
+                "actions": [
+                  {
+                    "joint": "hip",
+                    "motion": "cycle",
+                    "plane": "sagittal",
+                    "start": "cycle",
+                    "end": "cycle"
+                  },
+                  {
+                    "joint": "knee",
+                    "motion": "cycle",
+                    "plane": "sagittal",
+                    "start": "cycle",
+                    "end": "cycle",
+                    "pivot": "moving"
+                  },
+                  {
+                    "joint": "ankle",
+                    "motion": "cycle",
+                    "plane": "sagittal",
+                    "start": "cycle",
+                    "end": "cycle"
+                  }
+                ]
+              }
+            ],
+            "conflict": null
+          },
+          "secondErrors": [
+            "position: expected standing, observed seated",
+            "Support roles: expected [], observed ['platform']"
+          ],
+          "corroborated": [
+            [
+              "position",
+              "seated"
+            ],
+            [
+              "supports",
+              [
+                "platform"
+              ]
+            ]
+          ]
+        }
+      ],
+      "fidelityReviews": [
+        {
+          "name": "Seated stationary bike pedaling",
+          "plan": {
+            "target": "quads",
+            "plane": "sagittal",
+            "position": "seated",
+            "pattern": "locomotion",
+            "laterality": "alternating",
+            "joint": "multiple",
+            "motion": "cycle",
+            "axis": "horizontal",
+            "mode": "cyclic",
+            "anchor": "none",
+            "lever": "offset",
+            "torso": "braced",
+            "demand": "HIGH",
+            "supports": {},
+            "supportHands": 0,
+            "percentage": null,
+            "contact": "pedals",
+            "gripHands": 0,
+            "travel": "cyclic"
+          },
+          "decision": "ok"
+        }
+      ],
+      "noveltyScreen": [
+        {
+          "plan": {
+            "target": "quads",
+            "plane": "sagittal",
+            "position": "standing",
+            "pattern": "locomotion",
+            "laterality": "alternating",
+            "joint": "multiple",
+            "motion": "cycle",
+            "axis": "horizontal",
+            "mode": "cyclic",
+            "anchor": "none",
+            "lever": "offset",
+            "torso": "braced",
+            "demand": "HIGH",
+            "supports": {},
+            "supportHands": 0,
+            "percentage": null,
+            "contact": "pedals",
+            "gripHands": 0,
+            "travel": "cyclic"
+          },
+          "description": {
+            "name": "Standing spin bike pedaling",
+            "setupCue": "Stand with both feet on the machine pedals.",
+            "executionCue": "Alternate legs through smooth pedal strokes.",
+            "jointAction": "Alternating hip and knee flexion and extension."
+          },
+          "closest": "Seated Stationary Bike Pedaling",
+          "difference": "support",
+          "held": false
+        }
+      ],
+      "count": 1
+    }
+  ],
+  "filtered": [],
+  "capped": [],
+  "reviewMode": "isolated",
+  "normalizedMatches": [],
+  "generationFailures": [],
+  "physicalPlans": {
+    "539b7325-d616-5087-a4a9-af96b7928373": {
+      "candidate": {
+        "name": "Seated Stationary Bike Pedaling",
+        "exerciseType": "COUNTUP",
+        "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "OPEN_DURATION",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated stationary bike pedaling",
+        "exerciseCategory": null,
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "STATIC_OR_CYCLIC",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "quads",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "locomotion",
+        "laterality": "alternating",
+        "joint": "multiple",
+        "motion": "cycle",
+        "axis": "horizontal",
+        "mode": "cyclic",
+        "anchor": "none",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "pedals",
+        "gripHands": 0,
+        "travel": "cyclic"
+      },
+      "cues": {
+        "setupCue": "Sit with both feet on the machine pedals.",
+        "executionCue": "Alternate legs through smooth pedal strokes.",
+        "jointAction": "Alternating hip and knee flexion and extension."
+      }
+    }
+  },
+  "equipmentFlags": [],
+  "selected": [
+    "Seated Stationary Bike Pedaling"
+  ],
+  "catalogueSelected": [],
+  "draftCacheHits": 0,
+  "semanticDiscards": [],
+  "cueAdjudications": {},
+  "cueReviews": {
+    "539b7325-d616-5087-a4a9-af96b7928373": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    }
+  },
+  "movementPlans": {
+    "539b7325-d616-5087-a4a9-af96b7928373": {
+      "source": "solver",
+      "movement": {
+        "target": "quads",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "locomotion",
+        "laterality": "alternating",
+        "joint": "multiple",
+        "motion": "cycle",
+        "axis": "horizontal",
+        "mode": "cyclic",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "percentage": null,
+        "travel": "cyclic"
+      },
+      "equipment": {
+        "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "accessories": [],
+        "contact": "pedals",
+        "supports": {},
+        "gripHands": 0,
+        "supportHands": 0,
+        "anchor": "none"
+      },
+      "prescription": {
+        "tracking": "COUNTUP",
+        "intent": "cyclic"
+      },
+      "reviewed": [
+        "commonMistake",
+        "demands",
+        "executionCue",
+        "family",
+        "focus",
+        "jointAction",
+        "laterality",
+        "patterns",
+        "planes",
+        "preparation",
+        "setupCue",
+        "support"
+      ]
+    }
+  },
+  "physicalIdentities": {
+    "539b7325-d616-5087-a4a9-af96b7928373": {
+      "actions": [
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "flexion"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ],
+        [
+          "ankle",
+          "dorsiflexion"
+        ]
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "calves",
+        "glutes",
+        "hamstrings",
+        "quads",
+        "tibialis"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack"
+      ],
+      "confirmedBraces": [
+        "abs"
+      ],
+      "contacts": [
+        "pedals"
+      ],
+      "strokes": [
+        [
+          "cycle",
+          "unknown",
+          "none"
+        ]
+      ],
+      "pattern": "locomotion",
+      "position": "seated",
+      "laterality": "alternating",
+      "support": "machine",
+      "bench": "upright",
+      "stance": "even",
+      "loadSite": "feet"
+    }
+  },
+  "metadataChecks": {},
+  "identityChecks": [],
+  "spatialReadings": {
+    "539b7325-d616-5087-a4a9-af96b7928373": {
+      "stroke": "Alternate legs through smooth pedal strokes",
+      "mode": "effort",
+      "joint": "knee",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown",
+      "spacing": "single",
+      "excluded": "none",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": []
+        }
+      ]
+    }
+  },
+  "spatialChecks": {},
+  "movementCycles": {
+    "539b7325-d616-5087-a4a9-af96b7928373": {
+      "protocol": "continuous",
+      "transitions": [
+        {
+          "action": "cycle",
+          "drivers": [
+            "quadriceps",
+            "hamstring",
+            "gluteal",
+            "calves"
+          ],
+          "travel": "unknown",
+          "supportHands": "0",
+          "handoff": "no",
+          "role": "effort",
+          "start": {
+            "position": "seated",
+            "elbows": "unknown",
+            "owner": "none"
+          },
+          "end": {
+            "position": "seated",
+            "elbows": "unknown",
+            "owner": "none"
+          },
+          "path": "unknown"
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [],
+      "actor": "leg"
+    }
+  },
+  "publicationReview": {},
+  "publicationDecisions": {
+    "539b7325-d616-5087-a4a9-af96b7928373": "PASS"
+  },
+  "published": [
+    "Seated Stationary Bike Pedaling"
+  ],
+  "unresolved": [],
+  "cataloguePublished": [],
+  "planBindings": {
+    "539b7325-d616-5087-a4a9-af96b7928373": "a209a64700b13332959e90bd50e13b643e102045f55db1ca2df77838db99f39a"
+  }
+}

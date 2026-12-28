@@ -2,7 +2,7 @@
 from copy import deepcopy
 import re
 
-from workout_generator_pkg.library_profiles import binding, validate_profile
+from workout_generator_pkg.library_profiles import compatible, validate_profile
 
 from . import generator as g
 from .discovery import configuration, selection_key
@@ -55,20 +55,37 @@ class Update:
         self.proposed = set()
         self.report = dict(retained=[], unavailable=[], needsReview=[], matched=[], added=[])
         old_items = _index(base)
-        for row in base['exerciseDefinitions']:
-            reasons = self._problems(row, old_items, retained=True)
+        self.inactive = []
+        previous = base.get('inactiveDefinitions', [])
+        combined = base['exerciseDefinitions'] + previous
+        if len({r['id'] for r in combined}) != len(combined):
+            raise ValueError('Duplicate active or inactive exercise identity')
+        for index, row in enumerate(combined):
+            archived = index >= len(base['exerciseDefinitions'])
+            if archived and not (row.get('planningProfile') or {}).get('revision'):
+                raise ValueError('Inactive definition requires a reviewed revision')
+            if archived and not compatible(row, self.items):
+                reasons = ['Linked equipment remains unavailable']
+            else:
+                reasons = self._problems(row, self.items if archived else old_items)
             if reasons:
                 self.report['unavailable'].append(dict(id=row['id'], name=row['name'], reasons=reasons))
+                if (row.get('planningProfile') or {}).get('revision'):
+                    self.inactive.append(row)
                 continue
             self._remember(row)
             self.retained.append(row)
             self.report['retained'].append(row['id'])
         g._validate_final_definition_semantics(self.retained, equipment)
-        if aliases is not None:
-            if (not isinstance(aliases, dict) or not all(isinstance(v, str) for v in aliases.values())
+        if not isinstance(base.get('reviewedAliases', {}), dict) or (aliases is not None and not isinstance(aliases, dict)):
+            raise ValueError('Expected one-to-one aliases from base names to reviewed names')
+        self.aliases = {**base.get('reviewedAliases', {}), **(aliases or {})}
+        if self.aliases:
+            aliases = self.aliases
+            if (not all(isinstance(v, str) for v in aliases.values())
                     or len(set(aliases.values())) != len(aliases)):
                 raise ValueError('Expected one-to-one aliases from base names to reviewed names')
-            names = {r['name']: r for r in base['exerciseDefinitions']}
+            names = {r['name']: r for r in combined}
             for name, alias in aliases.items():
                 if name not in names or not isinstance(alias, str) or not alias.strip():
                     raise ValueError(f'Invalid movement alias for {name}')
@@ -101,7 +118,7 @@ class Update:
         self.by_id[row['id']] = row
         self.by_setup.setdefault(selection_key(row, self.items), row)
 
-    def _problems(self, row, source_items, *, retained=False):
+    def _problems(self, row, source_items):
         errors = g._structured_definition_errors(row, self.equipment)
         for error in errors:
             if error['code'] not in {'UNKNOWN_PRIMARY_EQUIPMENT', 'UNKNOWN_ACCESSORY_EQUIPMENT'}:
@@ -115,20 +132,12 @@ class Update:
         for key in g._linked_equipment_ids(row):
             if key not in source_items:
                 raise ValueError(f"{row['name']}: unknown source equipment {key}")
-            prior, current = source_items[key], self.items[key]
-            if prior.get('type') != current.get('type'):
-                reasons.append(f'Equipment type changed for {key}')
-            lost = set(prior.get('capabilities', [])) - g._capabilities_for_equipment_ids(self.equipment, {key})
-            if lost:
-                message = f'Previously declared capabilities missing on {key}: {sorted(lost)}'
-                if retained:
-                    self.report['needsReview'].append(dict(name=row['name'], retainedId=row['id'],
-                        reasons=[message]))
-                else:
-                    reasons.append(message)
-        if not reasons:
-            g._validate_primary_equipment_compatibility(row, self.equipment)
-        return reasons + issues(row, self.equipment)
+        if 'planningProfile' in row:
+            validate_profile(row['planningProfile'], row, source_items)
+        if not compatible(row, self.items, source_items):
+            return ['Linked equipment changed or lacks a required capability']
+        g._validate_primary_equipment_compatibility(row, self.equipment)
+        return issues(row, self.equipment)
 
     def novel(self, row):
         prior = self.by_label.get(self._key(row)) or self.by_setup.get(selection_key(row, self.items))
@@ -190,11 +199,15 @@ class Update:
         for row in rows:
             profile = row.get('planningProfile')
             if profile is not None:
-                if profile.get('binding') != binding(row, self.items):
-                    row.pop('planningProfile')
-                    self.report.setdefault('staleProfiles', []).append(row['id'])
-                else:
-                    validate_profile(profile, row, self.items)
+                validate_profile(profile, row, self.items)
+        active = {r['id'] for r in rows}
+        inactive = [r for r in self.inactive if r['id'] not in active]
+        result.pop('inactiveDefinitions', None)
+        if inactive:
+            result['inactiveDefinitions'] = deepcopy(inactive)
+        if self.aliases:
+            result['reviewedAliases'] = {r['name']: self.aliases[r['name']] for r in rows + inactive
+                                         if r['name'] in self.aliases}
         result['exerciseDefinitions'] = rows
         if 'planningReview' in result:
             from .planning_profiles import _check_catalog
@@ -202,3 +215,193 @@ class Update:
                 rows, self.items, {row['id'] for row in rows} - set(self.report['retained']))
         self.report['added'].extend(row['name'] for row in additions)
         return result
+
+
+def reviewed_seeds(inventory, equipment, catalogue, report):
+    """Reuse approved movement intent only. Definitions and cues must pass a fresh review."""
+    source = Update(inventory, equipment)
+    original_items = g._all_equipment_items(inventory)
+    report['movementInventory'] = receipt = dict(unavailable=source.report['unavailable'],
+                                                needsReview=source.report['needsReview'], targets=[])
+    blocked = {r['retainedId'] for r in receipt['needsReview']}
+    seeds, origins = [], {}
+    for row in source.retained:
+        if row['id'] in blocked:
+            continue
+        profile = row.get('planningProfile')
+        if not profile or not all(profile.get('inferred', {}).get(k) for k in ('setupCue', 'executionCue')):
+            raise ValueError(f"{row['name']}: approved movement requires reviewed instructions")
+        validate_profile(profile, row, original_items)
+        candidate = {k: row[k] for k in ('name', 'equipmentId', 'requiredAccessoryEquipmentIds',
+                                         'exerciseType', 'exerciseCategory', 'bodyWeightPercentage')}
+        if row['exerciseType'] == 'BODY_WEIGHT' and row['equipmentId']:
+            candidate['resistanceMode'] = 'BODY_WEIGHT_PLUS_LOAD'
+        if source.items.get(row['equipmentId'], {}).get('type') == 'PLATELOADEDCABLE':
+            from .movement_contract import cable_requirements
+            required = cable_requirements(row)
+            template = next((x for x in catalogue if g._candidate_key(x) == g._candidate_key(row)), None)
+            if template:
+                for group in (g.PULLEY_POSITION_CAPABILITIES, g.CABLE_ATTACHMENT_CAPABILITIES):
+                    if not required & group:
+                        required.update(group.intersection(template['requiredCapabilities']))
+            candidate['requiredCapabilities'] = sorted(required)
+        try:
+            seeds.append(g._validate_candidate(candidate, equipment))
+        except g.InventoryCandidateError as error:
+            receipt['needsReview'].append(dict(name=row['name'], retainedId=row['id'], reasons=[str(error)]))
+            continue
+        origins[g._candidate_key(candidate)] = profile['inferred']
+        receipt['targets'].append(row['name'])
+    seeds.extend(row for row in catalogue if source.novel(row))
+    return seeds, origins
+
+
+def _plan_binding(row, record):
+    from .inventory_cache import _digest
+    return _digest([row['planningProfile'], record])
+
+
+def retained_identity(row, previous):
+    key = row['id']
+    identity = (previous or {}).get('physicalIdentities', {}).get(key)
+    if identity and row.get('planningProfile') and previous.get('identityBindings', {}).get(key) == _plan_binding(row, identity):
+        return identity
+
+
+def persist_plans(library, report, previous=None):
+    """Bind the plan sidecar to the final reviewed profiles, including unchanged base rows."""
+    if previous and 'revisitedSetups' not in report:
+        from .history import prepare
+        prepare([], [], g._all_equipment_items(library), report, previous)
+        report.pop('revisitedSetups')
+    for row in library['exerciseDefinitions']:
+        key = row['id']
+        if retained := report.get('retainedMovementPlans', {}).get(key):
+            report.setdefault('movementPlans', {}).setdefault(key, retained)
+    legacy = {}
+    if previous and 'planBindings' not in previous:
+        metadata = {}
+        restore_plans(library, library, library['exerciseDefinitions'], [('base', previous)], metadata)
+        report['basePlanReuse'] = metadata['planReuse']
+        legacy = metadata['planReuse']['restored']
+    for row in library['exerciseDefinitions']:
+        key = row['id']
+        identity = report.get('physicalIdentities', {}).get(key) or retained_identity(row, previous)
+        if identity and row.get('planningProfile'):
+            report.setdefault('physicalIdentities', {})[key] = identity
+            report.setdefault('identityBindings', {})[key] = _plan_binding(row, identity)
+        source = report if key in report.get('movementPlans', {}) else previous
+        if not source or not row.get('planningProfile'):
+            continue
+        physical = source.get('physicalPlans', {}).get(key)
+        intent = source.get('movementPlans', {}).get(key)
+        if not (physical or intent):
+            continue
+        proof = _plan_binding(row, physical or intent)
+        if source is not report:
+            if key not in legacy and source.get('planBindings', {}).get(key) != proof:
+                continue
+            if physical:
+                report.setdefault('physicalPlans', {})[key] = physical
+            if intent:
+                report.setdefault('movementPlans', {})[key] = intent
+        report.setdefault('planBindings', {})[key] = proof
+
+
+def _restore_intent(row, record, items):
+    from .plan_metadata import choices, compile_intent
+    gear, dose = record['equipment'], record['prescription']
+    if (record['source'] != 'proposal' or gear['primary'] != row.get('equipmentId')
+            or sorted(gear['accessories']) != sorted(row['requiredAccessoryEquipmentIds'])
+            or dose['tracking'] != row['exerciseType']):
+        raise ValueError('Different equipment, tracking or plan source')
+    intent = dict(record['movement'], contact=gear['contact'], bearing=gear['bearing'],
+                  prescription=dose['intent'], **{k: v for k, v in dose.items() if k not in ('tracking', 'intent')})
+    profile = row['planningProfile']
+    projection = compile_intent(intent, choices(row, items, profile['derived']['muscles']['primary']))
+    if any(profile['inferred'].get(k, v) != v for k, v in projection.items()):
+        raise ValueError('Plan contradicts reviewed fields')
+    return intent
+
+
+def restore_plans(inventory, equipment, seeds, archives, report, *, intents=None):
+    """Reuse only unambiguous records with matching setup, review and current capabilities."""
+    from .structured_discovery import missing_evidence
+    items = g._all_equipment_items(equipment)
+    original_items = g._all_equipment_items(inventory)
+    approved = {g._candidate_key(r) for r in seeds}
+    rows = {r['id']: r for r in inventory['exerciseDefinitions'] if g._candidate_key(r) in approved}
+    restored, conflicts = {}, set()
+    receipts = report.setdefault('planReuse', dict(restored={}, rejected=[]))
+    for label, archive in [('inventory', inventory), *archives]:
+        physical = archive.get('physicalPlans', {})
+        plans = archive.get('movementPlans', {})
+        originals = {r['id']: r for r in archive.get('exerciseDefinitions', [])} if archive is not inventory else {}
+        if not isinstance(physical, dict) or not isinstance(plans, dict):
+            raise ValueError(f'Invalid movement plan sidecar in {label}')
+        for identifier in sorted(rows.keys() & (physical.keys() | plans.keys())):
+            row = rows[identifier]
+            key = g._candidate_key(row)
+            try:
+                validate_profile(row['planningProfile'], row, original_items)
+                record = physical[identifier] if identifier in physical else plans[identifier]
+                if 'planBindings' in archive:
+                    if archive['planBindings'].get(identifier) != _plan_binding(row, record):
+                        raise ValueError('Stale plan or planning profile')
+                elif identifier not in physical and originals.get(identifier) != row:
+                    raise ValueError('Unbound conventional proposal')
+                if identifier in physical:
+                    candidate = record['candidate']
+                    if (g._candidate_key(candidate) != key or _differences(row, candidate)
+                            or record['plan']['percentage'] != row['bodyWeightPercentage']):
+                        raise ValueError('Different plan identity')
+                    if missing := missing_evidence(row, record, equipment):
+                        raise ValueError(', '.join(missing))
+                    # Old receipts also stored optional metadata in the cue dictionary.
+                    value = dict(record, cues={k: record['cues'][k] for k in ('setupCue', 'executionCue', 'jointAction')})
+                else:
+                    value = _restore_intent(row, record, items)
+                if key in conflicts or (key in restored and restored[key] != value):
+                    conflicts.add(key)
+                    restored.pop(key, None)
+                    receipts['restored'].pop(identifier, None)
+                    raise ValueError('Conflicting approved plans')
+                restored[key] = deepcopy(value)
+                receipts['restored'][identifier] = dict(archive=label, source='solver' if identifier in physical else 'proposal')
+            except (KeyError, TypeError, ValueError, AttributeError) as error:
+                receipts['rejected'].append(dict(id=identifier, archive=label, reason=str(error)))
+    if intents is not None:
+        intents.update({k: v for k, v in restored.items() if 'plan' not in v})
+    return {k: v for k, v in restored.items() if 'plan' in v}
+
+
+def retained_plans(rows, sources, *, physical_out=None):
+    """Reuse only bound plans whose source definition and reviewed instructions still match."""
+    from .movement_contract import _facts
+    from .plan_metadata import record_plans
+    found, solved = {}, {}
+    conflicts = set()
+    for source in filter(None, sources):
+        originals = {r['id']: r for r in source.get('exerciseDefinitions', ())}
+        for row in rows:
+            key = row['id']
+            old = originals.get(key, row)
+            if (not _facts(row) or _facts(old) != _facts(row)
+                    or any(old.get(k) != v for k, v in row.items() if k != 'planningProfile')):
+                continue
+            physical = source.get('physicalPlans', {}).get(key)
+            intent = source.get('movementPlans', {}).get(key)
+            record = physical or intent
+            if not record or source.get('planBindings', {}).get(key) != _plan_binding(old, record):
+                continue
+            if physical:
+                if solved.setdefault(key, physical) != physical:
+                    conflicts.add(key)
+                projection = {}
+                record_plans([deepcopy(row)], {key: physical}, projection)
+                intent = projection['movementPlans'][key]
+            if found.setdefault(key, intent) != intent:
+                conflicts.add(key)
+    if physical_out is not None:
+        physical_out.update({k: v for k, v in solved.items() if k not in conflicts})
+    return {k: plan for k, plan in found.items() if k not in conflicts}

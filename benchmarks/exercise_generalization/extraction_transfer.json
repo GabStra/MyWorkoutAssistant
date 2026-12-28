@@ -1,0 +1,162 @@
+[
+  {
+    "id": "x01a",
+    "setup": "There are just two wooden rings at waist level. Start in straight-arm support with one ring in either hand.",
+    "execution": "Keep both palms bearing down on the rings. Draw the knees up until both shoes hover freely above the mat. Pause and lower the knees.",
+    "gear": "rings",
+    "expected": "clear",
+    "reason": "Only the hands use the pair. Both feet are free in the air."
+  },
+  {
+    "id": "x01b",
+    "setup": "There are just two wooden rings at waist level. Start in straight-arm support with one ring in either hand.",
+    "execution": "Keep both palms bearing down on the rings. Draw the knees up until both shoes hang from two additional rings above the mat. Pause and lower the knees.",
+    "gear": "rings",
+    "expected": "flag",
+    "reason": "Both hands retain their supports and the feet need a second pair."
+  },
+  {
+    "id": "x02a",
+    "setup": "Hang the sole pair of rings at shin height. Start face down in a long plank with one instep in each ring.",
+    "execution": "Plant the hands in two other rings below the shoulders while the insteps stay in their rings. Draw the knees beneath the belly and reach back out.",
+    "gear": "rings",
+    "expected": "flag",
+    "reason": "The hands and insteps need four separate supports at once."
+  },
+  {
+    "id": "x02b",
+    "setup": "Hang the sole pair of rings at shin height. Start face down in a long plank with one instep in each ring.",
+    "execution": "Plant the hands on the mat below the shoulders while the insteps stay in their rings. Draw the knees beneath the belly and reach back out.",
+    "gear": "rings",
+    "expected": "clear",
+    "reason": "Floor contact leaves the two rings available to the feet."
+  },
+  {
+    "id": "x03a",
+    "setup": "Lie on your back. Take a straight bar in both hands with a thumb wrapped around each of two taped marks a forearm length apart. Keep each thumb on its mark for the whole repetition.",
+    "execution": "Push the shaft toward the ceiling, bringing the two hands closer to one another as the arms straighten. Return to the chest.",
+    "gear": "barbell",
+    "expected": "flag",
+    "reason": "Hand separation cannot decrease between fixed points on the same shaft."
+  },
+  {
+    "id": "x03b",
+    "setup": "Lie on your back. Take a straight bar in both hands with a thumb wrapped around each of two taped marks a forearm length apart. Keep each thumb on its mark for the whole repetition.",
+    "execution": "Push the shaft toward the ceiling, keeping the two hands the same distance apart as the arms straighten. Return to the chest.",
+    "gear": "barbell",
+    "expected": "clear",
+    "reason": "The two hands preserve their separation on the rigid shaft."
+  },
+  {
+    "id": "x04a",
+    "setup": "Stand in a slight hip hinge. Wrap both hands around the bar a fist width apart and lock the grips in place without sliding.",
+    "execution": "Draw the bar to the lower ribs and flare the elbows away from each other, keeping the hands a fist width apart. Lower slowly.",
+    "gear": "barbell",
+    "expected": "clear",
+    "reason": "The elbows can separate without changing grip width."
+  },
+  {
+    "id": "x04b",
+    "setup": "Stand in a slight hip hinge. Wrap both hands around the bar a fist width apart and lock the grips in place without sliding.",
+    "execution": "Draw the bar to the lower ribs and flare the elbows away from each other, spreading the hands from a fist width to shoulder width. Lower slowly.",
+    "gear": "barbell",
+    "expected": "flag",
+    "reason": "The prescribed widening requires changing fixed grip positions."
+  },
+  {
+    "id": "x05a",
+    "setup": "Lie face up along an unpadded horizontal board used as a flat bench. No straps, brackets or attachments are fitted. Bend the knees with both heels on the board.",
+    "execution": "Leave your heels resting lightly on the surface as you peel just the shoulder blades up and settle them down.",
+    "gear": "flat_bench",
+    "expected": "clear",
+    "reason": "The heels rest on the board without mechanical anchoring."
+  },
+  {
+    "id": "x05b",
+    "setup": "Lie face up along an unpadded horizontal board used as a flat bench. No straps, brackets or attachments are fitted. Bend the knees with both heels on the board.",
+    "execution": "Keep your heels buckled to the surface by the fitted ankle straps as you peel just the shoulder blades up and settle them down.",
+    "gear": "flat_bench",
+    "expected": "flag",
+    "reason": "The heel restraints are missing from the plain board."
+  },
+  {
+    "id": "x06a",
+    "setup": "Use a fixed flat bench consisting of a single horizontal slab. Hold your arms straight out in line with the shoulders.",
+    "execution": "Remain seated tall with the full length of the spine resting against the upright backrest of this bench. Bring your palms together and open again.",
+    "gear": "flat_bench",
+    "expected": "flag",
+    "reason": "The horizontal slab lacks the vertical support required for the seated spine."
+  },
+  {
+    "id": "x06b",
+    "setup": "Use a fixed flat bench consisting of a single horizontal slab. Hold your arms straight out in line with the shoulders.",
+    "execution": "Remain lying face up with the full length of the spine resting on the horizontal top of this bench. Bring your palms together and open again.",
+    "gear": "flat_bench",
+    "expected": "clear",
+    "reason": "The flat slab can support the entire recumbent spine."
+  },
+  {
+    "id": "x07a",
+    "setup": "Grip a small dumbbell. Set the elbow at a right angle and keep the upper arm in contact with your side. The effort is outward rotation at the shoulder against the weight.",
+    "execution": "Lie on the opposite side so the upper arm runs parallel to the ground. Rotate around its long axis, raising the weight from the abdomen toward the ceiling. Reverse under control.",
+    "gear": "dumbbell",
+    "expected": "clear",
+    "reason": "The horizontal arm axis allows gravity to oppose the rising weight."
+  },
+  {
+    "id": "x07b",
+    "setup": "Grip a small dumbbell. Set the elbow at a right angle and keep the upper arm in contact with your side. The effort is outward rotation at the shoulder against the weight.",
+    "execution": "Stand erect so the upper arm runs vertically. Rotate around its long axis, sweeping the weight sideways at unchanged height. Reverse under control.",
+    "gear": "dumbbell",
+    "expected": "flag",
+    "reason": "Gravity produces no torque about the vertical upper arm axis."
+  },
+  {
+    "id": "x08a",
+    "setup": "Hold one dumbbell with a straight wrist and keep the elbow angle fixed. Use only a sweep at the shoulder to move the weight against gravity.",
+    "execution": "Stay upright and swing your arm from directly ahead to directly out to the side in a plane parallel to the floor. The weight stays level with the shoulder all the way. Retrace the arc.",
+    "gear": "dumbbell",
+    "expected": "flag",
+    "reason": "A horizontal arc at constant elevation does no work against the vertical force."
+  },
+  {
+    "id": "x08b",
+    "setup": "Hold one dumbbell with a straight wrist and keep the elbow angle fixed. Use only a sweep at the shoulder to move the weight against gravity.",
+    "execution": "Stay upright and swing your arm from beside the thigh to directly out to the side in a plane perpendicular to the floor. The weight rises to shoulder level. Retrace the arc.",
+    "gear": "dumbbell",
+    "expected": "clear",
+    "reason": "The rising arc requires work against gravity despite the initial dead point."
+  },
+  {
+    "id": "x09a",
+    "setup": "Stand facing a taut line. The pulley is straight ahead at navel height. Take the handle in one hand and keep it at that height. The cable pulls forward throughout.",
+    "execution": "During the active resisted pull, draw the handle backward toward your navel. Let it travel forward slowly on the recovery.",
+    "gear": "cable",
+    "expected": "clear",
+    "reason": "The load pulls away from the torso and opposes the backward stroke."
+  },
+  {
+    "id": "x09b",
+    "setup": "Stand facing a taut line. The pulley is straight ahead at navel height. Take the handle in one hand and keep it at that height. The cable pulls forward throughout.",
+    "execution": "During the active resisted push, send the handle forward away from your navel. Let it travel backward slowly on the recovery.",
+    "gear": "cable",
+    "expected": "flag",
+    "reason": "The cable pulls in the same direction as the requested resisted push."
+  },
+  {
+    "id": "x10a",
+    "setup": "Stand with your back to the high pulley. The taut handle is directly below the outlet, which pulls it straight up. Keep the elbow next to your ribs and begin with the arm extended down.",
+    "execution": "Bend the elbow and drive the handle upward as the resisted concentric effort against the cable. End the single stroke at the waist.",
+    "gear": "cable",
+    "expected": "flag",
+    "reason": "The upward cable force assists the upward drive."
+  },
+  {
+    "id": "x10b",
+    "setup": "Stand with your back to the high pulley. The taut handle is directly below the outlet, which pulls it straight up. Keep the elbow next to your ribs and begin with the arm extended down.",
+    "execution": "Bend the elbow and let the handle rise as the cable draws it upward, braking the motion with an eccentric effort. End the single stroke at the waist.",
+    "gear": "cable",
+    "expected": "clear",
+    "reason": "Controlling travel in the force direction is appropriate during eccentric braking."
+  }
+]

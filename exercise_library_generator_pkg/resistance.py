@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 import re
 
 from .mechanics import SECOND_LINE, equipment_facts
-from .movement_contract import _facts
+from .movement_contract import _facts, pulley_endpoints
 
 VECTORS = {
     'forward': (1, 0, 0), 'back': (-1, 0, 0), 'left': (0, 1, 0),
@@ -92,10 +92,7 @@ def _anchor(setup):
     if not positions and re.search(r'\b(?:face|facing) away from (?:the )?(?:pulley|cable|stack) (?:at|set at) (?:chest|elbow|shoulder) height', setup):
         return 'back'
     if not positions:
-        if re.search(r'\b(?:high (?:pulley|cable)|(?:pulley|cable) (?:set |anchored )?high)\b', setup):
-            positions.add('up')
-        if re.search(r'\b(?:low (?:pulley|cable)|(?:pulley|cable) (?:set |anchored )?low)\b', setup):
-            positions.add('down')
+        positions.update('up' if endpoint == 'HIGH_PULLEY' else 'down' for endpoint in pulley_endpoints(setup))
     return next(iter(positions)) if len(positions) == 1 else None
 
 

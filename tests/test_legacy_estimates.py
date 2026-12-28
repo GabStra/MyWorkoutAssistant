@@ -69,7 +69,7 @@ def test_solver_requires_consensus_on_one_complete_available_path():
     from test_catalogue_discovery import gear
     rows = [row('Standing movement', equipmentId='line')]
     equipment = library(*rows)
-    equipment['equipments'] = [gear('line', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT', 'ADJUSTABLE_PULLEY')]
+    equipment['equipments'] = [gear('line', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT', 'ADJUSTABLE_PULLEY', 'HIGH_PULLEY', 'LOW_PULLEY')]
     records = reconstruct(rows, equipment, {}, {})
     before = deepcopy(records)
     def resolve(decisions):

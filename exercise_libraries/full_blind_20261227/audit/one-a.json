@@ -1,0 +1,1115 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Kneeling rollout and return load the braced trunk against extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench edge supports the hands through elbow bend and press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Elevated rear foot and planted lead leg establish unilateral squat loading.",
+    "duplicateOf": null
+  },
+  {
+    "n": 4,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Lower back is listed as a primary mover although the hanging pull principally loads upper back and elbow flexors.",
+    "duplicateOf": null
+  },
+  {
+    "n": 5,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Curling knees and trunk together distinguishes this from the long-leg raise.",
+    "duplicateOf": null
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Long hanging start and pelvic curl support controlled leg lifts.",
+    "duplicateOf": null
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Inclined bench edge permits elevated hands and a rigid press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Secured ankles permit kneeling hip flexion and glute-driven return.",
+    "duplicateOf": null
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Full hang to chest-directed pull is consistent with a bar pull-up.",
+    "duplicateOf": null
+  },
+  {
+    "n": 10,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Neither ring pull specifies hand orientation, so the cues do not distinguish a supinated chin-up from row 12.",
+    "duplicateOf": null
+  },
+  {
+    "n": 11,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Rings are below the shoulders in support, contradicting the overhead stability demand.",
+    "duplicateOf": null
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Straight-arm hang and controlled chest pull suit freely rotating rings.",
+    "duplicateOf": null
+  },
+  {
+    "n": 13,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "Clarify whether chest height describes standing ring placement or alignment beside the chest. Standing chest-high handles make a stacked plank impractical.",
+    "duplicateOf": null
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Leaning back against rings gives the row resistance through the return.",
+    "duplicateOf": null
+  },
+  {
+    "n": 15,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Shoulder extension from a straight-arm hang does not make the lumbar muscles prime movers.",
+    "duplicateOf": null
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Light ring assistance permits a unilateral hip hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Ring balance support leaves both ankles free to plantarflex.",
+    "duplicateOf": null
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Rack supports positioning the bar across the back before squatting.",
+    "duplicateOf": null
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Flat bench, rack and wider grip match the chest press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 20,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Fixed hip hinge and lower-rib pull load scapular retractors.",
+    "duplicateOf": null
+  },
+  {
+    "n": 21,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Ends at standing extension without pulling under and catching the bar on the shoulders.",
+    "duplicateOf": null
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Narrower grip and tucked elbows distinguish this press from row 19.",
+    "duplicateOf": null
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Fixed upper arms and underhand grip support elbow flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Floor-to-standing hip and knee drive defines the conventional deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Upper-arm floor contact limits depth and a bar can be positioned from the hips.",
+    "duplicateOf": null
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two-handed forward elevation loads shoulder flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "High elbows and front rack maintain the bar over midfoot during the squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Back-racked hip hinge loads hamstrings and glutes through extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench-supported shoulders allow the loaded pelvis to rise and lower.",
+    "duplicateOf": null
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Upper-chest rack to overhead lockout loads deltoids and triceps.",
+    "duplicateOf": null
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Floor sitting permits upright overhead elbow extension without a bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 32,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The pull ends at a shrug and omits the above-parallel front-rack catch and recovery.",
+    "duplicateOf": null
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Pronated grip changes forearm contribution versus row 23.",
+    "duplicateOf": null
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Stepping backward under a back rack distinguishes this from fixed split stance.",
+    "duplicateOf": null
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Level pronated forearms permit loaded wrist extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 36,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Standing start and close bar path support repeated hip hinges.",
+    "duplicateOf": null
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Forward hinge allows straight-elbow retraction to raise the bar.",
+    "duplicateOf": null
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Straight arms isolate shoulder elevation and controlled descent.",
+    "duplicateOf": null
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench stabilizes shoulders during forehead-directed elbow flexion and extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Fixed staggered stance and front-leg drive distinguish the split squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A hand-held bar loads both feet without requiring a rack.",
+    "duplicateOf": null
+  },
+  {
+    "n": 42,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Only cues pushing hips back and never instructs lifting the bar by extending the hips.",
+    "duplicateOf": null
+  },
+  {
+    "n": 43,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Outside-leg grip on a wide sumo stance forces an excessively wide reach instead of hands between knees.",
+    "duplicateOf": null
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Level supinated forearms allow gravity-resisted wrist flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Inclined support and upper-chest touch distinguish this from flat pressing.",
+    "duplicateOf": null
+  },
+  {
+    "n": 46,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm a two-hand grip such as the rope or a sufficiently wide handle for the bilateral curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "High rope beside the forehead resists kneeling trunk flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 48,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm a low pulley position and a two-hand grip for this bilateral front raise.",
+    "duplicateOf": null
+  },
+  {
+    "n": 49,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Cross-body cable from the opposite side resists unilateral abduction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 50,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Front pulley opposes scapular retraction with a straight elbow.",
+    "duplicateOf": null
+  },
+  {
+    "n": 51,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm the pulley can sit below the hanging hand to oppose the shrug.",
+    "duplicateOf": null
+  },
+  {
+    "n": 52,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Side tension produces an anti-rotation demand as the hands move forward.",
+    "duplicateOf": null
+  },
+  {
+    "n": 53,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Facing the pulley without routing the rope between the legs removes the rearward pull through the hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 54,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "High pulley and rope resist elbow extension at the sides.",
+    "duplicateOf": null
+  },
+  {
+    "n": 55,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The requested low rope origin for upward lunge resistance is unconfirmed.",
+    "duplicateOf": null
+  },
+  {
+    "n": 56,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Front handle resists the outward rear-delt sweep.",
+    "duplicateOf": null
+  },
+  {
+    "n": 57,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm the bilateral grip uses the rope or a handle that fits both hands for the arc.",
+    "duplicateOf": null
+  },
+  {
+    "n": 58,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Leftward cable tension resists the specified rightward turn.",
+    "duplicateOf": null
+  },
+  {
+    "n": 59,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm a pulley setting below the level forearm for upward wrist extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 60,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Tall kneeling and a horizontal turn omit the named half-kneeling stance and diagonal chop.",
+    "duplicateOf": null
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "High handle and opposite-knee support permit a unilateral downward pull.",
+    "duplicateOf": null
+  },
+  {
+    "n": 62,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm a low setting below the half-kneeling shoulder for upward pressing.",
+    "duplicateOf": null
+  },
+  {
+    "n": 63,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm the pulley can be set low behind the incline bench for the rope extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 64,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm a low cable path that clears the bench and torso to reach both sides of the chest.",
+    "duplicateOf": null
+  },
+  {
+    "n": 65,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm a low pulley setting in front of the incline bench for the upward row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 66,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Rearward cable tension resists the unilateral forward press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 67,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Standing overhead start distinguishes this pull from the half-kneeling version.",
+    "duplicateOf": null
+  },
+  {
+    "n": 68,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Front pulley opposes the elbow drive toward the ribs.",
+    "duplicateOf": null
+  },
+  {
+    "n": 69,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm a low endpoint below the floor-seated shoulder for vertical resistance.",
+    "duplicateOf": null
+  },
+  {
+    "n": 70,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm a pulley setting below the rope grip to load the rising stance heel.",
+    "duplicateOf": null
+  },
+  {
+    "n": 71,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two hands can extend a single load overhead from floor sitting.",
+    "duplicateOf": null
+  },
+  {
+    "n": 72,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench end permits the overhead arc and controlled return above the chest.",
+    "duplicateOf": null
+  },
+  {
+    "n": 73,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Straight-elbow protraction chiefly loads serratus anterior, while chest alone is identified as primary.",
+    "duplicateOf": null
+  },
+  {
+    "n": 74,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Side-held load resists the return from lateral flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 75,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Skips rolling onto the opposite elbow and posting the hand before the hip lift and leg sweep.",
+    "duplicateOf": null
+  },
+  {
+    "n": 76,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Vertical chest-held dumbbell provides a central squat load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 77,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both hands share one load on the incline, distinct from independent dumbbells.",
+    "duplicateOf": null
+  },
+  {
+    "n": 78,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm the inclined pad leaves room for both hands and a central dumbbell to rise toward the ribs.",
+    "duplicateOf": null
+  },
+  {
+    "n": 79,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One dumbbell held between the knees can rise with both shoulders.",
+    "duplicateOf": null
+  },
+  {
+    "n": 80,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Flat support and unilateral loading permit a controlled chest press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 81,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Floor limits the outward arc of the soft-elbow unilateral fly.",
+    "duplicateOf": null
+  },
+  {
+    "n": 82,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The named chest support is absent from both gear and the standing hinge setup.",
+    "duplicateOf": null
+  },
+  {
+    "n": 83,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A supinated option permits a conventional curl distinct from the fixed hammer grip.",
+    "duplicateOf": null
+  },
+  {
+    "n": 84,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Elapsed time measures sustained walking under a unilateral grip load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 85,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Keeping the upper arm against the floor throughout prevents it from rising to complete the press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 86,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Opposite knee down and one shoulder-level load establish a half-kneeling press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 87,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Neutral grip throughout distinguishes the hammer curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 88,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Posterior deltoid is listed as primary despite the specified shoulder flexion opposing its extension role.",
+    "duplicateOf": null
+  },
+  {
+    "n": 89,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Pronated horizontal forearm permits upward wrist extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 90,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Hand and knee support the torso during the row, yet lumbar muscles are listed as primary movers.",
+    "duplicateOf": null
+  },
+  {
+    "n": 91,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One straight arm and a hinged torso permit isolated scapular retraction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 92,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Extended legs and floor sitting remove leg drive from the press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 93,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One side elevates against the hanging load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 94,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hinge and fixed upper arm permit resisted elbow straightening.",
+    "duplicateOf": null
+  },
+  {
+    "n": 95,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Inclined support and one moving arm distinguish this from rows 77 and 80.",
+    "duplicateOf": null
+  },
+  {
+    "n": 96,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One hand carries the load while both heels rise.",
+    "duplicateOf": null
+  },
+  {
+    "n": 97,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Elevated rear foot and chest-held single load match the split squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 98,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same side-held standing hip hinge as row 103 with no floor start or distinct knee drive.",
+    "duplicateOf": 103
+  },
+  {
+    "n": 99,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Forward lift to shoulder height matches a single-load front raise.",
+    "duplicateOf": null
+  },
+  {
+    "n": 100,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench supports the upper back as the hip-held weight rises and lowers.",
+    "duplicateOf": null
+  },
+  {
+    "n": 101,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Side-held dumbbell rises laterally with a soft elbow.",
+    "duplicateOf": null
+  },
+  {
+    "n": 102,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Backward step and alternating return distinguish the lunge from a fixed split squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 103,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hip-width stance and one-hand loading allow an offset Romanian hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 104,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Staggered feet remain planted through the single-load split squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 105,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Opposite-hand load and explicit one-leg stance distinguish this from row 103.",
+    "duplicateOf": null
+  },
+  {
+    "n": 106,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both arms share a load during straight-elbow retraction from a hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 107,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Elbow drive distinguishes this shared-load row from row 106.",
+    "duplicateOf": null
+  },
+  {
+    "n": 108,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two hands share one pressing load and the floor limits descent.",
+    "duplicateOf": null
+  },
+  {
+    "n": 109,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "A flat pad blocks the shared central weight from reaching the torso and no raised or open rowing bench is linked.",
+    "duplicateOf": null
+  },
+  {
+    "n": 110,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A shared grip permits simultaneous elbow flexion in front of the inclined seat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 111,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Inclined seating permits a shared overhead load distinct from the chest press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 112,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Posterior deltoid is classified as a primary shoulder flexor in a forward overhead press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 113,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two independent weights can be pressed and lowered above the supported chest.",
+    "duplicateOf": null
+  },
+  {
+    "n": 114,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hanging weights clear both sides of the torso during the hinged row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 115,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Palms forward and fixed elbows specify a bilateral supinated curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 116,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two side loads and an elevated rear foot differ from the chest load in row 97.",
+    "duplicateOf": null
+  },
+  {
+    "n": 117,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both heels rise under two hand-held loads.",
+    "duplicateOf": null
+  },
+  {
+    "n": 118,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The same standing soft-knee hinge and hip-driven return as row 136 are cued without a distinct floor pull.",
+    "duplicateOf": 136
+  },
+  {
+    "n": 119,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Floor support limits the paired soft-elbow fly.",
+    "duplicateOf": null
+  },
+  {
+    "n": 120,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Upper-arm floor contact defines the bottom of the paired press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 121,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The joint action specifies elbow extension and the pattern a press despite the soft-elbow fly arc.",
+    "duplicateOf": null
+  },
+  {
+    "n": 122,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two nearly straight arms lift separate weights forward.",
+    "duplicateOf": null
+  },
+  {
+    "n": 123,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Shoulder-held weights and hip and knee descent support a front squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 124,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Inward palms distinguish these paired curls from row 115.",
+    "duplicateOf": null
+  },
+  {
+    "n": 125,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Inclined sitting and two separate weights distinguish this curl from row 110.",
+    "duplicateOf": null
+  },
+  {
+    "n": 126,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Incline support and a fixed soft bend permit a paired chest fly.",
+    "duplicateOf": null
+  },
+  {
+    "n": 127,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Separate weights clear the incline pad on each side during the row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 128,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Ends in the lowered lateral stance without pushing off the bent leg to return upright.",
+    "duplicateOf": null
+  },
+  {
+    "n": 129,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two lateral arcs with elbow lead match shoulder abduction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 130,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Prone support and straight elbows distinguish this from the incline row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 131,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Knee dip and leg drive into lockout distinguish this from a strict press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 132,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Forward hinge directs resistance against the rear-delt sweep.",
+    "duplicateOf": null
+  },
+  {
+    "n": 133,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Palms toward the front of the thighs can maintain the specified pronation during curls.",
+    "duplicateOf": null
+  },
+  {
+    "n": 134,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Alternating backward steps with paired weights differ from stationary split squats.",
+    "duplicateOf": null
+  },
+  {
+    "n": 135,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Level palms-down forearms permit paired wrist extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 136,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Standing hip hinge and close thigh path match the Romanian deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 137,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The shrug follows full hip extension and resets separately.",
+    "duplicateOf": null
+  },
+  {
+    "n": 138,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two shoulder-level loads press overhead without a leg dip.",
+    "duplicateOf": null
+  },
+  {
+    "n": 139,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Straight elbows isolate paired shoulder elevation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 140,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Fixed upper arms and paired neutral grips allow elbow extension on the bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 141,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Stable staggered feet distinguish this from alternating lunges.",
+    "duplicateOf": null
+  },
+  {
+    "n": 142,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hip and knee drive precede the shrug, distinct from the soft-knee hinge combination.",
+    "duplicateOf": null
+  },
+  {
+    "n": 143,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Alternating forward steps under two side loads allow a walking lunge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 144,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two independent loads press over the upper chest from inclined support.",
+    "duplicateOf": null
+  },
+  {
+    "n": 145,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Kneeling with two loads distinguishes this from the seated shared-load extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 146,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Single-leg support makes the stance ankle bear both loads.",
+    "duplicateOf": null
+  },
+  {
+    "n": 147,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Countdown suits a stationary braced kneeling wheel hold with vest resistance.",
+    "duplicateOf": null
+  },
+  {
+    "n": 148,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The vest stays on the torso for a standing hip hinge with no deadlift pickup or hand load to engage the listed forearms.",
+    "duplicateOf": null
+  },
+  {
+    "n": 149,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hands on the bench create the inclined line for a timed static plank.",
+    "duplicateOf": null
+  },
+  {
+    "n": 150,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Full hanging pull with secured vest supports body-weight repetitions.",
+    "duplicateOf": null
+  },
+  {
+    "n": 151,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Floor plank and vest provide resistance through the lowering and pressing phases.",
+    "duplicateOf": null
+  },
+  {
+    "n": 152,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Execution explicitly alternates sides while laterality specifies unilateral work.",
+    "duplicateOf": null
+  },
+  {
+    "n": 153,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both rings support the vested body through descent and return to straight arms.",
+    "duplicateOf": null
+  },
+  {
+    "n": 154,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Suspended feet and floor-supported hands permit a timed vested plank.",
+    "duplicateOf": null
+  },
+  {
+    "n": 155,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "Both hands occupy the rings and no elevated foot support is linked.",
+    "duplicateOf": null
+  },
+  {
+    "n": 156,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Leaning back with planted feet allows a vested row through elbow drive and return.",
+    "duplicateOf": null
+  },
+  {
+    "n": 157,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Torso-mounted load and bilateral hip and knee drive match a squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 158,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Vest loads both ankles during controlled heel raises.",
+    "duplicateOf": null
+  },
+  {
+    "n": 159,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Count-up tracking represents continuous walking with a secured vest.",
+    "duplicateOf": null
+  }
+]

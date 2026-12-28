@@ -1,0 +1,34 @@
+from pathlib import Path
+src=Path('exercise_library_generator_pkg')
+p=src/'movement_contract.py'
+s=p.read_text()
+a=s.index("    intent = (row.get('planningProfile') or {}).get('movementPlan') or {}")
+b=s.index('\n',a)+1
+s=s[:b]+r'''    if (intent.get('contact') in ('body', 'torso') and intent.get('pattern') == 'horizontal_press'
+            and intent.get('position') == 'supine' and intent.get('bearing', '').startswith(('floor', 'bench_'))):
+        reasons.append('A face-up supported torso cannot load a forward press through its own weight.')
+    # An attached surface does not supply a separate portable accessory.
+    linked = [items.get(k, {}) for k in row.get('requiredAccessoryEquipmentIds', [])]
+    for prop in set(re.findall(r'\b(?:with|using|over|onto) (?:a |an |the )?(?:barbell |bar |foam )?(pad|block|mat|towel)\b', cues)):
+        if not any(prop in re.findall('[a-z]+', item.get('name', '').lower()) for item in linked):
+            reasons.append(f'Setup requires a separate {prop} absent from the linked accessories.')
+''' +s[b:]
+p.write_text(s)
+p=src/'generator.py'
+s=p.read_text()
+s=s.replace('            return row["id"], complete_instructions(row, items, client, planning_calls)','''            if inventory_cache is not None:
+                path = inventory_cache.review_path("confirmed-instructions-v1", row, equipment)
+                cached = inventory_cache.get_draft(path)
+                if cached == dict.fromkeys(INSTRUCTIONS, "ok"):
+                    return row["id"], cached
+            decisions = complete_instructions(row, items, client, planning_calls)
+            if inventory_cache is not None and decisions == dict.fromkeys(INSTRUCTIONS, "ok"):
+                path = inventory_cache.review_path("confirmed-instructions-v1", row, equipment)
+                inventory_cache.put_draft(path, decisions)
+            return row["id"], decisions''')
+p.write_bytes(s.replace('\n','\r\n').encode())
+p=Path('tests/test_catalogue_discovery.py')
+s=p.read_text().replace("            if 'proposals' in data:", """            if 'requiredCues' in data:
+                return json.dumps({'M0': dict.fromkeys(data['requiredCues'], 'ok')})
+            if 'proposals' in data:""",1)
+p.write_text(s)

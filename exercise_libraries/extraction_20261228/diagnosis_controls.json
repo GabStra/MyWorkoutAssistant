@@ -1,0 +1,166 @@
+{
+  "fixed": {
+    "publishedPerPair": {
+      "1": 15,
+      "0": 7
+    },
+    "coPublished": [],
+    "additionalAlerts": [
+      {
+        "n": 156,
+        "verdict": "issue",
+        "reasons": [
+          "lossy target mapping"
+        ]
+      },
+      {
+        "n": 158,
+        "verdict": "issue",
+        "reasons": [
+          "lossy target mapping"
+        ]
+      },
+      {
+        "n": 165,
+        "verdict": "ok",
+        "reasons": [
+          "Unclosed position transition: standing to split"
+        ]
+      },
+      {
+        "n": 179,
+        "verdict": "issue",
+        "reasons": [
+          "Unclosed position transition: standing to squat"
+        ]
+      },
+      {
+        "n": 203,
+        "verdict": "ok",
+        "reasons": [
+          "Unclosed position transition: standing to split"
+        ]
+      },
+      {
+        "n": 261,
+        "verdict": "issue",
+        "reasons": [
+          "required bench with only floor contact"
+        ]
+      },
+      {
+        "n": 263,
+        "verdict": "issue",
+        "reasons": [
+          "required bench with only floor contact"
+        ]
+      },
+      {
+        "n": 376,
+        "verdict": "ok",
+        "reasons": [
+          "Unclosed position transition: standing to split"
+        ]
+      },
+      {
+        "n": 377,
+        "verdict": "issue",
+        "reasons": [
+          "Unclosed elbows transition: bent to straight"
+        ]
+      }
+    ]
+  },
+  "fresh": {
+    "publishedPerPair": {
+      "1": 14,
+      "0": 7,
+      "2": 1
+    },
+    "coPublished": [
+      [
+        354,
+        133
+      ]
+    ],
+    "additionalAlerts": [
+      {
+        "n": 64,
+        "verdict": "ok",
+        "reasons": [
+          "Unclosed position transition: standing to split"
+        ]
+      },
+      {
+        "n": 96,
+        "verdict": "issue",
+        "reasons": [
+          "lossy target mapping"
+        ]
+      },
+      {
+        "n": 156,
+        "verdict": "issue",
+        "reasons": [
+          "lossy target mapping"
+        ]
+      },
+      {
+        "n": 158,
+        "verdict": "issue",
+        "reasons": [
+          "lossy target mapping"
+        ]
+      },
+      {
+        "n": 179,
+        "verdict": "issue",
+        "reasons": [
+          "Unclosed position transition: standing to split"
+        ]
+      },
+      {
+        "n": 226,
+        "verdict": "ok",
+        "reasons": [
+          "Unclosed position transition: standing to split"
+        ]
+      },
+      {
+        "n": 231,
+        "verdict": "ok",
+        "reasons": [
+          "Unclosed position transition: standing to squat"
+        ]
+      },
+      {
+        "n": 261,
+        "verdict": "issue",
+        "reasons": [
+          "required bench with only floor contact"
+        ]
+      },
+      {
+        "n": 263,
+        "verdict": "issue",
+        "reasons": [
+          "required bench with only floor contact"
+        ]
+      },
+      {
+        "n": 312,
+        "verdict": "ok",
+        "reasons": [
+          "Unclosed position transition: standing to split"
+        ]
+      },
+      {
+        "n": 377,
+        "verdict": "issue",
+        "reasons": [
+          "Unclosed elbows transition: bent to straight"
+        ]
+      }
+    ]
+  }
+}

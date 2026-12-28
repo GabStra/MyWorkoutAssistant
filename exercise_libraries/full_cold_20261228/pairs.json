@@ -1,0 +1,217 @@
+[
+  {
+    "a": 6,
+    "b": 241,
+    "reason": "Check whether both incline extensions use the same seated position and upper-arm angle."
+  },
+  {
+    "a": 9,
+    "b": 221,
+    "reason": "Check whether the single dumbbell is held in one hand or both during the hinge."
+  },
+  {
+    "a": 10,
+    "b": 89,
+    "reason": "Compare cable height and pulling direction in the one-arm row."
+  },
+  {
+    "a": 10,
+    "b": 128,
+    "reason": "Compare cable height and pulling direction in the one-arm row."
+  },
+  {
+    "a": 11,
+    "b": 129,
+    "reason": "Same one-leg calf raise with one dumbbell."
+  },
+  {
+    "a": 15,
+    "b": 204,
+    "reason": "Reverse wrist curl and wrist extension describe the same seated barbell action."
+  },
+  {
+    "a": 17,
+    "b": 50,
+    "reason": "Shoulder press can mean standing overhead press with this pair of dumbbells."
+  },
+  {
+    "a": 19,
+    "b": 80,
+    "reason": "Shoulder press and overhead press label the same split squat combination."
+  },
+  {
+    "a": 20,
+    "b": 176,
+    "reason": "Check whether the shrug uses a one-hand hold."
+  },
+  {
+    "a": 24,
+    "b": 141,
+    "reason": "Compare prone bench angle and elbow path in the supported row."
+  },
+  {
+    "a": 24,
+    "b": 166,
+    "reason": "Compare prone bench angle and elbow path in the supported row."
+  },
+  {
+    "a": 40,
+    "b": 233,
+    "reason": "Check whether the clean uses a power catch or a full squat catch."
+  },
+  {
+    "a": 41,
+    "b": 64,
+    "reason": "Check hand placement relative to the lead leg and whether one or both hands hold the weight."
+  },
+  {
+    "a": 41,
+    "b": 75,
+    "reason": "Check hand placement relative to the lead leg and whether one or both hands hold the weight."
+  },
+  {
+    "a": 44,
+    "b": 86,
+    "reason": "Same single-leg hinge with one dumbbell. Compare loading side."
+  },
+  {
+    "a": 48,
+    "b": 93,
+    "reason": "Check whether the seated pulldown uses an incline bench with the same torso orientation."
+  },
+  {
+    "a": 52,
+    "b": 203,
+    "reason": "Compare backrest angle in the seated shoulder press."
+  },
+  {
+    "a": 64,
+    "b": 75,
+    "reason": "Check hand placement relative to the lead leg and whether one or both hands hold the weight."
+  },
+  {
+    "a": 67,
+    "b": 228,
+    "reason": "Same unilateral cable scapular retraction."
+  },
+  {
+    "a": 68,
+    "b": 196,
+    "reason": "Check curl grip and timing relative to the squat."
+  },
+  {
+    "a": 74,
+    "b": 103,
+    "reason": "Check whether the wrist extension is standing with the same forearm support."
+  },
+  {
+    "a": 82,
+    "b": 249,
+    "reason": "Check whether the generic bent-over row resets on the floor each rep."
+  },
+  {
+    "a": 89,
+    "b": 128,
+    "reason": "Compare cable height and pulling direction in the one-arm row."
+  },
+  {
+    "a": 96,
+    "b": 207,
+    "reason": "Same ring-supported single-leg Romanian deadlift."
+  },
+  {
+    "a": 98,
+    "b": 100,
+    "reason": "Compare cable height and press direction, including whether the diagonal is downward."
+  },
+  {
+    "a": 98,
+    "b": 167,
+    "reason": "Compare cable height and press direction, including whether the diagonal is downward."
+  },
+  {
+    "a": 100,
+    "b": 167,
+    "reason": "Compare cable height and press direction, including whether the diagonal is downward."
+  },
+  {
+    "a": 109,
+    "b": 119,
+    "reason": "Check stance and arm path for the unilateral cable reverse fly."
+  },
+  {
+    "a": 111,
+    "b": 239,
+    "reason": "Check whether both bike entries describe seated pedaling."
+  },
+  {
+    "a": 114,
+    "b": 246,
+    "reason": "Same unilateral cable scapular protraction."
+  },
+  {
+    "a": 116,
+    "b": 180,
+    "reason": "Check whether both straight-arm pulldowns use a half-kneeling stance and alternate sides."
+  },
+  {
+    "a": 118,
+    "b": 147,
+    "reason": "Same ring-supported single-leg calf raise."
+  },
+  {
+    "a": 122,
+    "b": 236,
+    "reason": "Check whether the rack only serves to unrack the bar for standing calf raises."
+  },
+  {
+    "a": 126,
+    "b": 183,
+    "reason": "Check whether both single-arm reverse flies use an unsupported bent-over torso."
+  },
+  {
+    "a": 133,
+    "b": 209,
+    "reason": "Check free-leg motion and hinge depth in the vested single-leg hinge."
+  },
+  {
+    "a": 135,
+    "b": 206,
+    "reason": "Check whether one arm performs the overhead extension from standing."
+  },
+  {
+    "a": 137,
+    "b": 229,
+    "reason": "Check knee bend and hinge depth for the vested good morning."
+  },
+  {
+    "a": 141,
+    "b": 166,
+    "reason": "Compare prone bench angle and elbow path in the supported row."
+  },
+  {
+    "a": 161,
+    "b": 212,
+    "reason": "Check whether the single-arm lat pulldown is standing."
+  },
+  {
+    "a": 169,
+    "b": 191,
+    "reason": "Compare bench angle and arm use during the dumbbell serratus punch."
+  },
+  {
+    "a": 175,
+    "b": 250,
+    "reason": "Check torso position during unsupported dumbbell scapular retraction."
+  },
+  {
+    "a": 186,
+    "b": 188,
+    "reason": "Check stance and arm path for the unilateral cable chest fly."
+  },
+  {
+    "a": 190,
+    "b": 227,
+    "reason": "Check whether the standing rotation uses one arm on the cable."
+  }
+]

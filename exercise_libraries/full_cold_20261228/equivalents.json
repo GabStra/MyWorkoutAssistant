@@ -1,0 +1,404 @@
+[
+  {
+    "a": 4,
+    "b": 82,
+    "equivalent": false,
+    "reason": "Inclined and flat benches change torso position and support."
+  },
+  {
+    "a": 4,
+    "b": 142,
+    "equivalent": false,
+    "reason": "Inclined and flat benches change torso position and support."
+  },
+  {
+    "a": 7,
+    "b": 186,
+    "equivalent": false,
+    "reason": "High pulley and downward press differ from a forward press."
+  },
+  {
+    "a": 7,
+    "b": 201,
+    "equivalent": true,
+    "reason": "Both press one cable handle forward and down from a high pulley."
+  },
+  {
+    "a": 13,
+    "b": 79,
+    "equivalent": true,
+    "reason": "Both extend two dumbbells overhead seated on an incline."
+  },
+  {
+    "a": 14,
+    "b": 58,
+    "equivalent": true,
+    "reason": "Both prescribe a bilateral hip hinge wearing a vest."
+  },
+  {
+    "a": 23,
+    "b": 268,
+    "equivalent": false,
+    "reason": "Unilateral shrug versus both shoulders lifting one shared dumbbell."
+  },
+  {
+    "a": 25,
+    "b": 355,
+    "equivalent": true,
+    "reason": "Both combine a split squat with a two-dumbbell overhead press."
+  },
+  {
+    "a": 27,
+    "b": 84,
+    "equivalent": false,
+    "reason": "Only one specifies loading on the front-leg side."
+  },
+  {
+    "a": 27,
+    "b": 226,
+    "equivalent": false,
+    "reason": "Only one specifies loading on the front-leg side."
+  },
+  {
+    "a": 27,
+    "b": 277,
+    "equivalent": false,
+    "reason": "Only one specifies loading on the front-leg side."
+  },
+  {
+    "a": 29,
+    "b": 166,
+    "equivalent": true,
+    "reason": "Both sweep one cable handle outward and back at chest height while standing."
+  },
+  {
+    "a": 33,
+    "b": 158,
+    "equivalent": false,
+    "reason": "Inclined and flat benches change torso position and support."
+  },
+  {
+    "a": 34,
+    "b": 135,
+    "equivalent": false,
+    "reason": "Inclined and flat benches change torso position and support."
+  },
+  {
+    "a": 34,
+    "b": 145,
+    "equivalent": false,
+    "reason": "Inclined and flat benches change torso position and support."
+  },
+  {
+    "a": 35,
+    "b": 129,
+    "equivalent": false,
+    "reason": "Only the Pendlay row specifies an explosive pull and a floor return each rep."
+  },
+  {
+    "a": 35,
+    "b": 204,
+    "equivalent": false,
+    "reason": "Only the Pendlay row specifies an explosive pull and a floor return each rep."
+  },
+  {
+    "a": 42,
+    "b": 113,
+    "equivalent": false,
+    "reason": "The generic clean lacks cues to establish catch depth or technique."
+  },
+  {
+    "a": 42,
+    "b": 176,
+    "equivalent": true,
+    "reason": "The partial-squat shoulder catch describes a barbell power clean."
+  },
+  {
+    "a": 44,
+    "b": 235,
+    "equivalent": false,
+    "reason": "One hand on a handle versus both hands on rope ends."
+  },
+  {
+    "a": 45,
+    "b": 260,
+    "equivalent": false,
+    "reason": "One dumbbell held with both hands versus one-handed loading."
+  },
+  {
+    "a": 47,
+    "b": 113,
+    "equivalent": false,
+    "reason": "The generic clean lacks cues to establish catch depth or technique."
+  },
+  {
+    "a": 47,
+    "b": 176,
+    "equivalent": true,
+    "reason": "The partial-squat shoulder catch describes a barbell power clean."
+  },
+  {
+    "a": 50,
+    "b": 347,
+    "equivalent": true,
+    "reason": "Both are standing one-arm cable flies with the pulley behind."
+  },
+  {
+    "a": 71,
+    "b": 268,
+    "equivalent": false,
+    "reason": "Unilateral shrug versus both shoulders lifting one shared dumbbell."
+  },
+  {
+    "a": 72,
+    "b": 150,
+    "equivalent": false,
+    "reason": "Standing versus half-kneeling with the right arm working."
+  },
+  {
+    "a": 72,
+    "b": 189,
+    "equivalent": false,
+    "reason": "Standing versus half-kneeling with the right arm working."
+  },
+  {
+    "a": 74,
+    "b": 104,
+    "equivalent": true,
+    "reason": "Both protract one shoulder blade against a cable with the elbow straight."
+  },
+  {
+    "a": 80,
+    "b": 166,
+    "equivalent": true,
+    "reason": "Both sweep one cable handle outward and back at chest height while standing."
+  },
+  {
+    "a": 82,
+    "b": 141,
+    "equivalent": false,
+    "reason": "Inclined and flat benches change torso position and support."
+  },
+  {
+    "a": 84,
+    "b": 226,
+    "equivalent": false,
+    "reason": "The first leaves grip unspecified, so one-handed loading is uncertain."
+  },
+  {
+    "a": 88,
+    "b": 236,
+    "equivalent": false,
+    "reason": "Only one prescribes a diagonal pull down from a high pulley."
+  },
+  {
+    "a": 88,
+    "b": 265,
+    "equivalent": false,
+    "reason": "Only one prescribes a diagonal pull down from a high pulley."
+  },
+  {
+    "a": 88,
+    "b": 345,
+    "equivalent": false,
+    "reason": "Only one prescribes a diagonal pull down from a high pulley."
+  },
+  {
+    "a": 89,
+    "b": 155,
+    "equivalent": true,
+    "reason": "Both pull a high cable down with one bent arm while standing."
+  },
+  {
+    "a": 90,
+    "b": 98,
+    "equivalent": false,
+    "reason": "Inclined and flat benches change torso position and support."
+  },
+  {
+    "a": 102,
+    "b": 331,
+    "equivalent": false,
+    "reason": "Two-handed overhead extension versus single-arm extension."
+  },
+  {
+    "a": 107,
+    "b": 347,
+    "equivalent": true,
+    "reason": "Both are standing one-arm cable flies with the pulley behind."
+  },
+  {
+    "a": 115,
+    "b": 273,
+    "equivalent": true,
+    "reason": "Both hinge forward for a one-arm dumbbell reverse fly."
+  },
+  {
+    "a": 121,
+    "b": 155,
+    "equivalent": true,
+    "reason": "Both pull a high cable down with one bent arm while standing."
+  },
+  {
+    "a": 129,
+    "b": 253,
+    "equivalent": false,
+    "reason": "Only the Pendlay row specifies an explosive pull and a floor return each rep."
+  },
+  {
+    "a": 135,
+    "b": 145,
+    "equivalent": true,
+    "reason": "Both row two dumbbells prone on a flat bench."
+  },
+  {
+    "a": 135,
+    "b": 187,
+    "equivalent": false,
+    "reason": "Inclined and flat benches change torso position and support."
+  },
+  {
+    "a": 141,
+    "b": 142,
+    "equivalent": false,
+    "reason": "Inclined and flat benches change torso position and support."
+  },
+  {
+    "a": 145,
+    "b": 187,
+    "equivalent": false,
+    "reason": "Inclined and flat benches change torso position and support."
+  },
+  {
+    "a": 150,
+    "b": 248,
+    "equivalent": false,
+    "reason": "Standing versus half-kneeling with the right arm working."
+  },
+  {
+    "a": 157,
+    "b": 285,
+    "equivalent": true,
+    "reason": "Both pedal seated on a spin bike."
+  },
+  {
+    "a": 159,
+    "b": 225,
+    "equivalent": true,
+    "reason": "Both use one hand on rings for a single-leg hip hinge."
+  },
+  {
+    "a": 170,
+    "b": 222,
+    "equivalent": false,
+    "reason": "Rack-loaded bar across the upper back versus a hand-held bar without specified back placement."
+  },
+  {
+    "a": 186,
+    "b": 201,
+    "equivalent": false,
+    "reason": "High pulley and downward press differ from a forward press."
+  },
+  {
+    "a": 189,
+    "b": 248,
+    "equivalent": false,
+    "reason": "Standing versus half-kneeling with the right arm working."
+  },
+  {
+    "a": 195,
+    "b": 217,
+    "equivalent": true,
+    "reason": "Both perform a bilateral hip hinge holding one dumbbell in one hand."
+  },
+  {
+    "a": 195,
+    "b": 250,
+    "equivalent": false,
+    "reason": "One dumbbell held with both hands versus one-handed loading."
+  },
+  {
+    "a": 204,
+    "b": 253,
+    "equivalent": false,
+    "reason": "Only the Pendlay row specifies an explosive pull and a floor return each rep."
+  },
+  {
+    "a": 223,
+    "b": 255,
+    "equivalent": true,
+    "reason": "Both retract one shoulder blade against a cable with the elbow straight."
+  },
+  {
+    "a": 226,
+    "b": 277,
+    "equivalent": false,
+    "reason": "The second gives only the stance and hold, with no squat execution."
+  },
+  {
+    "a": 227,
+    "b": 351,
+    "equivalent": true,
+    "reason": "Both extend the wrists with a palms-down barbell grip while seated."
+  },
+  {
+    "a": 236,
+    "b": 265,
+    "equivalent": true,
+    "reason": "Both row a single cable handle straight back while standing."
+  },
+  {
+    "a": 236,
+    "b": 345,
+    "equivalent": true,
+    "reason": "Both row a single cable handle straight back while standing."
+  },
+  {
+    "a": 237,
+    "b": 324,
+    "equivalent": true,
+    "reason": "Both use ring support for a standing single-leg calf raise."
+  },
+  {
+    "a": 239,
+    "b": 349,
+    "equivalent": false,
+    "reason": "Kneeling versus standing wrist extension."
+  },
+  {
+    "a": 249,
+    "b": 323,
+    "equivalent": true,
+    "reason": "Both hinge forward and retract the shoulder blades with two dumbbells and straight elbows."
+  },
+  {
+    "a": 259,
+    "b": 358,
+    "equivalent": true,
+    "reason": "Both follow a squat with a two-dumbbell curl to shoulder height."
+  },
+  {
+    "a": 261,
+    "b": 353,
+    "equivalent": true,
+    "reason": "Both hinge on one leg with a dumbbell in the opposite hand."
+  },
+  {
+    "a": 262,
+    "b": 331,
+    "equivalent": false,
+    "reason": "Two-handed overhead extension versus single-arm extension."
+  },
+  {
+    "a": 269,
+    "b": 291,
+    "equivalent": true,
+    "reason": "Both press two dumbbells overhead from standing."
+  },
+  {
+    "a": 286,
+    "b": 304,
+    "equivalent": true,
+    "reason": "Both prescribe a single-leg hip hinge wearing a vest."
+  }
+]

@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Full exercise library • Blind audit</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:3vw;max-width:1220px;font:15px/1.5 system-ui;color:#162d38;background:#f6f7f5}
+h1{font-size:clamp(28px,4vw,48px);line-height:1.15;letter-spacing:-.04em;margin:.4em 0}h2{font-size:21px;margin:1.4em 0 .4em}
+header{color:#126454;letter-spacing:.14em;font-size:12px;font-weight:700}p{margin:.5em 0 1em;color:#435962;max-width:90ch}
+.cards,nav{display:flex;flex-wrap:wrap;gap:10px}.cards>div{flex:1;min-width:145px;background:#fff;border:1px solid #dfe6e2;padding:16px;border-radius:12px}
+.cards span,small{font-size:13px;color:#51676c}.cards strong{font-size:34px;display:block;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #dce4e1;padding:8px}th:first-child{text-align:left}thead{background:#e5efeb;font-size:13px}
+nav{margin-top:1em}select,input{font:inherit;border:1px solid #b5c5c3;background:white;color:inherit;padding:8px;border-radius:6px;max-width:100%}input{flex:1;min-width:170px}
+details{margin:.5em 0;padding:13px 15px;border-radius:8px;background:#fff;border:1px solid #e1e8e5}summary{cursor:pointer;line-height:1.7}summary b{margin-right:8px}em{display:inline-block;font:600 12px system-ui;padding:4px 8px;border-radius:6px;margin-right:8px;background:#dbefe4;color:#164b37}.issue{background:#fce5dc;color:#973414}.uncertain{background:#fbf0c9;color:#725400}section{overflow:auto}#count{margin:12px 0;color:#435962}details p{margin:8px 0}.note{font-size:13px}a{color:#096853}
+</style><header>MY WORKOUT ASSISTANT &nbsp; / &nbsp; 27 DEC 2026</header>
+<h1>Full exercise library audit</h1>
+<p>Independent reviewers assessed the movement instructions, equipment and muscle roles without the automated verdicts. OK means no material issue was identified in the description. No physical testing was performed.</p>
+<div class="cards">@@CARDS@@</div>
+<h2>Coverage by equipment</h2><section><table><thead><tr><th>Primary</th><th>Previous</th><th>Current</th><th>Previous OK</th><th>Current OK</th><th>Issues</th><th>Uncertain</th></tr></thead><tbody>@@GRID@@</tbody></table></section>
+<h2>Review individual exercises</h2>
+<p class="note">Select Previous to inspect absent setups. Matches use the normalized label, primary device and linked accessories. Manually confirmed renames are included as matches. Other possible aliases can appear in both Added and Absent. Pattern coverage counts distinct primary equipment and endorsed pattern pairs.</p>
+<nav><select id="edition" aria-label="Generation"><option>Current</option><option>Previous</option></select>
+<select id="change" aria-label="Setup overlap"><option value="">All setups</option><option>Matched</option><option>Added</option><option>Absent</option></select>
+<select id="verdict" aria-label="Independent verdict"><option value="">All verdicts</option><option value="issue">Issues</option><option value="uncertain">Uncertain</option><option value="ok">OK</option></select>
+<select id="category" aria-label="Issue category"><option value="">All categories</option></select>
+<select id="device" aria-label="Equipment"><option value="">All equipment</option></select>
+<input type="search" id="search" aria-label="Search" placeholder="Exercise, muscle or cue"></nav>
+<div id="count" aria-live="polite"></div><main></main>
+<script>
+const data=@@DATA@@, el=id=>document.getElementById(id);
+function fill(id,k){for(const value of [...new Set(data.map(r=>r[k]))].sort())el(id).add(new Option(value,value))}
+fill('category','category');fill('device','gear');
+function line(node,title,value){if(!value||!value.length)return;let p=document.createElement('p'),b=document.createElement('b');b.textContent=title+'  ';p.append(b,Array.isArray(value)?value.join(' • '):value);node.append(p)}
+function render(){
+let list=data.filter(r=>[['edition','set'],['verdict','verdict'],['category','category'],['device','gear'],['change','change']].every(([id,k])=>!el(id).value||el(id).value===r[k])&&JSON.stringify(r).toLowerCase().includes(el('search').value.toLowerCase().trim()));
+const rank={issue:0,uncertain:1,ok:2};list.sort((a,b)=>rank[a.verdict]-rank[b.verdict]||a.name.localeCompare(b.name));el('count').textContent=list.length+' entries';
+const main=document.querySelector('main');main.replaceChildren();
+for(const r of list){let box=document.createElement('details'),head=document.createElement('summary'),title=document.createElement('b'),tag=document.createElement('em');tag.className=r.verdict;tag.textContent=r.verdict.toUpperCase();title.textContent=r.name;head.append(tag,title,r.gear+' · '+r.change+' · #'+r.n);box.append(head);
+line(box,r.category==='none'?'Independent assessment':r.category.toUpperCase(),r.reason);line(box,'Duplicate of',r.duplicateName);line(box,'Other generation',r.pair? r.pair+(r.before?' ('+r.before+')':''):'');line(box,'Linked accessories',r.accessories);line(box,'Setup',r.setupCue);line(box,'Movement',r.executionCue);line(box,'Joint action',r.jointAction);line(box,'Primary',r.primaryMuscles);line(box,'Secondary',r.secondary);line(box,'Tracking',r.tracking);line(box,'Pattern',r.patterns);line(box,'Support',r.support);line(box,'Automated verdict',r.validator);line(box,'Automated flags',r.flags);main.append(box)}
+}
+el('change').onchange=()=>{if(el('change').value==='Absent')el('edition').value='Previous';if(el('change').value==='Added')el('edition').value='Current';render()};
+el('edition').onchange=()=>{el('change').value='';render()};
+document.querySelector('nav').oninput=render;render()
+</script></html>

@@ -1,0 +1,89 @@
+{
+  "format": "myworkoutassistant.exercise-library",
+  "schemaVersion": 2,
+  "exerciseDefinitions": [
+    {
+      "name": "Seated Stationary Bike Pedaling",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_CALVES",
+        "BACK_HAMSTRING"
+      ],
+      "exerciseCategory": null,
+      "id": "539b7325-d616-5087-a4a9-af96b7928373",
+      "planningProfile": {
+        "version": 1,
+        "binding": "7032c01427c01bff9e2160f22c5ba07208de7ad85c589855e74fa47f88263e48",
+        "derived": {
+          "name": "Seated Stationary Bike Pedaling",
+          "type": "COUNTUP",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "calves",
+              "hamstrings"
+            ]
+          },
+          "implement": "Spin Bike",
+          "accessories": [],
+          "selectableLoad": null
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "locomotion",
+          "commonMistake": "Rocking the torso excessively or pedaling with uneven, jerky strokes.",
+          "patterns": [
+            "locomotion"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "focus": [
+            "quads"
+          ],
+          "laterality": "alternating",
+          "support": "machine",
+          "preparation": "seated",
+          "setupCue": "Sit with both feet on the machine pedals.",
+          "executionCue": "Alternate legs through smooth pedal strokes.",
+          "jointAction": "Alternating hip and knee flexion and extension.",
+          "demands": [
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "progression",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    }
+  ],
+  "exerciseMovements": [],
+  "equipments": [
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [],
+  "planningReview": {
+    "version": 1,
+    "conflicts": []
+  }
+}

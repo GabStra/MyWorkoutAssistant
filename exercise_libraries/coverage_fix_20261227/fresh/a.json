@@ -1,0 +1,227 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "Light ring support permits a bilateral squat."
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "reason": "Holding heels back resists knee extension from gravity."
+  },
+  {
+    "n": 3,
+    "verdict": "uncertain",
+    "reason": "Raised thighs mainly load hip flexors. No pelvic curl or explicit abdominal brace distinguishes the abs target."
+  },
+  {
+    "n": 4,
+    "verdict": "ok",
+    "reason": "One-leg stance makes the working calf clear despite plural heel wording."
+  },
+  {
+    "n": 5,
+    "verdict": "uncertain",
+    "reason": "Straight-arm shoulder extension from a hang suggests a lever, but body path and scapular action are unclear."
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "reason": "Rack and upper-back placement match a back squat."
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "Straight elbows isolate scapular retraction in the hinge."
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "Fixed upper arms and elbow flexion load biceps."
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "Level pronated forearms permit resisted wrist extension."
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "reason": "Soft knees and hips back define a loaded hinge."
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "Shoulder elevation lifts the bar through the traps."
+  },
+  {
+    "n": 12,
+    "verdict": "uncertain",
+    "reason": "Bar placement is unclear and a bar hanging in front may obstruct the lead thigh."
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "Hinged torso and elbows toward ribs define a row."
+  },
+  {
+    "n": 14,
+    "verdict": "uncertain",
+    "reason": "Seated bar clearance over the thighs depends on unspecified grip and bar position."
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "Overhead bar path and elbow extension load the deltoids."
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "Lateral tension at arm length creates a rotational challenge."
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "reason": "Turning away from the pulley loads trunk rotation."
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "reason": "Rear pulley resists a forward chest press."
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "High pulley resists pulling the elbow down."
+  },
+  {
+    "n": 20,
+    "verdict": "ok",
+    "reason": "One hand loads a two-leg hip hinge from below."
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "Front pulley resists the backward elbow drive."
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "Low cable provides resistance as both legs extend."
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "reason": "One-hand elbow flexion loads the biceps."
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "reason": "Hinged posture and single elbow drive match an unsupported row."
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "Supine one-arm press uses the floor for support."
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "reason": "Single shoulder-level load is pressed overhead."
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "reason": "Single-hand load and bilateral hip extension are compatible."
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "reason": "Split stance biases the front leg under offset load."
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "reason": "Forward arm elevation loads anterior deltoid."
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "Sideways elevation is a one-arm lateral raise."
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "Two dumbbells and both elbows moving back define a bilateral row."
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "reason": "Both arms lift forward against gravity."
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "reason": "Both arms abduct against gravity with soft elbows."
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "reason": "Shoulder-level pair is pressed overhead."
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "reason": "Two dumbbells load the soft-knee hip hinge."
+  },
+  {
+    "n": 36,
+    "verdict": "ok",
+    "reason": "Shoulder elevation lifts both dumbbells."
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "reason": "Both legs extend under paired loads."
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "reason": "Saddle support distinguishes seated pedaling."
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "reason": "Standing on pedals distinguishes out-of-saddle cycling."
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "reason": "Vest loads the torso during hip extension."
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "reason": "Vest adds load to a bar hang and pull."
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "reason": "Low rings and grounded heels enable a weighted inverted row."
+  },
+  {
+    "n": 43,
+    "verdict": "ok",
+    "reason": "Front-foot bias distinguishes the vested split stance."
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "reason": "Vest loads bilateral hip and knee extension."
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "reason": "Upright alternating steps carry the secured vest."
+  }
+]

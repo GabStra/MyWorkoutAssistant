@@ -25,6 +25,16 @@ def name_conflicts(plan, description, primary_type):
     name = ' '.join(re.findall('[a-z]+', description['name'].casefold()))
     words = set(name.split())
     reasons = []
+    from .phase_kinematics import AXES
+    from .plan_cues import MOTION
+    # Only an unambiguous single-stage anatomical label can contradict a
+    # known working direction. A return or a sequence may contain both.
+    motion = plan.get('motion')
+    if (motion in AXES and plan.get('mode') == 'effort'
+            and plan.get('extension', {}).get('kind') != 'sequence'):
+        named = [verb for verb, noun in MOTION.items() if noun in words]
+        if len(named) == 1 and AXES[named[0]] == AXES[motion][::-1]:
+            reasons.append(f'Named {MOTION[named[0]]} opposes the planned {motion} action')
     for word, posture in POSTURES.items():
         if word == 'standing' and plan['position'] == 'hinged':
             continue
@@ -35,7 +45,7 @@ def name_conflicts(plan, description, primary_type):
             reasons.append(f'Name claims an unsupported implement ({word})')
     if words & {'dumbbell', 'dumbbells'} and primary_type not in ('DUMBBELL', 'DUMBBELLS'):
         reasons.append('Name claims a dumbbell without a matching implement')
-    if words & {'ring', 'rings'} and not set(plan['supports'].values()) & {'hang', 'balance', 'suspend_feet'}:
+    if words & {'ring', 'rings'} and not set(plan['supports'].values()) & {'hang', 'balance', 'suspend_feet', 'press_support'}:
         reasons.append('Name requires an unplanned ring support')
     if plan['gripHands']:
         for count, claim in [(1, 'one|single'), (2, 'two|both|double')]:

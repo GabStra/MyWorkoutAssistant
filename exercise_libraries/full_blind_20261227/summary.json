@@ -1,0 +1,255 @@
+{
+  "previous": {
+    "total": 296,
+    "verdicts": {
+      "ok": 200,
+      "issue": 70,
+      "uncertain": 26
+    },
+    "issues": {
+      "mechanics": 7,
+      "equipment": 22,
+      "metadata": 20,
+      "identity": 7,
+      "duplicate": 12,
+      "tracking": 2
+    },
+    "duplicate_links": 13,
+    "patterns": 81,
+    "unclassified": 17,
+    "ok_patterns": 67,
+    "equipment": {
+      "Accessories only": {
+        "total": 46,
+        "ok": 25,
+        "issue": 17,
+        "uncertain": 4
+      },
+      "Barbell": {
+        "total": 52,
+        "ok": 39,
+        "issue": 11,
+        "uncertain": 2
+      },
+      "Cable": {
+        "total": 53,
+        "issue": 12,
+        "ok": 30,
+        "uncertain": 11
+      },
+      "Dumbbell": {
+        "total": 48,
+        "ok": 33,
+        "issue": 11,
+        "uncertain": 4
+      },
+      "Dumbbell Pair": {
+        "total": 49,
+        "ok": 43,
+        "issue": 5,
+        "uncertain": 1
+      },
+      "Spin Bike": {
+        "total": 6,
+        "ok": 6
+      },
+      "Weight Vest": {
+        "total": 42,
+        "issue": 14,
+        "ok": 24,
+        "uncertain": 4
+      }
+    }
+  },
+  "fresh": {
+    "total": 260,
+    "verdicts": {
+      "ok": 172,
+      "issue": 56,
+      "uncertain": 32
+    },
+    "issues": {
+      "metadata": 17,
+      "identity": 8,
+      "mechanics": 14,
+      "duplicate": 8,
+      "equipment": 7,
+      "tracking": 2
+    },
+    "duplicate_links": 11,
+    "patterns": 67,
+    "unclassified": 27,
+    "ok_patterns": 55,
+    "equipment": {
+      "Accessories only": {
+        "total": 29,
+        "ok": 19,
+        "issue": 6,
+        "uncertain": 4
+      },
+      "Barbell": {
+        "total": 45,
+        "ok": 34,
+        "issue": 10,
+        "uncertain": 1
+      },
+      "Cable": {
+        "total": 44,
+        "uncertain": 20,
+        "ok": 15,
+        "issue": 9
+      },
+      "Dumbbell": {
+        "total": 49,
+        "ok": 35,
+        "issue": 10,
+        "uncertain": 4
+      },
+      "Dumbbell Pair": {
+        "total": 53,
+        "ok": 41,
+        "issue": 11,
+        "uncertain": 1
+      },
+      "Spin Bike": {
+        "total": 6,
+        "ok": 5,
+        "issue": 1
+      },
+      "Weight Vest": {
+        "total": 34,
+        "ok": 23,
+        "issue": 9,
+        "uncertain": 2
+      }
+    }
+  },
+  "overlap": {
+    "matched": 141,
+    "added": 119,
+    "absent": 155
+  },
+  "ok_pattern_gains": [
+    [
+      "Dumbbell",
+      "carry"
+    ],
+    [
+      "Dumbbell Pair",
+      "extension"
+    ],
+    [
+      "Weight Vest",
+      "other"
+    ],
+    [
+      "Weight Vest",
+      "vertical_press"
+    ]
+  ],
+  "ok_pattern_losses": [
+    [
+      "Accessories only",
+      "extension"
+    ],
+    [
+      "Barbell",
+      "extension"
+    ],
+    [
+      "Barbell",
+      "flexion"
+    ],
+    [
+      "Cable",
+      "hinge"
+    ],
+    [
+      "Cable",
+      "isometric"
+    ],
+    [
+      "Cable",
+      "lunge"
+    ],
+    [
+      "Cable",
+      "squat"
+    ],
+    [
+      "Cable",
+      "straight_arm_pull"
+    ],
+    [
+      "Cable",
+      "vertical_press"
+    ],
+    [
+      "Dumbbell",
+      "flexion"
+    ],
+    [
+      "Dumbbell",
+      "rotation"
+    ],
+    [
+      "Dumbbell Pair",
+      "flexion"
+    ],
+    [
+      "Dumbbell Pair",
+      "locomotion"
+    ],
+    [
+      "Spin Bike",
+      "other"
+    ],
+    [
+      "Weight Vest",
+      "hinge"
+    ],
+    [
+      "Weight Vest",
+      "row"
+    ]
+  ],
+  "matched_changes": {
+    "ok to ok": 90,
+    "ok to issue": 16,
+    "issue to ok": 10,
+    "uncertain to uncertain": 6,
+    "issue to issue": 8,
+    "ok to uncertain": 5,
+    "uncertain to issue": 3,
+    "issue to uncertain": 3
+  },
+  "alerts": {
+    "ok REVIEW": 19,
+    "ok PASS": 153,
+    "issue REVIEW": 24,
+    "uncertain PASS": 28,
+    "issue PASS": 31,
+    "uncertain REVIEW": 4,
+    "issue REJECT": 1
+  },
+  "stages": [
+    {
+      "selected": 174,
+      "published": 159,
+      "unresolved": 15,
+      "calls": {
+        "generation": 1783,
+        "review": 2363
+      }
+    },
+    {
+      "selected": 129,
+      "published": 101,
+      "unresolved": 28,
+      "calls": {
+        "generation": 418,
+        "review": 638
+      }
+    }
+  ]
+}

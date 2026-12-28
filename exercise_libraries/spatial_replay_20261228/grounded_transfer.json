@@ -1,0 +1,1415 @@
+{
+  "fixture": "dc940585b53c63712ae285da8c72d43c438573423178fdf2c04dc22cbaf07652",
+  "provider": "https://opencode.ai/zen/go/v1",
+  "model": "deepseek-v4.1-flash",
+  "spatialReadings": {
+    "p1a": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "feet_elevated"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "up"
+    },
+    "p1b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "feet_suspended",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "feet_suspended"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "widens",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "p2a": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "legs_secured",
+            "back_upright",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "legs_secured",
+            "back_upright",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "bench",
+      "spacing": "unknown",
+      "mode": "hold",
+      "joint": "trunk",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "p2b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "standing",
+            "back_upright"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "standing",
+            "back_upright"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "unknown",
+      "joint": "unknown",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "unknown",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "p3a": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "back_upright",
+            "flat_surface",
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "back_upright",
+            "flat_surface",
+            "feet_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "back_upright",
+            "flat_surface",
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "unknown",
+      "mode": "hold",
+      "joint": "hip",
+      "axis": "oblique",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "p3b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "back_upright",
+            "flat_surface",
+            "standing"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "back_upright",
+            "flat_surface",
+            "standing",
+            "feet_elevated"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "back_upright",
+            "flat_surface",
+            "standing"
+          ]
+        }
+      ],
+      "excluded": "bench",
+      "spacing": "unknown",
+      "mode": "effort",
+      "joint": "hip",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "up",
+      "pull": "unknown"
+    },
+    "p4a": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "standing",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "standing",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "narrows",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "up",
+      "pull": "back"
+    },
+    "p4b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "up",
+      "pull": "up"
+    },
+    "p5a": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "flat_surface",
+            "both_hands_gripping",
+            "elbow_cradle"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "bench",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "shoulder",
+      "axis": "oblique",
+      "plane": "vertical",
+      "lever": "right",
+      "travel": "up",
+      "pull": "up"
+    },
+    "p5b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "single",
+      "mode": "effort",
+      "joint": "shoulder",
+      "axis": "oblique",
+      "plane": "horizontal",
+      "lever": "forward",
+      "travel": "right",
+      "pull": "unknown"
+    },
+    "p6a": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "horizontal",
+      "lever": "forward",
+      "travel": "forward",
+      "pull": "forward"
+    },
+    "p6b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "horizontal",
+      "lever": "forward",
+      "travel": "forward",
+      "pull": "back"
+    },
+    "p7a": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "eccentric",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "forward",
+      "travel": "down",
+      "pull": "up"
+    },
+    "p7b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "down",
+      "pull": "down"
+    },
+    "p8a": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "flat_surface",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "spacing": "fixed",
+      "mode": "hold",
+      "joint": "unknown",
+      "axis": "unknown",
+      "plane": "unknown",
+      "lever": "down",
+      "travel": "unknown",
+      "pull": "unknown"
+    },
+    "p8b": {
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "standing",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "spacing": "fixed",
+      "mode": "effort",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "plane": "vertical",
+      "lever": "down",
+      "travel": "left",
+      "pull": "down"
+    }
+  },
+  "physicalIdentities": {
+    "p1a": {
+      "actions": [
+        [
+          "shoulder",
+          "horizontal_adduction"
+        ],
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "shoulder",
+          "horizontal_abduction"
+        ],
+        [
+          "elbow",
+          "extension"
+        ]
+      ],
+      "fixed": [
+        "hip",
+        "knee",
+        "trunk"
+      ],
+      "planes": [
+        "sagittal",
+        "transverse"
+      ],
+      "primary": [
+        "chest",
+        "shoulders",
+        "triceps"
+      ],
+      "stabilizers": [
+        "abs",
+        "glutes",
+        "lowerBack",
+        "quads"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "horizontal_press",
+      "position": "plank",
+      "laterality": "bilateral",
+      "support": "suspended",
+      "grip": "neutral",
+      "stance": "split",
+      "loadSite": "hands"
+    },
+    "p1b": {
+      "actions": [
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "shoulder",
+          "stabilization"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ],
+        [
+          "hip",
+          "stabilization"
+        ],
+        [
+          "knee",
+          "stabilization"
+        ],
+        [
+          "ankle",
+          "stabilization"
+        ],
+        [
+          "scapula",
+          "stabilization"
+        ]
+      ],
+      "fixed": [
+        "ankle",
+        "hip",
+        "knee",
+        "shoulder",
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "chest",
+        "shoulders",
+        "triceps"
+      ],
+      "stabilizers": [
+        "abs",
+        "back",
+        "glutes",
+        "lowerBack",
+        "obliques",
+        "quads"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "horizontal_press",
+      "position": "prone",
+      "laterality": "bilateral",
+      "support": "suspended",
+      "grip": "neutral",
+      "stance": "narrow",
+      "loadSite": "hands"
+    },
+    "p2a": {
+      "actions": [
+        [
+          "trunk",
+          "extension"
+        ],
+        [
+          "hip",
+          "flexion"
+        ]
+      ],
+      "fixed": [
+        "knee"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "abs",
+        "lowerBack"
+      ],
+      "stabilizers": [
+        "glutes",
+        "hamstrings",
+        "quads"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "extension",
+      "position": "seated",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat",
+      "stance": "wide",
+      "loadSite": "body"
+    },
+    "p2b": {
+      "actions": [
+        [
+          "trunk",
+          "stabilization"
+        ]
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "planes": [],
+      "primary": [
+        "abs",
+        "back",
+        "lowerBack",
+        "obliques"
+      ],
+      "stabilizers": [
+        "calves",
+        "forearms",
+        "glutes",
+        "hamstrings",
+        "quads",
+        "tibialis"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isometric",
+      "position": "seated",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat",
+      "stance": "wide"
+    },
+    "p3a": {
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ],
+        [
+          "ankle",
+          "dorsiflexion"
+        ]
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "abs",
+        "lowerBack",
+        "obliques",
+        "quads"
+      ],
+      "stabilizers": [
+        "back",
+        "calves",
+        "chest",
+        "glutes",
+        "hamstrings",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "seated",
+      "laterality": "alternating",
+      "support": "bench",
+      "bench": "flat",
+      "stance": "wide",
+      "loadSite": "body"
+    },
+    "p3b": {
+      "actions": [
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "knee",
+          "flexion"
+        ]
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "quads"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "other",
+      "position": "seated",
+      "laterality": "alternating",
+      "support": "bench",
+      "bench": "upright",
+      "stance": "single",
+      "loadSite": "body"
+    },
+    "p4a": {
+      "actions": [
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "shoulder",
+          "flexion"
+        ]
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "biceps",
+        "forearms",
+        "shoulders"
+      ],
+      "stabilizers": [
+        "abs",
+        "glutes",
+        "lowerBack",
+        "quads",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "grip": "supinated",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "p4b": {
+      "actions": [
+        [
+          "elbow",
+          "flexion"
+        ]
+      ],
+      "fixed": [
+        "shoulder",
+        "trunk",
+        "wrist"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "biceps",
+        "forearms"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack",
+        "shoulders",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "grip": "supinated",
+      "loadSite": "hands"
+    },
+    "p5a": {
+      "actions": [
+        [
+          "shoulder",
+          "external_rotation"
+        ]
+      ],
+      "fixed": [
+        "elbow"
+      ],
+      "planes": [
+        "transverse"
+      ],
+      "primary": [
+        "shoulders"
+      ],
+      "stabilizers": [
+        "abs",
+        "back",
+        "obliques"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "supported",
+      "laterality": "unilateral",
+      "support": "floor",
+      "grip": "neutral",
+      "loadSite": "hands"
+    },
+    "p5b": {
+      "actions": [
+        [
+          "shoulder",
+          "external_rotation"
+        ],
+        [
+          "shoulder",
+          "stabilization"
+        ]
+      ],
+      "fixed": [
+        "elbow",
+        "trunk"
+      ],
+      "planes": [
+        "transverse"
+      ],
+      "primary": [
+        "shoulders"
+      ],
+      "stabilizers": [
+        "abs",
+        "back",
+        "lowerBack"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "grip": "neutral",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "p6a": {
+      "actions": [
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ]
+      ],
+      "fixed": [
+        "scapula",
+        "shoulder",
+        "trunk",
+        "wrist"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "triceps"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack",
+        "obliques",
+        "shoulders"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "standing_supported",
+      "grip": "neutral",
+      "loadSite": "hands"
+    },
+    "p6b": {
+      "actions": [
+        [
+          "elbow",
+          "extension"
+        ]
+      ],
+      "fixed": [
+        "shoulder",
+        "trunk",
+        "wrist"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "triceps"
+      ],
+      "stabilizers": [
+        "abs",
+        "back",
+        "chest",
+        "lowerBack"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "grip": "neutral",
+      "loadSite": "hands"
+    },
+    "p7a": {
+      "actions": [
+        [
+          "elbow",
+          "flexion"
+        ]
+      ],
+      "fixed": [
+        "shoulder",
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "biceps",
+        "forearms"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack",
+        "shoulders"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "grip": "supinated",
+      "loadSite": "hands"
+    },
+    "p7b": {
+      "actions": [
+        [
+          "elbow",
+          "extension"
+        ]
+      ],
+      "fixed": [
+        "shoulder",
+        "trunk"
+      ],
+      "planes": [
+        "sagittal"
+      ],
+      "primary": [
+        "triceps"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack",
+        "shoulders"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "grip": "neutral",
+      "loadSite": "hands"
+    },
+    "p8a": {
+      "actions": [
+        [
+          "shoulder",
+          "internal_rotation"
+        ],
+        [
+          "shoulder",
+          "external_rotation"
+        ]
+      ],
+      "fixed": [
+        "elbow",
+        "scapula",
+        "trunk"
+      ],
+      "planes": [
+        "transverse"
+      ],
+      "primary": [
+        "shoulders"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "grip": "neutral",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "p8b": {
+      "actions": [
+        [
+          "shoulder",
+          "abduction"
+        ]
+      ],
+      "fixed": [
+        "elbow"
+      ],
+      "planes": [
+        "frontal"
+      ],
+      "primary": [
+        "shoulders"
+      ],
+      "stabilizers": [
+        "abs",
+        "lowerBack",
+        "traps"
+      ],
+      "confirmedBraces": [],
+      "contacts": [],
+      "strokes": [],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "grip": "neutral",
+      "loadSite": "hands"
+    }
+  },
+  "spatialChecks": {
+    "p1b": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Take one in each hand and walk your feet back into a plank.",
+        "reason": "The excerpt describes hands on two rings and feet in a plank, but says nothing about feet being attached to separate suspension points; a floor-supported plank is not evidence of foot suspension."
+      }
+    },
+    "p2a": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Sit near one end of a plain flat bench with no straps, pads or attachments. Plant your feet wide on the floor.",
+        "reason": "The premise says the bench support is explicitly excluded; the cue says plain bench, no straps/pads/attachments and sitting/feet planted. That is not explicit exclusion of bench support. A bench for sitting is not back contact evidence."
+      },
+      "No linked restraint for secured legs": {
+        "verdict": "unsupported",
+        "left": "No linked restraint for secured legs",
+        "right": "Keep your heels hooked under the bench's ankle rollers for the entire set.",
+        "reason": "Hooking heels under rollers does not show an actual fastening or restraint; the right also says no straps, pads, or attachments, so the claimed secured-leg restraint is not supported."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe sitting on a plain flat bench and hooking heels under ankle rollers, but do not explicitly state whether a backrest is absent or whether back contact is excluded. The premise about a flat surface lacking an upright backrest is not decisively confirmed or contradicted."
+      }
+    },
+    "p2b": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit near one end of a plain flat bench with no straps, pads or attachments.",
+        "reason": "The right cue only describes a flat bench without attachments; it does not explicitly exclude back contact or state that the bench cannot provide an upright backrest. No positive support for the exclusion."
+      }
+    },
+    "p3a": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Maintain a tall unsupported spine.",
+        "reason": "The cues explicitly require an unsupported spine while sitting astride a bench; that is supported mechanically by activation, not by the bench, and is not evidence that a flat surface can provide an upright backrest."
+      }
+    },
+    "p3b": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Keep your upright spine pressed from pelvis to shoulder blades against the bench's vertical back pad.",
+        "reason": "The right cue explicitly provides a vertical back pad contacting the spine, contradicting the premise that a flat surface cannot provide an upright backrest."
+      }
+    },
+    "p4a": {
+      "Fixed grips on one rigid load require constant hand spacing": {
+        "verdict": "unsupported",
+        "left": "Fixed grips on one rigid load require constant hand spacing",
+        "right": "drawing your hands together until your thumbs touch",
+        "reason": "The cues describe fixed grips, but the instruction to draw the hands together on a rigid bar contradicts fixed spacing, so the premise is not positively supported."
+      }
+    },
+    "p5a": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "constant height throughout the effort",
+        "right": "the hand arcs upward toward the ceiling",
+        "reason": "The hand arcs upward toward the ceiling, so the load's height changes during the effort; a constant-height path is contradicted, not supported."
+      }
+    },
+    "p5b": {
+      "Vertical force cannot resist this level stroke or vertical-axis rotation": {
+        "verdict": "unsupported",
+        "left": "Vertical force cannot resist this level stroke or vertical-axis rotation",
+        "right": "Turn the upper arm outward against gravity so the hand sweeps sideways in a level arc at constant height.",
+        "reason": "The right cue describes a level sideways arc at constant height, which by itself does not establish whether vertical force resists the stroke or vertical-axis rotation; no explicit exclusion or resistance mechanics are given."
+      }
+    },
+    "p6a": {
+      "Load assists the stated working stroke": {
+        "verdict": "unsupported",
+        "left": "Load assists the stated working stroke",
+        "right": "the elbow to drive the handle straight forward at chest height",
+        "reason": "The stated stroke drives the handle straight forward, while the cable pulls the handle straight forward toward the pulley; the cue describes effort against the cable, not the load assisting that stroke."
+      }
+    },
+    "p7b": {
+      "Load assists the stated working stroke": {
+        "verdict": "supported",
+        "left": "Load assists the stated working stroke",
+        "right": "drive the weight down by straightening your elbow against the dumbbell's downward pull",
+        "reason": "The stated working stroke is the concentric triceps effort\u2014straightening the elbow and driving the weight down. The dumbbell's downward pull opposes that motion, so the load does not assist the working stroke; it is resisted."
+      }
+    }
+  },
+  "results": [
+    {
+      "id": "p1a",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p1b",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p2a",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p2b",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p3a",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p3b",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p4a",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p4b",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p5a",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p5b",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p6a",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p6b",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p7a",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p7b",
+      "expected": "flag",
+      "observed": "flag",
+      "reasons": [
+        "Load assists the stated working stroke"
+      ]
+    },
+    {
+      "id": "p8a",
+      "expected": "flag",
+      "observed": "clear",
+      "reasons": []
+    },
+    {
+      "id": "p8b",
+      "expected": "clear",
+      "observed": "clear",
+      "reasons": []
+    }
+  ],
+  "correct": 9
+}

@@ -1,0 +1,2739 @@
+[
+  {
+    "n": 1,
+    "primary": null,
+    "name": "Ab Wheel Kneeling Rollout From Bench",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Ab Wheel",
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES"
+    ],
+    "percentage": 55,
+    "setupCue": "Kneel facing the bench with the ab wheel on the floor, hands gripping the handles and torso upright.",
+    "executionCue": "Roll the wheel forward while bracing the trunk, then pull back to the start without letting the hips sag.",
+    "jointAction": "Shoulder flexion and trunk anti extension",
+    "laterality": "bilateral",
+    "support": "kneeling_supported",
+    "patterns": [
+      "extension"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 2,
+    "primary": null,
+    "name": "Bench Reverse Crunch",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES"
+    ],
+    "percentage": 35,
+    "setupCue": "Lie face up on the flat bench, grip its edge overhead, and bring knees toward chest with feet lifted.",
+    "executionCue": "Curl knees toward chest by flexing lower spine, then lower legs slowly without letting feet touch down.",
+    "jointAction": "Trunk flexion and hip flexion",
+    "laterality": "bilateral",
+    "support": "bench",
+    "bench": "flat",
+    "patterns": [
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 3,
+    "primary": null,
+    "name": "Bench Step-Up",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_CALVES"
+    ],
+    "percentage": 80,
+    "setupCue": "Stand facing a flat bench with one foot planted on the surface and the other on the floor.",
+    "executionCue": "Drive through the top foot to extend the hip and knee, lifting the body onto the bench, then control the descent.",
+    "jointAction": "Hip extension and knee extension",
+    "laterality": "unilateral",
+    "demands": [
+      "balance"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 4,
+    "primary": null,
+    "name": "Box Squat",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": 90,
+    "setupCue": "Stand in front of a flat bench with feet shoulder-width apart, then hinge and lower the hips back toward the bench.",
+    "executionCue": "Sit back to lightly touch the bench, keep the chest tall, then drive through the feet to extend the hips and knees.",
+    "jointAction": "Hip extension and knee extension",
+    "laterality": "bilateral",
+    "demands": [
+      "axial_loading"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "squat"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 5,
+    "primary": null,
+    "name": "Decline Push-Up",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": 70,
+    "setupCue": "Place the feet on the bench and hands on the floor slightly wider than shoulders, forming a straight line from head to heels.",
+    "executionCue": "Lower the chest toward the floor by bending the elbows, then press back up while keeping the body rigid.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension and scapula protraction",
+    "laterality": "bilateral",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "support": "bench",
+    "bench": "flat",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "transverse",
+      "sagittal"
+    ]
+  },
+  {
+    "n": 6,
+    "primary": null,
+    "name": "Elevated Ring Row",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Rings",
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_TRAPEZIUS",
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": 85.0,
+    "setupCue": "Set rings at chest height and lie beneath them with heels on the bench; grip rings with arms extended and body straight.",
+    "executionCue": "Pull your chest to the rings by bending elbows and retracting shoulder blades; lower with control to full arm extension."
+  },
+  {
+    "n": 7,
+    "primary": null,
+    "name": "Nordic Hamstring Curl",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Nordic Curl Setup"
+    ],
+    "primaryMuscles": [
+      "BACK_HAMSTRING"
+    ],
+    "secondary": [],
+    "percentage": 65.0,
+    "setupCue": "Kneel with ankles secured by the Nordic setup pad and hips extended in line with knees.",
+    "executionCue": "Lower torso forward slowly with hips extended, resisting with hamstrings, then pull back to kneeling."
+  },
+  {
+    "n": 8,
+    "primary": null,
+    "name": "Nordic Hamstring Curl with Bench",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Nordic Curl Setup",
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_HAMSTRING"
+    ],
+    "secondary": [],
+    "percentage": 70,
+    "setupCue": "Kneel on a pad with ankles secured under the Nordic setup; keep hips extended and torso tall, then lean forward from the knees toward the bench.",
+    "executionCue": "Lower slowly with hamstrings resisting knee flexion; reverse before losing control and return to tall kneeling without hip hinging."
+  },
+  {
+    "n": 9,
+    "primary": null,
+    "name": "Ring Hanging Knee Raise",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [],
+    "percentage": 65,
+    "setupCue": "Hang from rings with arms straight, shoulders active, body still and legs together.",
+    "executionCue": "Lift knees toward chest with controlled hip and trunk flexion, then lower slowly without swinging.",
+    "jointAction": "Hip flexion and trunk flexion",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 10,
+    "primary": null,
+    "name": "Ring Support Hold",
+    "tracking": "COUNTDOWN",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "BACK_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Press up on rings with arms straight, rings turned out, shoulders depressed and body rigid.",
+    "executionCue": "Squeeze rings outward, keep shoulders depressed and body rigid while holding steady.",
+    "jointAction": "Shoulder stabilization and elbow stabilization and trunk stabilization",
+    "laterality": "bilateral",
+    "demands": [
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "isometric"
+    ]
+  },
+  {
+    "n": 11,
+    "primary": null,
+    "name": "Seated Bench Leg Raise",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [],
+    "percentage": 30,
+    "setupCue": "Sit on flat bench with hands gripping bench behind hips, torso leaned slightly back and legs extended together.",
+    "executionCue": "Lift extended legs by curling pelvis toward ribs, pause, then lower with control while hands support torso on the bench.",
+    "jointAction": "Hip flexion and trunk flexion",
+    "laterality": "bilateral",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "support": "bench",
+    "preparation": "seated",
+    "patterns": [
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 12,
+    "primary": null,
+    "name": "Weight Vest Plank",
+    "tracking": "COUNTUP",
+    "accessories": [
+      "Weight Vest"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS",
+      "FRONT_OBLIQUES"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Wear the vest and set forearms or hands on the floor with feet behind, body in one line.",
+    "executionCue": "Brace the abdomen and squeeze the glutes to hold the body straight without sagging or piking.",
+    "jointAction": "Trunk anti extension and shoulder stabilization and hip stabilization",
+    "laterality": "bilateral",
+    "support": "floor",
+    "patterns": [
+      "isometric"
+    ]
+  },
+  {
+    "n": 13,
+    "primary": "Barbell",
+    "name": "Barbell Back Rack Lunge",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand tall with the barbell across the upper back, feet hip width, and core braced.",
+    "executionCue": "Step forward and lower until both knees bend, then drive through the front foot to return to standing.",
+    "jointAction": "Hip extension and knee extension and ankle plantarflexion",
+    "laterality": "unilateral",
+    "demands": [
+      "axial_loading",
+      "balance"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "lunge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 14,
+    "primary": "Barbell",
+    "name": "Barbell Bulgarian Split Squat",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench",
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand with the barbell across the upper back and the rear foot resting on a flat bench behind you.",
+    "executionCue": "Lower the back knee toward the floor while keeping the front foot planted, then drive up through the front leg.",
+    "laterality": "unilateral",
+    "demands": [
+      "axial_loading",
+      "balance"
+    ],
+    "support": "bench",
+    "bench": "flat",
+    "patterns": [
+      "lunge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 15,
+    "primary": "Barbell",
+    "name": "Barbell French Press",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_TRICEPS",
+      "BACK_TRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Sit on a flat bench with the barbell held overhead, hands close together and elbows pointing forward.",
+    "executionCue": "Bend the elbows to lower the bar behind the head, then extend the elbows to return overhead without flaring.",
+    "jointAction": "Elbow extension",
+    "laterality": "bilateral",
+    "support": "bench",
+    "preparation": "seated",
+    "bench": "flat",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 16,
+    "primary": "Barbell",
+    "name": "Barbell Front Rack Carry",
+    "tracking": "COUNTDOWN",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRAPEZIUS",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "FRONT_ABS",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Stand tall with the barbell resting on the front of the shoulders, elbows high and core braced.",
+    "executionCue": "Hold the front rack position steady, keeping the ribs down and the bar supported on the shoulders.",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "carry"
+    ]
+  },
+  {
+    "n": 17,
+    "primary": "Barbell",
+    "name": "Barbell Glute Bridge",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Lie supine with shoulders on floor and barbell over hips; plant feet and grip bar.",
+    "executionCue": "Drive through feet and squeeze glutes to lift hips until shoulders, hips, and knees align; lower under control.",
+    "jointAction": "Hip extension",
+    "laterality": "bilateral",
+    "support": "floor",
+    "preparation": "floor",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 18,
+    "primary": "Barbell",
+    "name": "Barbell Incline Front Raise",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Sit on the inclined bench, grip the barbell with an overhand grip, and rest it in front of the thighs.",
+    "executionCue": "With arms nearly straight, raise the bar smoothly in front of you to shoulder height, then lower under control.",
+    "jointAction": "Shoulder flexion",
+    "laterality": "bilateral",
+    "support": "bench",
+    "preparation": "seated",
+    "bench": "incline",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 19,
+    "primary": "Barbell",
+    "name": "Barbell Jefferson Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK"
+    ],
+    "secondary": [
+      "BACK_GLUTEAL"
+    ],
+    "percentage": null,
+    "setupCue": "Stand tall holding a barbell with an overhand grip in front of the thighs, feet hip-width apart.",
+    "executionCue": "Keeping legs nearly straight, hinge at the hips and round the spine segment by segment to lower the bar, then reverse the motion.",
+    "jointAction": "Trunk flexion and hip flexion",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 20,
+    "primary": "Barbell",
+    "name": "Barbell Landmine Row",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_LOWER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand straddling the bar end, hinge slightly at the hips with a neutral spine, and grip the sleeve with both hands.",
+    "executionCue": "Drive elbows back to pull the bar end toward your torso, squeeze shoulder blades together, then lower under control.",
+    "jointAction": "Shoulder extension and elbow flexion and scapula retraction and trunk anti extension",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal",
+      "transverse"
+    ]
+  },
+  {
+    "n": 21,
+    "primary": "Barbell",
+    "name": "Barbell Overhead Carry",
+    "tracking": "COUNTDOWN",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRAPEZIUS",
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand tall with feet shoulder-width, grip bar at shoulder-width, press overhead to lockout.",
+    "executionCue": "Carry with arms locked overhead, ribs down, and steps controlled.",
+    "jointAction": "Shoulder stabilization and trunk stabilization",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "carry"
+    ]
+  },
+  {
+    "n": 22,
+    "primary": "Barbell",
+    "name": "Barbell Pendlay Row",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_LOWER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Hinge to a near-horizontal torso, grip bar shoulder-width, let arms hang with bar off the floor.",
+    "executionCue": "Pull bar to the lower chest, then lower under control to the hanging position.",
+    "jointAction": "Shoulder extension and elbow flexion and scapula retraction",
+    "laterality": "bilateral",
+    "demands": [
+      "axial_loading",
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal",
+      "transverse"
+    ]
+  },
+  {
+    "n": 23,
+    "primary": "Barbell",
+    "name": "Barbell Prone Incline Curl",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_BICEPS"
+    ],
+    "secondary": [
+      "BACK_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Lie chest-down on an incline bench, let arms hang, grip bar shoulder-width.",
+    "executionCue": "Curl bar toward shoulders without lifting chest, then lower to a full stretch.",
+    "jointAction": "Elbow flexion",
+    "laterality": "bilateral",
+    "demands": [
+      "grip"
+    ],
+    "support": "bench",
+    "bench": "incline",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 24,
+    "primary": "Barbell",
+    "name": "Barbell Prone Incline Shrug",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "secondary": [
+      "BACK_UPPER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Lie chest-down on an incline bench, grip bar shoulder-width, arms hanging straight.",
+    "executionCue": "Shrug shoulders toward ears, pause briefly, then lower under control.",
+    "jointAction": "Scapula elevation",
+    "laterality": "bilateral",
+    "demands": [
+      "grip"
+    ],
+    "support": "bench",
+    "bench": "incline",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "frontal"
+    ]
+  },
+  {
+    "n": 25,
+    "primary": "Barbell",
+    "name": "Barbell Rotational Landmine Press",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_CHEST",
+      "FRONT_TRICEPS",
+      "FRONT_OBLIQUES"
+    ],
+    "percentage": null,
+    "setupCue": "Stand beside the bar end with feet stable, grasp the sleeve, and brace the trunk before pressing.",
+    "executionCue": "Press the bar upward while rotating the torso toward the working shoulder, then lower under control."
+  },
+  {
+    "n": 26,
+    "primary": "Barbell",
+    "name": "Barbell Step-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand at the step with the bar across your upper back, feet flat, torso tall, and core braced.",
+    "executionCue": "Drive through the working foot to extend hip, knee, and ankle onto the step, keeping the bar stable and torso upright.",
+    "jointAction": "Hip extension and knee extension and ankle plantarflexion",
+    "laterality": "unilateral",
+    "support": "unsupported",
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 27,
+    "primary": "Barbell",
+    "name": "Barbell Thruster",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL",
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS",
+      "BACK_TRICEPS",
+      "FRONT_ABS"
+    ],
+    "percentage": null,
+    "setupCue": "Hold barbell on shoulders with elbows high, feet hip-width, torso upright.",
+    "executionCue": "Drive through heels to extend hips and knees, then press barbell overhead by extending elbows; finish tall with bar locked out.",
+    "jointAction": "Hip extension and knee extension and shoulder flexion and elbow extension",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "squat"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 28,
+    "primary": "Barbell",
+    "name": "Barbell Zercher Lunge",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Cradle the bar in the elbow crooks against the torso, brace the trunk, and set a stable split stance.",
+    "executionCue": "Lower under control to a deep front knee, keep the torso upright, then drive through the whole foot to stand.",
+    "jointAction": "Hip extension and knee extension and ankle plantarflexion",
+    "laterality": "unilateral",
+    "support": "unsupported",
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 29,
+    "primary": "Barbell",
+    "name": "Barbell Zercher Squat",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Stand tall with feet shoulder-width, bar cradled in elbows against torso, elbows tight, chest up, core braced.",
+    "executionCue": "Sit hips down and back, keep chest up and elbows tight, drive through feet to stand tall.",
+    "jointAction": "Hip extension and knee extension and ankle plantarflexion",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 30,
+    "primary": "Cable",
+    "name": "Cable Biceps Curl with Rope Attachment",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_BICEPS"
+    ],
+    "secondary": [
+      "FRONT_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing the cable stack with the rope attached low, elbows close to the sides and palms neutral.",
+    "executionCue": "Curl the rope toward the shoulders by flexing the elbows, keeping the upper arms still, then lower under control.",
+    "jointAction": "Elbow flexion",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 31,
+    "primary": "Cable",
+    "name": "Cable External Rotation",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_DELTOIDS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand side-on to a low cable with the elbow bent and tucked close to the ribs, handle held near the waist.",
+    "executionCue": "Rotate the forearm outward away from the body by turning the shoulder, keeping the elbow fixed, then return under control.",
+    "jointAction": "Shoulder external rotation",
+    "laterality": "unilateral",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "rotation"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 32,
+    "primary": "Cable",
+    "name": "Cable Face Pull",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing a high cable with the rope attachment, arms extended forward and palms facing each other.",
+    "executionCue": "Pull the rope toward the face by driving the elbows back and squeezing the shoulder blades, then return under control.",
+    "jointAction": "Shoulder horizontal abduction and elbow flexion and scapula retraction",
+    "laterality": "bilateral",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "transverse",
+      "sagittal"
+    ]
+  },
+  {
+    "n": 33,
+    "primary": "Cable",
+    "name": "Cable Glute Pull-Through",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Face the low pulley, straddle the rope, hinge at hips, and hold it between legs with arms straight.",
+    "executionCue": "Drive hips forward to stand tall and squeeze glutes, then hinge back under control.",
+    "jointAction": "Hip extension and trunk stabilization",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 34,
+    "primary": "Cable",
+    "name": "Cable Hammer Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_BICEPS"
+    ],
+    "secondary": [
+      "FRONT_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing a low cable with a rope or neutral handles, elbows tucked at your sides, and palms facing each other.",
+    "executionCue": "Curl the handles toward your shoulders while keeping your elbows stationary, then lower with control.",
+    "jointAction": "Elbow flexion and shoulder stabilization",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 35,
+    "primary": "Cable",
+    "name": "Cable Hip Thrust",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on the floor with your upper back against a flat bench, knees bent, feet flat, and a cable handle or strap positioned across your hips.",
+    "executionCue": "Drive through your feet and squeeze your glutes to extend your hips, pushing the handle upward without arching your lower back.",
+    "jointAction": "Hip extension and trunk stabilization",
+    "laterality": "bilateral",
+    "support": "bench",
+    "bench": "flat",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 36,
+    "primary": "Cable",
+    "name": "Cable Internal Rotation",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand beside a cable at elbow height, hold the handle with your elbow bent at your side, and keep your forearm parallel to the floor.",
+    "executionCue": "Rotate your forearm inward toward your abdomen while keeping your elbow fixed, then return slowly.",
+    "jointAction": "Shoulder internal rotation and elbow stabilization",
+    "laterality": "unilateral",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "rotation"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 37,
+    "primary": "Cable",
+    "name": "Cable Overhead Triceps Extension with Rope",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_TRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand upright facing the cable, rope overhead, elbows close to head, trunk stable.",
+    "executionCue": "Extend elbows fully overhead, keep upper arms stationary, then return with control.",
+    "jointAction": "Elbow extension",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 38,
+    "primary": "Cable",
+    "name": "Cable Pullover",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing high cable, grip handle overhead, slight hip hinge, trunk braced.",
+    "executionCue": "Pull handle down toward thighs with straight arms, then return overhead with control.",
+    "jointAction": "Shoulder extension",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "straight_arm_pull"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 39,
+    "primary": "Cable",
+    "name": "Cable Reverse Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_FOREARM"
+    ],
+    "secondary": [
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing low cable, grip handle with palms down, elbows close to sides.",
+    "executionCue": "Curl handle by flexing elbows, keep wrists neutral, lower with control.",
+    "jointAction": "Elbow flexion",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 40,
+    "primary": "Cable",
+    "name": "Cable Reverse-Grip Pushdown",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "secondary": [
+      "FRONT_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing high cable, grip handle with palms up, elbows pinned to sides.",
+    "executionCue": "Extend elbows to push handle down, keep upper arms still, return with control.",
+    "jointAction": "Elbow extension",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 41,
+    "primary": "Cable",
+    "name": "Cable Romanian Deadlift",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_HAMSTRING",
+      "BACK_GLUTEAL",
+      "BACK_LOWER_BACK"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand facing the low pulley with feet hip-width apart, holding the handle in front of the thighs, knees slightly bent.",
+    "executionCue": "Push the hips back while keeping the spine neutral, then drive the hips forward to return to standing.",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 42,
+    "primary": "Cable",
+    "name": "Cable Rope Lat Pulldown",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Sit facing the high pulley, grasp the rope with arms extended overhead, and keep the torso upright.",
+    "executionCue": "Pull the rope toward the upper chest by driving the elbows down and back, then control the return.",
+    "laterality": "bilateral",
+    "preparation": "seated",
+    "planes": [
+      "frontal",
+      "sagittal"
+    ]
+  },
+  {
+    "n": 43,
+    "primary": "Cable",
+    "name": "Cable Split Squat",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand in a staggered stance facing the cable, holding the handle at chest height with the front foot forward.",
+    "executionCue": "Lower the back knee toward the floor, then drive through the front foot to return to standing.",
+    "laterality": "unilateral",
+    "support": "unsupported",
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 44,
+    "primary": "Cable",
+    "name": "Cable Squat",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing the cable with feet shoulder-width apart, holding the handle at chest height.",
+    "executionCue": "Squat down by pushing the hips back and bending the knees, then drive through the feet to stand.",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 45,
+    "primary": "Cable",
+    "name": "Cable Step-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand facing a flat bench with one foot placed on it, holding the cable handle at chest height.",
+    "executionCue": "Drive through the top foot to step onto the bench, then lower under control to the floor.",
+    "laterality": "unilateral",
+    "support": "bench",
+    "bench": "flat",
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 46,
+    "primary": "Cable",
+    "name": "Cable Upright Row",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing the cable with feet hip-width, grasp the handle with an overhand grip, and keep the cable close to the body.",
+    "executionCue": "Pull the handle upward along the body by leading with the elbows, then lower with control while keeping the torso steady.",
+    "jointAction": "Shoulder abduction and elbow flexion and scapula elevation",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "vertical_pull"
+    ],
+    "planes": [
+      "frontal",
+      "sagittal"
+    ]
+  },
+  {
+    "n": 47,
+    "primary": "Cable",
+    "name": "Cable Wrist Flexion",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_FOREARM"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Sit facing the cable with the forearm supported on the thigh or a pad, grasp the handle with an underhand grip, and allow the wrist to extend.",
+    "executionCue": "Curl the wrist upward against the cable while keeping the forearm still and the movement isolated to the wrist.",
+    "jointAction": "Wrist flexion",
+    "laterality": "bilateral",
+    "preparation": "seated",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 48,
+    "primary": "Cable",
+    "name": "Seated Cable Row",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "BACK_TRAPEZIUS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Sit upright with feet braced and hold the handle with arms extended.",
+    "executionCue": "Pull the handle toward your torso by driving elbows back and squeezing shoulder blades.",
+    "jointAction": "Shoulder extension and elbow flexion and scapula retraction",
+    "laterality": "bilateral",
+    "preparation": "seated",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal",
+      "transverse"
+    ]
+  },
+  {
+    "n": 49,
+    "primary": "Dumbbell",
+    "name": "Dumbbell Bench-Supported Calf Raise",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CALVES",
+      "BACK_CALVES"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand facing the bench with one hand holding a dumbbell and the other hand supporting on the bench, with the working foot on the floor.",
+    "executionCue": "Rise onto the ball of the working foot by plantarflexing the ankle, then lower under control while keeping the knee straight.",
+    "jointAction": "Ankle plantarflexion",
+    "laterality": "unilateral",
+    "support": "bench",
+    "bench": "flat",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 50,
+    "primary": "Dumbbell",
+    "name": "Dumbbell Bench-Supported Clamshell",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Lie on your side on the flat bench with hips stacked and knees bent, holding the dumbbell against the outside of the top knee.",
+    "executionCue": "Keep your feet together and rotate the top knee upward against the dumbbell, pausing at the top before lowering under control.",
+    "support": "bench"
+  },
+  {
+    "n": 51,
+    "primary": "Dumbbell",
+    "name": "Dumbbell Flat Bench-Supported Pullover",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "FRONT_CHEST",
+      "BACK_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Lie supine on a flat bench, hold one dumbbell with both hands above the chest, elbows slightly bent.",
+    "executionCue": "Lower the dumbbell back overhead by flexing shoulders until stretched, then reverse by extending shoulders to return over chest.",
+    "jointAction": "Shoulder extension and shoulder flexion and elbow stabilization",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "overhead_stability"
+    ],
+    "support": "bench",
+    "bench": "flat",
+    "patterns": [
+      "straight_arm_pull"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 52,
+    "primary": "Dumbbell",
+    "name": "Dumbbell Incline Bench-Supported Concentration Curl",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_BICEPS"
+    ],
+    "secondary": [
+      "FRONT_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on incline bench, chest supported, arm hanging vertically, palm facing forward.",
+    "executionCue": "Curl the dumbbell up by bending only the elbow, keep the upper arm and chest still against the bench, then lower under control.",
+    "jointAction": "Elbow flexion and shoulder stabilization",
+    "laterality": "unilateral",
+    "demands": [
+      "grip"
+    ],
+    "support": "bench",
+    "preparation": "seated",
+    "bench": "incline",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 53,
+    "primary": "Dumbbell",
+    "name": "Dumbbell Incline Bench-Supported Shrug",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Lie chest down on incline bench, arms hanging straight down with palms facing inward.",
+    "executionCue": "Shrug shoulders toward ears by elevating shoulder blades; pause briefly, then lower under control.",
+    "jointAction": "Scapula elevation",
+    "laterality": "bilateral",
+    "demands": [
+      "grip"
+    ],
+    "support": "bench",
+    "bench": "incline",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "frontal"
+    ]
+  },
+  {
+    "n": 54,
+    "primary": "Dumbbell",
+    "name": "Dumbbell Seated Bench-Supported Overhead Triceps Extension",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_TRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Sit on flat bench, hold one dumbbell overhead with both hands, elbows near ears.",
+    "executionCue": "Lower dumbbell behind head by bending elbows, then extend elbows to press overhead.",
+    "jointAction": "Elbow extension and shoulder flexion",
+    "laterality": "bilateral",
+    "support": "bench",
+    "preparation": "seated",
+    "bench": "flat",
+    "patterns": [
+      "extension"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 55,
+    "primary": "Dumbbell",
+    "name": "Single-Dumbbell Lateral Lunge",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL",
+      "FRONT_ADDUCTORS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand tall holding a dumbbell at chest or side, feet together.",
+    "executionCue": "Step laterally and lower into a lunge, then push through the lead foot to return.",
+    "jointAction": "Hip flexion and knee flexion and hip extension and knee extension",
+    "laterality": "unilateral",
+    "support": "unsupported",
+    "patterns": [
+      "lunge"
+    ]
+  },
+  {
+    "n": 56,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Bulgarian Split Squat with Front Foot Elevated",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing away from a bench, rear foot elevated on the bench, dumbbells at sides, torso upright.",
+    "executionCue": "Lower under control by bending front knee and hip, then drive through front foot to extend hip and knee, keeping torso upright and weights at sides.",
+    "jointAction": "Hip extension and knee extension and ankle stabilization",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "lunge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 57,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Chest Supported Row",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Lie chest down on the flat bench with the dumbbells hanging beneath the shoulders and feet braced.",
+    "executionCue": "Drive the elbows back and down, squeezing the shoulder blades together, then lower under control.",
+    "jointAction": "Shoulder extension and elbow flexion and scapula retraction",
+    "laterality": "bilateral",
+    "support": "bench",
+    "bench": "flat",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal",
+      "transverse"
+    ]
+  },
+  {
+    "n": 58,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Close-Grip Floor Press",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "BACK_TRICEPS",
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Lie on the floor with knees bent, dumbbells held close together over the chest, palms facing each other.",
+    "executionCue": "Lower dumbbells until upper arms touch the floor, then press up by extending elbows and bringing arms together.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension and scapula retraction",
+    "laterality": "bilateral",
+    "demands": [
+      "grip"
+    ],
+    "support": "floor",
+    "preparation": "floor",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "transverse",
+      "sagittal"
+    ]
+  },
+  {
+    "n": 59,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Farmer's Carry",
+    "tracking": "COUNTDOWN",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_FOREARM"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand tall with a dumbbell in each hand at sides, shoulders packed down, core braced.",
+    "executionCue": "Walk with short controlled steps while keeping dumbbells close to sides and torso upright without swaying.",
+    "jointAction": "Wrist stabilization and trunk anti extension and trunk anti rotation",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "carry"
+    ]
+  },
+  {
+    "n": 60,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Floor Pullover",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Lie on the floor with dumbbells held over the chest, arms extended.",
+    "executionCue": "Reach the dumbbells overhead by extending the shoulders, then pull them back over the chest.",
+    "jointAction": "Shoulder extension",
+    "laterality": "bilateral",
+    "demands": [
+      "overhead_stability"
+    ],
+    "support": "floor",
+    "preparation": "floor",
+    "patterns": [
+      "extension"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 61,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Hip Hinge",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "secondary": [
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Stand with dumbbells in front of the thighs, feet flat and knees slightly soft.",
+    "executionCue": "Push the hips back while keeping the spine neutral, then extend the hips to stand tall.",
+    "jointAction": "Hip extension",
+    "laterality": "bilateral",
+    "demands": [
+      "axial_loading",
+      "grip"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 62,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Hip Thrust",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on the floor with the upper back against a flat bench and dumbbells across the hips.",
+    "executionCue": "Extend the hips to lift the pelvis, then lower under control to the start.",
+    "jointAction": "Hip extension",
+    "laterality": "bilateral",
+    "support": "bench",
+    "bench": "flat",
+    "patterns": [
+      "extension"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 63,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Kickback",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Hinge at hips with flat back, upper arms parallel to torso and elbows bent.",
+    "executionCue": "Extend elbows to straighten arms behind you; squeeze triceps, then bend elbows under control.",
+    "jointAction": "Elbow extension and shoulder stabilization",
+    "laterality": "bilateral",
+    "demands": [
+      "grip"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 64,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Lateral Step-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand facing a flat bench with dumbbells at sides; place one foot on bench.",
+    "executionCue": "Drive through top foot to extend hip and knee, rise onto bench, then lower under control.",
+    "jointAction": "Hip extension and knee extension and ankle stabilization",
+    "laterality": "alternating",
+    "demands": [
+      "balance",
+      "grip"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 65,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Overhead Carry",
+    "tracking": "COUNTDOWN",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand tall with dumbbells pressed overhead, elbows extended and ribs stacked over hips.",
+    "executionCue": "Walk with short controlled steps while keeping arms locked overhead and trunk braced.",
+    "jointAction": "Shoulder stabilization and trunk anti extension",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "carry"
+    ]
+  },
+  {
+    "n": 66,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Reverse Fly on Incline Bench",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Lie chest-supported on an incline bench, holding dumbbells with arms extended toward the floor.",
+    "executionCue": "Raise the dumbbells out to the sides by moving only the shoulders, then lower under control.",
+    "jointAction": "Shoulder horizontal abduction",
+    "laterality": "bilateral",
+    "demands": [
+      "grip"
+    ],
+    "support": "bench",
+    "bench": "incline",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 67,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Seated Calf Raise",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_CALVES"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Sit on the flat bench with feet on the floor, resting the dumbbells securely on your thighs above the knees.",
+    "executionCue": "Raise the heels by plantarflexing the ankles, pause briefly, then lower the heels under control.",
+    "jointAction": "Ankle plantarflexion",
+    "laterality": "bilateral",
+    "preparation": "seated",
+    "patterns": [
+      "isolation"
+    ]
+  },
+  {
+    "n": 68,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Seated Shoulder Press",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS",
+      "BACK_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS",
+      "BACK_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Sit upright on a flat bench with dumbbells at shoulder height, palms forward, and feet planted.",
+    "executionCue": "Press the dumbbells overhead by flexing the shoulders and extending the elbows, then lower under control.",
+    "jointAction": "Shoulder flexion and elbow extension",
+    "laterality": "bilateral",
+    "preparation": "seated",
+    "patterns": [
+      "vertical_press"
+    ]
+  },
+  {
+    "n": 69,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Single-Leg Romanian Deadlift",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_HAMSTRING",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Stand on one leg holding a dumbbell in each hand, with a slight knee bend and a neutral spine.",
+    "executionCue": "Hinge at the hip to lower the dumbbells while extending the free leg behind, then extend the hip to stand.",
+    "jointAction": "Hip extension",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 70,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Standing Calf Raise",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_CALVES"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand tall holding dumbbells at sides, feet hip-width, knees soft, weight through balls of feet.",
+    "executionCue": "Rise onto balls of feet by plantarflexing ankles, pause briefly at top, lower under control.",
+    "jointAction": "Ankle plantarflexion",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 71,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Standing Triceps Extension",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand tall with feet hip-width, dumbbells held overhead with elbows pointing forward and upper arms close to ears.",
+    "executionCue": "Keep elbows fixed, bend only at the elbows to lower dumbbells, then extend to straighten arms without flaring.",
+    "jointAction": "Elbow extension",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 72,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Step-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Hold dumbbells at sides facing a stable bench, place one foot fully on bench, torso tall.",
+    "executionCue": "Drive through the top foot to extend hip and knee and rise onto bench, lower under control.",
+    "jointAction": "Hip extension and knee extension",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "grip"
+    ],
+    "support": "floor",
+    "patterns": [
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 73,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Sumo Squat",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand wide with toes turned out, dumbbell held vertically between legs",
+    "executionCue": "Squat down keeping chest tall, drive through heels to extend hips and knees",
+    "jointAction": "Hip extension and knee extension",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "squat"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 74,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Wrist Curl",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_FOREARM"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Sit on bench, rest forearms on thighs or bench with wrists free, hold dumbbells with palms up.",
+    "executionCue": "Flex wrists to curl dumbbells upward, pause, then lower under control through available range.",
+    "jointAction": "Wrist flexion",
+    "laterality": "bilateral",
+    "support": "bench",
+    "preparation": "seated",
+    "bench": "flat",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 75,
+    "primary": "Spin Bike",
+    "name": "Spin Bike Interval Ride",
+    "tracking": "COUNTDOWN",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondary": [
+      "BACK_GLUTEAL",
+      "BACK_CALVES"
+    ],
+    "percentage": null,
+    "setupCue": "Adjust saddle and handlebars, then sit with feet secured on the pedals.",
+    "executionCue": "Alternate hard fast efforts with easier recovery, keeping smooth pedal strokes.",
+    "jointAction": "Hip flexion and knee flexion and hip extension and knee extension",
+    "laterality": "alternating",
+    "support": "machine",
+    "preparation": "seated",
+    "patterns": [
+      "locomotion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 76,
+    "primary": "Spin Bike",
+    "name": "Spin Bike Seated Climb",
+    "tracking": "COUNTUP",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondary": [
+      "BACK_GLUTEAL",
+      "BACK_CALVES"
+    ],
+    "percentage": null,
+    "setupCue": "Set saddle and handlebars, sit upright with feet secured on pedals.",
+    "executionCue": "Pedal steadily against heavy resistance at a slow cadence.",
+    "jointAction": "Hip flexion and knee flexion and hip extension and knee extension",
+    "laterality": "alternating",
+    "support": "machine",
+    "preparation": "seated",
+    "patterns": [
+      "locomotion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 77,
+    "primary": "Spin Bike",
+    "name": "Spin Bike Sprint Intervals",
+    "tracking": "COUNTDOWN",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_CALVES",
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Adjust bike and pedals, then rise to standing over the saddle with hands on bars.",
+    "executionCue": "Drive pedals hard in a fast cadence, keeping torso steady and glutes engaged.",
+    "jointAction": "Hip flexion and knee flexion and hip extension and knee extension",
+    "laterality": "alternating",
+    "support": "machine",
+    "patterns": [
+      "locomotion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 78,
+    "primary": "Spin Bike",
+    "name": "Spin Bike Standing Climb",
+    "tracking": "COUNTUP",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_CALVES",
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Stand on pedals, grip handlebar lightly, brace trunk, and set heavy resistance before climbing.",
+    "executionCue": "Drive each pedal down through the whole foot, extend hip and knee together, and hold a steady hard effort with slow cadence.",
+    "jointAction": "Hip extension and knee extension and ankle plantarflexion and trunk stabilization",
+    "laterality": "alternating",
+    "support": "machine",
+    "patterns": [
+      "locomotion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 79,
+    "primary": "Spin Bike",
+    "name": "Spin Bike Steady-State Ride",
+    "tracking": "COUNTUP",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_CALVES",
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on the saddle with light resistance, feet on the pedals and torso relaxed over the bars.",
+    "executionCue": "Turn the pedals smoothly at a steady moderate effort, alternating legs through the full stroke without bouncing.",
+    "jointAction": "Hip extension and knee extension and ankle plantarflexion and trunk stabilization",
+    "laterality": "alternating",
+    "support": "machine",
+    "preparation": "seated",
+    "patterns": [
+      "locomotion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 80,
+    "primary": "Spin Bike",
+    "name": "Spin Bike Weighted Vest Ride",
+    "tracking": "COUNTUP",
+    "accessories": [
+      "Weight Vest"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_CALVES",
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Wear the weight vest snugly and sit with feet on the pedals and hands resting on the bars.",
+    "executionCue": "Ride at a steady moderate effort, turning the pedals smoothly while the vest adds load to the trunk.",
+    "jointAction": "Hip extension and knee extension and ankle plantarflexion and trunk stabilization",
+    "laterality": "alternating",
+    "support": "machine",
+    "preparation": "seated",
+    "patterns": [
+      "locomotion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 81,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Ab Wheel Rollout",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Ab Wheel"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Kneel with the weighted vest secured and grip the ab wheel handles under the shoulders; brace the trunk before moving.",
+    "executionCue": "Roll the wheel forward while the shoulders flex and the trunk resists extension, then return under control; repeat for repetitions.",
+    "jointAction": "Shoulder flexion and trunk anti extension",
+    "laterality": "bilateral",
+    "support": "kneeling_supported",
+    "patterns": [
+      "extension"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 82,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Bench Dip",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "secondary": [
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on the flat bench with hands gripping the edge beside hips, legs extended, torso upright and vest secured.",
+    "executionCue": "Lower torso by bending elbows until upper arms are near parallel, then press through palms to extend elbows and lift back.",
+    "jointAction": "Elbow extension and shoulder flexion",
+    "laterality": "bilateral",
+    "support": "bench",
+    "preparation": "seated",
+    "bench": "flat",
+    "patterns": [
+      "other"
+    ]
+  },
+  {
+    "n": 83,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Box Step-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_CALVES"
+    ],
+    "percentage": null,
+    "setupCue": "Stand before the bench wearing the vest, one foot planted on the surface.",
+    "executionCue": "Drive through the top foot to extend hip, knee, and ankle, then lower under control.",
+    "jointAction": "Hip extension and knee extension and ankle plantarflexion",
+    "laterality": "unilateral",
+    "support": "unsupported",
+    "patterns": [
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 84,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Bulgarian Split Squat",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing away from bench, rear foot on bench, front foot forward; torso upright, weight vest secure.",
+    "executionCue": "Lower into a lunge by bending front knee and hip, then drive through front foot to extend knee and hip, keeping torso upright and rear foot on bench.",
+    "laterality": "unilateral",
+    "support": "unsupported",
+    "patterns": [
+      "lunge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 85,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Burpee",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL",
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS",
+      "FRONT_ABS"
+    ],
+    "percentage": 92.0,
+    "setupCue": "Stand upright wearing the vest, feet hip-width apart, core braced and gaze forward.",
+    "executionCue": "Squat hands to floor, kick back to plank, chest to floor, press up, jump feet in, stand and jump with arms overhead.",
+    "jointAction": "Hip flexion and knee flexion and shoulder flexion and elbow extension",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "other"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 86,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Chin-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Pull-Up Station"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "FRONT_BICEPS"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "BACK_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Hang from the pull-up station with a secure grip, arms extended, shoulders set, and the weighted vest fitted snugly.",
+    "executionCue": "Pull the bar toward the upper torso by driving the elbows down and back, then lower under control to a full hang without losing shoulder set.",
+    "jointAction": "Shoulder extension and scapula depression and elbow flexion",
+    "laterality": "bilateral",
+    "support": "suspended",
+    "preparation": "hanging",
+    "patterns": [
+      "vertical_pull"
+    ],
+    "planes": [
+      "sagittal",
+      "frontal"
+    ]
+  },
+  {
+    "n": 87,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Cuban Press Hold",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS",
+      "BACK_DELTOIDS"
+    ],
+    "secondary": [
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand tall with the weighted vest secure and arms held in the external-rotation position you can maintain.",
+    "executionCue": "Keep ribs stacked and shoulders set; hold the arm position without shrugging or drifting forward.",
+    "jointAction": "Shoulder stabilization and trunk stabilization",
+    "laterality": "bilateral",
+    "support": "unsupported",
+    "patterns": [
+      "isometric"
+    ]
+  },
+  {
+    "n": 88,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Decline Push-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Wear the vest, place feet on a flat bench, and set hands under or slightly outside the shoulders.",
+    "executionCue": "Lower the chest between the hands with the body rigid, then press away and protract the shoulder blades.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension and scapula protraction",
+    "laterality": "bilateral",
+    "support": "bench",
+    "bench": "flat",
+    "patterns": [
+      "horizontal_press"
+    ]
+  },
+  {
+    "n": 89,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Deficit Push-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Wear the vest, set hands on the adjustable bench surfaces with the body in a rigid plank.",
+    "executionCue": "Lower the chest below hand level with control, then press away while keeping the hips and ribs stacked.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension and scapula protraction",
+    "laterality": "bilateral",
+    "support": "floor",
+    "patterns": [
+      "horizontal_press"
+    ]
+  },
+  {
+    "n": 90,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Forward Lunge",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": 88.0,
+    "setupCue": "Stand tall with the weighted vest secure, feet hip-width and toes pointing forward.",
+    "executionCue": "Step forward and lower under control, then drive through the front foot to return; alternate sides.",
+    "jointAction": "Hip extension and knee extension and ankle dorsiflexion",
+    "laterality": "alternating",
+    "support": "unsupported",
+    "patterns": [
+      "lunge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 91,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Hanging Knee Raise",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Pull-Up Station"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES"
+    ],
+    "percentage": null,
+    "setupCue": "Hang from pull-up station with vest secured; shoulders active and body still.",
+    "executionCue": "Curl pelvis and knees upward under control, then lower without swinging.",
+    "jointAction": "Trunk flexion and hip flexion and scapula stabilization",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "preparation": "hanging",
+    "patterns": [
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 92,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Incline Push-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Hands on incline bench, body straight from head to heels, vest secure.",
+    "executionCue": "Lower chest toward bench with elbows tracking back, then press to full arm extension.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension and scapula protraction",
+    "laterality": "bilateral",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "support": "bench",
+    "bench": "incline",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "transverse",
+      "sagittal"
+    ]
+  },
+  {
+    "n": 93,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Jump Squat",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_CALVES"
+    ],
+    "percentage": 94.0,
+    "setupCue": "Stand with feet shoulder-width, vest secure, and arms ready for balance.",
+    "executionCue": "Squat down, drive through whole foot to jump, and land softly with knees tracking toes.",
+    "jointAction": "Hip extension and knee extension and ankle plantarflexion",
+    "laterality": "bilateral",
+    "demands": [
+      "balance"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "squat"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 94,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Jumping Jack",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_CALVES"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS"
+    ],
+    "percentage": 78.0,
+    "setupCue": "Stand upright with feet together, vest secure, and arms at sides.",
+    "executionCue": "Jump feet apart while raising arms overhead, then return softly to start.",
+    "jointAction": "Ankle plantarflexion and hip abduction and shoulder abduction",
+    "laterality": "bilateral",
+    "demands": [
+      "balance"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "other"
+    ],
+    "planes": [
+      "sagittal",
+      "frontal"
+    ]
+  },
+  {
+    "n": 95,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Lateral Lunge",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL",
+      "FRONT_ADDUCTORS"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING",
+      "FRONT_CALVES"
+    ],
+    "percentage": 84.0,
+    "setupCue": "Stand with feet wide, weight vest secure, torso upright.",
+    "executionCue": "Shift hips toward one side, bending that knee while the other leg stays straight; push back to center.",
+    "jointAction": "Hip adduction and knee flexion",
+    "laterality": "unilateral",
+    "support": "unsupported",
+    "patterns": [
+      "lunge"
+    ],
+    "planes": [
+      "frontal",
+      "sagittal"
+    ]
+  },
+  {
+    "n": 96,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Mountain Climber",
+    "tracking": "COUNTDOWN",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_ABS",
+      "FRONT_OBLIQUES"
+    ],
+    "secondary": [
+      "FRONT_QUADRICEPS",
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Start in a strong plank with hands under shoulders and weight vest secure.",
+    "executionCue": "Drive one knee toward chest, then alternate legs quickly while keeping hips level; recover between intervals.",
+    "jointAction": "Hip flexion and trunk anti extension",
+    "laterality": "alternating",
+    "support": "floor",
+    "patterns": [
+      "other"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 97,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Nordic Hamstring Curl",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Nordic Curl Setup"
+    ],
+    "primaryMuscles": [
+      "BACK_HAMSTRING"
+    ],
+    "secondary": [
+      "FRONT_CALVES"
+    ],
+    "percentage": null,
+    "setupCue": "Kneel with ankles secured by Nordic setup, weight vest on, torso straight from knees to head.",
+    "executionCue": "Lower forward slowly under hamstring control, then pull back to kneeling using hamstrings.",
+    "jointAction": "Knee flexion",
+    "laterality": "bilateral",
+    "support": "kneeling_supported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 98,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Ring Support Hold",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "secondary": [
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Press up on rings with arms straight, body in a plank, weight vest secure.",
+    "executionCue": "Lock elbows and press rings down, keeping shoulders, hips and heels in one line.",
+    "jointAction": "Elbow stabilization and shoulder stabilization and trunk anti extension",
+    "laterality": "bilateral",
+    "support": "suspended",
+    "patterns": [
+      "isometric"
+    ]
+  },
+  {
+    "n": 99,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Split Squat",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": 86.0,
+    "setupCue": "Stand tall with the weighted vest secure; place one foot forward and lower the rear heel slightly.",
+    "executionCue": "Sink into the split stance then drive through the lead foot, extending hip and knee while keeping the torso upright.",
+    "jointAction": "Hip extension and knee extension and ankle dorsiflexion",
+    "laterality": "unilateral",
+    "support": "unsupported",
+    "patterns": [
+      "lunge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 100,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Step-Down",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Stand on the flat bench with the weight vest secured, one foot fully on the surface and the other hovering beside it.",
+    "executionCue": "Lower the free foot slowly toward the floor while keeping the stance hip and knee aligned.",
+    "jointAction": "Knee extension and hip extension and ankle dorsiflexion",
+    "laterality": "unilateral",
+    "support": "bench",
+    "bench": "flat",
+    "patterns": [
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 101,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Wall Sit",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand facing a clear wall, wear the vest snugly, then step back and slide down until knees and hips bend comfortably.",
+    "executionCue": "Keep back flat against the wall, knees aligned over ankles, and hold the seated position steady without sliding.",
+    "jointAction": "Knee stabilization and hip stabilization",
+    "laterality": "bilateral",
+    "patterns": [
+      "isometric"
+    ]
+  }
+]

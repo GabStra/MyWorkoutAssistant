@@ -1,0 +1,529 @@
+{
+  "release": {
+    "passed": true,
+    "regressions": []
+  },
+  "previous": {
+    "baseline": {
+      "total": 296,
+      "statuses": {
+        "PASS": 217,
+        "REVIEW": 78,
+        "REJECT": 1
+      },
+      "detected": 67,
+      "missed": 3,
+      "falseAlarms": 2,
+      "cleared": 198,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.9710144927536232,
+      "recall": 0.9571428571428572,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 11,
+        "matched": 10,
+        "directionalHits": 9,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ]
+        ],
+        "missed": [
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ]
+        ]
+      },
+      "actionable": {
+        "total": 296,
+        "detected": 65,
+        "missed": 5,
+        "falseAlarms": 1,
+        "cleared": 199,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 25,
+        "precision": 0.9848484848484849,
+        "recall": 0.9285714285714286,
+        "gapOnly": 12,
+        "gapOnlyByVerdict": {
+          "uncertain": 9,
+          "ok": 1,
+          "issue": 2
+        }
+      },
+      "diagnosis": {
+        "matched": 59,
+        "partial": 3,
+        "unrelated": 5,
+        "accuracy": 0.8805970149253731,
+        "precision": 0.855072463768116,
+        "recall": 0.8428571428571429
+      }
+    },
+    "candidate": {
+      "total": 296,
+      "statuses": {
+        "PASS": 217,
+        "REVIEW": 78,
+        "REJECT": 1
+      },
+      "detected": 67,
+      "missed": 3,
+      "falseAlarms": 2,
+      "cleared": 198,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.9710144927536232,
+      "recall": 0.9571428571428572,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 11,
+        "matched": 10,
+        "directionalHits": 9,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ]
+        ],
+        "missed": [
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ]
+        ]
+      },
+      "actionable": {
+        "total": 296,
+        "detected": 65,
+        "missed": 5,
+        "falseAlarms": 1,
+        "cleared": 199,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 25,
+        "precision": 0.9848484848484849,
+        "recall": 0.9285714285714286,
+        "gapOnly": 12,
+        "gapOnlyByVerdict": {
+          "uncertain": 9,
+          "ok": 1,
+          "issue": 2
+        }
+      },
+      "diagnosis": {
+        "matched": 61,
+        "partial": 3,
+        "unrelated": 3,
+        "accuracy": 0.9104477611940298,
+        "precision": 0.8840579710144928,
+        "recall": 0.8714285714285714
+      }
+    }
+  },
+  "fresh": {
+    "baseline": {
+      "total": 85,
+      "statuses": {
+        "PASS": 63,
+        "REVIEW": 21,
+        "REJECT": 1
+      },
+      "detected": 17,
+      "missed": 2,
+      "falseAlarms": 4,
+      "cleared": 57,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.8095238095238095,
+      "recall": 0.8947368421052632,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 17,
+        "missed": 2,
+        "falseAlarms": 0,
+        "cleared": 61,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 5,
+        "precision": 1.0,
+        "recall": 0.8947368421052632,
+        "gapOnly": 5,
+        "gapOnlyByVerdict": {
+          "ok": 4,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 15,
+        "partial": 1,
+        "unrelated": 1,
+        "accuracy": 0.8823529411764706,
+        "precision": 0.7142857142857143,
+        "recall": 0.7894736842105263
+      }
+    },
+    "candidate": {
+      "total": 85,
+      "statuses": {
+        "PASS": 62,
+        "REVIEW": 22,
+        "REJECT": 1
+      },
+      "detected": 18,
+      "missed": 1,
+      "falseAlarms": 4,
+      "cleared": 57,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.8181818181818182,
+      "recall": 0.9473684210526315,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 17,
+        "missed": 2,
+        "falseAlarms": 0,
+        "cleared": 61,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 5,
+        "precision": 1.0,
+        "recall": 0.8947368421052632,
+        "gapOnly": 6,
+        "gapOnlyByVerdict": {
+          "ok": 4,
+          "issue": 1,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 16,
+        "partial": 1,
+        "unrelated": 1,
+        "accuracy": 0.8888888888888888,
+        "precision": 0.7272727272727273,
+        "recall": 0.8421052631578947
+      }
+    }
+  },
+  "holdout": {
+    "baseline": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 28,
+        "PASS": 57
+      },
+      "detected": 18,
+      "missed": 1,
+      "falseAlarms": 9,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 3,
+      "precision": 0.6666666666666666,
+      "recall": 0.9473684210526315,
+      "duplicates": {
+        "expected": 1,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 15,
+        "missed": 4,
+        "falseAlarms": 4,
+        "cleared": 58,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 4,
+        "precision": 0.7894736842105263,
+        "recall": 0.7894736842105263,
+        "gapOnly": 9,
+        "gapOnlyByVerdict": {
+          "issue": 3,
+          "ok": 5,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 14,
+        "partial": 1,
+        "unrelated": 3,
+        "accuracy": 0.7777777777777778,
+        "precision": 0.5185185185185185,
+        "recall": 0.7368421052631579
+      }
+    },
+    "candidate": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 25,
+        "PASS": 60
+      },
+      "detected": 19,
+      "missed": 0,
+      "falseAlarms": 5,
+      "cleared": 57,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 3,
+      "precision": 0.7916666666666666,
+      "recall": 1.0,
+      "duplicates": {
+        "expected": 1,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 16,
+        "missed": 3,
+        "falseAlarms": 2,
+        "cleared": 60,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 4,
+        "precision": 0.8888888888888888,
+        "recall": 0.8421052631578947,
+        "gapOnly": 7,
+        "gapOnlyByVerdict": {
+          "issue": 3,
+          "ok": 3,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 15,
+        "partial": 1,
+        "unrelated": 3,
+        "accuracy": 0.7894736842105263,
+        "precision": 0.625,
+        "recall": 0.7894736842105263
+      }
+    }
+  },
+  "live": {
+    "baseline": {
+      "total": 64,
+      "statuses": {
+        "REVIEW": 13,
+        "PASS": 51
+      },
+      "detected": 10,
+      "missed": 1,
+      "falseAlarms": 1,
+      "cleared": 46,
+      "uncertainFlagged": 2,
+      "uncertainPassed": 4,
+      "precision": 0.9090909090909091,
+      "recall": 0.9090909090909091,
+      "duplicates": {
+        "expected": 1,
+        "predicted": 0,
+        "matched": 0,
+        "directionalHits": 0,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Steady-State Spin Bike Ride",
+            "Spin Bike Alternate-Leg Drive"
+          ]
+        ],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 64,
+        "detected": 9,
+        "missed": 2,
+        "falseAlarms": 1,
+        "cleared": 46,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 5,
+        "precision": 0.9,
+        "recall": 0.8181818181818182,
+        "gapOnly": 2,
+        "gapOnlyByVerdict": {
+          "issue": 1,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 9,
+        "partial": 0,
+        "unrelated": 1,
+        "accuracy": 0.9,
+        "precision": 0.8181818181818182,
+        "recall": 0.8181818181818182
+      }
+    },
+    "candidate": {
+      "total": 64,
+      "statuses": {
+        "PASS": 52,
+        "REVIEW": 12
+      },
+      "detected": 10,
+      "missed": 1,
+      "falseAlarms": 0,
+      "cleared": 47,
+      "uncertainFlagged": 2,
+      "uncertainPassed": 4,
+      "precision": 1.0,
+      "recall": 0.9090909090909091,
+      "duplicates": {
+        "expected": 1,
+        "predicted": 0,
+        "matched": 0,
+        "directionalHits": 0,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Steady-State Spin Bike Ride",
+            "Spin Bike Alternate-Leg Drive"
+          ]
+        ],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 64,
+        "detected": 9,
+        "missed": 2,
+        "falseAlarms": 0,
+        "cleared": 47,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 5,
+        "precision": 1.0,
+        "recall": 0.8181818181818182,
+        "gapOnly": 2,
+        "gapOnlyByVerdict": {
+          "issue": 1,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 9,
+        "partial": 0,
+        "unrelated": 1,
+        "accuracy": 0.9,
+        "precision": 0.9,
+        "recall": 0.8181818181818182
+      }
+    }
+  },
+  "aggregate": {
+    "baseline": {
+      "total": 530,
+      "detected": 112,
+      "missed": 7,
+      "falseAlarms": 16,
+      "cleared": 354,
+      "uncertainFlagged": 14,
+      "uncertainPassed": 27,
+      "precision": 0.875,
+      "recall": 0.9411764705882353,
+      "diagnosis": {
+        "matched": 97,
+        "partial": 5,
+        "unrelated": 10,
+        "accuracy": 0.8660714285714286,
+        "precision": 0.7578125,
+        "recall": 0.8151260504201681
+      }
+    },
+    "candidate": {
+      "total": 530,
+      "detected": 114,
+      "missed": 5,
+      "falseAlarms": 11,
+      "cleared": 359,
+      "uncertainFlagged": 14,
+      "uncertainPassed": 27,
+      "precision": 0.912,
+      "recall": 0.957983193277311,
+      "diagnosis": {
+        "matched": 101,
+        "partial": 5,
+        "unrelated": 8,
+        "accuracy": 0.8859649122807017,
+        "precision": 0.808,
+        "recall": 0.8487394957983193
+      }
+    }
+  }
+}

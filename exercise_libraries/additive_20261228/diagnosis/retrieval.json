@@ -1,0 +1,90 @@
+{
+  "2": {
+    "globalRanks": [
+      1,
+      1
+    ],
+    "setupRanks": [
+      1,
+      1
+    ],
+    "evidence": [
+      "body",
+      "body"
+    ],
+    "checked": true,
+    "nominated": true
+  },
+  "22": {
+    "globalRanks": [
+      1,
+      1
+    ],
+    "setupRanks": [
+      1,
+      1
+    ],
+    "evidence": [
+      "hands",
+      "hands"
+    ],
+    "checked": true,
+    "nominated": true
+  },
+  "32": {
+    "globalRanks": [
+      22,
+      16
+    ],
+    "setupRanks": [
+      11,
+      8
+    ],
+    "evidence": [
+      "hands",
+      null
+    ],
+    "checked": false,
+    "nominated": false
+  },
+  "44": {
+    "globalRanks": [
+      1,
+      1
+    ],
+    "setupRanks": [
+      1,
+      1
+    ],
+    "evidence": [
+      "hands",
+      "body"
+    ],
+    "checked": false,
+    "nominated": true
+  },
+  "55": {
+    "globalRanks": [
+      1,
+      1
+    ],
+    "setupRanks": [
+      1,
+      1
+    ],
+    "evidence": [
+      "hands",
+      "hands"
+    ],
+    "checked": true,
+    "nominated": true
+  },
+  "pairs": [
+    102,
+    237
+  ],
+  "supplement": {
+    "extra": 24,
+    "total": 126
+  }
+}

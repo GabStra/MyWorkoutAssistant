@@ -1,0 +1,39 @@
+from pathlib import Path
+src=Path('exercise_library_generator_pkg')
+p=src/'plan_metadata.py'
+s=p.read_text().replace("elif roles & {'hang', 'suspend_feet'}:", "elif roles & {'hang', 'suspend_feet', 'press_support'}:").replace("elif position in ('hanging', 'seated'):", "elif position in ('hanging', 'seated') and 'press_support' not in roles:")
+s=s.replace("    if 'effort' in intent and", """    role, position = intent['bearing'], intent['position']
+    if role == 'floor' and position in ('standing', 'hinged') and intent['pattern'] in ('squat', 'hinge', 'lunge'):
+        raise ValueError('Standing feet or an implement starting on the floor are not body support')
+    if role == 'suspend_feet' and position in ('standing', 'hinged'):
+        raise ValueError('Standing on the feet conflicts with suspended feet')
+    if intent['pattern'] == 'row' and role == 'hang' and position in ('hanging', 'inverted'):
+        raise ValueError('A horizontal body pull requires a face-up body with a supported base')
+    if intent['pattern'] == 'horizontal_press' and ['shoulder', 'extension'] in pairs and not any(
+            ['shoulder', a] in pairs for a in ('flexion', 'horizontal_adduction')):
+        raise ValueError('Horizontal pressing cannot be driven by shoulder extension')
+    if 'effort' in intent and""").replace("    role = intent['bearing']\n    plan", "    plan")
+p.write_text(s)
+p=src/'planning_profiles.py'
+s=p.read_bytes()
+needle=b'INSTRUCTIONS = ('
+s=s.replace(needle,b'''_CHECK_WORK = """Check the start, every defining transition, endpoint and return independently.
+Reject any cue assuming an unlisted prop or using a loading component as a grip. Distinguish
+equipment placement from body support. Check that the resistance opposes the working effort
+from the stated side. Reject self-referential endpoints, impossible clearance and missing
+stages. Withhold an instruction that contradicts a moving or stabilizing joint in the plan."""
+'''.replace(b'\n',b'\r\n')+needle,1)
+s=s.replace(b'    verify = _VERIFY_PAIR\r\n',b"    verify = _VERIFY_PAIR + ('\\n' + _CHECK_WORK if 'movementPlan' in profile else '')\r\n")
+s=s.replace(b"        review_prompt += ('\\nCheck both instructions",b"        review_prompt += '\\n' + _CHECK_WORK\r\n        review_prompt += ('\\nCheck both instructions")
+p.write_bytes(s)
+p=src/'generator.py'
+p.write_bytes(p.read_bytes().replace(b'planning-intent-v1',b'planning-intent-v2'))
+p=src/'structured_discovery.py'
+s=p.read_text().replace('(?:a |the |your )?weight(?:ed)? vest','(?:a |the |your )?(?:secured )?weight(?:ed)? vest')
+p.write_text(s)
+p=Path('tests/test_structured_discovery.py')
+s=p.read_text().replace("            stages.append('reconstruct')","""            if messages[0]['content'].startswith('Extract physical claims'):
+                stages.append('claims')
+                return json.dumps(dict(P0={'conflict': None}))  # incomplete evidence needs full reconstruction
+            stages.append('reconstruct')""",1).replace("['select', 'render', 'reconstruct'", "['select', 'render', 'claims', 'reconstruct'")
+p.write_text(s)

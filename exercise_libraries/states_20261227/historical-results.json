@@ -1,0 +1,645 @@
+{
+  "baseline": {
+    "R01": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "R02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R04": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "R05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R09": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "R10": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "R11": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "R12": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "R13": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "R14": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "R15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "R20": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "R01": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lift both arms forward to shoulder level",
+        "right": "Lift both arms out to the sides to shoulder level",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Both arms travel forward as they lift to shoulder level.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both arms travel forward as they lift to shoulder level. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Bring your arms straight out in front of you until they are parallel to the floor.",
+        "right": "Lift both arms out to the sides to shoulder level, then lower slowly.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Lift both arms forward to parallel with the floor rather than out to the sides.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Lift both arms forward to parallel with the floor rather than out to the sides. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "R02": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Raise your right arm to the side until your hand is level with your shoulder.",
+        "right": "Raise your right arm straight ahead until your hand is level with your shoulder.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Raise the right arm sideways to shoulder height.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Raise the right arm sideways to shoulder height. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Sweep that arm laterally up to shoulder height",
+        "right": "Raise your right arm straight ahead until your hand is level with your shoulder",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The right arm travels forward rather than sideways to shoulder height.",
+        "a": "excluded",
+        "b": "required",
+        "verdict": "different",
+        "reason": "The right arm travels forward rather than sideways to shoulder height. (excluded vs required)",
+        "change": "substituted"
+      }
+    },
+    "R03": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Reach both hands straight ahead to chest height and pause.",
+        "right": "Reach both hands out to either side to chest height and pause.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Both hands reach straight ahead to chest height before the pause.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both hands reach straight ahead to chest height before the pause. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Lift your hands in front of you and stop briefly at the level of your chest.",
+        "right": "Reach both hands out to either side to chest height and pause.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Both hands travel forward in front to chest height rather than outward to either side.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both hands travel forward in front to chest height rather than outward to either side. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "R04": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lift your arms out to the sides halfway to shoulder height",
+        "right": "Lift your arms forward halfway to shoulder height",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "During the lift, the arms travel out to the sides rather than forward.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the lift, the arms travel out to the sides rather than forward. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Raise both arms laterally to about 45 degrees from vertical",
+        "right": "Lift your arms forward halfway to shoulder height",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Both arms are raised laterally, away from the sides in the frontal plane, rather than forward in front of the body.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both arms are raised laterally, away from the sides in the frontal plane, rather than forward in front of the body. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "R05": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand beside a bench with your left hand resting on the bench and a dumbbell in the right hand.",
+        "right": "Stand beside a bench with your left forearm resting on the bench and a dumbbell in the right hand.",
+        "actor": "forearm",
+        "phase": "start",
+        "axis": "contact",
+        "event": "The left forearm, not the left hand alone, rests on the bench as the starting support.",
+        "a": "excluded",
+        "b": "required",
+        "verdict": "different",
+        "reason": "The left forearm, not the left hand alone, rests on the bench as the starting support. (excluded vs required)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "R06": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "left": "Start facing the floor with your weight on your toes and both forearms. Raise your hips until your whole body is straight and maintain that line.",
+        "right": "Lie face down, propped on your palms and toes. Lift your middle to form a straight line from head to heels. Hold still.",
+        "actor": "pelvis",
+        "phase": "start",
+        "axis": "support",
+        "event": "Initial support is on both forearms and the toes before the hips rise into a straight line.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Initial support is on both forearms and the toes before the hips rise into a straight line. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "R07": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Start on hands and knees with your palms on the floor and a low step close in front.",
+        "right": "Start on hands and knees with your palms on the step and a low step close in front.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "placement",
+        "event": "In the starting position, the palms are placed on the floor rather than on the step.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "In the starting position, the palms are placed on the floor rather than on the step. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Kneel on all fours, both hands flat on the ground just behind a low step. Reach one foot behind you to straighten the leg, then bring it back and repeat on the other side.",
+        "right": "Start on hands and knees with your palms on the step and a low step close in front. Slide one leg back until it is straight. Return and change legs.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "placement",
+        "event": "Both hands are placed flat on the ground behind the low step.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both hands are placed flat on the ground behind the low step. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "R08": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Sit with your legs straight and both hands on the floor behind you. Lean back onto your arms and lift one heel just clear of the ground.",
+        "right": "Sit with your legs straight and both forearms on the floor behind you. Lean back onto your arms and lift one heel just clear of the ground.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "contact",
+        "event": "The floor contact behind the body is by both hands rather than both forearms.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The floor contact behind the body is by both hands rather than both forearms. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "R09": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand with feet wide, holding a bar just below the knees with both hands inside the knees.",
+        "right": "Stand with feet wide, holding a bar just below the knees with both hands outside the knees.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "placement",
+        "event": "Both hands grip the bar inside the knees at the starting setup.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both hands grip the bar inside the knees at the starting setup. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "grip a bar below knee level, your hands between your knees",
+        "right": "holding a bar just below the knees with both hands outside the knees",
+        "actor": "load",
+        "phase": "start",
+        "axis": "placement",
+        "event": "The hands grip the bar medially, between the knees rather than outside them.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hands grip the bar medially, between the knees rather than outside them. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "R10": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand upright with a dowel held horizontally in both hands behind your thighs. Slide the dowel a few inches down your legs as you hinge, then stand again.",
+        "right": "Stand upright with a dowel held horizontally in both hands in front of your thighs. Slide the dowel a few inches down your legs as you hinge, then stand again.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "placement",
+        "event": "The dowel is held horizontally in both hands behind the thighs at the standing start.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The dowel is held horizontally in both hands behind the thighs at the standing start. (required vs excluded)",
+        "change": "reversed",
+        "property": {
+          "action": "placement",
+          "left": "behind",
+          "right": "front"
+        },
+        "differences": [
+          {
+            "phase": "start",
+            "actor": "load",
+            "side": "unknown",
+            "axis": "placement",
+            "landmark": "thigh",
+            "left": "behind your thighs",
+            "right": "in front of your thighs",
+            "change": "reversed",
+            "reason": "load placement relative to thigh during start \u2014 perform behind vs perform front.",
+            "property": {
+              "action": "placement",
+              "left": "behind",
+              "right": "front"
+            }
+          }
+        ]
+      },
+      "transferred": null
+    },
+    "R11": {
+      "falseVeto": null,
+      "detected": {
+        "left": "palms flat behind your hips",
+        "right": "palms flat in front of your hips",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "placement",
+        "event": "palms are placed flat behind the hips",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "palms are placed flat behind the hips (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "With both knees bent, sit on the mat and put your hands flat on the ground to the rear of your hips. Leave both palms in place as you raise the heels and count to three.",
+        "right": "Sit on a mat with knees bent and palms flat in front of your hips. Keep your hands planted and lift your heels for a count of three.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "placement",
+        "event": "Both palms are placed on the ground to the rear of the hips before the heels are raised.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both palms are placed on the ground to the rear of the hips before the heels are raised. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "R12": {
+      "falseVeto": null,
+      "detected": {
+        "left": "held in both hands in front of your hips",
+        "right": "held in both hands behind your hips",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "placement",
+        "event": "The ball is held in both hands in front of the hips.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The ball is held in both hands in front of the hips. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Start upright with both hands holding a little ball just ahead of your pelvis.",
+        "right": "Stand with a small ball held in both hands behind your hips.",
+        "actor": "load",
+        "phase": "start",
+        "axis": "placement",
+        "event": "At the start, both hands hold the ball in front of the pelvis.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "At the start, both hands hold the ball in front of the pelvis. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "R13": {
+      "falseVeto": null,
+      "detected": {
+        "left": "take an underhand grip on the straight bar",
+        "right": "take an overhand grip on the straight bar",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "grip",
+        "event": "The hands use an underhand grip on the straight bar at setup.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hands use an underhand grip on the straight bar at setup. (required vs excluded)",
+        "change": "substituted",
+        "property": {
+          "action": "grip",
+          "left": "supinated",
+          "right": "pronated"
+        },
+        "differences": [
+          {
+            "phase": "start",
+            "actor": "hand",
+            "side": "both",
+            "axis": "grip",
+            "landmark": "none",
+            "left": "underhand grip on the straight bar",
+            "right": "overhand grip",
+            "change": "substituted",
+            "reason": "both hand grip during start \u2014 perform supinated vs perform pronated.",
+            "property": {
+              "action": "grip",
+              "left": "supinated",
+              "right": "pronated"
+            }
+          }
+        ]
+      },
+      "transferred": null
+    },
+    "R14": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lie face up with a light bar above your chest in a pronated grip.",
+        "right": "Lie face up with a light bar above your chest in a supinated grip.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "grip",
+        "event": "The bar is held in a pronated grip at the starting position.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The bar is held in a pronated grip at the starting position. (required vs excluded)",
+        "change": "substituted",
+        "property": {
+          "action": "grip",
+          "left": "pronated",
+          "right": "supinated"
+        },
+        "differences": [
+          {
+            "phase": "start",
+            "actor": "hand",
+            "side": "both",
+            "axis": "grip",
+            "landmark": "none",
+            "left": "pronated grip",
+            "right": "in a supinated grip",
+            "change": "substituted",
+            "reason": "both hand grip during start \u2014 perform pronated vs perform supinated.",
+            "property": {
+              "action": "grip",
+              "left": "pronated",
+              "right": "supinated"
+            }
+          }
+        ]
+      },
+      "transferred": null
+    },
+    "R15": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand with a dumbbell in each hand, palms facing each other. Bring the weights toward your shoulders without turning your hands, then lower them.",
+        "right": "Stand with a dumbbell in each hand, palms facing forward. Bring the weights toward your shoulders without turning your hands, then lower them.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "posture",
+        "event": "At the starting position, the palms face each other.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "At the starting position, the palms face each other. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Hold two dumbbells at your sides with a neutral grip as you stand. Keep the same hand orientation as you curl the weights up to the shoulders and back down.",
+        "right": "Stand with a dumbbell in each hand, palms facing forward. Bring the weights toward your shoulders without turning your hands, then lower them.",
+        "actor": "hand",
+        "phase": "throughout",
+        "axis": "role",
+        "event": "The palms face forward (not neutral) while the weights are raised and lowered.",
+        "a": "excluded",
+        "b": "required",
+        "verdict": "different",
+        "reason": "The palms face forward (not neutral) while the weights are raised and lowered. (excluded vs required)",
+        "change": "substituted"
+      }
+    },
+    "R16": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R17": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R18": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "R19": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lie face up on a mat with both legs straight and your arms along your sides.",
+        "right": "Lie face down on a mat with both legs straight and your arms along your sides.",
+        "actor": "trunk",
+        "phase": "start",
+        "axis": "posture",
+        "event": "The body is positioned face up on the mat before the buttock squeeze.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The body is positioned face up on the mat before the buttock squeeze. (required vs excluded)",
+        "change": "substituted",
+        "property": {
+          "action": "posture",
+          "left": "supine",
+          "right": "prone"
+        },
+        "differences": [
+          {
+            "phase": "start",
+            "actor": "body",
+            "side": "unknown",
+            "axis": "posture",
+            "landmark": "none",
+            "left": "Lie face up on a mat",
+            "right": "Lie face down on a mat",
+            "change": "substituted",
+            "reason": "body posture during start \u2014 perform supine vs perform prone.",
+            "property": {
+              "action": "posture",
+              "left": "supine",
+              "right": "prone"
+            }
+          }
+        ]
+      },
+      "transferred": null
+    },
+    "R20": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand upright with a light dumbbell at each shoulder.",
+        "right": "Sit upright on a bench with a light dumbbell at each shoulder.",
+        "actor": "body",
+        "phase": "start",
+        "axis": "posture",
+        "event": "The starting position is upright and standing on the feet rather than seated on a bench.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The starting position is upright and standing on the feet rather than seated on a bench. (required vs excluded)",
+        "change": "substituted",
+        "property": {
+          "action": "posture",
+          "left": "standing",
+          "right": "seated"
+        },
+        "differences": [
+          {
+            "phase": "start",
+            "actor": "body",
+            "side": "unknown",
+            "axis": "posture",
+            "landmark": "none",
+            "left": "Stand upright",
+            "right": "Sit upright on a bench",
+            "change": "substituted",
+            "reason": "body posture during start \u2014 perform standing vs perform seated.",
+            "property": {
+              "action": "posture",
+              "left": "standing",
+              "right": "seated"
+            }
+          }
+        ]
+      },
+      "transferred": {
+        "left": "Begin on your feet, torso vertical and a small weight held at either shoulder. Drive both dumbbells above your head, then guide them back to shoulder level.",
+        "right": "Sit upright on a bench with a light dumbbell at each shoulder. Press the weights overhead and slowly lower them to your shoulders.",
+        "actor": "load",
+        "phase": "start",
+        "axis": "support",
+        "event": "Both dumbbells are driven from shoulder level to overhead while the lifter starts on the feet with a vertical torso.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both dumbbells are driven from shoulder level to overhead while the lifter starts on the feet with a vertical torso. (required vs excluded)",
+        "change": "substituted"
+      }
+    }
+  }
+}

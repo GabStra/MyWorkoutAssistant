@@ -1,0 +1,376 @@
+{
+  "baseline": {
+    "A01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "A01": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Shrug with straight arms.",
+        "right": "Curl first. Keep your elbows bent as you shrug and drop the shoulders, then uncurl.",
+        "reason": "The left performs the shrug with straight arms before curling; the right curls first and shrugs with elbows bent. This is a material difference in elbow angle during the hold/shrug phase."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Bring your shoulders toward your ears first.",
+        "right": "Curl first.",
+        "reason": "The left cues shoulder elevation before elbow flexion, while the right cues elbow flexion before the shrug; thus the order of shoulder up and curl is reversed."
+      }
+    },
+    "A02": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Rise onto the left leg, touch the right foot to the step, then return the right foot to the floor. Keep the left foot planted.",
+        "right": "Step up with the right foot to join the left. Shift onto the right leg and step back down with your left foot.",
+        "reason": "Left side keeps the left foot planted as the right foot touches and returns to the floor; right side steps the right foot up to stand and then lowers the left foot, a different coordination and phase order."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "tap the platform with the other shoe and lower the tapping foot back behind you",
+        "right": "Step up with the right foot to join the left. Shift onto the right leg and step back down with your left foot",
+        "reason": "Left keeps the left foot planted and has the right foot tap the platform then return behind, unloading the raised leg. Right instead steps the right foot up to join the left, shifts onto it, and lowers the left foot back down\u2014a reversal of which leg supports and descends."
+      }
+    },
+    "A03": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Keep the upper arms vertical as you straighten the elbows.",
+        "right": "As you bend the elbows, tip the upper arms toward the wall behind your head.",
+        "reason": "Left keeps the upper arms upright while the elbows bend; right tilts the upper arms behind the head during elbow flexion, so shoulder angle changes. The same actor and lowering phase differ in upper-arm path."
+      },
+      "transferred": null
+    },
+    "A04": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "hold two seconds at the deepest point",
+        "right": "Pause with the right hip and knee extended",
+        "reason": "Left holds the pause at the deepest point of the right lunge, with hip and knee flexed; right pauses in the centered standing position with hip and knee extended. Different body position and joint state during the hold."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Stay low for a count of two before you come straight back to an even stance.",
+        "right": "Lunge right and rise smoothly without pausing low. Hold the centered standing position for two seconds.",
+        "reason": "Left explicitly says to stay low for two counts before rising; right says to rise without pausing low and instead hold the standing position for two seconds, reversing where the hold occurs."
+      }
+    },
+    "A05": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Slide the right hand forward and back while the left palm stays under the shoulder.",
+        "right": "Slide both hands forward and back together",
+        "reason": "Left has one hand (right) sliding while the left palm remains stationary under the shoulder; right has both hands sliding forward and back together. Same actor, side, and phase, materially different movement."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Reach out along the floor with the other hand",
+        "right": "Slide both hands forward and back together",
+        "reason": "Both start on knees with hands on cloths, but the left anchors one cloth and moves only the other hand, while the right slides both hands together, so hand coordination differs."
+      }
+    },
+    "A06": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Slowly turn the palm toward the ceiling.",
+        "right": "Turn the palm toward the floor.",
+        "reason": "Both start seated with thumb up and return to thumb up, but the turning phase is opposite: left turns the palm toward the ceiling while right turns it toward the floor."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Start as if shaking hands. Rotate until the palm looks upward",
+        "right": "thumb up. Turn the palm toward the floor. Return only to thumb up",
+        "reason": "Both use the right forearm at the same side and effort/return structure, but the motion directions are opposite: left supinates toward palm up, right pronates from thumb up toward palm down."
+      }
+    },
+    "A07": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Take two short sideways steps to the right",
+        "right": "Take two short sideways steps left",
+        "reason": "Both start with pulley on the left and handle at sternum, but the first sideways step is explicitly to the right in the left description versus to the left (toward the pulley) in the right description. Same actor and phase."
+      },
+      "transferred": null
+    },
+    "A08": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Bend to the left first. While tilted, reach both hands ahead",
+        "right": "Reach both hands ahead first. Keep them out as you bend to the left",
+        "reason": "Left specifies bending left before reaching hands forward; right specifies reaching hands forward before bending, so the movement order is reversed."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Lean your ribs to the left and stay there for one complete forward press and return of the hands. Straighten your torso last.",
+        "right": "Keep them out as you bend to the left and straighten, then draw them back.",
+        "reason": "Left explicitly keeps the trunk bent during the hands' return and straightens last; right straightens the trunk before drawing the hands back, so the return is performed straight in the right but bent in the left."
+      }
+    },
+    "A09": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Leave the right toes lightly planted throughout.",
+        "right": "Lift the right foot before hinging.",
+        "reason": "The left keeps the right toes in light contact throughout the hinge, while the right lifts the foot before hinging and holds it in the air, removing rear-toe support during the movement."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Keep the back forefoot down for balance.",
+        "right": "Lift the right foot before hinging.",
+        "reason": "During the hinge the left keeps the back forefoot on the ground for support, whereas the right lifts the rear foot off the ground before hinging, removing rear-foot support."
+      }
+    },
+    "A10": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Walk forward ten steps keeping the weight at the shoulder",
+        "right": "Take ten steps forward with the right arm locked out, then lower the weight.",
+        "reason": "Left walks with the weight held at shoulder level; right walks with the arm locked overhead after pressing it, so the load path differs during the walking phase."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "without letting the bell sink from that rack position",
+        "right": "Take ten steps forward with the right arm locked out",
+        "reason": "Left carries the weight racked at the shoulder with a bent elbow during the steps; right presses it overhead and walks with the arm locked out. Same actor, side, and walking phase, but different arm posture/position."
+      }
+    },
+    "A11": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "At the top, straighten and rebend the right knee, replace the foot and lower the hips.",
+        "right": "Straighten the right knee first. Keep that leg straight and off the floor while raising and lowering the hips, then rebend it.",
+        "reason": "Left raises hips first, straightens/rebends the right knee at the top, replaces foot, then lowers hips. Right straightens the knee before hip raises and keeps it straight off the floor during hip movement, rebending only after."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Lift your pelvis using both heels. Stay high while you kick the right shin out and bring it back. Descend once both soles are down.",
+        "right": "Straighten the right knee first. Keep that leg straight and off the floor while raising and lowering the hips, then rebend it.",
+        "reason": "The order of hip and knee motion is reversed: left raises the pelvis first, then kicks the shin out while staying high; right straightens the right knee first, then raises and lowers the hips with the leg straight."
+      }
+    },
+    "A12": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Row with elbows close to the ribs and draw the weights toward the waist",
+        "right": "Row with elbows flared out at shoulder level and pull toward the upper chest",
+        "reason": "Both describe the same chest-supported dumbbell row phase, but the left tucks elbows and pulls toward the waist, while the right flares elbows at shoulder level and pulls toward the upper chest."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "arms hanging beneath you with two weights",
+        "right": "dumbbell hanging in each hand",
+        "reason": "Both describe chest-supported incline dumbbell rows, but left pulls toward the belt line while right pulls toward the upper chest with elbows flared at shoulder level."
+      }
+    },
+    "A13": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Press up as the left knee rises. Return the weight to the shoulder as the foot lands.",
+        "right": "Raise and lower the left knee first. Once both feet are back down, press the weight up and return it.",
+        "reason": "Left description synchronizes the press with knee rise and the weight return with foot landing; right description sequences the knee raise/lower before both feet return, then presses the weight."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Drive the bell overhead and lift the opposite thigh in one beat.",
+        "right": "Raise and lower the left knee first. Once both feet are back down, press the weight up and return it.",
+        "reason": "Left performs the overhead drive and opposite-thigh lift simultaneously; right performs the knee raise and lowering first, then presses the weight after both feet are down. This is a difference in movement order/coordination."
+      }
+    },
+    "A14": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "draw the ball toward the chest by bending both knees",
+        "right": "Keep the knees straight. Lift the hips high to draw the ball toward the hands",
+        "reason": "Both begin in the same high plank on a stability ball, but the left draws the ball by bending the knees while the right keeps the knees straight and uses hip lifting, so the knee action during the effort differs."
+      },
+      "transferred": null
+    },
+    "A15": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Step to the left into a side lunge. Push through the left leg to return.",
+        "right": "Step to the right into a side lunge. Push through the right leg to return.",
+        "reason": "The stepping direction and the leg used to push back are explicitly opposite: left step/push through left leg versus right step/push through right leg, even though the dumbbell remains in the left hand."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Lunge sideways toward the hand carrying the bell",
+        "right": "Step to the right into a side lunge",
+        "reason": "Left says lunge sideways toward the weight-holding (left) side; right says step to the right, away from the weight held in the left hand. The lateral direction of the step/lunge is opposite for the same loaded side."
+      }
+    },
+    "A16": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Keep the elbows against the ribs as the hands spread apart and return.",
+        "right": "Lift the elbows sideways to shoulder height, then rotate the forearms upward and back while the elbows stay high.",
+        "reason": "Left keeps elbows pinned against the ribs while hands spread and return; right abducts elbows to shoulder height and rotates forearms with elbows held high. Different elbow position and arm path in the same movement phase."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Pin both upper arms to your flanks.",
+        "right": "Lift the elbows sideways to shoulder height",
+        "reason": "Left keeps upper arms pinned at flanks while forearms open; right abducts upper arms/elbows to shoulder height before forearm rotation, a materially different upper-arm path and phase."
+      }
+    },
+    "A17": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Pedal forward for six complete turns",
+        "right": "Pedal backward for six complete turns",
+        "reason": "Same actor, seated bike, starting right pedal at top and equal duration, but the effort direction is explicitly forward versus backward, producing opposite right-foot travel."
+      },
+      "transferred": null
+    },
+    "A18": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Lower both forefeet to touch the floor, then lift them again. Do not lift the heels.",
+        "right": "Lower the forefeet to the floor and keep them planted. Lift both heels, then set the heels down.",
+        "reason": "After lowering the forefeet, the left raises the forefeet again while the heels stay planted; the right keeps the forefeet planted and lifts the heels instead."
+      },
+      "transferred": null
+    },
+    "A19": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "without touching down beside the left foot",
+        "right": "plant the right foot beside the left. Pause with both feet down",
+        "reason": "Both describe a right reverse lunge followed by right hip flexion, but the left explicitly omits a touchdown/double-support phase while the right explicitly plants the foot and pauses with both feet down before lifting the knee."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "The moving foot never lands under you between the two actions.",
+        "right": "plant the right foot beside the left. Pause with both feet down before lifting the right knee",
+        "reason": "Left explicitly keeps the moving right foot from landing between lunge and knee lift, with left foot alone supporting. Right plants the right foot and pauses with both feet down before the knee lift."
+      }
+    },
+    "A20": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Anchor your shoulder blades. Roll the lower half of your trunk to the right with knees paired, then undo the roll.",
+        "right": "Reach the left arm across to the right, lifting the left shoulder blade, then return.",
+        "reason": "Both use a side-lying bent-knee start, but the left turns the lower trunk beneath a fixed shoulder girdle while the right lifts the shoulder blade and turns the upper trunk in the same direction."
+      }
+    }
+  }
+}

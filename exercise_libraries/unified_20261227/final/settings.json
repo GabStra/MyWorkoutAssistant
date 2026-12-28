@@ -1,0 +1,4 @@
+{
+  "model": "deepseek-v4.1-flash",
+  "request": "Generate a varied sample of about ten distinct, practical exercises per equipment scope. Include less common movements as well as fundamental ones. Avoid cosmetic variants. Use only supplied equipment."
+}

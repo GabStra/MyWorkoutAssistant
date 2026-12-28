@@ -1,0 +1,269 @@
+{
+  "search": {
+    "proposals": 100,
+    "traces": 99,
+    "physical": 20,
+    "semanticOnly": 18,
+    "compared": 32
+  },
+  "bindings": [
+    {
+      "name": "Weighted Nordic Hamstring Curl",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+    },
+    {
+      "name": "Weighted Pull-Up",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+    },
+    {
+      "name": "Weight Vest Pull-Up",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+    },
+    {
+      "name": "Weight Vest Push-Up on Rings",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+    },
+    {
+      "name": "Weight Vest Standard Push-Up",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+    },
+    {
+      "name": "Weight Vest Squat",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+    },
+    {
+      "name": "Weight Vest Glute Bridge",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+    }
+  ],
+  "matches": [
+    {
+      "kept": "Weighted Glute Bridge",
+      "removed": "Weight Vest Glute Bridge",
+      "method": "embedding",
+      "evidence": [
+        {
+          "verdict": "same",
+          "left": "Weight Vest Glute Bridge",
+          "right": "Weighted Glute Bridge",
+          "reason": "Both are glute bridges with a weight vest load and no supports; the titles'/keys' wording difference is terminological, not a change in movement, posture, contact, joint task, or resistance direction."
+        },
+        {
+          "verdict": "same",
+          "left": "Weighted Glute Bridge",
+          "right": "Weight Vest Glute Bridge",
+          "reason": "Both are glute bridges loaded with a weight vest, no supports; title and equipment match, movement key glute-bridge aligns with glute bridge."
+        }
+      ],
+      "traces": [
+        {
+          "position": "supine",
+          "elbows": "unknown",
+          "contacts": [
+            "free_load",
+            "back_pad",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "supine",
+              "elbows": "unknown",
+              "action": "raise",
+              "drivers": [
+                "gluteal",
+                "hamstring"
+              ],
+              "braces": [
+                "abs",
+                "lower_back"
+              ]
+            },
+            {
+              "position": "supine",
+              "elbows": "unknown",
+              "action": "hold",
+              "drivers": [
+                "gluteal",
+                "hamstring"
+              ],
+              "braces": [
+                "abs",
+                "lower_back"
+              ]
+            },
+            {
+              "position": "supine",
+              "elbows": "unknown",
+              "action": "lower",
+              "drivers": [
+                "gluteal",
+                "hamstring"
+              ],
+              "braces": [
+                "abs",
+                "lower_back"
+              ]
+            }
+          ]
+        },
+        {
+          "position": "supine",
+          "elbows": "straight",
+          "contacts": [
+            "worn",
+            "foot_floor",
+            "back_pad"
+          ],
+          "phases": [
+            {
+              "position": "supine",
+              "elbows": "straight",
+              "action": "extend",
+              "drivers": [
+                "gluteal",
+                "hamstring",
+                "lower_back"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "quadriceps"
+              ]
+            },
+            {
+              "position": "supine",
+              "elbows": "straight",
+              "action": "lower",
+              "drivers": [
+                "gluteal",
+                "hamstring",
+                "lower_back"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "quadriceps"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kept": "Weighted Push-Up",
+      "removed": "Weight Vest Standard Push-Up",
+      "method": "physical",
+      "evidence": [
+        {
+          "verdict": "same",
+          "left": "Weight Vest Standard Push-Up",
+          "right": "Weighted Push-Up",
+          "reason": "Both are standard push-ups with a weight vest and no supports; movement key matches, with no differences in posture, contacts, limb use, grip, load placement, joint task, or range."
+        },
+        {
+          "verdict": "same",
+          "left": "Weighted Push-Up",
+          "right": "Weight Vest Standard Push-Up",
+          "reason": "Both are a standard push-up with a weight vest, no supports; same movement key and equipment. The weighted title matches the vest load."
+        }
+      ],
+      "traces": [
+        {
+          "position": "plank",
+          "elbows": "straight",
+          "contacts": [
+            "hand_floor",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "plank",
+              "elbows": "bent",
+              "action": "lower",
+              "drivers": [
+                "chest",
+                "triceps",
+                "deltoids"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "lower_back"
+              ]
+            },
+            {
+              "position": "plank",
+              "elbows": "straight",
+              "action": "push",
+              "drivers": [
+                "chest",
+                "triceps",
+                "deltoids"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "lower_back"
+              ]
+            }
+          ]
+        },
+        {
+          "position": "plank",
+          "elbows": "bent",
+          "contacts": [
+            "worn",
+            "hand_floor",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "plank",
+              "elbows": "straight",
+              "action": "push",
+              "drivers": [
+                "chest",
+                "triceps",
+                "deltoids"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "quadriceps",
+                "gluteal"
+              ]
+            },
+            {
+              "position": "plank",
+              "elbows": "bent",
+              "action": "lower",
+              "drivers": [
+                "chest",
+                "triceps",
+                "deltoids"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "quadriceps",
+                "gluteal"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "filtered": [
+    "Weight Vest Pull-Up: duplicate semantic movement fingerprint",
+    "Weighted Nordic Hamstring Curl: duplicate semantic movement fingerprint",
+    "Weight Vest Glute Bridge: equivalent movement to Weighted Glute Bridge",
+    "Weight Vest Standard Push-Up: equivalent movement to Weighted Push-Up"
+  ],
+  "before": 118,
+  "after": 116,
+  "removed": [
+    "Weight Vest Glute Bridge",
+    "Weight Vest Standard Push-Up"
+  ]
+}

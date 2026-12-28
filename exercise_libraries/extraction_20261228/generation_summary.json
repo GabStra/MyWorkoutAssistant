@@ -1,0 +1,38 @@
+{
+  "publication": {
+    "REVIEW": 73,
+    "PASS": 131
+  },
+  "published": 131,
+  "spatialReadings": 177,
+  "spatialChecks": 7,
+  "blindByDecision": {
+    "PASS": {
+      "uncertain": 3,
+      "ok": 72,
+      "issue": 1
+    },
+    "REVIEW": {
+      "ok": 25,
+      "uncertain": 1
+    },
+    "earlier exclusion": {
+      "ok": 1
+    }
+  },
+  "matched": 89,
+  "contacts": {
+    "previous": {
+      "exact": 13,
+      "tp": 56,
+      "fp": 122,
+      "fn": 8
+    },
+    "revised": {
+      "exact": 76,
+      "tp": 57,
+      "fp": 8,
+      "fn": 7
+    }
+  }
+}

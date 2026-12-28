@@ -1,0 +1,242 @@
+[
+  {
+    "n": 7,
+    "duplicateOf": 19,
+    "confidence": "uncertain",
+    "reason": "Both cue a full-hang chest-to-bar pull. Confirm whether the chin-up requires an underhand grip and the pull-up an overhand grip, since neither specifies hand orientation."
+  },
+  {
+    "n": 11,
+    "duplicateOf": 271,
+    "confidence": "uncertain",
+    "reason": "Both raise the legs through hip and trunk flexion from a bar hang. Clarify whether 11 allows bent knees or requires the straight legs specified in 271."
+  },
+  {
+    "n": 23,
+    "duplicateOf": 22,
+    "confidence": "uncertain",
+    "reason": "Both list hanging preparation and knees to chest. Clarify whether the tuck starts above the rings in straight-arm support or hanging below them as in 22."
+  },
+  {
+    "n": 32,
+    "duplicateOf": 29,
+    "confidence": "confirmed",
+    "reason": "Both raise and lower both heels on the floor while holding a ring at each side. Row 29 explicitly limits ring use to balance."
+  },
+  {
+    "n": 34,
+    "duplicateOf": 64,
+    "confidence": "confirmed",
+    "reason": "Both put the bar across the upper back, step backward and drive through the front foot to stand. Neither cue prescribes a separate same-leg block, and 64 specifies depth."
+  },
+  {
+    "n": 45,
+    "duplicateOf": 69,
+    "confidence": "uncertain",
+    "reason": "Both use fixed upper arms and a shoulder-width barbell grip on a flat bench. Confirm whether 45 lowers to the forehead as in 69 or behind the head at a different shoulder angle."
+  },
+  {
+    "n": 65,
+    "duplicateOf": 304,
+    "confidence": "confirmed",
+    "reason": "Both extend the wrists with a palms-down barbell grip and forearms on the thighs while seated. Row 304 supplies the seat and cues a pause."
+  },
+  {
+    "n": 72,
+    "duplicateOf": 66,
+    "confidence": "uncertain",
+    "reason": "Both cue a standing close-bar hip hinge. Confirm whether 72 requires straighter knees or a different bottom position than 66."
+  },
+  {
+    "n": 125,
+    "duplicateOf": 345,
+    "confidence": "uncertain",
+    "reason": "Both walk upright with one dumbbell at the side. Confirm whether elapsed-time grip work and a countdown against lateral lean are distinct programmed carry tests."
+  },
+  {
+    "n": 131,
+    "duplicateOf": 339,
+    "confidence": "confirmed",
+    "reason": "Both sweep one hanging dumbbell laterally while prone on an incline bench. Row 339 makes the bench angle and free-arm brace clear."
+  },
+  {
+    "n": 166,
+    "duplicateOf": 188,
+    "confidence": "confirmed",
+    "reason": "Both start standing with two dumbbells at the sides, hinge with soft knees, lower along the legs and extend the hips. Row 166 gives no separate floor start or deeper knee bend."
+  },
+  {
+    "n": 255,
+    "duplicateOf": 288,
+    "confidence": "confirmed",
+    "reason": "Both time a vest-loaded wall sit with back supported and knees aligned over feet. Row 288 explicitly cues wearing the vest."
+  },
+  {
+    "n": 257,
+    "duplicateOf": 1,
+    "confidence": "confirmed",
+    "reason": "Both kneel with the wheel beneath the shoulders and roll straight out and back. The pivot title adds no turn to the instructions."
+  },
+  {
+    "n": 258,
+    "duplicateOf": 6,
+    "confidence": "confirmed",
+    "reason": "Both perform an unloaded rear-foot-elevated split squat on a flat bench. The depth cue adds detail without changing the exercise."
+  },
+  {
+    "n": 260,
+    "duplicateOf": 8,
+    "confidence": "uncertain",
+    "reason": "Both elevate the feet on a bench for floor push-ups. Confirm whether hands under versus wider than shoulders are intentionally separate grip variants."
+  },
+  {
+    "n": 262,
+    "duplicateOf": 17,
+    "confidence": "confirmed",
+    "reason": "Both restrain the ankles in the Nordic setup and lower and return from the knees. No bench is used in 262."
+  },
+  {
+    "n": 264,
+    "duplicateOf": 265,
+    "confidence": "confirmed",
+    "reason": "Both step up onto a flat bench from one planted foot and descend. Row 265 makes switching legs optional and allows the same repeated side."
+  },
+  {
+    "n": 269,
+    "duplicateOf": 20,
+    "confidence": "uncertain",
+    "reason": "Both prescribe timed straight-arm hangs with engaged shoulders. Clarify whether 269 requires sustained scapular depression beyond the grip-focused hold in 20."
+  },
+  {
+    "n": 280,
+    "duplicateOf": 21,
+    "confidence": "uncertain",
+    "reason": "The repeated pull in both goes from hang to chest at rings. Check intended grip and whether the support descent in 280 is a programmed phase."
+  },
+  {
+    "n": 287,
+    "duplicateOf": 248,
+    "confidence": "confirmed",
+    "reason": "Both time a vested forearm side plank on the floor with stacked feet, and 248 also allows a staggered stance."
+  },
+  {
+    "n": 290,
+    "duplicateOf": 295,
+    "confidence": "uncertain",
+    "reason": "Both pull the bar from the floor to the shoulders. Confirm whether 290 receives in a deep squat rather than the shallow catch in 295."
+  },
+  {
+    "n": 300,
+    "duplicateOf": 305,
+    "confidence": "confirmed",
+    "reason": "Both bend sideways and return upright with a bar across the shoulders. Row 300 specifies no reverse action."
+  },
+  {
+    "n": 313,
+    "duplicateOf": 38,
+    "confidence": "uncertain",
+    "reason": "Both hold a hip hinge and row to the lower ribs. Confirm whether 313 requires a more upright torso or a specific grip to distinguish the Yates variation."
+  },
+  {
+    "n": 315,
+    "duplicateOf": 328,
+    "confidence": "confirmed",
+    "reason": "Both kneel with the rope beside the head, flex the trunk toward the pelvis and return with hips fixed. Row 328 specifies the high attachment."
+  },
+  {
+    "n": 329,
+    "duplicateOf": 116,
+    "confidence": "uncertain",
+    "reason": "Both externally rotate a bent top leg on a flat bench against a dumbbell. Confirm whether 329 keeps the feet together and loads near the knee as in 116."
+  },
+  {
+    "n": 331,
+    "duplicateOf": 117,
+    "confidence": "uncertain",
+    "reason": "Both perform seated two-hand elbow extensions behind the head with one dumbbell. Confirm whether 331 uses the back support prescribed in 117."
+  },
+  {
+    "n": 351,
+    "duplicateOf": 143,
+    "confidence": "uncertain",
+    "reason": "Both lift one heel while holding one dumbbell at the side. Clarify whether 351 is freestanding or uses the free-hand support required in 143."
+  },
+  {
+    "n": 353,
+    "duplicateOf": 132,
+    "confidence": "uncertain",
+    "reason": "Both press one dumbbell overhead from standing shoulder height. Confirm whether the bilateral label in 353 means a two-hand grip or the single arm used in 132."
+  },
+  {
+    "n": 354,
+    "duplicateOf": 133,
+    "confidence": "confirmed",
+    "reason": "Both hold a forward hip hinge and sweep one dumbbell laterally before lowering. Row 133 specifies elbow position and control."
+  },
+  {
+    "n": 359,
+    "duplicateOf": 361,
+    "confidence": "confirmed",
+    "reason": "Both lie chest-down on a flat bench, row two hanging dumbbells toward the ribs with scapular retraction and lower."
+  },
+  {
+    "n": 364,
+    "duplicateOf": 159,
+    "confidence": "confirmed",
+    "reason": "Both maintain a standing hip hinge and row two hanging dumbbells toward the waist. Row 159 specifies a neutral grip."
+  },
+  {
+    "n": 373,
+    "duplicateOf": 162,
+    "confidence": "confirmed",
+    "reason": "Both elevate the rear foot on a bench and split squat holding two dumbbells. Row 162 tracks the external load."
+  },
+  {
+    "n": 384,
+    "duplicateOf": 385,
+    "confidence": "uncertain",
+    "reason": "Both extend hips and knees with two dumbbells between wide-set feet. Confirm whether 384 starts on the floor with a hip hinge distinct from the upright squat in 385."
+  },
+  {
+    "n": 387,
+    "duplicateOf": 178,
+    "confidence": "confirmed",
+    "reason": "Both hinge with two dumbbells and straighten the elbows while the upper arms stay fixed beside the torso."
+  },
+  {
+    "n": 391,
+    "duplicateOf": 215,
+    "confidence": "confirmed",
+    "reason": "Both time continuous easy seated pedaling at steady cadence and light resistance. No interval or recovery endpoint distinguishes 391."
+  },
+  {
+    "n": 392,
+    "duplicateOf": 253,
+    "confidence": "confirmed",
+    "reason": "Both raise and lower both heels standing on the floor with a secured vest."
+  },
+  {
+    "n": 394,
+    "duplicateOf": 238,
+    "confidence": "confirmed",
+    "reason": "Both cue a vested floor push-up from a straight plank. Row 238 specifies depth and the small hand-spacing difference does not define a separate grip protocol."
+  },
+  {
+    "n": 395,
+    "duplicateOf": 239,
+    "confidence": "confirmed",
+    "reason": "Both step backward in a vest, lower and drive up through the front foot. Row 239 does not require same-side blocks that would exclude alternating reps."
+  },
+  {
+    "n": 396,
+    "duplicateOf": 251,
+    "confidence": "confirmed",
+    "reason": "Both lower and rise in a fixed staggered stance with an upright torso and vest, keeping the front foot planted."
+  },
+  {
+    "n": 397,
+    "duplicateOf": 226,
+    "confidence": "uncertain",
+    "reason": "Row 397 alternates vested lunges without specifying step direction. Confirm a forward step to match 226 or a backward step to match 239."
+  }
+]

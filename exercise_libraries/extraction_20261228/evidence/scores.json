@@ -1,0 +1,106 @@
+{
+  "fresh": {
+    "PASS": {
+      "ok": 20,
+      "uncertain": 2
+    },
+    "REVIEW": {
+      "ok": 11,
+      "issue": 1
+    },
+    "REJECT": {}
+  },
+  "recheck": {
+    "PASS": {
+      "ok": 23
+    },
+    "REVIEW": {
+      "ok": 10
+    },
+    "REJECT": {}
+  },
+  "selection": {
+    "baseline": {
+      "rows": 79,
+      "progression": 0,
+      "signals": 0,
+      "stabilizers": 0,
+      "pairs": 21
+    },
+    "incremental/updated": {
+      "rows": 79,
+      "progression": 79,
+      "signals": 78,
+      "stabilizers": 63,
+      "pairs": 39
+    },
+    "updated": {
+      "rows": 79,
+      "progression": 79,
+      "signals": 78,
+      "stabilizers": 63,
+      "pairs": 39
+    }
+  },
+  "baseline": {
+    "PASS": {
+      "ok": 143,
+      "uncertain": 6
+    },
+    "REVIEW": {
+      "ok": 40,
+      "unrated": 5,
+      "uncertain": 5,
+      "issue": 4
+    },
+    "REJECT": {
+      "issue": 1
+    }
+  },
+  "incremental/updated": {
+    "PASS": {
+      "ok": 138,
+      "uncertain": 6
+    },
+    "REVIEW": {
+      "ok": 45,
+      "unrated": 5,
+      "uncertain": 5,
+      "issue": 4
+    },
+    "REJECT": {
+      "issue": 1
+    }
+  },
+  "updated": {
+    "PASS": {
+      "ok": 137,
+      "uncertain": 7
+    },
+    "REVIEW": {
+      "ok": 46,
+      "unrated": 5,
+      "uncertain": 4,
+      "issue": 4
+    },
+    "REJECT": {
+      "issue": 1
+    }
+  },
+  "titleRepeats": [
+    {
+      "issue": 2,
+      "uncertain": 1,
+      "ok": 1
+    },
+    {
+      "ok": 4,
+      "issue": 2,
+      "uncertain": 2
+    },
+    {
+      "issue": 2,
+      "uncertain": 1
+    }
+  ]
+}

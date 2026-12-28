@@ -1,0 +1,38 @@
+from pathlib import Path
+src=Path('exercise_library_generator_pkg')
+p=src/'plan_claims.py'
+s=p.read_text()
+a=s.index('# Joint primitives')
+b=s.index('_REVERSE =')
+defs=s[a:b].replace('_COMPOUND =', 'COMPOUND_ACTIONS =')
+s=s[:a]+s[b:]
+s=s.replace('import CONVENTIONS, LoadFrame, plan_conflicts','import COMPOUND_ACTIONS, CONVENTIONS, LoadFrame, plan_conflicts').replace('_COMPOUND.get','COMPOUND_ACTIONS.get')
+s=s.replace("    pending = phases.copy()","""    pending = phases.copy()""")
+p.write_text(s)
+p=src/'physical_frame.py'
+s=p.read_text()
+a=s.index('# Only unambiguous')
+p.write_text(s[:a]+defs+'\n'+s[a:])
+p=src/'plan_cues.py'
+s=p.read_text().replace('import FIXED_BASES, LoadFrame','import COMPOUND_ACTIONS, FIXED_BASES, LoadFrame')
+a=s.index('COMPOUND = {')
+b=s.index('MOTION = {')
+import ast
+compound=ast.literal_eval(s[s.index('{',a):b])
+s=s[:a]+'COMPOUND_CUES = {\n'+''.join(f'    {key!r}: {v[1]!r},\n' for key,v in compound.items())+'}\n'+s[b:]
+a=s.index('def _action(plan, frame):')
+s=s[:a]+'''def _compound(pattern):
+    first, second = COMPOUND_ACTIONS[pattern]
+
+    def label(action):
+        joint, motion, plane = action
+        direction = 'horizontal ' if plane == 'transverse' else ''
+        return f'{joint} {direction}{MOTION[motion]}'
+
+    start = first[0] if first[1:] == second[1:] else label(first)
+    return (start + ' and ' + label(second)).capitalize(), COMPOUND_CUES[pattern]
+
+
+'''+s[a:]
+s=s.replace("COMPOUND[plan['pattern']]", "_compound(plan['pattern'])").replace('COMPOUND[pattern][0]','_compound(pattern)[0]').replace("COMPOUND[next_stage['pattern']]", "_compound(next_stage['pattern'])")
+p.write_text(s)

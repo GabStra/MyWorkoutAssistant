@@ -1,0 +1,32 @@
+[
+  {
+    "n": 13,
+    "verdict": "issue",
+    "reason": "The setup specifies one standing leg, but the execution calls for pressing through both feet. Only the supporting forefoot can bear weight.",
+    "target": "If FRONT_CALVES denotes the anterior shin, it is not a primary plantar flexor. BACK_CALVES fits."
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "reason": "",
+    "target": "If FRONT_CALVES denotes the anterior shin, the sole primary is incorrect. The posterior calf drives plantar flexion."
+  },
+  {
+    "n": 96,
+    "verdict": "uncertain",
+    "reason": "A single grip and soft elbow suggest one hand, while flexing both shoulders suggests two. Either grip is feasible, but the intended hand count is unclear.",
+    "target": ""
+  },
+  {
+    "n": 143,
+    "verdict": "incomplete",
+    "reason": "The seated setup leaves the dumbbell position unspecified. Cue a start between or just above the thighs and a forward arc to shoulder height with elbows held steady.",
+    "target": ""
+  }
+]

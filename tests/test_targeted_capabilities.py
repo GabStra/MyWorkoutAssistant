@@ -7,6 +7,7 @@ from exercise_library_generator_pkg import generator, targeted
 
 @pytest.mark.parametrize('requirements, error', [
     (['HIGH_PULLEY', 'ROPE_ATTACHMENT'], None),
+    (['LOW_PULLEY', 'ROPE_ATTACHMENT'], 'unavailable capabilities'),
     (['ROPE_ATTACHMENT'], 'pulley-position'),
     (['HIGH_PULLEY'], 'attachment capability'),
     (['HIGH_PULLEY', 'WIDE_BAR_ATTACHMENT'], 'unavailable capabilities'),
@@ -15,7 +16,7 @@ def test_targeted_cable_requirements_use_only_linked_gear(monkeypatch, requireme
     gear = {
         'equipments': [
             dict(id='first', type='PLATELOADEDCABLE', name='Cable',
-                 capabilities=['ADJUSTABLE_PULLEY', 'ROPE_ATTACHMENT']),
+                 capabilities=['ADJUSTABLE_PULLEY', 'HIGH_PULLEY', 'ROPE_ATTACHMENT']),
             dict(id='second', type='PLATELOADEDCABLE', name='Station',
                  capabilities=['HIGH_PULLEY', 'WIDE_BAR_ATTACHMENT']),
         ],
@@ -25,7 +26,7 @@ def test_targeted_cable_requirements_use_only_linked_gear(monkeypatch, requireme
     def classify(client, messages, *args, **kwargs):
         available = json.loads(messages[-1]['content'])['capabilitiesByReference']
         assert available['PRIMARY_CABLE_1'] == [
-            'ADJUSTABLE_PULLEY', 'HIGH_PULLEY', 'LOW_PULLEY', 'ROPE_ATTACHMENT',
+            'ADJUSTABLE_PULLEY', 'HIGH_PULLEY', 'ROPE_ATTACHMENT',
         ]
         return json.dumps({'M0': dict(exerciseType='WEIGHT', primary='PRIMARY_CABLE_1',
                                       accessories=[], requiredCapabilities=requirements,

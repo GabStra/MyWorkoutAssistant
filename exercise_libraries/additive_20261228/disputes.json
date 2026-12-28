@@ -1,0 +1,88 @@
+[
+  {
+    "n": 9,
+    "name": "Incline Barbell Bench Press",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set bench to incline and rack bar; lie back with eyes under bar, feet planted, and grip slightly wider than shoulders.",
+    "execution": "Lower bar to upper chest under control, then press upward and slightly back to full extension without bouncing.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 19,
+    "name": "Incline Bench Single-Arm Cable Row",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Draw your elbow back toward your ribs, moving the handle back, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 39,
+    "name": "Incline Bench Single-Arm Cable Scapular Retraction",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load back, then reverse without swinging your arm.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 46,
+    "name": "Seated Two-Handed Dumbbell Incline Shoulder Press",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding one dumbbell with both hands at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 50,
+    "name": "Dumbbell Bent-Over Row",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, hinge at the hips with a neutral spine and hold a dumbbell in each hand with arms extended.",
+    "execution": "Pull the dumbbells toward the lower ribs by extending the shoulders and flexing the elbows while retracting the scapulae, then lower with control.",
+    "primary": [
+      "BACK_LOWER_BACK",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 69,
+    "name": "Straight-Arm Pull-Up",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from the pull-up bar with both hands.",
+    "execution": "With straight arms, draw your upper arms toward your torso to lift your body, then lower yourself with control.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ]
+  }
+]

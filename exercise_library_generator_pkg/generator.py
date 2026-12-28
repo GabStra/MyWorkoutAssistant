@@ -11,6 +11,7 @@ from collections import Counter
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from datetime import datetime
 from pathlib import Path
+from threading import BoundedSemaphore, Event
 from typing import Any, Callable
 
 import httpx
@@ -18,7 +19,7 @@ from jsonschema import ValidationError as JsonSchemaValidationError
 from jsonschema import validate as validate_json_schema
 from openai import OpenAI
 
-from .inventory_cache import InventoryCache, scoped_equipment
+from .inventory_cache import InventoryCache, _digest, scoped_equipment
 from workout_generator_pkg.exercise_naming import contains_programming, definition_name
 from workout_generator_pkg.api_client import (
     json_call_chat_max_with_loading,
@@ -247,7 +248,6 @@ CAPABILITY_IMPLICATIONS = {
     "LOADABLE_BAR": {"ADJUSTABLE_WEIGHT"},
     "SUPPORTS_PLATES": {"ADJUSTABLE_WEIGHT"},
     "ADJUSTABLE_BENCH": {"FLAT_BENCH", "INCLINE_BENCH"},
-    "ADJUSTABLE_PULLEY": {"HIGH_PULLEY", "LOW_PULLEY"},
     "NORDIC_CURL_SUPPORT": {"ANKLE_RESTRAINT", "THIGH_HOLD_DOWN"},
     "MUSCLE_UP_CLEARANCE": {"OVER_IMPLEMENT_TRANSITION_CLEARANCE"},
 }
@@ -262,6 +262,7 @@ PROGRAMMING_ONLY_CAPABILITIES = {
 }
 
 CAPABILITY_SEMANTICS = {
+    "ADJUSTABLE_PULLEY": "Variable height. High and low endpoints require separate evidence.",
     "ADJUSTABLE_WEIGHT": "Programming convenience only; never mandatory to execute one set.",
     "LOADABLE_BAR": "The implement accepts external load; never itself an execution prerequisite.",
     "LOADABLE_PLATES": "The implement can be plate-loaded; never itself an execution prerequisite.",
@@ -270,7 +271,7 @@ CAPABILITY_SEMANTICS = {
     "HUMAN_HANDOFF_SUPPORT": "A second person must hand the implement to or receive it from the athlete; do not require merely because a spotter could be useful.",
     "MUSCLE_UP_CLEARANCE": "Space above and around the support for an actual muscle-up transition; ordinary hanging, pulling, rowing, pushing, or support holds do not require it.",
     "OVER_IMPLEMENT_TRANSITION_CLEARANCE": "Space to move the torso from below to above an implement; do not require when the torso stays on one side.",
-    "SINGLE_HANDLE_ATTACHMENT": "A cable-machine handle attachment, not a generic one-handed grip and never a dumbbell requirement.",
+    "SINGLE_HANDLE_ATTACHMENT": "A one-hand cable attachment, not a generic one-handed grip and never a dumbbell requirement.",
 }
 
 CAPABILITY_GENERATION_SYSTEM_PROMPT = """You identify physical exercise capabilities of supplied
@@ -2053,6 +2054,7 @@ def _call_inventory(
     require_any_accessory: bool = False,
     show_loading: bool = True,
     call_json: Callable[..., str | None] = json_call_reasoner_only_with_loading,
+    retry_call: Callable[..., str | None] | None = None,
     log_prefix: str = "Inventory",
     rejections: list[str] | None = None,
 ) -> list[dict[str, Any]]:
@@ -2149,7 +2151,8 @@ def _call_inventory(
     last_error = None
     for attempt in range(1, 4):
         print(f"{loading_message}: request started (attempt {attempt}/3).", flush=True)
-        content = call_json(
+        caller = retry_call if attempt > 1 and retry_call else call_json
+        content = caller(
             client,
             messages,
             loading_message,
@@ -2164,7 +2167,7 @@ def _call_inventory(
                 rejections=rejections,
                 require_any_accessory=require_any_accessory,
                 repair_client=client,
-                repair_caller=call_json,
+                repair_caller=retry_call or call_json,
                 log_prefix=loading_message,
             )
             print(
@@ -2506,6 +2509,31 @@ def _parse_definition_batch(
     ]
 
 
+def _plan_muscles(plan):
+    """Only materialize unambiguous draft regions. Independent review replaces both arrays."""
+    extra = plan.get("extension", {})
+    stages = [plan, extra["following"]] if extra.get("kind") == "sequence" else [plan]
+    regions = [AGGREGATE_MUSCLE_TAGS.get(stage.get("target"), ()) for stage in stages]
+    if all(len(tags) == 1 for tags in regions):
+        return list(dict.fromkeys(next(iter(tags)) for tags in regions))
+
+
+def _muscle_messages(candidate, equipment, physical_plan):
+    items = _all_equipment_items(equipment)
+    gear = [_canonical_equipment_name(items[key]) for key in sorted(_linked_equipment_ids(candidate))]
+    context = dict(equipment=gear, cues=physical_plan["cues"] if physical_plan else {},
+                   allowedMuscleGroups=sorted(MUSCLE_GROUPS))
+    movement = {k: candidate[k] for k in ("name", "exerciseType")}
+    return [
+        {"role": "system", "content": (
+            "Return only a JSON object with muscleGroups and secondaryMuscleGroups arrays. "
+            "Select direct targets and material assistants from allowedMuscleGroups. "
+            "Exclude incidental stabilizers. Use an empty array for no assistants. " + MUSCLE_ROLE_GUIDANCE
+        )},
+        {"role": "user", "content": json.dumps(context) + "\nCandidate:\n" + json.dumps(movement)},
+    ]
+
+
 def _emit_definition(
     client: Any,
     candidate: dict[str, Any],
@@ -2515,9 +2543,16 @@ def _emit_definition(
     call_reasoner: Callable[..., str | None],
     call_chat: Callable[..., str | None],
     physical_plan=None,
+    isolated=False,
 ) -> dict[str, Any]:
-    messages = _definition_emitter_messages(candidate, equipment)
-    if physical_plan:
+    if isolated:
+        if physical_plan and (primary := _plan_muscles(physical_plan["plan"])):
+            return _validate_definition(dict(candidate, muscleGroups=primary, secondaryMuscleGroups=[]),
+                                        candidate, equipment)
+        messages = _muscle_messages(candidate, equipment, physical_plan)
+    else:
+        messages = _definition_emitter_messages(candidate, equipment)
+    if physical_plan and not isolated:
         messages[0]["content"] += "\nValidated movement context for muscle selection: " + json.dumps(physical_plan["cues"])
     caller = call_reasoner if use_reasoner else call_chat
     last_error = None
@@ -2530,6 +2565,13 @@ def _emit_definition(
                 time.sleep(2.0 * (attempt + 1))
             continue
         try:
+            if isolated:
+                from .mechanics import _unique
+                fields = json.loads(content or "{}", object_pairs_hook=_unique)
+                if (not isinstance(fields, dict) or set(fields) - {"muscleGroups", "secondaryMuscleGroups", "name", "exerciseType"}
+                        or "secondaryMuscleGroups" not in fields):
+                    raise ValueError("Return only both muscle arrays")
+                return _validate_definition(dict(candidate, **fields), candidate, equipment)
             raw_definition = _unwrap_definition_object(
                 _json_object(content, "exercise definition")
             )
@@ -2570,7 +2612,17 @@ def _emit_definition_batch(
     call_chat: Callable[..., str | None],
     log_prefix: str = "Definition batch",
     physical_plans=None,
+    isolated=False,
 ) -> tuple[list[dict[str, Any] | None], list[str]]:
+    if isolated:
+        candidate, = candidates
+        try:
+            row = _emit_definition(client, candidate, equipment=equipment, use_reasoner=use_reasoner,
+                                   call_reasoner=call_reasoner, call_chat=call_chat, isolated=True,
+                                   physical_plan=(physical_plans or {}).get(_candidate_key(candidate)))
+            return [row], []
+        except Exception as error:
+            return [None], [f"{candidate['name']}: {error}"]
     caller = call_reasoner if use_reasoner else call_chat
     fallback_reason: str | None = None
     try:
@@ -3262,6 +3314,15 @@ def _load_review_progress(
     return completed
 
 
+def _fast_review(client, messages, *args, **kwargs):
+    # Review repairs include the rejected response. Initial votes remain independent.
+    caller = json_call_reasoner_only_with_loading if len(messages) > 2 else json_call_chat_max_with_loading
+    return caller(client, messages, *args, **kwargs)
+
+
+_fast_review.disputed = json_call_reasoner_only_with_loading
+
+
 def generate_exercise_library(
     client: Any,
     equipment: dict[str, Any],
@@ -3273,8 +3334,8 @@ def generate_exercise_library(
     max_workers: int = 4,
     definition_batch_size: int = DEFINITION_EMISSION_BATCH_SIZE,
     scope_inventory_by_equipment: bool = True,
-    inventory_call: Callable[..., str | None] = json_call_reasoner_only_with_loading,
-    reasoner_call: Callable[..., str | None] = json_call_reasoner_only_with_loading,
+    inventory_call: Callable[..., str | None] | None = None,
+    reasoner_call: Callable[..., str | None] | None = None,
     chat_call: Callable[..., str | None] = json_call_chat_max_with_loading,
     semantic_review_call: Callable[..., str | None] | None = None,
     global_consistency_call: Callable[..., str | None] | None = None,
@@ -3284,12 +3345,17 @@ def generate_exercise_library(
     planning_calls: tuple[Callable, Callable] | None = None,
     existing_definitions: tuple = (),
     use_catalogue: bool = True,
+    movement_inventory: dict | None = None,
+    inventory_archives: tuple = (),
+    base_coverage: dict | None = None,
     inventory_cache: InventoryCache | None = None,
     coverage_report: dict | None = None,
     base_library: dict | None = None,
     aliases: dict | None = None,
     resume_planning_from: dict | None = None,
+    identity_call: Callable | None = None,
     mechanics_call: Callable | None = None,
+    trace_call: Callable | None = None,
     relation_call: Callable | None = None,
     transition_port: int | None = None,
     structured_discovery: bool = False,
@@ -3318,6 +3384,16 @@ def generate_exercise_library(
         and requested_candidates is None and not request.strip()
     )
     seeds, exclusions = discover(equipment) if enabled else ([], [])
+    from .incremental import persist_plans, restore_plans
+    origins, restored, intents = {}, {}, {}
+    if inventory_archives and movement_inventory is None:
+        raise ValueError("Inventory plan archives require a movement inventory")
+    if movement_inventory is not None:
+        if not enabled or planning_calls is None:
+            raise ValueError("Movement inventory requires full catalogue discovery and planning")
+        from .incremental import reviewed_seeds
+        seeds, origins = reviewed_seeds(movement_inventory, equipment, seeds, report)
+        restored = restore_plans(movement_inventory, equipment, seeds, inventory_archives, report, intents=intents)
     report.update(catalogueEnabled=enabled, catalogueMatches=seeds, catalogueExclusions=exclusions,
                   inventoryScopes=[], filtered=[], capped=[])
     update = None
@@ -3328,6 +3404,12 @@ def generate_exercise_library(
         update = Update(base_library, equipment, aliases)
         report["update"] = update.report
     inventory_client = inventory_client or client
+    review_call = reasoner_call or (json_call_reasoner_only_with_loading if use_reasoner_for_emitters else _fast_review)
+    reasoner_call = reasoner_call or json_call_reasoner_only_with_loading
+    routine_call = inventory_call or (reasoner_call if use_reasoner_for_emitters else chat_call)
+    inventory_call = inventory_call or reasoner_call
+    slots = BoundedSemaphore(max(1, max_workers))
+    overlap = None
     if definition_batch_size < 1:
         raise ValueError("definition_batch_size must be at least one")
     isolated_reviews = structured_discovery and isolated_reviews
@@ -3336,6 +3418,22 @@ def generate_exercise_library(
         report["reviewMode"] = "isolated"
     if max_definitions < 0:
         raise ValueError("max_definitions must not be negative")
+    # A planning retry must not ask discovery to sample a different inventory.
+    frozen = (resume_planning_from or {}).get("discoverySnapshot")
+    snapshot_key = None
+    if frozen is not None or (review_checkpoint_callback and requested_candidates is None):
+        snapshot_key = _digest([
+            "selection-v1", equipment, request, base_library, aliases, existing_definitions,
+            seeds, movement_inventory, inventory_archives, scope_inventory_by_equipment, use_catalogue,
+            structured_discovery, audit_passes, max_definitions, requested_candidates, isolated_reviews,
+            normalized_novelty, recover_novelty, evidence_review, discovery_history, discovery_references,
+            discovery_archives, previous_plans, legacy_estimates, infer_legacy, resolve_geometry,
+        ])
+    if frozen is not None:
+        if (not isinstance(frozen, dict) or not frozen.get("selection")
+                or frozen.get("binding") != _digest([snapshot_key, frozen["selection"]])):
+            raise ValueError("Discovery checkpoint changed or does not match the current inputs")
+        report["resumedDiscovery"] = True
     if scope_inventory_by_equipment:
         inventory_scopes = [
             (
@@ -3387,7 +3485,7 @@ def generate_exercise_library(
             report["retainedPlans"] = task_index.retain(retained, previous_plans)
 
     legacy = {}
-    if structured_discovery and update:
+    if structured_discovery and update and frozen is None:
         from .legacy_physics import reconstruct
         legacy = reconstruct(update.retained, equipment, historical, report.get("retainedPlans", {}))
         report["legacyPhysics"] = legacy
@@ -3441,19 +3539,24 @@ def generate_exercise_library(
         if structured_discovery:
             from .structured_discovery import discover_scope
 
-            pending = {}
+            def checked(messages, validate, disputed):
+                reason = disputed or use_reasoner_for_emitters
+                caller = inventory_call if reason else routine_call
+
+                def fetch():
+                    with slots:
+                        return caller(inventory_client, messages, "Planning physical movements",
+                                      show_loading=show_loading)
+
+                if inventory_cache is None:
+                    return fetch()
+                return inventory_cache.discovery_call(messages, reason, fetch, validate=validate)
 
             def invoke(messages):
-                if inventory_cache is not None:
-                    path = inventory_cache.draft_path(messages, False)
-                    cached = inventory_cache.get_draft(path)
-                    if isinstance(cached, dict) and isinstance(cached.get("response"), str):
-                        return cached["response"]
-                response = inventory_call(inventory_client, messages, "Planning physical movements",
-                                          **({"show_loading": False} if not show_loading else {}))
-                if inventory_cache is not None:
-                    pending[path] = response
-                return response
+                # Direct calls adjudicate objections. Each vote retains its own prompt.
+                return checked(messages, lambda raw: True, True)
+
+            invoke.checked = checked
 
             # A bare inventory cache cannot attest to an approved physical plan.
             # Draft and review caches below still apply to exact inputs.
@@ -3464,13 +3567,10 @@ def generate_exercise_library(
                                          retained=previous if update else existing_definitions,
                                          history=discovery_history, references=discovery_references,
                                          evidence_review=evidence_review, recover_novelty=recover_novelty,
-                                         recovery_index=task_index, historical=historical, legacy=legacy)
+                                         recovery_index=task_index, historical=historical, legacy=legacy,
+                                         submit=overlap.submit if overlap else None)
                 for row in planned:
                     by_key.setdefault(_candidate_key(row), row)
-            # Replay raw responses through every check, including the independent review.
-            if inventory_cache is not None and not receipt["rejected"] and not receipt.get("needsReview"):
-                for path, response in pending.items():
-                    inventory_cache.put_draft(path, {"response": response})
             return by_key, []
         cache_args = (equipment, allowed_equipment_ids,
                       json.dumps([request, scope_description], ensure_ascii=False), audit_passes)
@@ -3502,7 +3602,7 @@ def generate_exercise_library(
                 allowed_equipment_ids=allowed_equipment_ids,
                 require_any_accessory=require_any_accessory,
                 show_loading=show_loading,
-                call_json=inventory_call,
+                call_json=routine_call, retry_call=inventory_call,
                 log_prefix=log_prefix,
                 rejections=receipt["rejected"],
             )
@@ -3524,7 +3624,7 @@ def generate_exercise_library(
                     allowed_equipment_ids=allowed_equipment_ids,
                     require_any_accessory=require_any_accessory,
                     show_loading=show_loading,
-                    call_json=inventory_call,
+                    call_json=routine_call, retry_call=inventory_call,
                     log_prefix=log_prefix,
                 )
             except Exception as error:
@@ -3537,8 +3637,46 @@ def generate_exercise_library(
             inventory_cache.put(*cache_args, list(scoped_by_key.values()))
         return scoped_by_key, scope_failures
 
+    def draft_path(candidate, plans):
+        if isolated_reviews:
+            plan = plans.get(_candidate_key(candidate))
+            messages = ["local-draft", candidate, plan, _muscle_messages(candidate, equipment, plan)]
+        else:
+            messages = _definition_batch_messages([candidate], equipment, plans)
+        return inventory_cache.draft_path(messages, use_reasoner_for_emitters)
+
+    inventory_done = Event()
+
+    def prepare_drafts(scope_index, scoped):
+        # Only independent drafts may run ahead. Global filtering and final review
+        # still consume the ordered inventory, revalidating the exact prompt match.
+        plans = {_candidate_key(r["candidate"]): r
+                 for r in scope_reports[scope_index - 1].get("renderedPlans", [])}
+        for key, candidate in scoped.items():
+            if inventory_done.is_set():
+                break
+            path = draft_path(candidate, plans)
+            staged = path.with_suffix(".pending.json")
+            if inventory_cache.get_draft(path) or inventory_cache.get_draft(staged):
+                continue
+            with slots:
+                emitted, errors = _emit_definition_batch(
+                    client, [candidate], equipment=equipment, use_reasoner=use_reasoner_for_emitters,
+                    call_reasoner=reasoner_call, call_chat=chat_call, physical_plans=plans, isolated=True)
+            if not errors and emitted[0] is not None:
+                inventory_cache.put_draft(staged, emitted[0])
+
     inventory_worker_count = min(max(1, max_workers), len(inventory_scopes))
-    if requested_candidates is not None:
+    if frozen is not None:
+        scope_results = []
+        report["inventoryScopes"] = []
+        for row, plan in frozen["selection"]:
+            candidate = _validate_candidate(row, equipment)
+            key = _candidate_key(candidate)
+            candidate_by_key[key] = candidate
+            if plan is not None:
+                restored[key] = copy.deepcopy(plan)
+    elif requested_candidates is not None:
         # A prescription already identifies the movements. Skip catalog discovery,
         # not candidate validation, definition emission, or publication checks.
         scope_results = []
@@ -3560,7 +3698,9 @@ def generate_exercise_library(
             )
     else:
         scope_results = []
-        with ThreadPoolExecutor(max_workers=inventory_worker_count) as executor:
+        with (ThreadPoolExecutor(max_workers=inventory_worker_count) as executor,
+              ThreadPoolExecutor(max_workers=max_workers) as overlap):
+            drafts = []
             future_to_scope = {
                 executor.submit(generate_scope, scope_index, *scope, False): scope_index
                 for scope_index, scope in enumerate(inventory_scopes, start=1)
@@ -3572,11 +3712,18 @@ def generate_exercise_library(
                 except Exception as error:
                     result = ({}, [f"Inventory batch {scope_index} failed: {error}"])
                 scope_results.append((scope_index, result))
+                if (isolated_reviews and inventory_cache is not None and not max_definitions
+                        and not update and not result[1] and len(scope_results) < len(inventory_scopes)):
+                    drafts.append(overlap.submit(prepare_drafts, scope_index, result[0]))
                 print(
                     f"Inventory batch {scope_index}/{len(inventory_scopes)} complete: "
                     f"{len(result[0])} distinct candidate(s).",
                     flush=True,
                 )
+
+            inventory_done.set()
+            for job in drafts:
+                job.result()
 
     for index, (scoped_by_key, scope_failures) in sorted(scope_results):
         scope_reports[index - 1]["count"] = len(scoped_by_key)
@@ -3590,7 +3737,8 @@ def generate_exercise_library(
         )
     # Prefer catalogue metadata over punctuation/quantity aliases for the same setup.
     items = _all_equipment_items(equipment)
-    known = {configuration(row, items): row for row in seeds}
+    # A resumed selection may contain disambiguated labels without their original seed.
+    known = {configuration(row, items): row for row in seeds if _candidate_key(row) in candidate_by_key}
     for key, row in list(candidate_by_key.items()):
         prior = known.get(configuration(row, items))
         if prior and _candidate_key(prior) != key and prior["exerciseType"] == row["exerciseType"]:
@@ -3605,6 +3753,10 @@ def generate_exercise_library(
                 if candidate_by_key.get(key) == candidate and candidate not in seeds:
                     plan_by_fingerprint.setdefault(_movement_fingerprint(candidate), record)
         report["physicalPlans"] = {}
+    if frozen is None and requested_candidates is None and not structured_discovery:
+        from .discovery import bind_resistance
+        for key, row in candidate_by_key.items():
+            candidate_by_key[key] = bind_resistance(row, items, equipment, report)
     candidates, semantic_filters = _normalize_and_filter_candidates(
         list(candidate_by_key.values()),
         equipment,
@@ -3649,12 +3801,29 @@ def generate_exercise_library(
             selected_setups[setup] = row
             accepted.append(row)
     candidates = accepted
+    existing = update.retained if update else existing_definitions
+    from . import history
+    sources = [base_coverage, *(archive for _, archive in discovery_archives)]
+    identity_call = identity_call or mechanics_call
+
+    def read_inventory(messages):
+        return identity_call(client, messages, "Comparing movement proposals", show_loading=False)
+
+    if (frozen is None and identity_call and requested_candidates is None and not structured_discovery
+            and candidates and (existing or len(candidates) > 1)):
+        from .discovery import canonical_inventory
+
+        candidates = canonical_inventory(candidates, items, read_inventory, max_workers, report, existing=existing)
+    if frozen is not None and candidates != [row for row, _ in frozen["selection"]]:
+        raise ValueError("Discovery checkpoint no longer passes current selection checks")
     if not candidates:
         if update is None:
             raise ValueError("The model did not identify any exercises with a supported setup")
         report.update(selected=[], catalogueSelected=[], cataloguePublished=[], draftCacheHits=0,
                       semanticDiscards=[], published=[], unresolved=[])
         library = update.publish([])
+        history.prepare([], existing, items, report, *sources)
+        persist_plans(library, report, base_coverage)
         if review_checkpoint_callback:
             review_checkpoint_callback(dict(library, reviewStatus="COMPLETE", contentAuthorityVersion=CONTENT_AUTHORITY_VERSION))
         return library
@@ -3677,22 +3846,34 @@ def generate_exercise_library(
     plans_by_key = {_candidate_key(row): plan_by_fingerprint[_movement_fingerprint(row)]
                     for row in candidates if _movement_fingerprint(row) in plan_by_fingerprint}
 
+    plans_by_key.update(restored)
+    if snapshot_key is not None and frozen is None:
+        selection = [[row, plans_by_key.get(_candidate_key(row))] for row in candidates]
+        frozen = dict(selection=copy.deepcopy(selection), binding=_digest([snapshot_key, selection]))
+        if planning_calls:
+            pending_selection = _library_payload([], equipment, [], [], review_status="PENDING")
+            review_checkpoint_callback(dict(pending_selection, discoverySnapshot=copy.deepcopy(frozen)))
+
     def linked_plans(rows):
         return {row["id"]: plans_by_key[_candidate_key(row)] for row in rows
                 if _candidate_key(row) in plans_by_key}
 
     definitions_by_index: dict[int, dict[str, Any]] = {}
     draft_paths = {}
+    reviewed_drafts = set()
     if inventory_cache is not None:
         for index, candidate in enumerate(candidates):
-            messages = _definition_batch_messages([candidate], equipment, plans_by_key)
-            path = inventory_cache.draft_path(["isolated", messages] if isolated_reviews else messages,
-                                              use_reasoner_for_emitters)
+            path = draft_path(candidate, plans_by_key)
             draft_paths[index] = path
             cached = inventory_cache.get_draft(path)
+            reviewed = cached is not None
+            if not reviewed and isolated_reviews:
+                cached = inventory_cache.get_draft(path.with_suffix(".pending.json"))
             if cached is not None:
                 try:
                     definitions_by_index[index] = _validate_definition(cached, candidate, equipment)
+                    if reviewed:
+                        reviewed_drafts.add(index)
                 except (ValueError, KeyError, TypeError):
                     pass  # Regenerate drafts that no longer pass the current validator.
     pending = [index for index in range(len(candidates)) if index not in definitions_by_index]
@@ -3720,7 +3901,7 @@ def generate_exercise_library(
                 call_reasoner=reasoner_call,
                 call_chat=chat_call,
                 log_prefix=f"Definition batch {batch_index + 1}/{len(definition_batches)}",
-                physical_plans=plans_by_key,
+                physical_plans=plans_by_key, isolated=isolated_reviews,
             ): batch_index
             for batch_index, batch in enumerate(definition_batches)
         }
@@ -3732,6 +3913,8 @@ def generate_exercise_library(
                 for index, definition in zip(definition_batches[batch_index], emitted, strict=True):
                     if definition is not None:
                         definitions_by_index[index] = definition
+                        if inventory_cache is not None and isolated_reviews:
+                            inventory_cache.put_draft(draft_paths[index].with_suffix(".pending.json"), definition)
             except Exception as error:
                 errors.extend(f"{candidates[i]['name']}: {error}" for i in definition_batches[batch_index])
             print(
@@ -3769,6 +3952,8 @@ def generate_exercise_library(
         if review_checkpoint_callback is not None:
             snapshot = copy.deepcopy(payload)
             snapshot["sourceExerciseDefinitions"] = copy.deepcopy(source_definitions)
+            if frozen is not None:
+                snapshot["discoverySnapshot"] = copy.deepcopy(frozen)
             if isolated_reviews:
                 snapshot["reviewMode"] = "isolated"
             if plans_by_key:
@@ -3792,101 +3977,57 @@ def generate_exercise_library(
         ),
     }
     review_worker_budget = max(1, max_workers)
-    muscle_review_payload: dict[str, Any] | None = None
-    feasibility_payload: dict[str, Any] | None = None
-    muscle_review_error: Exception | None = None
-    feasibility_review_error: Exception | None = None
-    feasibility_progress_snapshots: list[dict[str, Any]] = []
-
+    review_options = dict(review_call=review_call, review_cache=inventory_cache,
+                          isolated_reviews=isolated_reviews)
     review_plans = linked_plans(definitions)
+
+    def review_muscles(workers):
+        result = review_library_muscle_semantics(
+            client, review_checkpoint, physical_plans=review_plans, max_workers=workers, **review_options
+        )
+        return result["exerciseDefinitions"]
+
+    def save_muscles(rows):
+        save_review_state(_library_payload(rows, equipment, generation_failures, [], review_status="PENDING"))
+
     if review_worker_budget == 1:
-        muscle_review_payload = review_library_muscle_semantics(
-            client,
-            review_checkpoint,
-            physical_plans=review_plans,
-            review_call=reasoner_call, review_cache=inventory_cache, isolated_reviews=isolated_reviews,
-            max_workers=1,
-        )
-        definitions = muscle_review_payload["exerciseDefinitions"]
-        save_review_state(
-            _library_payload(
-                definitions, equipment, generation_failures, [], review_status="PENDING"
-            )
-        )
-        feasibility_checkpoint = review_checkpoint if isolated_reviews else {
-            **review_checkpoint,
-            "exerciseDefinitions": copy.deepcopy(definitions),
-        }
+        muscle_rows = review_muscles(1)
+        save_muscles(muscle_rows)
+        # Isolated reviews must both see the original definitions.
+        if not isolated_reviews:
+            review_checkpoint["exerciseDefinitions"] = copy.deepcopy(muscle_rows)
         feasibility_payload = review_library_feasibility(
-            client,
-            feasibility_checkpoint,
-            review_call=reasoner_call, review_cache=inventory_cache, isolated_reviews=isolated_reviews,
-            max_workers=1,
-            progress_callback=save_review_state,
+            client, review_checkpoint, max_workers=1, progress_callback=save_review_state, **review_options
         )
     else:
         muscle_workers = (review_worker_budget + 1) // 2
-        feasibility_workers = review_worker_budget - muscle_workers
-        with ThreadPoolExecutor(max_workers=2) as stage_executor:
-            muscle_future = stage_executor.submit(
-                review_library_muscle_semantics,
-                client,
-                review_checkpoint,
-                physical_plans=review_plans,
-                review_call=reasoner_call, review_cache=inventory_cache, isolated_reviews=isolated_reviews,
-                max_workers=muscle_workers,
+        snapshots = []
+        muscle_rows = None
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            muscles = executor.submit(review_muscles, muscle_workers)
+            feasibility = executor.submit(
+                review_library_feasibility, client, review_checkpoint, **review_options,
+                max_workers=review_worker_budget - muscle_workers, progress_callback=snapshots.append,
             )
-            feasibility_future = stage_executor.submit(
-                review_library_feasibility,
-                client,
-                review_checkpoint,
-                review_call=reasoner_call, review_cache=inventory_cache, isolated_reviews=isolated_reviews,
-                max_workers=feasibility_workers,
-                progress_callback=feasibility_progress_snapshots.append,
-            )
-            for future in _completed_futures((muscle_future, feasibility_future), "Muscle/feasibility review stages"):
-                try:
-                    result = future.result()
-                except Exception as error:
-                    if future is muscle_future:
-                        muscle_review_error = error
-                    else:
-                        feasibility_review_error = error
-                    continue
-                if future is muscle_future:
-                    muscle_review_payload = result
-                    definitions = muscle_review_payload["exerciseDefinitions"]
-                    save_review_state(
-                        _library_payload(
-                            definitions,
-                            equipment,
-                            generation_failures,
-                            [],
-                            review_status="PENDING",
-                        )
-                    )
-                else:
-                    feasibility_payload = result
+            for future in _completed_futures((muscles, feasibility), "Muscle/feasibility review stages"):
+                if future is muscles and future.exception() is None:
+                    muscle_rows = muscles.result()
+                    save_muscles(muscle_rows)
 
-        if feasibility_progress_snapshots:
-            failed_feasibility_snapshot = feasibility_progress_snapshots[-1]
-            if muscle_review_payload is not None:
-                failed_feasibility_snapshot["exerciseDefinitions"] = copy.deepcopy(
-                    muscle_review_payload["exerciseDefinitions"]
-                )
-            save_review_state(failed_feasibility_snapshot)
-        if muscle_review_error is not None:
-            raise muscle_review_error
-        if feasibility_review_error is not None:
-            raise feasibility_review_error
+        # Preserve partial work before propagating either stage's failure.
+        if snapshots:
+            if muscle_rows is not None:
+                snapshots[-1]["exerciseDefinitions"] = copy.deepcopy(muscle_rows)
+            save_review_state(snapshots[-1])
+        muscle_rows = muscles.result()
+        feasibility_payload = feasibility.result()
 
-        if muscle_review_payload is None or feasibility_payload is None:
-            raise RuntimeError("Concurrent definition reviews did not produce both results")
-
+    if feasibility_payload is None:
+        raise RuntimeError("Physical feasibility review did not produce a result")
     if review_worker_budget > 1 or isolated_reviews:
         muscle_definitions_by_id = {
             definition["id"]: definition
-            for definition in muscle_review_payload["exerciseDefinitions"]
+            for definition in muscle_rows
         }
         definitions = copy.deepcopy(feasibility_payload["exerciseDefinitions"])
         for definition in definitions:
@@ -3899,9 +4040,7 @@ def generate_exercise_library(
                 # content, so the ID must be re-derived or it goes stale.
                 definition["id"] = build_exercise_definition_id(definition)
 
-    if feasibility_payload is None:
-        raise RuntimeError("Physical feasibility review did not produce a result")
-    if review_worker_budget == 1 and not isolated_reviews:
+    else:
         definitions = feasibility_payload["exerciseDefinitions"]
         for definition in definitions:
             definition["id"] = build_exercise_definition_id(definition)
@@ -3963,25 +4102,36 @@ def generate_exercise_library(
     library = _library_payload(definitions, equipment, generation_failures, semantic_discards)
     if inventory_cache is not None:
         published_keys = {_candidate_key(row) for row in library["exerciseDefinitions"]}
-        for index in pending:
+        for index in definitions_by_index.keys() - reviewed_drafts:
             if _candidate_key(candidates[index]) in published_keys:
                 inventory_cache.put_draft(draft_paths[index], definitions_by_index[index])
     physical_plans = linked_plans(library["exerciseDefinitions"])
-    if structured_discovery:
+    if structured_discovery or physical_plans:
         report["physicalPlans"] = physical_plans
+        from .muscle_roles import apply_plan_roles
+        for row in library["exerciseDefinitions"]:
+            apply_plan_roles(row, physical_plans.get(row["id"], {}).get("plan"))
     if planning_calls:
         from .movement_contract import equipment_checks
-        from .planning_profiles import INSTRUCTIONS, complete_instructions, enrich_library
+        from .planning_profiles import INSTRUCTIONS, bind_requirements, complete_instructions, enrich_library
 
+        reference_by_id = {row["id"]: origins[_candidate_key(row)] for row in library["exerciseDefinitions"]
+                           if _candidate_key(row) in origins}
+        fixed = {row["id"]: intents[_candidate_key(row)] for row in library["exerciseDefinitions"]
+                 if _candidate_key(row) in intents}
         profile_paths = {}
         adjudications = report.setdefault("cueAdjudications", {}) if physical_plans else {}
         cue_reviews = report.setdefault("cueReviews", {})
         if inventory_cache is not None:
             for row in library["exerciseDefinitions"]:
                 cache_row = dict(row, physicalPlan=physical_plans[row["id"]]) if row["id"] in physical_plans else row
-                stage = "planning"
+                if row["id"] in reference_by_id:
+                    cache_row = dict(cache_row, origin=reference_by_id[row["id"]])
+                if row["id"] in fixed:
+                    cache_row = dict(cache_row, fixedPlan=fixed[row["id"]])
+                stage = "planning-intent-v5"
                 if row["id"] in physical_plans:
-                    stage = "planning-cues-v2" if evidence_review else "planning-cues-v1"
+                    stage = "planning-projection-v2" if evidence_review else "planning-projection-v1"
                     if isolated_reviews:
                         stage += "-isolated"
                 path = inventory_cache.review_path(stage, cache_row, equipment)
@@ -4015,6 +4165,7 @@ def generate_exercise_library(
             save_planning_progress(library)
         library = enrich_library(library, client=client, calls=planning_calls,
             existing=update.retained if update else existing_definitions, generated=True,
+            origins=reference_by_id, fixed_plans=fixed,
             max_workers=max(1, max_workers), resume_from=resume_planning_from, physical_plans=physical_plans,
             review_receipts=cue_reviews, evidence_review=evidence_review, isolated_reviews=isolated_reviews, adjudications=adjudications,
             progress=save_planning_progress if review_checkpoint_callback or inventory_cache else None)
@@ -4024,7 +4175,20 @@ def generate_exercise_library(
         unlinked = [row for row in library["exerciseDefinitions"] if row["id"] not in physical_plans]
 
         def review_instructions(row):
-            return row["id"], complete_instructions(row, items, client, planning_calls)
+            if problem := row["planningProfile"].get("planError"):
+                return row["id"], {"movementPlan": problem}
+            origin = reference_by_id.get(row["id"])
+            cache_row = dict(row, origin=origin) if origin else row
+            if inventory_cache is not None:
+                path = inventory_cache.review_path("confirmed-instructions-v2", cache_row, equipment)
+                cached = inventory_cache.get_draft(path)
+                if cached == dict.fromkeys(INSTRUCTIONS, "ok"):
+                    return row["id"], cached
+            decisions = complete_instructions(row, items, client, planning_calls, origin=origin)
+            if inventory_cache is not None and decisions == dict.fromkeys(INSTRUCTIONS, "ok"):
+                path = inventory_cache.review_path("confirmed-instructions-v2", cache_row, equipment)
+                inventory_cache.put_draft(path, decisions)
+            return row["id"], decisions
 
         with ThreadPoolExecutor(max_workers=max(1, max_workers)) as pool:
             cue_reviews.update(pool.map(review_instructions, unlinked))
@@ -4032,49 +4196,54 @@ def generate_exercise_library(
             save_planning_progress(library)
         # Planning adds instructions after inventory validation, including on
         # cache hits and resumed reviews. Never publish contradictory cues.
+        from .publication import record
         supported = []
-        for row in library["exerciseDefinitions"]:
-            reasons = issues(row, equipment) + equipment_checks(row, items)
+        planned_rows = library["exerciseDefinitions"]
+        for row in planned_rows:
+            gaps = issues(row, equipment)
+            conflicts = equipment_checks(row, items, pending=gaps)
             if row["id"] in physical_plans:
-                missing = missing_evidence(row, physical_plans[row["id"]])
+                missing = missing_evidence(row, physical_plans[row["id"]], equipment)
                 if missing:
                     decisions = cue_reviews.get(row["id"], {})
                     details = [f"{k} ({decisions[k]})" if k in decisions and decisions[k] != "ok" else k
                                for k in missing]
-                    reasons.append("Physical plan not confirmed: " + ", ".join(details))
+                    gaps.append("Physical plan not confirmed: " + ", ".join(details))
             else:
                 for field, decision in cue_reviews[row["id"]].items():
                     if decision != "ok":
-                        reasons.append(f"{field} not confirmed: {decision}")
+                        gaps.append(f"{field} not confirmed: {decision}")
+            reasons = conflicts + gaps
             if not reasons:
                 supported.append(row)
                 continue
+            record(report, row, "REJECT" if conflicts else "REVIEW", reasons)
             report["equipmentFlags"].append(dict(name=row["name"], id=row["id"],
                                                  stage="planning", reasons=reasons))
             message = f"{row['name']}: {' '.join(reasons)}"
             if requested_candidates is not None:
                 raise ValueError(message)
             semantic_discards.append(message)
+        from .plan_metadata import coalesce_protocols, record_plans
+        if requested_candidates is None:
+            supported = list(coalesce_protocols(supported, report))
+        dependencies = {_candidate_key(c): c.get("requiredCapabilities", ()) for c in candidates}
+        for row in supported:
+            bind_requirements(row, items, dependencies[_candidate_key(row)])
+        record_plans(supported, physical_plans, report)
         library["exerciseDefinitions"] = supported
         library["semanticDiscards"] = semantic_discards
         _require_review_retention(library, source_definitions, save_review_state)
     if mechanics_call:
-        # Shadow comparison only. Keep the existing publication gates until
-        # reviewed profiles can reliably distinguish hard conflicts from uncertainty.
-        from .mechanics import screen
-        from .execution import audit
+        from . import catalogue_review
 
         def profile_call(messages):
             return mechanics_call(client, messages, "Profiling mechanics", show_loading=False)
 
-        rows = library["exerciseDefinitions"]
-        report["mechanics"] = screen(rows, items, profile_call, max_workers=max_workers, isolated_reviews=isolated_reviews)
-        report["execution"] = audit(rows, items, report["mechanics"], profile_call, max_workers=max_workers, isolated_reviews=isolated_reviews)
-        from . import catalogue_review
-        report["catalogueReview"] = catalogue_review.audit(
-            rows, items, report["execution"], profile_call, max_workers, isolated=isolated_reviews,
-            sources=report["mechanics"],
-            existing=update.retained if update else existing_definitions)
+        report.update(catalogue_review.review_library(
+            library["exerciseDefinitions"], items, profile_call, max_workers,
+            isolated=isolated_reviews, existing=update.retained if update else existing_definitions, trace_call=trace_call,
+        ))
     if relation_call:
         from . import relation_review
 
@@ -4090,6 +4259,44 @@ def generate_exercise_library(
         report["transitionReview"] = transitions.audit(
             library["exerciseDefinitions"], partial(transitions.request, transition_port),
             max_workers, report.get("catalogueReview", ()))
+    if planning_calls or mechanics_call:
+        from . import movement_cycle, publication
+        rows = library["exerciseDefinitions"]
+        if base_coverage:
+            report["retainedCatalogueReview"] = base_coverage.get("catalogueReview", [])
+        history.prepare(rows, existing, items, report, *sources)
+        traces = {}
+        if planning_calls:
+            def read_trace(messages):
+                return planning_calls[1](client, messages, "Checking movement transitions", show_loading=False)
+            traces = movement_cycle.collect(rows, report, trace_call or read_trace, max_workers, inventory_cache)
+            if trace_call is not None and identity_call:
+                from . import movement_identity, spatial
+                movement_identity.prepare(rows, existing, items, report, traces, client, read_inventory,
+                                          max_workers, inventory_cache, previous=base_coverage)
+                report["spatialReadings"] = spatial.read(rows, client, max_workers, inventory_cache)
+                report["spatialChecks"] = spatial.verify(spatial.disputed(rows, items, report), client,
+                                                         max_workers, inventory_cache)
+
+        def verify(disputed):
+            from . import movement_trace
+            return movement_trace.collect(disputed, trace_call or read_trace, max_workers,
+                                          prompt=movement_trace._VERIFY)
+
+        blocked = publication.screen(rows, existing, items, report, traces if planning_calls else None,
+                                     verify=verify if planning_calls else None)
+        history.remember(planned_rows if planning_calls else rows, items, report)
+        if blocked:
+            for row in rows:
+                if reasons := blocked.get(row["id"]):
+                    message = f"{row['name']}: {' '.join(reasons)}"
+                    if requested_candidates is not None:
+                        raise ValueError(message)
+                    if report["publicationDecisions"][row["id"]] == "REJECT":
+                        semantic_discards.append(message)
+            library["exerciseDefinitions"] = [r for r in rows if r["id"] not in blocked]
+            library["semanticDiscards"] = semantic_discards
+            _require_review_retention(library, source_definitions, save_review_state)
     report["published"] = [row["name"] for row in library["exerciseDefinitions"]]
     published = set(report["published"])
     report["unresolved"] = sorted(set(report["selected"]) - published)
@@ -4097,6 +4304,7 @@ def generate_exercise_library(
     if update:
         library = update.publish(library["exerciseDefinitions"])
         library.update(generationFailures=generation_failures, semanticDiscards=semantic_discards)
+    persist_plans(library, report, base_coverage)
     if review_checkpoint_callback and (semantic_review_call is not None or requested_candidates is not None or planning_calls):
         save_review_state(dict(library, reviewStatus="COMPLETE", contentAuthorityVersion=CONTENT_AUTHORITY_VERSION))
     return library
@@ -4726,13 +4934,7 @@ def _run_content_authority_review(
     return kept, current_discards
 
 
-def review_library_deterministic_validation(
-    client: Any,
-    checkpoint: dict[str, Any],
-    *,
-    repair_call: Callable[..., str | None] = json_call_chat_max_with_loading,
-    progress_callback: Callable[[dict[str, Any]], None] | None = None,
-) -> dict[str, Any]:
+def _review_inputs(checkpoint: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     definitions = checkpoint.get("exerciseDefinitions")
     equipments = checkpoint.get("equipments")
     accessories = checkpoint.get("accessoryEquipments")
@@ -4741,6 +4943,17 @@ def review_library_deterministic_validation(
     if not isinstance(equipments, list) or not isinstance(accessories, list):
         raise ValueError("Checkpoint has invalid equipment collections")
     equipment = {"equipments": equipments, "accessoryEquipments": accessories}
+    return definitions, equipment
+
+
+def review_library_deterministic_validation(
+    client: Any,
+    checkpoint: dict[str, Any],
+    *,
+    repair_call: Callable[..., str | None] = json_call_chat_max_with_loading,
+    progress_callback: Callable[[dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
+    definitions, equipment = _review_inputs(checkpoint)
     # A deterministic revalidation starts a new diagnostic epoch. Older semantic and
     # instruction-review failures must not contaminate the canonical import artifact.
     baseline_discards: list[str] = []
@@ -4802,6 +5015,26 @@ def review_library_deterministic_validation(
     return payload
 
 
+def _review_shape(references):
+    if len(references) == 1:
+        return "Return one JSON object with exactly "
+    return 'Return {"reviews":[...]} with one object per supplied reference containing exactly reference, '
+
+
+def _review_results(content, references, stage):
+    payload = _json_object(content, stage)
+    if len(references) == 1 and "reviews" not in payload and "reference" not in payload:
+        key, = references
+        return {key: dict(payload, reference=key)}
+    reviews = payload.get("reviews")
+    if not isinstance(reviews, list) or len(reviews) != len(references):
+        raise ValueError(f"{stage} must cover every definition exactly once")
+    by_reference = {r.get("reference"): r for r in reviews if isinstance(r, dict)}
+    if set(by_reference) != set(references):
+        raise ValueError(f"{stage} returned unknown, duplicate, or missing references")
+    return by_reference
+
+
 def _review_muscle_semantics_batch(
     client: Any,
     definitions: list[dict[str, Any]],
@@ -4844,9 +5077,8 @@ def _review_muscle_semantics_batch(
         {
             "role": "system",
             "content": (
-                "Independently assign anatomical map regions for exercise definitions. Return JSON "
-                "only as {\"reviews\":[...]}, exactly one review for every supplied reference. Each "
-                "review contains exactly reference, muscleGroups, and secondaryMuscleGroups. Do not "
+                "Independently assign anatomical map regions for exercise definitions. "
+                + _review_shape(references) + "muscleGroups and secondaryMuscleGroups. Do not "
                 "rubber-stamp or merely truncate the current arrays. muscleGroups contains only the "
                 "directly trained targets of the defining loaded action. secondaryMuscleGroups "
                 "contains all regions materially trained as assistants. Exclude regions "
@@ -4871,15 +5103,7 @@ def _review_muscle_semantics_batch(
     for attempt in range(3):
         content = caller(client, messages, "", show_loading=False)
         try:
-            payload = _json_object(content, "muscle semantic review")
-            reviews = payload.get("reviews")
-            if not isinstance(reviews, list) or len(reviews) != len(references):
-                raise ValueError("muscle review must cover every definition exactly once")
-            by_reference = {
-                review.get("reference"): review for review in reviews if isinstance(review, dict)
-            }
-            if set(by_reference) != set(references):
-                raise ValueError("muscle review returned unknown, duplicate, or missing references")
+            by_reference = _review_results(content, references, "muscle semantic review")
             reviewed = [dict(copy.deepcopy(row), muscleGroups=[], secondaryMuscleGroups=[]) for row in definitions]
             for reference in references:
                 review = by_reference[reference]
@@ -4901,7 +5125,7 @@ def _review_muscle_semantics_batch(
                 invalid_primary = set(primary) & NON_MUSCLE_PRIMARY_GROUPS
                 if invalid_primary:
                     raise ValueError(f"{reference} used non-muscle primary regions {sorted(invalid_primary)}")
-                if reference in stages:
+                if reference in stages and "target" in stages[reference]:
                     target = stages[reference]["target"]
                     if not AGGREGATE_MUSCLE_TAGS[target].intersection(primary):
                         raise ValueError(f"{reference} direct regions conflict with its loaded action")
@@ -4946,6 +5170,29 @@ def _review_muscle_semantics_resilient(
         ]
 
 
+def _review_batches(stage, review, client, rows, equipment, caller, *, workers, cache, isolated):
+    """Run independent reviews concurrently and return batches in input order."""
+    size = 1 if isolated else LIBRARY_REVIEW_BATCH_SIZE
+    batches = [rows[i:i + size] for i in range(0, len(rows), size)]
+    workers = max(1, workers)
+    label = "muscle semantics" if stage == "muscles" else "physical feasibility by two-review consensus"
+    print(f"Reviewing {label} in {len(batches)} batch(es) with up to {workers} concurrent batch(es).",
+          flush=True)
+
+    def run(batch):
+        if cache is None:
+            return review(client, batch, equipment, caller)
+        return cache.review_batch(stage, review, client, batch, equipment, caller, isolated=isolated)
+
+    results = [None] * len(batches)
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        indices = {executor.submit(run, batch): i for i, batch in enumerate(batches)}
+        for completed, future in enumerate(as_completed(indices), 1):
+            results[indices[future]] = future.result()
+            print(f"{stage.capitalize()} batches complete: {completed}/{len(batches)}", flush=True)
+    return results
+
+
 def review_library_muscle_semantics(
     client: Any,
     checkpoint: dict[str, Any],
@@ -4956,14 +5203,7 @@ def review_library_muscle_semantics(
     isolated_reviews: bool = False,
     physical_plans: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    definitions = checkpoint.get("exerciseDefinitions")
-    equipments = checkpoint.get("equipments")
-    accessories = checkpoint.get("accessoryEquipments")
-    if not isinstance(definitions, list) or not definitions:
-        raise ValueError("Checkpoint contains no exerciseDefinitions")
-    if not isinstance(equipments, list) or not isinstance(accessories, list):
-        raise ValueError("Checkpoint has invalid equipment collections")
-    equipment = {"equipments": equipments, "accessoryEquipments": accessories}
+    definitions, equipment = _review_inputs(checkpoint)
     # Include the evidence in each review cache key, never in the exported definition.
     rows = []
     for definition in definitions:
@@ -4971,43 +5211,20 @@ def review_library_muscle_semantics(
             raise ValueError("Internal stage data cannot be supplied in an exercise definition")
         plan = (physical_plans or {}).get(definition.get("id"), {}).get("plan", {})
         extension = plan.get("extension", {})
+        fields = ("pattern", "joint", "motion", "plane", "travel", "laterality")
         if extension.get("kind") == "sequence":
-            fields = ("pattern", "joint", "motion", "plane", "travel", "laterality", "target")
-            stages = [{key: effort[key] for key in fields} for effort in (plan, extension["following"])]
+            stages = [{key: effort[key] for key in (*fields, "target")} for effort in (plan, extension["following"])]
             definition = dict(definition, _loadedStages=stages)
+        elif isolated_reviews and _plan_muscles(plan):
+            # The provisional map is never evidence for its own review. A
+            # disagreement stays visible to the later plan consistency check.
+            definition = dict(definition, _loadedStages=[{key: plan[key] for key in fields}])
         rows.append(definition)
-    size = 1 if isolated_reviews else LIBRARY_REVIEW_BATCH_SIZE
-    batches = [
-        rows[index:index + size]
-        for index in range(0, len(definitions), size)
-    ]
-    reviewed_by_batch: dict[int, list[dict[str, Any]]] = {}
-    print(
-        f"Reviewing muscle semantics in {len(batches)} batch(es) with up to "
-        f"{max(1, max_workers)} concurrent request(s).",
-        flush=True,
+    results = _review_batches(
+        "muscles", _review_muscle_semantics_resilient, client, rows, equipment, review_call,
+        workers=max_workers, cache=review_cache, isolated=isolated_reviews,
     )
-    def review_batch(batch):
-        if review_cache is None:
-            return _review_muscle_semantics_resilient(client, batch, equipment, review_call)
-        return review_cache.review_batch(
-            "muscles", _review_muscle_semantics_resilient, client, batch, equipment, review_call,
-            isolated=isolated_reviews,
-        )
-
-    with ThreadPoolExecutor(max_workers=max(1, max_workers)) as executor:
-        future_to_index = {
-            executor.submit(review_batch, batch): index
-            for index, batch in enumerate(batches)
-        }
-        for completed, future in enumerate(as_completed(future_to_index), 1):
-            reviewed_by_batch[future_to_index[future]] = future.result()
-            print(f"Muscle semantic batches complete: {completed}/{len(batches)}", flush=True)
-    reviewed = [
-        definition
-        for index in range(len(batches))
-        for definition in reviewed_by_batch[index]
-    ]
+    reviewed = [row for batch in results for row in batch]
     for row in reviewed:
         row.pop("_loadedStages", None)
     _validate_final_definition_semantics(reviewed, equipment)
@@ -5053,8 +5270,7 @@ def _review_feasibility_batch(
             "role": "system",
             "content": (
                 "Judge whether each exercise is physically executable using only its declared "
-                "equipment and available capabilities. Return JSON only as {\"reviews\":[...]}, "
-                "exactly one review per reference. Each review contains exactly reference, "
+                "equipment and available capabilities. " + _review_shape(references) +
                 "decision, missingCapabilities, and reason. decision is KEEP or DISCARD. DISCARD "
                 "only when a mandatory special physical feature is absent, and list every missing "
                 "feature using only the supplied capability catalog. Treat supplied accessories "
@@ -5086,15 +5302,7 @@ def _review_feasibility_batch(
     for _ in range(3):
         content = caller(client, messages, "", show_loading=False)
         try:
-            payload = _json_object(content, "definition feasibility review")
-            reviews = payload.get("reviews")
-            if not isinstance(reviews, list) or len(reviews) != len(references):
-                raise ValueError("feasibility review must cover every definition exactly once")
-            by_reference = {
-                review.get("reference"): review for review in reviews if isinstance(review, dict)
-            }
-            if set(by_reference) != set(references):
-                raise ValueError("feasibility review returned unknown, duplicate, or missing references")
+            by_reference = _review_results(content, references, "definition feasibility review")
             kept: list[dict[str, Any]] = []
             discards: list[str] = []
             for reference, definition in references.items():
@@ -5153,52 +5361,33 @@ def _review_feasibility_resilient(
     *, independent_check: bool = False,
 ) -> tuple[list[dict[str, Any]], list[str]]:
     try:
-        first_kept, first_discards = _review_feasibility_batch(
-            client, definitions, equipment, caller
-        )
-        second_kept, second_discards = _review_feasibility_batch(
-            client, definitions, equipment, caller, independent_check=independent_check
-        )
-        first_kept_ids = {definition["id"] for definition in first_kept}
-        second_kept_ids = {definition["id"] for definition in second_kept}
-        consensus_discard_ids = {
-            definition["id"]
-            for definition in definitions
-            if definition["id"] not in first_kept_ids
-            and definition["id"] not in second_kept_ids
-        }
-        kept = [
-            copy.deepcopy(definition)
-            for definition in definitions
-            if definition["id"] not in consensus_discard_ids
+        # Both votes follow input order. Match reasons by ID, never by parsing a display name.
+        votes = []
+        for independent in (False, independent_check):
+            accepted, reasons = _review_feasibility_batch(
+                client, definitions, equipment, caller, independent_check=independent
+            )
+            kept_ids = {row["id"] for row in accepted}
+            rejected = (row["id"] for row in definitions if row["id"] not in kept_ids)
+            votes.append(dict(zip(rejected, reasons, strict=True)))
+
+        first, second = votes
+        rejected_ids = first.keys() & second.keys()
+        kept = [copy.deepcopy(row) for row in definitions if row["id"] not in rejected_ids]
+        discards = [
+            f"{first[key]} | independently confirmed: {second[key]}"
+            for key in first if key in rejected_ids
         ]
-        first_reasons = {
-            reason.split(":", 1)[0]: reason for reason in first_discards
-        }
-        second_reasons = {
-            reason.split(":", 1)[0]: reason for reason in second_discards
-        }
-        discards = []
-        for definition in definitions:
-            if definition["id"] not in consensus_discard_ids:
-                continue
-            name = definition["name"]
-            reasons = [
-                reason
-                for reason in (first_reasons.get(name), second_reasons.get(name))
-                if reason is not None
-            ]
-            discards.append(" | independently confirmed: ".join(reasons))
         return kept, discards
     except Exception:
         if len(definitions) == 1:
             raise
         midpoint = len(definitions) // 2
         left_kept, left_discards = _review_feasibility_resilient(
-            client, definitions[:midpoint], equipment, caller
+            client, definitions[:midpoint], equipment, caller, independent_check=independent_check
         )
         right_kept, right_discards = _review_feasibility_resilient(
-            client, definitions[midpoint:], equipment, caller
+            client, definitions[midpoint:], equipment, caller, independent_check=independent_check
         )
         return left_kept + right_kept, left_discards + right_discards
 
@@ -5213,46 +5402,17 @@ def review_library_feasibility(
     isolated_reviews: bool = False,
     progress_callback: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
-    definitions = checkpoint.get("exerciseDefinitions")
-    equipments = checkpoint.get("equipments")
-    accessories = checkpoint.get("accessoryEquipments")
-    if not isinstance(definitions, list) or not definitions:
-        raise ValueError("Checkpoint contains no exerciseDefinitions")
-    if not isinstance(equipments, list) or not isinstance(accessories, list):
-        raise ValueError("Checkpoint has invalid equipment collections")
-    equipment = {"equipments": equipments, "accessoryEquipments": accessories}
-    size = 1 if isolated_reviews else LIBRARY_REVIEW_BATCH_SIZE
-    batches = [
-        definitions[index:index + size]
-        for index in range(0, len(definitions), size)
-    ]
-    results: dict[int, tuple[list[dict[str, Any]], list[str]]] = {}
-    print(
-        f"Reviewing physical feasibility by two-review consensus in {len(batches)} "
-        f"batch(es) with up to {max(1, max_workers)} concurrent batch(es).",
-        flush=True,
+    definitions, equipment = _review_inputs(checkpoint)
+    review = _review_feasibility_resilient
+    if isolated_reviews:
+        from functools import partial
+        review = partial(review, independent_check=True)
+    results = _review_batches(
+        "feasibility", review, client, definitions, equipment, review_call,
+        workers=max_workers, cache=review_cache, isolated=isolated_reviews,
     )
-    def review_batch(batch):
-        review = _review_feasibility_resilient
-        if isolated_reviews:
-            from functools import partial
-            review = partial(review, independent_check=True)
-        if review_cache is None:
-            return review(client, batch, equipment, review_call)
-        return review_cache.review_batch(
-            "feasibility", review, client, batch, equipment, review_call, isolated=isolated_reviews,
-        )
-
-    with ThreadPoolExecutor(max_workers=max(1, max_workers)) as executor:
-        future_to_index = {
-            executor.submit(review_batch, batch): index
-            for index, batch in enumerate(batches)
-        }
-        for completed, future in enumerate(as_completed(future_to_index), 1):
-            results[future_to_index[future]] = future.result()
-            print(f"Feasibility batches complete: {completed}/{len(batches)}", flush=True)
-    kept = [definition for index in range(len(batches)) for definition in results[index][0]]
-    discards = [reason for index in range(len(batches)) for reason in results[index][1]]
+    kept = [row for batch, _ in results for row in batch]
+    discards = [reason for _, reasons in results for reason in reasons]
     print(
         f"Physical feasibility kept {len(kept)} definition(s) and discarded "
         f"{len(definitions) - len(kept)} definition(s).",
@@ -5540,9 +5700,12 @@ def main() -> None:
     parser.add_argument("--base-library", help="Preserve compatible definitions and IDs from this library")
     parser.add_argument("--merge-reviewed", help="Merge a second reviewed library into the base offline")
     parser.add_argument("--aliases-file", help="JSON mapping base names to reviewed aliases for the same implement")
-    parser.add_argument("--resume-planning-from", help="Reuse matching completed planning profiles from a checkpoint")
+    parser.add_argument("--resume-planning-from", help="Resume the saved inventory and matching planning profiles from a checkpoint")
     parser.add_argument("--preview-catalogue", action="store_true",
                         help="Print matched setups and missing requirements as JSON without model calls")
+    parser.add_argument("--movement-inventory", help="Reviewed schema-v2 subset to regenerate from approved movement intent")
+    parser.add_argument("--inventory-archive", action="append", default=[],
+                        help="Coverage sidecar for reviewed inventory plans (repeatable)")
     parser.add_argument("--no-catalogue", action="store_true", help="Use model-only discovery")
     parser.add_argument("--structured-discovery", action="store_true",
                         help="Experimental: validate physical plans before naming new movements.")
@@ -5550,7 +5713,7 @@ def main() -> None:
     parser.add_argument("--audit-relations", action="store_true",
                         help="Report structured physical conflicts with extra model calls, without changing selection")
     parser.add_argument("--audit-mechanics", action="store_true",
-                        help="Profile new definitions with extra model calls and report physical conflicts without changing selection")
+                        help="Audit new definitions with extra model calls and hold rejections and confirmed duplicates")
     parser.add_argument("--inventory-cache-dir", help="Reuse successful inventory scopes and validated drafts in this directory")
     parser.add_argument("--request", default="", help="Optional inclusion/exclusion or training-scope guidance")
     parser.add_argument("--audit-passes", type=int, default=1, help="LLM missing-exercise audit passes (default: 1)")
@@ -5599,10 +5762,14 @@ def main() -> None:
         parser.error("Offline merge requires preconfigured equipment and unrestricted reviewed inputs")
     if args.base_library and args.preview_catalogue:
         parser.error("Catalogue preview does not apply library updates")
-    if args.base_library or args.resume_planning_from:
+    if args.inventory_archive and not args.movement_inventory:
+        parser.error("--inventory-archive requires --movement-inventory")
+    if args.base_library or args.resume_planning_from or args.movement_inventory:
         sources = {Path(path).expanduser().resolve() for path in
                    (args.base_library, args.merge_reviewed, args.equipment_file, args.aliases_file,
-                    args.resume_planning_from, args.capabilities_file, args.legacy_estimates, *args.discovery_archive) if path}
+                    args.resume_planning_from, args.capabilities_file, args.legacy_estimates, args.movement_inventory, *args.inventory_archive, *args.discovery_archive) if path}
+        if args.movement_inventory:
+            sources.add(Path(args.movement_inventory).expanduser().with_suffix(".coverage.json").resolve())
         for path in (args.output_file, args.review_checkpoint_file, args.capabilities_output_file):
             if path:
                 target = Path(path).expanduser().resolve()
@@ -5615,6 +5782,13 @@ def main() -> None:
     if args.capabilities_file and args.generate_capabilities:
         parser.error("--capabilities-file and --generate-capabilities cannot be used together")
 
+    def discovery_archive(path):
+        library = load_optional(path)
+        companion = Path(path).expanduser().with_suffix(".coverage.json")
+        if "exerciseDefinitions" in library and companion.is_file():
+            library = dict(load_optional(companion), **library)
+        return Path(path).name, library
+
     try:
         equipment = _apply_capability_file(
             load_equipment_from_file(args.equipment_file),
@@ -5624,20 +5798,39 @@ def main() -> None:
         estimates_input = load_optional(args.legacy_estimates)
         if estimates_input is not None:
             estimates_input = estimates_input.get("legacyEstimates", estimates_input)
-        previous_plans = {}
-        if base and args.structured_discovery and not args.merge_reviewed:
+        inventory = load_optional(args.movement_inventory)
+        paths = [Path(path).expanduser() for path in args.inventory_archive]
+        if inventory is not None:
+            companion = Path(args.movement_inventory).expanduser().with_suffix(".coverage.json")
+            if companion.is_file() and companion not in paths:
+                paths.append(companion)
+        archives = []
+        for path in paths:
+            archive = load_optional(path)
+            source = path.with_suffix("").with_suffix(".json")
+            if "planBindings" not in archive and source != path and source.is_file():
+                archive["exerciseDefinitions"] = load_optional(source)["exerciseDefinitions"]
+            archives.append((f"{len(archives)}:{path.name}", archive))
+        previous_plans, prior = {}, None
+        if base:
             sidecar = Path(args.base_library).expanduser().with_suffix(".coverage.json")
             if sidecar.is_file():
                 prior = load_optional(sidecar)
+                if "planBindings" not in prior:
+                    prior["exerciseDefinitions"] = base["exerciseDefinitions"]
                 for key in ("retainedPlans", "physicalPlans"):
                     if isinstance(prior, dict) and isinstance(prior.get(key), dict):
                         previous_plans.update(prior[key])
         aliases = load_optional(args.aliases_file)
         resume = load_optional(args.resume_planning_from)
         if args.merge_reviewed:
-            from .incremental import Update
+            from .incremental import Update, persist_plans
             update = Update(base, equipment, aliases)
             library = update.merge(load_optional(args.merge_reviewed))
+            companion = Path(args.merge_reviewed).expanduser().with_suffix(".coverage.json")
+            for source in (prior, load_optional(companion) if companion.is_file() else None):
+                if source and ("planBindings" in source or "identityBindings" in source):
+                    persist_plans(library, update.report, source)
             destination = Path(args.output_file).expanduser().resolve() if args.output_file else _default_output_path()
             _save_library_atomic(library, destination)
             _save_library_atomic(update.report, destination.with_suffix(".coverage.json"))
@@ -5649,7 +5842,13 @@ def main() -> None:
                 parser.error("Catalogue preview requires unrestricted, preconfigured equipment")
             from .discovery import discover
             matches, exclusions = discover(equipment)
-            print(json.dumps(dict(matches=matches, exclusions=exclusions), indent=2, ensure_ascii=False))
+            info = {}
+            if args.movement_inventory:
+                from .incremental import reviewed_seeds
+                matches, _ = reviewed_seeds(inventory, equipment, matches, info)
+                from .incremental import restore_plans
+                restore_plans(inventory, equipment, matches, archives, info)
+            print(json.dumps(dict(matches=matches, exclusions=exclusions, **info), indent=2, ensure_ascii=False))
             return
         api_key = _resolve_api_key()
     except Exception as error:
@@ -5670,8 +5869,9 @@ def main() -> None:
     print(
         f"Loaded {explicit_capability_count} explicit equipment capability declaration(s)."
     )
-    print(f"LLM model: {resolve_llm_endpoint().model} (thinking inventory/audits; non-thinking chat emitters).")
-    print("The reasoner will enumerate practical distinct exercises and audit for omissions.")
+    print(f"LLM model: {resolve_llm_endpoint().model}")
+    if not args.use_reasoner:
+        print("Using fast discovery with reasoning for disputes and retries.")
 
     if args.request_timeout_seconds <= 0:
         parser.error("--request-timeout-seconds must be greater than zero")
@@ -5741,17 +5941,23 @@ def main() -> None:
                     print(f"Saved pre-review checkpoint to: {saved_checkpoint}")
                     checkpoint_announced = True
 
-            cache = None
-            if args.inventory_cache_dir:
-                cache = InventoryCache(args.inventory_cache_dir, [endpoint.base_url, endpoint.model])
+            cache_dir = args.inventory_cache_dir
+            if args.structured_discovery and not cache_dir:
+                cache_dir = Path(args.output_file or checkpoint_destination).with_suffix(".cache")
+                print(f"Discovery checkpoints: {cache_dir}")
+            cache = InventoryCache(cache_dir, [endpoint.base_url, endpoint.model, args.use_reasoner]) if cache_dir else None
+            from .movement_trace import TraceReader
             library = generate_exercise_library(
                 definition_client,
                 equipment,
                 args.request,
                 use_catalogue=not args.no_catalogue,
+                movement_inventory=inventory, inventory_archives=archives, base_coverage=prior,
                 structured_discovery=args.structured_discovery, previous_plans=previous_plans,
                 resolve_geometry=args.resolve_geometry, infer_legacy=args.infer_legacy, legacy_estimates=estimates_input,
-                discovery_archives=tuple((Path(path).name, load_optional(path)) for path in args.discovery_archive),
+                discovery_archives=tuple(discovery_archive(path) for path in args.discovery_archive),
+                identity_call=json_call_chat_max_with_loading,
+                trace_call=TraceReader(definition_client),
                 mechanics_call=json_call_chat_max_with_loading if args.audit_mechanics else None,
                 relation_call=json_call_chat_max_with_loading if args.audit_relations else None,
                 transition_port=args.transition_port,
@@ -5766,7 +5972,8 @@ def main() -> None:
                 semantic_review_call=json_call_chat_max_with_loading,
                 review_checkpoint_callback=save_review_checkpoint,
                 max_definitions=args.max_definitions,
-                planning_calls=(json_call_chat_max_with_loading, json_call_reasoner_only_with_loading),
+                planning_calls=(json_call_chat_max_with_loading,
+                                json_call_reasoner_only_with_loading if args.use_reasoner else _fast_review),
             )
         except Exception as error:
             if coverage:

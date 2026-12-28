@@ -1,0 +1,117 @@
+{
+  "supports": [
+    {
+      "id": "P01",
+      "setupCue": "Start beside the short bench with your left side facing its long edge. Set your left shoe on top.",
+      "executionCue": "Press through that leg to bring the right foot up onto the bench beside the left. Return the right foot to the floor.",
+      "jointAction": "The left hip and knee extend as the body rises and flex on the descent.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "P02",
+      "setupCue": "Step into a staggered stance and drape the laces of your trailing shoe over the bench. Keep the leading foot firmly on the floor.",
+      "executionCue": "Lower the hips until the trailing knee is near the mat, then push the floor away through the leading foot.",
+      "jointAction": "The lead knee and hip bend and straighten.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "P03",
+      "setupCue": "Stand at arm’s length from the bench with a light weight against your sternum. Keep both shoes on the floor.",
+      "executionCue": "Turn the rib cage left and right while the pelvis faces forward. Leave the bench untouched.",
+      "jointAction": "Rotate the torso in both directions without turning the hips.",
+      "benchRole": "none"
+    },
+    {
+      "id": "P04",
+      "setupCue": "Stand on the bench facing one end with both feet fully supported on its surface.",
+      "executionCue": "Shift your weight onto the right foot, take the left foot back off the bench and tap the ground. Bring it back up next to the right.",
+      "jointAction": "The weight-bearing knee bends on the way down and straightens on the way up.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "P05",
+      "setupCue": "Face the bench with the sole of your right shoe resting on it and the left foot behind you on the ground.",
+      "executionCue": "Rise onto the bench through the right leg and bring the left knee up in front of you. Pause tall on the right foot before stepping back to the floor.",
+      "jointAction": "Right hip and knee extension accompany left hip flexion.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "P06",
+      "setupCue": "Hinge forward and rest your left hand on the bench with both feet spread on the ground. Hold a weight below the right shoulder.",
+      "executionCue": "Draw the right elbow back past the ribs and lower the weight. Keep the left palm pressed into the bench.",
+      "jointAction": "The right shoulder extends as the elbow bends. The supporting arm stays straight.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "P07",
+      "setupCue": "Stand astride the low bench, one foot on the floor on each side.",
+      "executionCue": "Step onto the bench with the left foot and then the right. Stand tall with both feet together on top before stepping down to straddle it again.",
+      "jointAction": "The hips and knees straighten in succession and bend as you come down.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "P08",
+      "setupCue": "Set both forearms across the padded bench beneath your shoulders. Walk the feet back until you are supported on your toes and forearms.",
+      "executionCue": "Keep the trunk still as you lift one foot just off the floor, replace it and repeat on the other side.",
+      "jointAction": "Each hip extends in turn while the trunk resists rotation.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "P09",
+      "setupCue": "Lie on your back on the mat beyond the end of the bench, leaving room for your legs to move freely. Raise the thighs over the hips with knees bent.",
+      "executionCue": "Touch one heel to the mat and bring it back, then change sides. Keep the lower back steady and stay clear of the bench.",
+      "jointAction": "Alternate hip extension and flexion with a constant knee angle.",
+      "benchRole": "none"
+    },
+    {
+      "id": "P10",
+      "setupCue": "Begin standing on both feet near the middle of a low bench. Keep the feet flat and about hip width apart.",
+      "executionCue": "Squat partway down, pause and straighten up again. Both feet stay in place on the bench throughout.",
+      "jointAction": "Both hips and knees flex and extend together.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "P11",
+      "setupCue": "Take a long stride away from the bench. Rest the toes of the back foot on the edge behind you and plant the other foot on the ground.",
+      "executionCue": "Bend the forward knee a little and hold this position. Keep most of your weight over the foot on the floor and use the back foot for balance.",
+      "jointAction": "Maintain a fixed bend at the forward hip and knee.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "P12",
+      "setupCue": "Stand facing a low bench with your feet together on the mat.",
+      "executionCue": "Climb onto the bench one foot at a time, rise onto the balls of both feet at the top, then lower the heels and step back down.",
+      "jointAction": "Extend the knees and hips to climb and plantarflex both ankles for the heel lift.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "P13",
+      "setupCue": "Stand behind the bench and reach forward until both palms are supported on its top. Keep both heels pressing into the floor.",
+      "executionCue": "Send the hips backward with the elbows straight, then shift the hips forward to the starting position. Do not move the hands or feet.",
+      "jointAction": "Hip flexion and extension occur with the arms held straight.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "P14",
+      "setupCue": "Place your left foot on the bench in front of you and keep the right foot on the floor. Hold a small weight at your chest.",
+      "executionCue": "Transfer your weight forward until you are balanced on the left foot on top of the bench, with the right shoe clear of the floor. Reverse slowly.",
+      "jointAction": "Straighten the supporting hip and knee, then flex both to descend.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "P15",
+      "setupCue": "Stand on top of the bench, feet apart and hands on hips.",
+      "executionCue": "March in place, lifting one knee at a time. Put the raised foot back on the bench before lifting the other one.",
+      "jointAction": "The hips alternately flex while each opposite leg supports the body.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "P16",
+      "setupCue": "Face away from the bench, reach back and place the heels of your hands on its edge. Keep both feet planted on the floor ahead of you and your hips clear of the seat.",
+      "executionCue": "Bend both elbows to lower a short distance, then press through the hands to lift yourself back up. Keep the feet on the floor.",
+      "jointAction": "The elbows bend and straighten under load.",
+      "benchRole": "brace"
+    }
+  ],
+  "triplets": []
+}

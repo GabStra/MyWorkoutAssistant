@@ -1,0 +1,378 @@
+{
+  "baseline": {
+    "D01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D07": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "D08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D09": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "D10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "D01": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Turn the pedals at a steady cadence, alternating the downstroke between legs.",
+        "right": "Turn the crank using only the left leg, keeping the right leg at rest.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "participation",
+        "event": "Both legs participate alternately in the downstroke.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both legs participate alternately in the downstroke. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Pedal continuously at an even pace using both legs.",
+        "right": "Turn the crank using only the left leg, keeping the right leg at rest.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "participation",
+        "event": "Both legs actively pedal rather than only the left leg turning the crank while the right leg rests.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both legs actively pedal rather than only the left leg turning the crank while the right leg rests. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "D02": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Bring the chest toward the handles by drawing both elbows behind you",
+        "right": "Bend only the elbows to draw the handles beside the forehead",
+        "actor": "elbow",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Both elbows travel behind the body as the chest moves toward the handles.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both elbows travel behind the body as the chest moves toward the handles. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": null
+    },
+    "D03": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Squeeze both knees inward against the ball for ten seconds. Keep the pelvis down.",
+        "right": "Press the knees outward against the loop without moving the feet or lifting the pelvis.",
+        "actor": "knee",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Both knees move inward against resistance rather than outward against resistance.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both knees move inward against resistance rather than outward against resistance. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Hold steady inward pressure on the ball, keeping the hips grounded.",
+        "right": "Press the knees outward against the loop without moving the feet or lifting the pelvis.",
+        "actor": "knee",
+        "phase": "throughout",
+        "axis": "travel",
+        "event": "The knees press inward against the ball while the hips remain grounded.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The knees press inward against the ball while the hips remain grounded. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "D04": {
+      "falseVeto": null,
+      "detected": {
+        "left": "tuck bent elbows at the sides. Press the rope down to the thighs by straightening the elbows, then allow it to rise.",
+        "right": "Face a high cable holding the rope in both hands with straight arms reaching forward. Sweep the arms down to the thighs from the shoulders and return with the elbows still straight.",
+        "actor": "elbow",
+        "phase": "effort",
+        "axis": "joint",
+        "event": "The elbows start bent and straighten during the downward press to the thighs.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The elbows start bent and straighten during the downward press to the thighs. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Face the high pulley holding a rope in both hands, elbows bent against your ribs. Straighten both arms toward the floor and slowly bend them again without moving the upper arms.",
+        "right": "Face a high cable holding the rope in both hands with straight arms reaching forward. Sweep the arms down to the thighs from the shoulders and return with the elbows still straight.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "joint",
+        "event": "Straighten the elbows during the downward phase, with the upper arms stationary.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Straighten the elbows during the downward phase, with the upper arms stationary. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "D05": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Slide both hands forward and bring them back while keeping the knees planted",
+        "right": "Slide the knees away from the hands, then pull the knees back underneath the hips without moving the hands",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "role",
+        "event": "The hands slide while the knees stay planted, not the reverse",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hands slide while the knees stay planted, not the reverse (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": null
+    },
+    "D06": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand tall holding one weight in the right hand, arm straight beside the thigh. Walk forward ten metres resisting any sideways bend, then stop.",
+        "right": "Stand tall holding one weight in the right hand directly overhead. Walk forward ten metres keeping the loaded elbow locked and the hand above the shoulder.",
+        "actor": "arm",
+        "phase": "throughout",
+        "axis": "placement",
+        "event": "The right arm is straight and the held weight stays beside the thigh during the forward walk.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right arm is straight and the held weight stays beside the thigh during the forward walk. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Start upright with a single load hanging from the right hand. Carry it forward at your side",
+        "right": "Stand tall holding one weight in the right hand directly overhead. Walk forward ten metres keeping the loaded elbow locked and the hand above the shoulder.",
+        "actor": "load",
+        "phase": "start",
+        "axis": "placement",
+        "event": "The single load is held in the right hand hanging down at the side rather than raised directly overhead.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The single load is held in the right hand hanging down at the side rather than raised directly overhead. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "D07": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lie on the left side with the head supported and both legs straight. Raise the upper leg toward the ceiling without bending the knee. Lower it until the ankles meet.",
+        "right": "Lie on the left side with the right knee bent and the right foot on the floor in front of the straight left leg. Lift the lower leg toward the ceiling, then lower it to the mat.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "role",
+        "event": "Raise the upper leg toward the ceiling, not the lower leg.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Raise the upper leg toward the ceiling, not the lower leg. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Lift the right leg away from the left and lower it back onto the lower leg.",
+        "right": "Lift the lower leg toward the ceiling, then lower it to the mat.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The right leg is lifted while the left leg stays fixed.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right leg is lifted while the left leg stays fixed. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "D08": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Set the balls of both feet on the edge of a low step, heels free and knees straight. Raise both heels together, then lower them below the edge while keeping the knees straight.",
+        "right": "Place both forefeet on the step and hold a deep knee bend with heels free. Lift and lower both heels without changing the bent knee position.",
+        "actor": "knee",
+        "phase": "throughout",
+        "axis": "joint",
+        "event": "The knees stay straight while the heels raise and lower.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The knees stay straight while the heels raise and lower. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Stand on the step with the heels overhanging, legs extended. Rise onto your toes and sink both heels below the platform together. Do not bend the knees.",
+        "right": "Place both forefeet on the step and hold a deep knee bend with heels free. Lift and lower both heels without changing the bent knee position.",
+        "actor": "knee",
+        "phase": "throughout",
+        "axis": "joint",
+        "event": "The knees remain fully extended (not bent) while both heels lift onto the toes and lower below the platform.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The knees remain fully extended (not bent) while both heels lift onto the toes and lower below the platform. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "D09": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lie on the floor, feet flat and knees bent, with a weight resting across the hips. Raise the pelvis until the torso and thighs form a straight line. Lower to the floor.",
+        "right": "Lie on the floor with the weight across the hips, left foot planted and right leg extended off the ground. Lift and lower the pelvis through the left foot only, holding the right leg clear.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "support",
+        "event": "Both feet are planted and share the support of the raised pelvis.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both feet are planted and share the support of the raised pelvis. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Rest face up on the mat with knees bent, soles planted and a load over the pelvis. Push through both feet to lift the hips into line with the thighs, then lower.",
+        "right": "Lie on the floor with the weight across the hips, left foot planted and right leg extended off the ground. Lift and lower the pelvis through the left foot only, holding the right leg clear.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "participation",
+        "event": "Both feet push to lift the hips, with the right foot planted and actively driving the lift.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both feet push to lift the hips, with the right foot planted and actively driving the lift. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "D10": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand with both palms pressed together in front of the sternum, holding a cable handle anchored to the left. Reach both hands straight ahead and pull them back without turning the torso.",
+        "right": "Stand with a cable pulling from the left, both arms extended in front of the chest. Rotate the chest to the right, taking the grip with you, then turn back. Keep the elbows straight.",
+        "actor": "trunk",
+        "phase": "effort",
+        "axis": "participation",
+        "event": "During the effort, the torso does not turn as the hands pull back.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the effort, the torso does not turn as the hands pull back. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": null
+    },
+    "D11": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Sweep the straight arms out to the sides until they line up with the shoulders, then lower.",
+        "right": "Lift the straight arms forward toward the head to form a Y, then lower.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "At the raising phase, the straight arms move out to the sides until aligned with the shoulders.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "At the raising phase, the straight arms move out to the sides until aligned with the shoulders. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Raise the weights sideways into a T, keeping elbows extended.",
+        "right": "Lift the straight arms forward toward the head to form a Y",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "During the raise, the arms travel sideways into a T while remaining straight.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the raise, the arms travel sideways into a T while remaining straight. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "D12": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Reach the right arm ahead and the left leg behind at the same time. Return both to the mat.",
+        "right": "Reach the right arm forward and return the hand to the mat. Only then extend the left leg back and return the knee.",
+        "actor": "arm",
+        "phase": "transition",
+        "axis": "timing",
+        "event": "The right arm reaches forward and the left leg extends backward simultaneously.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right arm reaches forward and the left leg extends backward simultaneously. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Extend the left leg back as you send the opposite arm forward. Bring hand and knee down together.",
+        "right": "Reach the right arm forward and return the hand to the mat. Only then extend the left leg back and return the knee.",
+        "actor": "leg",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The left-leg extension and the opposite-arm reach occur simultaneously before their return, with the hand and knee brought down together.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left-leg extension and the opposite-arm reach occur simultaneously before their return, with the hand and knee brought down together. (required vs excluded)",
+        "change": "reordered"
+      }
+    }
+  }
+}

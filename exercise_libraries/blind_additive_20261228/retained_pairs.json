@@ -1,0 +1,872 @@
+[
+  {
+    "n": 1,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Side step with paired dumbbells"
+  },
+  {
+    "n": 2,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Upper-back barbell load during heel raises"
+  },
+  {
+    "n": 3,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Ring-assisted single-leg hinge"
+  },
+  {
+    "n": 4,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Half-kneeling unilateral overhead dumbbell press"
+  },
+  {
+    "n": 5,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unvested push-up with mobile ring handles"
+  },
+  {
+    "n": 6,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Supine floor straight-arm scapular reach"
+  },
+  {
+    "n": 7,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Parallel squat with ring assistance"
+  },
+  {
+    "n": 8,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Incline seated bilateral rope retraction"
+  },
+  {
+    "n": 9,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest-loaded single-leg hinge"
+  },
+  {
+    "n": 10,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral heel raise sharing one dumbbell"
+  },
+  {
+    "n": 11,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bench hand support during unilateral row"
+  },
+  {
+    "n": 12,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Inclined seat for bent-elbow cable pulldown"
+  },
+  {
+    "n": 13,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest-loaded unilateral heel raise"
+  },
+  {
+    "n": 14,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Paired neutral-grip curls"
+  },
+  {
+    "n": 15,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing cable-resisted scapular reach"
+  },
+  {
+    "n": 16,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One-handed hinge followed by curl"
+  },
+  {
+    "n": 17,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest adds resistance to wheel hold"
+  },
+  {
+    "n": 18,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unilateral floor-limited chest press"
+  },
+  {
+    "n": 19,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing cable horizontal abduction"
+  },
+  {
+    "n": 20,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Both hands share one weight for flat bench pressing"
+  },
+  {
+    "n": 21,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Inclined chest-level bilateral press with inward path, unlike overhead press 54"
+  },
+  {
+    "n": 22,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Paired overhead elbow extensions seated on incline"
+  },
+  {
+    "n": 23,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Kneeling paired wrist extension"
+  },
+  {
+    "n": 24,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Two independent weights during bilateral calf raise"
+  },
+  {
+    "n": 25,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Paired floor-limited chest press"
+  },
+  {
+    "n": 26,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing pronated barbell wrist extension"
+  },
+  {
+    "n": 27,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bar on shoulders during hip hinge"
+  },
+  {
+    "n": 28,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Paired squat into overhead press"
+  },
+  {
+    "n": 29,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral heel raise with ring support"
+  },
+  {
+    "n": 30,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unbraced unilateral hinged row"
+  },
+  {
+    "n": 31,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Thigh-start bilateral barbell hinge"
+  },
+  {
+    "n": 32,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat seated bilateral overhead press"
+  },
+  {
+    "n": 33,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Backward step with one weight"
+  },
+  {
+    "n": 34,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unvested vertical pull on rings"
+  },
+  {
+    "n": 35,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Ring row with bench-elevated heels"
+  },
+  {
+    "n": 36,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Hinged single-arm elbow extension"
+  },
+  {
+    "n": 37,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Conventional stance floor pull with knee and hip drive"
+  },
+  {
+    "n": 38,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing overhead extension with two independent weights"
+  },
+  {
+    "n": 39,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Diagonal downward cable row"
+  },
+  {
+    "n": 40,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Both hands share one dumbbell for shoulder elevation"
+  },
+  {
+    "n": 41,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unsupported bilateral barbell row"
+  },
+  {
+    "n": 42,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Single weight raised laterally"
+  },
+  {
+    "n": 43,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Floor-supported bridge with bar across hips"
+  },
+  {
+    "n": 44,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Paired incline chest fly"
+  },
+  {
+    "n": 45,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Upper-back loaded squat"
+  },
+  {
+    "n": 46,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing paired shoulder press"
+  },
+  {
+    "n": 47,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Supine two-hand sweep behind head with fixed elbow angle"
+  },
+  {
+    "n": 48,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Opposite-hand load during single-leg hinge"
+  },
+  {
+    "n": 49,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unsupported hinged one-arm reverse fly"
+  },
+  {
+    "n": 50,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest-loaded hold with suspended feet"
+  },
+  {
+    "n": 51,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One-arm incline chest press"
+  },
+  {
+    "n": 52,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Loaded lateral trunk flexion"
+  },
+  {
+    "n": 53,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing paired forward raise"
+  },
+  {
+    "n": 54,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Incline seated overhead shoulder path differs from chest press 21"
+  },
+  {
+    "n": 55,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bench-supported hip extension with dumbbell"
+  },
+  {
+    "n": 56,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Timed seated pedaling"
+  },
+  {
+    "n": 57,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Paired squat followed by curl"
+  },
+  {
+    "n": 58,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat seated unilateral wrist extension"
+  },
+  {
+    "n": 59,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Inclined support during palms-forward curls"
+  },
+  {
+    "n": 60,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Hanging hip flexion and pelvic curl"
+  },
+  {
+    "n": 61,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing palms-up paired wrist flexion"
+  },
+  {
+    "n": 62,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Paired curl into press"
+  },
+  {
+    "n": 63,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest-loaded bilateral squat"
+  },
+  {
+    "n": 64,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing one-arm overhead elbow extension"
+  },
+  {
+    "n": 65,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing paired palms-forward elbow flexion"
+  },
+  {
+    "n": 66,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest-loaded fixed-bar vertical pull"
+  },
+  {
+    "n": 67,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One-handed shoulder elevation"
+  },
+  {
+    "n": 68,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Alternating forward steps with two loads"
+  },
+  {
+    "n": 69,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Single-handle straight-elbow scapular pull"
+  },
+  {
+    "n": 70,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One-arm curl into press"
+  },
+  {
+    "n": 71,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Lying paired elbow extension toward forehead"
+  },
+  {
+    "n": 72,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Two-weight hinge followed by curl"
+  },
+  {
+    "n": 73,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral lateral raise"
+  },
+  {
+    "n": 74,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Hinged straight-elbow one-arm scapular pull"
+  },
+  {
+    "n": 75,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Two independent weights for shoulder elevation"
+  },
+  {
+    "n": 76,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral barbell shoulder elevation"
+  },
+  {
+    "n": 77,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest-loaded bilateral heel raise"
+  },
+  {
+    "n": 78,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Lying barbell extension toward forehead"
+  },
+  {
+    "n": 79,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat supported bilateral chest fly"
+  },
+  {
+    "n": 80,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral rope elbow extension downward"
+  },
+  {
+    "n": 81,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Paired overhand elbow flexion"
+  },
+  {
+    "n": 82,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vertical press from suspended ring support"
+  },
+  {
+    "n": 83,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Overhand barbell elbow flexion"
+  },
+  {
+    "n": 84,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Conventional pull-up implies overhand grip, though setup omits grip orientation. 123 specifies palms toward the lifter"
+  },
+  {
+    "n": 85,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Wide stance with inside grip for floor pull"
+  },
+  {
+    "n": 86,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated palms-up barbell wrist flexion"
+  },
+  {
+    "n": 87,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Kneeling dynamic rope rotation"
+  },
+  {
+    "n": 88,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Ankle restraint and knee-driven torso lowering"
+  },
+  {
+    "n": 89,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated palms-down barbell wrist extension"
+  },
+  {
+    "n": 90,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One-weight hinge followed by shrug"
+  },
+  {
+    "n": 91,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Two shoulder-racked weights during squat"
+  },
+  {
+    "n": 92,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Both hands share one overhead weight for elbow extension"
+  },
+  {
+    "n": 93,
+    "peer": 110,
+    "verdict": "uncertain",
+    "reason": "Same split stance and one-hand load as 110, but the loaded side is unspecified. It may be ipsilateral or contralateral"
+  },
+  {
+    "n": 94,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Horizontal unilateral row without downward diagonal"
+  },
+  {
+    "n": 95,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Split-stance squat into paired overhead press"
+  },
+  {
+    "n": 96,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing forward raise with one weight"
+  },
+  {
+    "n": 97,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Conventional barbell curl implies supination, unlike the explicit pronation in 83"
+  },
+  {
+    "n": 98,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Rope pull toward face with outward rotation"
+  },
+  {
+    "n": 99,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unloaded rear-foot elevation on bench"
+  },
+  {
+    "n": 100,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unvested hold with feet in rings"
+  },
+  {
+    "n": 101,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Chest-supported paired bent-elbow row"
+  },
+  {
+    "n": 102,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest push-up with hands and feet grounded"
+  },
+  {
+    "n": 103,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing palms-forward one-arm curl"
+  },
+  {
+    "n": 104,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Single weight held at chest in both hands for squat"
+  },
+  {
+    "n": 105,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat bench press with independent weights"
+  },
+  {
+    "n": 106,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Half-kneeling straight-elbow high cable sweep"
+  },
+  {
+    "n": 107,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing one-arm overhead dumbbell press"
+  },
+  {
+    "n": 108,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat seated bent-elbow cable pulldown"
+  },
+  {
+    "n": 109,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Ring-assisted unilateral heel raise"
+  },
+  {
+    "n": 110,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Explicit same-side load relative to forward foot defines the split squat"
+  },
+  {
+    "n": 111,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Front-racked barbell squat"
+  },
+  {
+    "n": 112,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unvested stationary kneeling wheel hold"
+  },
+  {
+    "n": 113,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Kneeling spinal flexion against cable"
+  },
+  {
+    "n": 114,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest-loaded vertical pull on rings"
+  },
+  {
+    "n": 115,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One-hand cable elbow extension downward"
+  },
+  {
+    "n": 116,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing bent-elbow high cable pull"
+  },
+  {
+    "n": 117,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing bilateral straight-arm rope retraction"
+  },
+  {
+    "n": 118,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Push-up with bench-elevated hands"
+  },
+  {
+    "n": 119,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Inclined seated one-arm cable adduction"
+  },
+  {
+    "n": 120,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Legs extended on floor during barbell overhead press"
+  },
+  {
+    "n": 121,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Kneeling bilateral static anti-rotation"
+  },
+  {
+    "n": 122,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Neutral-grip one-arm curl"
+  },
+  {
+    "n": 123,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Explicit palms-inward fixed-bar chin-up"
+  },
+  {
+    "n": 124,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest-loaded static hold with hands on bench"
+  },
+  {
+    "n": 125,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Paired loads on one supporting leg during heel raise"
+  },
+  {
+    "n": 126,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Two-weight hinge followed by shrug"
+  },
+  {
+    "n": 127,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Chest-supported paired reverse fly"
+  },
+  {
+    "n": 128,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat one-arm dumbbell fly"
+  },
+  {
+    "n": 129,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Backward step with paired weights"
+  },
+  {
+    "n": 130,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing dynamic rope rotation"
+  },
+  {
+    "n": 131,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing unilateral pronated wrist extension"
+  },
+  {
+    "n": 132,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing unilateral static anti-rotation"
+  },
+  {
+    "n": 133,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing straight-arm high cable sweep"
+  },
+  {
+    "n": 134,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Kneeling barbell overhead press"
+  },
+  {
+    "n": 135,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest-loaded push-up with hands on rings"
+  },
+  {
+    "n": 136,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Downward diagonal press with active elbow extension"
+  },
+  {
+    "n": 137,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing overhead barbell elbow extension"
+  },
+  {
+    "n": 138,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Stationary split squat with ring assistance"
+  },
+  {
+    "n": 139,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Incline-supported one-arm scapular reach"
+  },
+  {
+    "n": 140,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated one-handed front raise"
+  },
+  {
+    "n": 141,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Narrow-grip barbell chest press"
+  },
+  {
+    "n": 142,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One-hand bilateral-stance hinge with no added upper-body action"
+  },
+  {
+    "n": 143,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated shared-weight two-handed front raise"
+  },
+  {
+    "n": 144,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing paired wrist extension"
+  },
+  {
+    "n": 145,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing one-arm cable fly with soft fixed elbow"
+  }
+]

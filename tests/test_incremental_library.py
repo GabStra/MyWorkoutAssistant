@@ -137,8 +137,8 @@ def test_unrelated_equipment_does_not_invalidate_profile_or_original():
     assert Update(base, changed).publish([])['exerciseDefinitions'] == base['exerciseDefinitions']
     changed['equipments'][0]['name'] = 'Replacement single'
     update = Update(base, changed)
-    assert 'planningProfile' not in update.publish([])['exerciseDefinitions'][0]
-    assert update.report['staleProfiles'] == ['old']
+    assert update.publish([])['exerciseDefinitions'] == base['exerciseDefinitions']
+    assert 'staleProfiles' not in update.report
     assert 'planningProfile' in base['exerciseDefinitions'][0]
 
 
@@ -166,3 +166,152 @@ def test_alias_suppression_respects_equipment_and_explicit_variants():
     merged = update.merge(proposed)
     assert [r['id'] for r in merged['exerciseDefinitions']] == ['old', 'pair-version', 'side']
     assert update.report['matched'][0]['proposedId'] == 'alias'
+
+
+def reviewed_inventory():
+    from exercise_library_generator_pkg.planning_profiles import enrich_library, _reconcile
+    base = enrich_library(library(row()))
+    profile = base['exerciseDefinitions'][0]['planningProfile']
+    profile.update(review='independent_pass', inferred=dict(setupCue='Stand with one weight.',
+                                                           executionCue='Bend the elbow and return.'))
+    _reconcile(profile)
+    return base
+
+
+def test_inventory_rebuilds_only_candidates_and_preserves_a_separate_origin():
+    from exercise_library_generator_pkg.incremental import reviewed_seeds
+    base = reviewed_inventory()
+    before = copy.deepcopy(base)
+    current = copy.deepcopy(base)
+    current['equipments'][0]['name'] = 'Renamed implement'
+    catalogue = [g._validate_candidate(dict(name='Dumbbell Curl', equipmentId='db', exerciseType='WEIGHT',
+                                            requiredAccessoryEquipmentIds=[], bodyWeightPercentage=None), current)]
+    seeds, origins = reviewed_seeds(base, current, catalogue, {})
+    assert len(seeds) == 1
+    assert not {'id', 'planningProfile', 'muscleGroups'} & seeds[0].keys()
+    assert origins[g._candidate_key(seeds[0])] == base['exerciseDefinitions'][0]['planningProfile']['inferred']
+    assert base == before
+
+
+def test_inventory_holds_removed_equipment_and_fails_closed_on_stale_review():
+    from exercise_library_generator_pkg.incremental import reviewed_seeds
+    base = reviewed_inventory()
+    report = {}
+    assert reviewed_seeds(base, dict(base, equipments=[]), [], report) == ([], {})
+    assert report['movementInventory']['unavailable'][0]['id'] == 'old'
+    base['exerciseDefinitions'][0]['name'] = 'Changed movement'
+    with pytest.raises(ValueError, match='Stale'):
+        reviewed_seeds(base, base, [], {})
+
+
+def test_solver_archive_requires_the_same_setup_cues_and_current_physics():
+    from exercise_library_generator_pkg.incremental import reviewed_seeds, restore_plans
+    from exercise_library_generator_pkg.planning_profiles import enrich_library, _reconcile
+    from test_structured_discovery import proposal, _expand, _vocabulary, compile_cues
+    base = enrich_library(library(row('Single Arm Dumbbell Floor Press', muscleGroups=['FRONT_CHEST'],
+                                     exerciseCategory='MODERATE_COMPOUND')))
+    load = base['equipments'][0]
+    plan = _expand(proposal(), _vocabulary(load))
+    cues = compile_cues(plan, load, {})
+    profile = base['exerciseDefinitions'][0]['planningProfile']
+    profile.update(inferred=copy.deepcopy(cues), review='independent_pass')
+    _reconcile(profile)
+    seeds, _ = reviewed_seeds(base, base, [], {})
+    record = dict(candidate=seeds[0], plan=plan, cues=cues)
+    archive = [('old', dict(physicalPlans={'old': record}))]
+    assert restore_plans(base, base, seeds, archive, {}) == {g._candidate_key(seeds[0]): record}
+    for change in (dict(candidate=dict(seeds[0], equipmentId='pair')),
+                   dict(cues=dict(cues, executionCue='Pull down.')), dict(plan=dict(plan, gripHands=2))):
+        bad = [('other', dict(physicalPlans={'old': dict(record, **change)}))]
+        report = {}
+        assert not restore_plans(base, base, seeds, bad, report)
+        assert report['planReuse']['rejected'][0]['id'] == 'old'
+
+
+def test_conventional_intent_survives_additive_publication_and_rejects_stale_evidence():
+    from exercise_library_generator_pkg.incremental import persist_plans, reviewed_seeds, restore_plans
+    from exercise_library_generator_pkg.plan_metadata import record_plans
+    base = reviewed_inventory()
+    seeds, _ = reviewed_seeds(base, base, [], {})
+    movement = dict(position='standing', bearing='none', laterality='unilateral', target='biceps',
+                    actions=[['elbow', 'flexion']], prescription='repetitions', pattern='isolation', contact='grip')
+    original = base['exerciseDefinitions'][0]
+    original['planningProfile']['movementPlan'] = movement
+    report, next_report, intents = {}, {}, {}
+    record_plans([original], {}, report)
+    legacy = {}
+    persist_plans(base, legacy, dict(report, exerciseDefinitions=[original]))
+    assert legacy['basePlanReuse']['restored']['old']['source'] == 'proposal'
+    persist_plans(base, report)
+    persist_plans(base, next_report, report)
+    assert 'movementPlan' not in original['planningProfile']
+    restore_plans(base, base, seeds, [('sidecar', next_report)], {}, intents=intents)
+    assert intents == {g._candidate_key(seeds[0]): movement}
+    alternate = copy.deepcopy(report)
+    alternate['movementPlans']['old']['movement']['laterality'] = 'bilateral'
+    persist_plans(base, alternate)
+    disputed, receipts = {}, {}
+    restore_plans(base, base, seeds, [('first', report), ('second', alternate)], receipts, intents=disputed)
+    assert not disputed and not receipts['planReuse']['restored']
+    assert 'Conflicting' in receipts['planReuse']['rejected'][0]['reason']
+    original['planningProfile']['inferred']['setupCue'] = 'Sit upright.'
+    rejected = {}
+    restore_plans(base, base, seeds, [('sidecar', next_report)], rejected, intents={})
+    assert rejected['planReuse']['rejected'][0]['reason'].startswith('Stale')
+
+
+def test_changed_instructions_or_dependencies_cannot_inherit_review():
+    base = reviewed_inventory()
+    for field in ('setupCue', 'executionCue', 'requiredCapabilities'):
+        edited = copy.deepcopy(base)
+        profile = edited['exerciseDefinitions'][0]['planningProfile']
+        if field == 'requiredCapabilities':
+            profile[field].clear()
+        else:
+            profile['inferred'][field] = 'Move slowly.'
+        with pytest.raises(ValueError, match='Stale'):
+            Update(edited, base)
+        with pytest.raises(ValueError, match='Stale'):
+            Update(base, base).merge(edited)
+
+
+def test_temporary_equipment_loss_preserves_review_and_alias_when_reconnected():
+    base = reviewed_inventory()
+    base['exerciseDefinitions'].append(row('Other', 'other', equipmentId='pair'))
+    reduced = dict(base, equipments=base['equipments'][1:])
+    offline = Update(base, reduced, {'Dumbbell Curl': 'Arm Curl'}).publish([])
+    assert [r['id'] for r in offline['exerciseDefinitions']] == ['other']
+    assert Update(offline, reduced).publish([]) == offline
+    recovered = Update(offline, base)
+    assert not recovered.select(row('Arm Curl', 'another'))
+    active = recovered.publish([])
+    assert 'inactiveDefinitions' not in active
+    assert {r['id']: r for r in active['exerciseDefinitions']} == {r['id']: r for r in base['exerciseDefinitions']}
+
+
+def test_only_new_and_unbound_neighbors_need_physical_reading(monkeypatch):
+    from exercise_library_generator_pkg import movement_identity as identity, semantic_neighbors
+    from exercise_library_generator_pkg.incremental import persist_plans
+    from test_movement_identity import reading
+    base = reviewed_inventory()
+    old = base['exerciseDefinitions'][0]
+    other = dict(old, id='unrelated')
+    fresh = dict(old, id='new')
+    saved = dict(physicalIdentities={'old': identity.project(reading())})
+    persist_plans(base, saved)
+    seen = []
+    def collect(pool, *args):
+        seen.extend(r['id'] for r in pool)
+        return {r['id']: reading() for r in pool}
+    monkeypatch.setattr(semantic_neighbors, 'shortlist', lambda rows: {'new': ['old']})
+    monkeypatch.setattr(identity, 'collect', collect)
+    for name in ('requirements', 'audit', 'compare'):
+        monkeypatch.setattr(identity, name, lambda *args: {})
+    def run():
+        seen.clear()
+        identity.prepare([fresh], [old, other], g._all_equipment_items(base),
+                         {'movementPlans': {}}, {}, None, None, 1, previous=saved)
+        return seen
+    assert run() == ['new']
+    saved['physicalIdentities']['old']['support'] = 'changed'
+    assert run() == ['new', 'old']

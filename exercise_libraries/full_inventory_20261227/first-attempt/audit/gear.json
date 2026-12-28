@@ -1,0 +1,73 @@
+{
+  "Barbell": {
+    "type": "BARBELL",
+    "capabilities": [
+      "LOADABLE_BAR",
+      "LOADABLE_PLATES"
+    ]
+  },
+  "Dumbbell Pair": {
+    "type": "DUMBBELLS"
+  },
+  "Weight Vest": {
+    "type": "WEIGHTVEST"
+  },
+  "Cable": {
+    "type": "PLATELOADEDCABLE",
+    "capabilities": [
+      "LOADABLE_PLATES",
+      "ADJUSTABLE_PULLEY",
+      "HIGH_PULLEY",
+      "ROPE_ATTACHMENT",
+      "SINGLE_HANDLE_ATTACHMENT"
+    ]
+  },
+  "Dumbbell": {
+    "type": "DUMBBELL"
+  },
+  "Spin Bike": {
+    "type": "CARDIO_MACHINE",
+    "capabilities": [
+      "CARDIO_STATIONARY"
+    ]
+  },
+  "Nordic Curl Setup": {
+    "type": "ACCESSORY",
+    "capabilities": [
+      "NORDIC_CURL_SUPPORT"
+    ]
+  },
+  "Ab Wheel": {
+    "type": "ACCESSORY",
+    "capabilities": [
+      "CORE_ROLLER"
+    ]
+  },
+  "Pull-Up Station": {
+    "type": "ACCESSORY",
+    "capabilities": [
+      "PULL_UP_BAR"
+    ]
+  },
+  "Rings": {
+    "type": "ACCESSORY",
+    "capabilities": [
+      "GYMNASTIC_RINGS"
+    ]
+  },
+  "Adjustable Bench": {
+    "type": "ACCESSORY",
+    "capabilities": [
+      "ADJUSTABLE_BENCH",
+      "BENCH",
+      "INCLINE_BENCH",
+      "FLAT_BENCH"
+    ]
+  },
+  "Squat Rack": {
+    "type": "ACCESSORY",
+    "capabilities": [
+      "RACKED_BAR_SUPPORT"
+    ]
+  }
+}

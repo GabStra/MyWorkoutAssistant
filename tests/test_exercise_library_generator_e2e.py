@@ -81,8 +81,8 @@ def _generator_review_response(_client, messages, _loading_message, show_loading
             "reviews": [
                 {
                     "reference": definition["reference"],
-                    "muscleGroups": definition["currentMuscleGroups"] or ["FRONT_CHEST"],
-                    "secondaryMuscleGroups": definition["currentSecondaryMuscleGroups"],
+                    "muscleGroups": definition.get("currentMuscleGroups") or ["FRONT_CHEST"],
+                    "secondaryMuscleGroups": definition.get("currentSecondaryMuscleGroups", []),
                 }
                 for definition in review_input["definitions"]
             ]
@@ -2139,7 +2139,8 @@ def test_capability_implications_satisfy_more_specific_requirements() -> None:
 
     capabilities = _capabilities_for_equipment_ids(equipment, {"cable-id", "bench-id"})
 
-    assert {"HIGH_PULLEY", "LOW_PULLEY", "FLAT_BENCH", "INCLINE_BENCH"} <= capabilities
+    assert {"ADJUSTABLE_PULLEY", "FLAT_BENCH", "INCLINE_BENCH"} <= capabilities
+    assert {"HIGH_PULLEY", "LOW_PULLEY"}.isdisjoint(capabilities)
     assert "DECLINE_BENCH" not in capabilities
 
 

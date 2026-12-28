@@ -9,13 +9,13 @@ import com.openai.models.FunctionDefinition
 import com.openai.models.FunctionParameters
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 
-internal const val MAX_INSIGHTS_TOOL_ROUNDS = 4
-private const val MAX_TOOL_TEXT_FIELD_CHARS = 12_000
-private const val MAX_TOOL_SESSION_SNIPPET_CHARS = 1_400
-private const val DEFAULT_WORKOUT_OVERVIEW_CHARS = MAX_TOOL_TEXT_FIELD_CHARS
-private const val DEFAULT_WORKOUT_SECTION_CHARS = MAX_TOOL_TEXT_FIELD_CHARS
-private const val DEFAULT_FULL_WORKOUT_SESSION_CHARS = MAX_TOOL_TEXT_FIELD_CHARS
+internal const val MAX_INSIGHTS_TOOL_ROUNDS = 6
+internal const val TOOL_BUDGET_EXHAUSTED_PAYLOAD =
+    """{"ok":false,"error":"Tool budget used up. Answer now from the data already retrieved and say what was not examined."}"""
+// One page of tool text, about 1K tokens: several results must fit the on-device context together.
+internal const val TOOL_PAGE_CHARS = 3_500
 private const val INSIGHT_LOG_PREVIEW_CHARS = 240
 private const val INSIGHT_LOG_CHUNK_CHARS = 1_800
 private val WORKOUT_SESSION_SECTION_DELIMITER = Regex("(?m)^(?:EXERCISE|SUPERSET) ")
@@ -83,7 +83,7 @@ internal class WorkoutInsightsChartTimelineToolExecutor(
                         .convert(FunctionParameters::class.java)
                 )
             )
-            .strict(true)
+            .strict(false)
             .build()
     )
 
@@ -168,22 +168,31 @@ sealed class WorkoutInsightsToolContext {
     abstract val title: String
     abstract val markdown: String
 
+    /** Every tool result shown to the model. Its numbers may be quoted in replies. */
+    val retrievedEvidence: MutableList<String> = mutableListOf()
+
     data class Exercise(
         override val title: String,
         val exerciseName: String,
         override val markdown: String,
+        val history: WorkoutHistoryCatalog = WorkoutHistoryCatalog.EMPTY,
+        /** Sessions of this movement in any workout, newest first. */
+        val subjectHistory: List<Pair<HistorySession, List<HistoryExercise>>> = emptyList(),
+        val header: String = "",
+        val crossWorkoutTools: Boolean = false,
     ) : WorkoutInsightsToolContext()
 
     data class WorkoutSession(
         override val title: String,
         val workoutLabel: String,
         override val markdown: String,
-        /** Compact per-session summaries of previous completed sessions of the same workout, oldest-first. */
-        val previousSessionsMarkdown: String = "",
-        /** All prior sessions across versions of this workout, newest first. */
-        val historySessionSummaries: List<String> = emptyList(),
-        val loadHistorySession: ((String) -> String)? = null,
-        val retrievedHistorySessionDetails: MutableMap<String, String> = mutableMapOf(),
+        /** History up to and including this session. */
+        val history: WorkoutHistoryCatalog = WorkoutHistoryCatalog.EMPTY,
+        /** Earlier sessions of this same workout, newest first. */
+        val previousSessions: List<HistorySession> = emptyList(),
+        /** Full export of one exercise in an earlier session, for set-by-set detail. */
+        val loadSessionMarkdown: ((UUID) -> String)? = null,
+        val crossWorkoutTools: Boolean = false,
         /**
          * App-composed next-session-target bullet (see WorkoutSessionFacts); when set, the
          * insight pipeline renders this section deterministically instead of model text.
@@ -233,7 +242,7 @@ internal class WorkoutInsightsToolExecutor(
                         .convert(FunctionParameters::class.java)
                 )
             )
-            .strict(true)
+            .strict(false)
             .build()
     }
 
@@ -266,7 +275,11 @@ internal class WorkoutInsightsToolExecutor(
                     "error" to (error.message ?: "Tool execution failed")
                 )
             }
-        return renderToolResult(result)
+        return renderToolResult(result).also { rendered ->
+            (result as? Map<*, *>)?.values?.filterIsInstance<String>()?.let { texts ->
+                toolContext.retrievedEvidence += texts.joinToString("\n")
+            }
+        }
     }
 
     private fun buildSpecs(
@@ -291,14 +304,13 @@ Retrieval policy:
 - Prefer latest explicit metrics first, then recent trend context.
 - Investigate further whenever the current evidence is mixed, truncated, generic, or missing exercise-level detail needed for final synthesis.
 - If a workout has multiple main exercises, verify the relevant lagging or improving exercise with a narrower retrieval before concluding.
-- Use summarization tools only when raw scoped context would be too verbose.
 - Stop calling tools once you have enough evidence to answer confidently.
 - Do not ask for data outside the available tools.
 
 Final synthesis policy:
 - Base the final answer only on retrieved tool outputs.
 - If evidence is partial, say so plainly instead of overreaching.
-- If a tool payload says `truncated: true` or the returned text ends with `...`, fetch narrower context before concluding.
+- If a tool payload says `hasMore: true`, fetch with nextOffset before concluding about what is missing.
 - Do not write a workout-level risk from a generic overview alone when an exercise section is available.
 """.trimIndent()
 
@@ -308,10 +320,9 @@ internal fun buildExerciseToolCallingPrompt(
 Task: produce focused training insights for $exerciseName.
 
 Workflow:
-1. Fetch the latest session or recent sessions first.
-2. Fetch broader context only if the latest data is insufficient.
-3. Summarize older history only when needed.
-4. Stop tool use and write the final answer once you can explain latest performance, recent trend, and the clearest risk or constraint.
+1. Call get_context_overview first; it holds the latest sessions.
+2. Call get_exercise_history only if a longer trend is needed.
+3. Stop tool use and write the final answer once you can explain latest performance, recent trend, and the clearest risk or constraint.
 """.trimIndent()
 
 internal fun buildWorkoutSessionToolCallingPrompt(
@@ -322,9 +333,9 @@ Task: analyze the workout session "$workoutLabel" and produce focused coaching i
 Session status: $sessionStatusSummary.
 
 Workflow:
-1. Fetch the compact session overview first.
+1. Call get_context_overview first.
 2. Treat that overview as a first pass only; if it is mixed, incomplete, truncated, generic, or missing one of the main exercises, fetch specific sections before concluding.
-3. Use summary tools only when the remaining context is too large.
+3. When a result says hasMore, fetch the next page before concluding about what it holds.
 4. If the session was not completed normally, treat that as an important constraint on interpretation.
 5. For lifting-dominant sessions, do not use modest session HR or 0% high-intensity exposure as the main risk by itself.
 6. Before writing final synthesis, verify the clearest lagging or improving exercise with a narrower retrieval when available.
@@ -366,283 +377,272 @@ internal class InsightsOpenApiTool(
 }
 
 private fun buildExerciseSpecs(
-    toolContext: WorkoutInsightsToolContext.Exercise,
-): List<WorkoutInsightsToolSpec> {
-    val trimmedMarkdown = toolContext.markdown.trim()
-    val compactHistory = compactExerciseHistoryParts(trimmedMarkdown)
-    val header = compactHistory.header.trim()
-    val sessions = compactHistory.sessions.ifEmpty {
-        splitMarkdownBlocks(trimmedMarkdown, Regex("(?m)^## S\\d+:"))
-            .drop(1)
-            .map { it.trim() }
+    context: WorkoutInsightsToolContext.Exercise,
+): List<WorkoutInsightsToolSpec> = buildList {
+    val target = context.exerciseName
+    add(textTool(
+        name = "get_context_overview",
+        description = "Setup, best values and the three latest sessions of this exercise. Call this first.",
+    ) {
+        buildString {
+            append(context.header)
+            context.history.records(context.subjectHistory).takeIf { it.isNotBlank() }
+                ?.let { append("\nBest recorded: ").append(it) }
+            append("\nSessions recorded: ").append(context.subjectHistory.size)
+            context.subjectHistory.take(3).forEach { append("\n\n").append(it.renderMovement()) }
+        }.trim()
+    })
+    add(listTool(
+        name = "get_exercise_history",
+        description = "Sessions of an exercise in any workout, newest first. Omit exercise_name for this chat's exercise. Use nextOffset for older ones.",
+        extraProperties = mapOf("exercise_name" to stringProperty("Exercise name; optional.")),
+    ) { args ->
+        val name = args.stringValue("exercise_name").trim()
+        val history = if (name.isBlank() || name.equals(target, ignoreCase = true)) {
+            context.subjectHistory
+        } else {
+            context.history.sessionsForName(name).ifEmpty { unknownExercise(context.history, name) }
+        }
+        history.map { it.renderMovement() }
+    })
+    if (context.crossWorkoutTools) {
+        addAll(crossWorkoutSpecs(context.history))
+        add(textTool(
+            name = "get_history_session",
+            description = "Everything done in one session, by session id from a history result.",
+            extraProperties = mapOf("session_id" to stringProperty("Session id.")),
+            required = listOf("session_id"),
+        ) { args ->
+            val id = args.stringValue("session_id").trim()
+            context.history.sessions.firstOrNull { it.id.toString() == id }?.render()
+                ?: error("Session is outside this chat's available history")
+        })
     }
-
-    return listOf(
-        WorkoutInsightsToolSpec(
-            name = "get_context_overview",
-            description = "Get the compact overview for the current insight target. Use this first when you need high-level context before deciding on narrower retrieval.",
-            parametersSchema = maxCharsParametersSchema(defaultMaxChars = 1200),
-            handler = { args ->
-                mapOf(
-                    "ok" to true,
-                    "target" to toolContext.exerciseName,
-                    "overview" to header.takeWithinBudget(args.maxCharsOrDefault(1200))
-                )
-            }
-        ),
-        WorkoutInsightsToolSpec(
-            name = "get_latest_session",
-            description = "Get the latest completed session details for the current exercise. Prefer this before broader history when diagnosing current performance.",
-            parametersSchema = maxCharsParametersSchema(defaultMaxChars = MAX_TOOL_SESSION_SNIPPET_CHARS),
-            handler = { args ->
-                mapOf(
-                    "ok" to true,
-                    "target" to toolContext.exerciseName,
-                    "latestSession" to sessions.lastOrNull()
-                        ?.takeWithinBudget(args.maxCharsOrDefault(MAX_TOOL_SESSION_SNIPPET_CHARS))
-                        .orEmpty()
-                )
-            }
-        ),
-        WorkoutInsightsToolSpec(
-            name = "get_recent_sessions",
-            description = "Get the most recent completed sessions for the current exercise. Use this when you need short-term trend context after checking the latest session.",
-            parametersSchema = mapOf(
-                "type" to "object",
-                "properties" to mapOf(
-                    "limit" to mapOf(
-                        "type" to "integer",
-                        "description" to "How many recent sessions to return. Default: 3."
-                    ),
-                    "max_chars" to mapOf(
-                        "type" to "integer",
-                        "description" to "Maximum number of characters in the returned payload. Default: 2200."
-                    )
-                )
-            ),
-            handler = { args ->
-                val limit = args.intOrDefault("limit", 3).coerceIn(1, 6)
-                val maxChars = args.maxCharsOrDefault(2200)
-                val selected = sessions.takeLast(limit)
-                mapOf(
-                    "ok" to true,
-                    "target" to toolContext.exerciseName,
-                    "sessionCount" to selected.size,
-                    "sessions" to selected.joinToString("\n\n").takeWithinBudget(maxChars)
-                )
-            }
-        ),
-        WorkoutInsightsToolSpec(
-            name = "summarize_older_history",
-            description = "Return a compact summary of older exercise history while keeping the newest sessions separate. Use only when recent sessions are not enough.",
-            parametersSchema = mapOf(
-                "type" to "object",
-                "properties" to mapOf(
-                    "keep_recent" to mapOf(
-                        "type" to "integer",
-                        "description" to "How many most recent sessions to exclude from the summary. Default: 2."
-                    ),
-                    "max_chars" to mapOf(
-                        "type" to "integer",
-                        "description" to "Maximum number of characters in the returned summary. Default: 1400."
-                    )
-                )
-            ),
-            handler = { args ->
-                val keepRecent = args.intOrDefault("keep_recent", 2).coerceAtLeast(1)
-                val maxChars = args.maxCharsOrDefault(1400)
-                val olderSessions = sessions.dropLast(keepRecent)
-                val summary = if (olderSessions.isEmpty()) {
-                    "No older completed sessions remain after excluding the most recent $keepRecent."
-                } else {
-                    buildString {
-                        append("Older completed sessions: ")
-                        append(olderSessions.size)
-                        append("\n\n")
-                        append(olderSessions.joinToString("\n\n"))
-                    }
-                }
-                mapOf(
-                    "ok" to true,
-                    "target" to toolContext.exerciseName,
-                    "summary" to summary.takeWithinBudget(maxChars)
-                )
-            }
-        ),
-        WorkoutInsightsToolSpec(
-            name = "get_full_compact_history",
-            description = "Get the full compacted exercise history when a broader view is required and the smaller tools are still insufficient.",
-            parametersSchema = maxCharsParametersSchema(defaultMaxChars = 3000),
-            handler = { args ->
-                mapOf(
-                    "ok" to true,
-                    "target" to toolContext.exerciseName,
-                    "history" to compactExerciseHistoryMarkdown(
-                        markdown = trimmedMarkdown,
-                        markdownCharBudget = args.maxCharsOrDefault(3000)
-                    )
-                )
-            }
-        )
-    )
 }
 
 private fun buildWorkoutSessionSpecs(
-    toolContext: WorkoutInsightsToolContext.WorkoutSession,
-): List<WorkoutInsightsToolSpec> {
-    val compactMarkdown = compactWorkoutSessionMarkdown(toolContext.markdown, markdownCharBudget = 3200)
-    val (topLevelOverview, sections) = splitWorkoutSessionOverviewAndSections(compactMarkdown)
-    val overview = buildWorkoutSessionOverview(
-        topLevelOverview = topLevelOverview,
-        sectionBlocks = sections.values.toList()
-    )
+    context: WorkoutInsightsToolContext.WorkoutSession,
+): List<WorkoutInsightsToolSpec> = buildList {
+    val export = splitSessionExport(context.markdown)
+    add(textTool(
+        name = "get_context_overview",
+        description = "This session: planned, done, previous and signals for every exercise. Call this first.",
+    ) { export.overview() })
+    add(textTool(
+        name = "get_session_section",
+        description = "Everything recorded about one exercise of this session, including set-by-set timeline, heart rate and trend.",
+        extraProperties = mapOf("section_title" to stringProperty("Exercise name.")),
+        required = listOf("section_title"),
+    ) { args ->
+        val requested = args.stringValue("section_title").trim()
+        export.section(requested)
+            ?: "No section found for \"$requested\". Sections: ${export.sections.joinToString { it.first }}"
+    })
+    add(listTool(
+        name = "get_previous_sessions",
+        description = "Earlier sessions of this same workout, newest first, with what was done. Use nextOffset for older ones.",
+    ) { context.previousSessions.map { it.render() } })
+    add(textTool(
+        name = "get_history_session",
+        description = "One earlier session by session id. Add section_title for set-by-set detail of one exercise.",
+        extraProperties = mapOf(
+            "session_id" to stringProperty("Session id from a history result."),
+            "section_title" to stringProperty("Exercise name; optional."),
+        ),
+        required = listOf("session_id"),
+    ) { args ->
+        val id = args.stringValue("session_id").trim()
+        val session = context.history.sessions.firstOrNull { it.id.toString() == id }
+            ?: error("Session is outside this chat's available history")
+        val section = args.stringValue("section_title").trim()
+        if (section.isBlank()) {
+            session.render()
+        } else {
+            val markdown = context.loadSessionMarkdown?.invoke(session.id)
+                ?: error("Historical session details are unavailable")
+            splitSessionExport(markdown).section(section) ?: error("No section found for $section")
+        }
+    })
+    if (context.crossWorkoutTools) {
+        add(listTool(
+            name = "get_exercise_history",
+            description = "Sessions of one exercise in any workout, newest first.",
+            extraProperties = mapOf("exercise_name" to stringProperty("Exercise name.")),
+            required = listOf("exercise_name"),
+        ) { args ->
+            val name = args.stringValue("exercise_name").trim()
+            context.history.sessionsForName(name)
+                .ifEmpty { unknownExercise(context.history, name) }
+                .map { it.renderMovement() }
+        })
+        addAll(crossWorkoutSpecs(context.history))
+    }
+}
 
-    return listOf(
-        WorkoutInsightsToolSpec(
-            name = "get_context_overview",
-            description = "Get the compact overview for the current workout session. Use this first when you need the high-level session picture.",
-            parametersSchema = maxCharsParametersSchema(defaultMaxChars = DEFAULT_WORKOUT_OVERVIEW_CHARS),
-            handler = { args ->
-                val maxChars = args.maxCharsOrDefault(DEFAULT_WORKOUT_OVERVIEW_CHARS)
-                mapOf(
-                    "ok" to true,
-                    "target" to toolContext.workoutLabel,
-                    "truncated" to (overview.length > maxChars),
-                    "overview" to overview.takeWithinBudget(maxChars)
-                )
-            }
-        ),
-        WorkoutInsightsToolSpec(
-            name = "get_full_compact_session",
-            description = "Get the full compacted workout session context when the overview is not enough and you need broader detail.",
-            parametersSchema = maxCharsParametersSchema(defaultMaxChars = DEFAULT_FULL_WORKOUT_SESSION_CHARS),
-            handler = { args ->
-                val maxChars = args.maxCharsOrDefault(DEFAULT_FULL_WORKOUT_SESSION_CHARS)
-                mapOf(
-                    "ok" to true,
-                    "target" to toolContext.workoutLabel,
-                    "truncated" to (compactMarkdown.length > maxChars),
-                    "session" to compactMarkdown.takeWithinBudget(maxChars)
-                )
-            }
-        ),
-        WorkoutInsightsToolSpec(
-            name = "get_session_section",
-            description = "Get one named section from the compacted workout session context. Prefer this over the full session when you only need one exercise or subsection.",
-            parametersSchema = mapOf(
-                "type" to "object",
-                "properties" to mapOf(
-                    "section_title" to mapOf(
-                        "type" to "string",
-                        "description" to "The section title to fetch, such as an exercise name."
-                    ),
-                    "max_chars" to mapOf(
-                        "type" to "integer",
-                        "description" to "Maximum number of characters in the returned section. Default: $DEFAULT_WORKOUT_SECTION_CHARS."
-                    )
-                ),
-                "required" to listOf("section_title")
-            ),
-            handler = { args ->
-                val requested = args.stringValue("section_title").trim()
-                val maxChars = args.maxCharsOrDefault(DEFAULT_WORKOUT_SECTION_CHARS)
-                val match = sections.entries.firstOrNull { (title, _) ->
-                    title.equals(requested, ignoreCase = true)
-                }?.value ?: "No section found for \"$requested\"."
-                mapOf(
-                    "ok" to true,
-                    "target" to toolContext.workoutLabel,
-                    "sectionTitle" to requested,
-                    "truncated" to (match.length > maxChars),
-                    "section" to match.takeWithinBudget(maxChars)
-                )
-            }
-        ),
-        WorkoutInsightsToolSpec(
-            name = "get_previous_sessions",
-            description = "Get a page of prior sessions of this same workout across all versions, newest first. Required for progress/readiness questions. Use offset and nextOffset to explore older history; summaries contain total session HR, not work-set HR. Fetch session details to compare prescribed work and execution.",
-            parametersSchema = mapOf(
-                "type" to "object",
-                "properties" to mapOf(
-                    "offset" to mapOf("type" to "integer", "description" to "Zero-based starting position, default 0."),
-                    "page_size" to mapOf("type" to "integer", "description" to "Sessions per page, default 6, maximum 20."),
-                    "max_chars" to mapOf("type" to "integer", "description" to "Text budget, default 12000."),
-                ),
-            ),
-            handler = { args ->
-                val summaries = toolContext.historySessionSummaries.ifEmpty {
-                    toolContext.previousSessionsMarkdown.lines().filter(String::isNotBlank)
-                }
-                val offset = args.intOrDefault("offset", 0).coerceIn(0, summaries.size)
-                val pageSize = args.intOrDefault("page_size", 6).coerceIn(1, 20)
-                val maxChars = args.maxCharsOrDefault(12000).coerceAtLeast(1000)
-                val page = mutableListOf<String>()
-                var usedChars = 0
-                for (summary in summaries.drop(offset).take(pageSize)) {
-                    if (usedChars + summary.length + 1 > maxChars) break
-                    page += summary
-                    usedChars += summary.length + 1
-                }
-                val nextOffset = (offset + page.size).takeIf { it < summaries.size }
-                mapOf(
-                    "ok" to true,
-                    "target" to toolContext.workoutLabel,
-                    "totalSessions" to summaries.size,
-                    "offset" to offset,
-                    "nextOffset" to nextOffset,
-                    "hasMore" to (nextOffset != null),
-                    "truncated" to false,
-                    "previousSessions" to page.joinToString("\n").ifBlank { "No sessions in this history page." },
-                )
-            }
-        ),
-        WorkoutInsightsToolSpec(
-            name = "get_history_session",
-            description = "Get prescribed work and recorded exercise execution for a session id returned by get_previous_sessions. Use comparable sessions to assess progress, not total-session HR alone.",
-            parametersSchema = mapOf(
-                "type" to "object",
-                "properties" to mapOf(
-                    "session_id" to mapOf("type" to "string", "description" to "Session id from a history page."),
-                    "section_title" to mapOf("type" to "string", "description" to "Optional exercise section title; omit for full compact session."),
-                    "max_chars" to mapOf("type" to "integer", "description" to "Text budget, default 12000."),
-                ),
-                "required" to listOf("session_id"),
-            ),
-            handler = { args ->
-                val sessionId = args["session_id"] as? String ?: error("session_id is required")
-                val markdown = toolContext.loadHistorySession?.invoke(sessionId)
-                    ?: error("Historical session details are unavailable")
-                val sectionTitle = (args["section_title"] as? String)?.trim().orEmpty()
-                val content = if (sectionTitle.isBlank()) markdown else {
-                    splitWorkoutSessionOverviewAndSections(markdown).second.entries
-                        .firstOrNull { it.key.equals(sectionTitle, ignoreCase = true) }?.value
-                        ?: error("No section found for $sectionTitle")
-                }
-                val maxChars = args.maxCharsOrDefault(12000)
-                toolContext.retrievedHistorySessionDetails[sessionId] = content.takeWithinBudget(maxChars)
-                mapOf("ok" to true, "sessionId" to sessionId,
-                    "truncated" to (content.length > maxChars),
-                    "session" to content.takeWithinBudget(maxChars))
-            }
-        ),
-        WorkoutInsightsToolSpec(
-            name = "summarize_secondary_sections",
-            description = "Return a compact summary of lower-priority workout sections when the primary sections are already enough to frame the answer.",
-            parametersSchema = maxCharsParametersSchema(defaultMaxChars = 1400),
-            handler = { args ->
-                val maxChars = args.maxCharsOrDefault(1400)
-                val secondary = sections.values.drop(2).joinToString("\n\n")
-                mapOf(
-                    "ok" to true,
-                    "target" to toolContext.workoutLabel,
-                    "summary" to if (secondary.isBlank()) {
-                        "No secondary sections remain after the primary workout sections."
-                    } else {
-                        secondary.takeWithinBudget(maxChars)
-                    }
-                )
-            }
+private fun crossWorkoutSpecs(history: WorkoutHistoryCatalog): List<WorkoutInsightsToolSpec> = listOf(
+    textTool(
+        name = "get_training_summary",
+        description = "Weekly session counts, plan adherence and work sets per muscle across all workouts, newest week first.",
+        extraProperties = mapOf("weeks" to integerProperty("Weeks to include, default 4, maximum 26.")),
+    ) { args -> history.trainingSummary(args.intOrDefault("weeks", 4).coerceIn(1, 26)) },
+    textTool(
+        name = "get_personal_records",
+        description = "Best recorded values per exercise. Omit exercise_name for all exercises.",
+        extraProperties = mapOf("exercise_name" to stringProperty("Exercise name; optional.")),
+    ) { args ->
+        val requested = args.stringValue("exercise_name").trim()
+        val names = if (requested.isBlank()) history.exerciseNames() else listOf(requested)
+        names.mapNotNull { name ->
+            history.records(history.sessionsForName(name)).takeIf { it.isNotBlank() }?.let { "$name: $it" }
+        }.joinToString("\n").ifBlank { "No records found. Exercises: ${history.exerciseNames().joinToString()}" }
+    },
+    listTool(
+        name = "get_workout_history",
+        description = "All recorded sessions of every workout, newest first, with session ids.",
+    ) {
+        history.sessions.map { session ->
+            "${session.headline()} | ${session.exercises.joinToString { it.name }} | session id ${session.id}"
+        }
+    },
+)
+
+private fun unknownExercise(
+    history: WorkoutHistoryCatalog,
+    name: String,
+): Nothing = error("No history for \"$name\". Recorded exercises: ${history.exerciseNames().joinToString()}")
+
+private fun Pair<HistorySession, List<HistoryExercise>>.renderMovement(): String = buildString {
+    append(first.headline()).append(" | session id ").append(first.id)
+    second.forEach { append('\n').append(it.render()) }
+}
+
+/** A tool returning one long text, delivered in pages cut on line boundaries. */
+private fun textTool(
+    name: String,
+    description: String,
+    extraProperties: Map<String, Any?> = emptyMap(),
+    required: List<String> = emptyList(),
+    text: (Map<String, Any?>) -> String,
+): WorkoutInsightsToolSpec = WorkoutInsightsToolSpec(
+    name = name,
+    description = description,
+    parametersSchema = objectSchema(
+        extraProperties + ("offset" to integerProperty("Character position from nextOffset.")),
+        required,
+    ),
+    handler = { args ->
+        val full = text(args)
+        val start = args.intOrDefault("offset", 0).coerceIn(0, full.length)
+        var end = (start + TOOL_PAGE_CHARS).coerceAtMost(full.length)
+        if (end < full.length) {
+            full.lastIndexOf('\n', end).takeIf { it > start }?.let { end = it + 1 }
+        }
+        mapOf(
+            "ok" to true,
+            "text" to full.substring(start, end),
+            "hasMore" to (end < full.length),
+            "nextOffset" to end.takeIf { it < full.length },
         )
+    },
+)
+
+/** A tool returning newest-first entries; whole entries are paged so none is silently lost. */
+private fun listTool(
+    name: String,
+    description: String,
+    extraProperties: Map<String, Any?> = emptyMap(),
+    required: List<String> = emptyList(),
+    entries: (Map<String, Any?>) -> List<String>,
+): WorkoutInsightsToolSpec = WorkoutInsightsToolSpec(
+    name = name,
+    description = description,
+    parametersSchema = objectSchema(
+        extraProperties + mapOf(
+            "offset" to integerProperty("Entries to skip, default 0."),
+            "page_size" to integerProperty("Entries per page, default 6, maximum 20."),
+        ),
+        required,
+    ),
+    handler = { args ->
+        val all = entries(args)
+        val offset = args.intOrDefault("offset", 0).coerceIn(0, all.size)
+        val page = mutableListOf<String>()
+        var used = 0
+        for (entry in all.drop(offset).take(args.intOrDefault("page_size", 6).coerceIn(1, 20))) {
+            if (page.isNotEmpty() && used + entry.length > TOOL_PAGE_CHARS) break
+            page += entry.takeWithinBudget(TOOL_PAGE_CHARS)
+            used += entry.length
+        }
+        val next = (offset + page.size).takeIf { it < all.size }
+        mapOf(
+            "ok" to true,
+            "total" to all.size,
+            "nextOffset" to next,
+            "hasMore" to (next != null),
+            "entries" to page.joinToString("\n\n").ifBlank { "No entries in this page." },
+        )
+    },
+)
+
+private fun objectSchema(
+    properties: Map<String, Any?>,
+    required: List<String>,
+): Map<String, Any?> = mapOf("type" to "object", "properties" to properties, "required" to required)
+
+private fun stringProperty(description: String) = mapOf("type" to "string", "description" to description)
+
+private fun integerProperty(description: String) = mapOf("type" to "integer", "description" to description)
+
+/** The session export split into its header and one block per exercise or superset. */
+internal data class SessionExport(
+    val header: String,
+    val sections: List<Pair<String, String>>,
+) {
+    fun section(requested: String): String? = (
+        sections.firstOrNull { it.first.equals(requested, ignoreCase = true) }
+            // A superset block is titled with all of its members.
+            ?: sections.firstOrNull { (title, _) ->
+                title.startsWith("Superset: ") &&
+                    title.removePrefix("Superset: ").split(" ↔ ").any { it.equals(requested, ignoreCase = true) }
+            }
+        )?.second
+
+    /** Header plus the decision-relevant subsections of every exercise, nothing cut. */
+    fun overview(): String = buildString {
+        append(header)
+        sections.forEach { (title, body) ->
+            append("\n\nEXERCISE ").append(title)
+            var keep = false
+            body.lineSequence().drop(1).forEach { line ->
+                if (line.startsWith("#### ")) {
+                    val name = line.removePrefix("#### ").trim()
+                    keep = name in OVERVIEW_SUBSECTIONS
+                    // Superset members are level-4 headings too; keep them so sets stay attributed.
+                    if (keep || name !in SESSION_EXPORT_SUBSECTIONS && !name.startsWith("Trend")) {
+                        append('\n').append(name).append(':')
+                    }
+                } else if (keep && line.isNotBlank()) {
+                    append('\n').append(line)
+                }
+            }
+        }
+    }
+}
+
+private val OVERVIEW_SUBSECTIONS = setOf("Planned", "Executed", "Previous Session", "Coaching Signals")
+private val SESSION_EXPORT_SUBSECTIONS = OVERVIEW_SUBSECTIONS + setOf(
+    "Context", "Best To Date", "Progression Context", "Recovery Context", "Executed Timeline",
+)
+
+internal fun splitSessionExport(markdown: String): SessionExport {
+    val body = markdown.substringBefore("\n\nPrecomputed session facts").trim()
+    val blocks = splitMarkdownBlocks(body, Regex("(?m)^### "))
+    val header = blocks.firstOrNull().orEmpty().takeUnless { it.startsWith("### ") }.orEmpty()
+    return SessionExport(
+        header = header.trim(),
+        sections = blocks.filter { it.startsWith("### ") }.map { block ->
+            block.lineSequence().first().removePrefix("### ").trim() to block.trim()
+        },
     )
 }
 
@@ -714,18 +714,6 @@ internal fun buildWorkoutSectionOverviewLine(
     return summaryParts.joinToString(" | ").takeWithinBudget(480)
 }
 
-private fun maxCharsParametersSchema(
-    defaultMaxChars: Int,
-): Map<String, Any?> = mapOf(
-    "type" to "object",
-    "properties" to mapOf(
-        "max_chars" to mapOf(
-            "type" to "integer",
-            "description" to "Maximum number of characters in the returned payload. Default: $defaultMaxChars."
-        )
-    )
-)
-
 private fun Map<String, Any?>.intOrDefault(
     key: String,
     default: Int,
@@ -735,9 +723,8 @@ private fun Map<String, Any?>.intOrDefault(
     else -> default
 }
 
-private fun Map<String, Any?>.maxCharsOrDefault(
-    default: Int,
-): Int = intOrDefault("max_chars", default).coerceIn(200, MAX_TOOL_TEXT_FIELD_CHARS)
+private fun Map<String, Any?>.maxCharsOrDefault(default: Int): Int =
+    intOrDefault("max_chars", default).coerceIn(200, TOOL_PAGE_CHARS)
 
 private fun Map<String, Any?>.stringValue(
     key: String,

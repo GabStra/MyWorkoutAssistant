@@ -1,0 +1,2547 @@
+{
+  "fixtureSha256": "c34fdd0f98e718228e60626831084ffca5792f0bb4937bd333f6df5aecac438c",
+  "total": 24,
+  "pairs": 12,
+  "confusion": {
+    "PASS": {
+      "PASS": 8
+    },
+    "REJECT": {
+      "REJECT": 8,
+      "REVIEW": 1,
+      "INVALID": 1
+    },
+    "REVIEW": {
+      "REVIEW": 6
+    }
+  },
+  "correct": 22,
+  "valid": 23,
+  "consistent": 10,
+  "bothCorrect": 10,
+  "rows": [
+    {
+      "id": "062cd85b83b6a1d1ce7973f31bdd1cbe5366dcfa866b074efa67efdb62dc2b79",
+      "case": "shared load",
+      "arm": 0,
+      "expected": "PASS",
+      "observed": "PASS",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "load",
+        "contacts": [],
+        "elbows": "bent",
+        "owner": "shared",
+        "phases": [
+          {
+            "action": "raise",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "deltoids",
+              "biceps",
+              "forearm"
+            ],
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "rises",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up"
+          },
+          {
+            "action": "lower",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "deltoids",
+              "biceps",
+              "forearm"
+            ],
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "descends",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "down"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "raise",
+            "drivers": [
+              "deltoids",
+              "biceps",
+              "forearm"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "shared"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "lower",
+            "drivers": [
+              "deltoids",
+              "biceps",
+              "forearm"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "shared"
+            },
+            "path": "descends",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [],
+        "review": [],
+        "actor": "load"
+      }
+    },
+    {
+      "id": "b51ff00057ddde714507f698d7bbe355bc6f1dfb5af08304cff2514579be6625",
+      "case": "one support",
+      "arm": 0,
+      "expected": "PASS",
+      "observed": "PASS",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "elbow",
+        "contacts": [
+          "bench"
+        ],
+        "elbows": "straight",
+        "owner": "right",
+        "phases": [
+          {
+            "action": "pull",
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "right",
+            "path": "flexes",
+            "position": "hinged",
+            "role": "effort",
+            "supportHands": "1",
+            "travel": "up",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm",
+              "trapezius",
+              "upper_back"
+            ],
+            "braces": [
+              "abs",
+              "gluteal",
+              "lower_back",
+              "obliques",
+              "quadriceps"
+            ]
+          },
+          {
+            "action": "other",
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "right",
+            "path": "extends",
+            "position": "hinged",
+            "role": "return",
+            "supportHands": "1",
+            "travel": "down",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm",
+              "trapezius",
+              "upper_back"
+            ],
+            "braces": [
+              "abs",
+              "gluteal",
+              "lower_back",
+              "obliques",
+              "quadriceps"
+            ]
+          }
+        ],
+        "position": "hinged"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "pull",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm",
+              "trapezius",
+              "upper_back"
+            ],
+            "travel": "up",
+            "supportHands": "1",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "hinged",
+              "elbows": "straight",
+              "owner": "right"
+            },
+            "end": {
+              "position": "hinged",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "path": "flexes",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "other",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm",
+              "trapezius",
+              "upper_back"
+            ],
+            "travel": "down",
+            "supportHands": "1",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "hinged",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "end": {
+              "position": "hinged",
+              "elbows": "straight",
+              "owner": "right"
+            },
+            "path": "extends",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [],
+        "review": [],
+        "actor": "elbow"
+      }
+    },
+    {
+      "id": "1b29794c70d96a63acae78339a73bcea1bd678d8af2ccf462d43a4a89a71ae0e",
+      "case": "overhead cable",
+      "arm": 0,
+      "expected": "PASS",
+      "observed": "PASS",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "hand",
+        "contacts": [
+          "cable_grip"
+        ],
+        "elbows": "bent",
+        "owner": "single",
+        "phases": [
+          {
+            "action": "push",
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "single",
+            "path": "descends",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "down",
+            "drivers": [
+              "deltoids",
+              "triceps"
+            ],
+            "braces": [
+              "abs",
+              "calves",
+              "gluteal",
+              "lower_back",
+              "obliques",
+              "quadriceps",
+              "trapezius",
+              "upper_back"
+            ]
+          },
+          {
+            "action": "other",
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "single",
+            "path": "rises",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "up",
+            "drivers": [],
+            "braces": [
+              "abs",
+              "calves",
+              "gluteal",
+              "lower_back",
+              "obliques",
+              "quadriceps"
+            ]
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "push",
+            "drivers": [
+              "deltoids",
+              "triceps"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "single"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "single"
+            },
+            "path": "descends",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "other",
+            "drivers": [],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "single"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "single"
+            },
+            "path": "rises",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [],
+        "review": [],
+        "actor": "hand"
+      }
+    },
+    {
+      "id": "b9db86f0d7991bcec890b04f84fe172dd03b5a1e048522572bc25cf94dab8adb",
+      "case": "sustained load",
+      "arm": 0,
+      "expected": "PASS",
+      "observed": "PASS",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "load",
+        "contacts": [
+          "free_bar"
+        ],
+        "elbows": "straight",
+        "owner": "shared",
+        "phases": [
+          {
+            "action": "hold",
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "stays_fixed",
+            "position": "standing",
+            "role": "hold",
+            "supportHands": "0",
+            "travel": "stationary",
+            "drivers": [
+              "abs",
+              "biceps",
+              "deltoids",
+              "forearm"
+            ],
+            "braces": [
+              "calves",
+              "gluteal",
+              "lower_back",
+              "obliques",
+              "quadriceps",
+              "trapezius",
+              "upper_back"
+            ]
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "hold",
+        "transitions": [
+          {
+            "action": "hold",
+            "drivers": [
+              "abs",
+              "biceps",
+              "deltoids",
+              "forearm"
+            ],
+            "travel": "stationary",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "hold",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "path": "stays_fixed"
+          }
+        ],
+        "missing": [],
+        "conflicts": [],
+        "review": [],
+        "actor": "load"
+      }
+    },
+    {
+      "id": "007030d5ce60ced5559532cd7bd3fb04020743fc5099335eeed5821ee7a2e088",
+      "case": "excess objects",
+      "arm": 0,
+      "expected": "REJECT",
+      "observed": "REJECT",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "arm",
+        "contacts": [],
+        "elbows": "straight",
+        "owner": "pair",
+        "phases": [
+          {
+            "action": "raise",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "deltoids"
+            ],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "pair",
+            "path": "abducts",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up"
+          },
+          {
+            "action": "lower",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "deltoids"
+            ],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "pair",
+            "path": "adducts",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "down"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "raise",
+            "drivers": [
+              "deltoids"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "pair"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "pair"
+            },
+            "path": "abducts",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "lower",
+            "drivers": [
+              "deltoids"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "pair"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "pair"
+            },
+            "path": "adducts",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [
+          "Grip ownership disagrees with 1 tracked implement(s)"
+        ],
+        "review": [],
+        "actor": "arm"
+      }
+    },
+    {
+      "id": "a00d94818ecea798da3682dec779fe4d2df20af88cbbb3671d791d35c1297f94",
+      "case": "missing object",
+      "arm": 0,
+      "expected": "REJECT",
+      "observed": "REJECT",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "load",
+        "contacts": [
+          "free_load"
+        ],
+        "elbows": "bent",
+        "owner": "shared",
+        "phases": [
+          {
+            "action": "raise",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "forearm"
+            ],
+            "drivers": [
+              "deltoids",
+              "triceps",
+              "chest",
+              "trapezius",
+              "quadriceps",
+              "gluteal"
+            ],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "rises",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up"
+          },
+          {
+            "action": "lower",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "forearm"
+            ],
+            "drivers": [
+              "deltoids",
+              "triceps",
+              "chest",
+              "trapezius",
+              "quadriceps",
+              "gluteal"
+            ],
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "descends",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "down"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "raise",
+            "drivers": [
+              "deltoids",
+              "triceps",
+              "chest",
+              "trapezius",
+              "quadriceps",
+              "gluteal"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "lower",
+            "drivers": [
+              "deltoids",
+              "triceps",
+              "chest",
+              "trapezius",
+              "quadriceps",
+              "gluteal"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "shared"
+            },
+            "path": "descends",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [
+          "Grip ownership disagrees with 2 tracked implement(s)"
+        ],
+        "review": [],
+        "actor": "load"
+      }
+    },
+    {
+      "id": "e9f8e801969941d7cff1b019345f2b370010a7c56dbd2ea575cfcc15bd9034db",
+      "case": "overallocated hands",
+      "arm": 0,
+      "expected": "REJECT",
+      "observed": "REJECT",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "load",
+        "contacts": [
+          "bench",
+          "free_bar"
+        ],
+        "elbows": "unknown",
+        "owner": "shared",
+        "phases": [
+          {
+            "action": "pull",
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "rises",
+            "position": "hinged",
+            "role": "effort",
+            "supportHands": "1",
+            "travel": "up",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm",
+              "trapezius",
+              "upper_back"
+            ],
+            "braces": [
+              "abs",
+              "lower_back",
+              "obliques"
+            ]
+          },
+          {
+            "action": "lower",
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "descends",
+            "position": "hinged",
+            "role": "return",
+            "supportHands": "1",
+            "travel": "down",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm",
+              "trapezius",
+              "upper_back"
+            ],
+            "braces": [
+              "abs",
+              "lower_back",
+              "obliques"
+            ]
+          }
+        ],
+        "position": "hinged"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "pull",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm",
+              "trapezius",
+              "upper_back"
+            ],
+            "travel": "up",
+            "supportHands": "1",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "hinged",
+              "elbows": "unknown",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "hinged",
+              "elbows": "bent",
+              "owner": "shared"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "lower",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm",
+              "trapezius",
+              "upper_back"
+            ],
+            "travel": "down",
+            "supportHands": "1",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "hinged",
+              "elbows": "bent",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "hinged",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "path": "descends",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [
+          "Phase 1 requires more than two hands for grip and support",
+          "Phase 2 requires more than two hands for grip and support"
+        ],
+        "review": [],
+        "actor": "load"
+      }
+    },
+    {
+      "id": "8385655a0df760ecf98d9e7bdaeb7d47b4cc1bd2249c6d4fda239c24f5a73ead",
+      "case": "nonclosing path",
+      "arm": 0,
+      "expected": "REJECT",
+      "observed": "REVIEW",
+      "valid": true,
+      "correct": false,
+      "trace": {
+        "actor": "load",
+        "contacts": [
+          "free_load"
+        ],
+        "elbows": "straight",
+        "owner": "right",
+        "phases": [
+          {
+            "action": "raise",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "deltoids",
+              "biceps",
+              "forearm"
+            ],
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "right",
+            "path": "rises",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up"
+          },
+          {
+            "action": "raise",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "deltoids",
+              "biceps",
+              "forearm"
+            ],
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "right",
+            "path": "rises",
+            "position": "standing",
+            "role": "transition",
+            "supportHands": "0",
+            "travel": "up"
+          },
+          {
+            "action": "lower",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back"
+            ],
+            "drivers": [
+              "deltoids",
+              "biceps",
+              "forearm"
+            ],
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "right",
+            "path": "descends",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "down"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "raise",
+            "drivers": [
+              "deltoids",
+              "biceps",
+              "forearm"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "right"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "raise",
+            "drivers": [
+              "deltoids",
+              "biceps",
+              "forearm"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "transition",
+            "start": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "lower",
+            "drivers": [
+              "deltoids",
+              "biceps",
+              "forearm"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "path": "descends",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [],
+        "review": [
+          "Unclosed elbows transition: straight to bent"
+        ],
+        "actor": "load"
+      }
+    },
+    {
+      "id": "48e14e900e7207666035f69a4af334ae4dc6646e3ba48c26fe69a63c95ec30aa",
+      "case": "assisted effort",
+      "arm": 0,
+      "expected": "REJECT",
+      "observed": "REJECT",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "hand",
+        "contacts": [
+          "cable_grip"
+        ],
+        "elbows": "bent",
+        "owner": "single",
+        "phases": [
+          {
+            "action": "pull",
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "single",
+            "path": "descends",
+            "position": "standing",
+            "role": "resisted",
+            "supportHands": "0",
+            "travel": "down",
+            "drivers": [
+              "deltoids",
+              "forearm",
+              "triceps"
+            ],
+            "braces": [
+              "abs",
+              "chest",
+              "lower_back",
+              "obliques",
+              "upper_back"
+            ]
+          },
+          {
+            "action": "raise",
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "single",
+            "path": "rises",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "up",
+            "drivers": [
+              "biceps",
+              "deltoids"
+            ],
+            "braces": [
+              "abs",
+              "lower_back",
+              "obliques"
+            ]
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "pull",
+            "drivers": [
+              "deltoids",
+              "forearm",
+              "triceps"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "resisted",
+            "start": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "single"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "single"
+            },
+            "path": "descends",
+            "externalWork": "assists"
+          },
+          {
+            "action": "raise",
+            "drivers": [
+              "biceps",
+              "deltoids"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "single"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "single"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          }
+        ],
+        "missing": [],
+        "conflicts": [
+          "Phase 1 resistance assists the stated effort (down)"
+        ],
+        "review": [],
+        "actor": "hand"
+      }
+    },
+    {
+      "id": "21f2aa17a56f66e697b010444affa0b5423d94826a77f5bf21e05cb37813055f",
+      "case": "unspecified reset",
+      "arm": 0,
+      "expected": "REVIEW",
+      "observed": "REVIEW",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "elbow",
+        "contacts": [],
+        "elbows": "bent",
+        "owner": "pair",
+        "phases": [
+          {
+            "action": "push",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius",
+              "gluteal",
+              "quadriceps",
+              "neck"
+            ],
+            "drivers": [
+              "deltoids",
+              "triceps",
+              "chest"
+            ],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "pair",
+            "path": "extends",
+            "position": "seated",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up"
+          }
+        ],
+        "position": "seated"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "push",
+            "drivers": [
+              "deltoids",
+              "triceps",
+              "chest"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "seated",
+              "elbows": "bent",
+              "owner": "pair"
+            },
+            "end": {
+              "position": "seated",
+              "elbows": "straight",
+              "owner": "pair"
+            },
+            "path": "extends",
+            "externalWork": "opposes"
+          }
+        ],
+        "missing": [
+          "No distinct work and return phases"
+        ],
+        "conflicts": [],
+        "review": [],
+        "actor": "elbow"
+      }
+    },
+    {
+      "id": "4b1de5d983243747c033d3cedd3d814bda6f1d74d84194cd7b37adf7cf6b4ee1",
+      "case": "unclear hold",
+      "arm": 0,
+      "expected": "REVIEW",
+      "observed": "REVIEW",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "shoulder",
+        "contacts": [
+          "free_load"
+        ],
+        "elbows": "straight",
+        "owner": "left",
+        "phases": [
+          {
+            "action": "raise",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "deltoids",
+              "chest",
+              "upper_back"
+            ],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "left",
+            "path": "flexes",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "forward"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "hold",
+        "transitions": [
+          {
+            "action": "raise",
+            "drivers": [
+              "deltoids",
+              "chest",
+              "upper_back"
+            ],
+            "travel": "forward",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "left"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "left"
+            },
+            "path": "flexes"
+          }
+        ],
+        "missing": [
+          "No sustained hold"
+        ],
+        "conflicts": [],
+        "review": [],
+        "actor": "shoulder"
+      }
+    },
+    {
+      "id": "123f14c91987754ae7b01f99703dccf5bf01951be3f05a15d5918c7091dda449",
+      "case": "unspecified effort",
+      "arm": 0,
+      "expected": "REVIEW",
+      "observed": "REVIEW",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "body",
+        "contacts": [
+          "free_bar"
+        ],
+        "elbows": "straight",
+        "owner": "shared",
+        "phases": [
+          {
+            "action": "hold",
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "unknown",
+            "position": "standing",
+            "role": "hold",
+            "supportHands": "0",
+            "travel": "stationary",
+            "drivers": [
+              "abs",
+              "forearm",
+              "lower_back",
+              "obliques"
+            ],
+            "braces": [
+              "calves",
+              "gluteal",
+              "quadriceps",
+              "trapezius",
+              "upper_back"
+            ]
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "hold",
+            "drivers": [
+              "abs",
+              "forearm",
+              "lower_back",
+              "obliques"
+            ],
+            "travel": "stationary",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "hold",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "path": "unknown"
+          }
+        ],
+        "missing": [
+          "No distinct work and return phases"
+        ],
+        "conflicts": [],
+        "review": [],
+        "actor": "body"
+      }
+    },
+    {
+      "id": "c51d49fc4303ca4cb2ecc0591446779b3cd4cbd53deb1c341aba7c6ce89cb0c3",
+      "case": "shared load",
+      "arm": 1,
+      "expected": "PASS",
+      "observed": "PASS",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "load",
+        "contacts": [],
+        "elbows": "unknown",
+        "owner": "shared",
+        "phases": [
+          {
+            "action": "raise",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back"
+            ],
+            "drivers": [
+              "deltoids",
+              "chest",
+              "biceps",
+              "forearm"
+            ],
+            "elbows": "unknown",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "rises",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up"
+          },
+          {
+            "action": "lower",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back"
+            ],
+            "drivers": [
+              "deltoids",
+              "chest",
+              "biceps",
+              "forearm"
+            ],
+            "elbows": "unknown",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "descends",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "down"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "raise",
+            "drivers": [
+              "deltoids",
+              "chest",
+              "biceps",
+              "forearm"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "shared"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "lower",
+            "drivers": [
+              "deltoids",
+              "chest",
+              "biceps",
+              "forearm"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "shared"
+            },
+            "path": "descends",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [],
+        "review": [],
+        "actor": "load"
+      }
+    },
+    {
+      "id": "62c3cb34e14251206b28c3d1ab395a09854e740d05eb0968f70083d87913737f",
+      "case": "one support",
+      "arm": 1,
+      "expected": "PASS",
+      "observed": "PASS",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "elbow",
+        "contacts": [
+          "bench"
+        ],
+        "elbows": "unknown",
+        "owner": "right",
+        "phases": [
+          {
+            "action": "pull",
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "right",
+            "path": "rises",
+            "position": "supported",
+            "role": "effort",
+            "supportHands": "1",
+            "travel": "up",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "trapezius",
+              "upper_back"
+            ],
+            "braces": [
+              "abs",
+              "lower_back",
+              "obliques"
+            ]
+          },
+          {
+            "action": "lower",
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "right",
+            "path": "descends",
+            "position": "supported",
+            "role": "return",
+            "supportHands": "1",
+            "travel": "down",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "trapezius",
+              "upper_back"
+            ],
+            "braces": [
+              "abs",
+              "lower_back",
+              "obliques"
+            ]
+          }
+        ],
+        "position": "supported"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "pull",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "trapezius",
+              "upper_back"
+            ],
+            "travel": "up",
+            "supportHands": "1",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "supported",
+              "elbows": "unknown",
+              "owner": "right"
+            },
+            "end": {
+              "position": "supported",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "lower",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "trapezius",
+              "upper_back"
+            ],
+            "travel": "down",
+            "supportHands": "1",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "supported",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "end": {
+              "position": "supported",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "path": "descends",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [],
+        "review": [],
+        "actor": "elbow"
+      }
+    },
+    {
+      "id": "169376c264f33095140750c8a4e000613e4330f9222c59bb2c1cb9de8427d429",
+      "case": "overhead cable",
+      "arm": 1,
+      "expected": "PASS",
+      "observed": "PASS",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "elbow",
+        "contacts": [
+          "cable_grip"
+        ],
+        "elbows": "bent",
+        "owner": "right",
+        "phases": [
+          {
+            "action": "extend",
+            "braces": [
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "triceps",
+              "chest"
+            ],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "right",
+            "path": "extends",
+            "position": "standing",
+            "role": "resisted",
+            "supportHands": "0",
+            "travel": "down"
+          },
+          {
+            "action": "flex",
+            "braces": [
+              "abs",
+              "obliques",
+              "upper_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "biceps",
+              "forearm"
+            ],
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "right",
+            "path": "flexes",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "up"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "extend",
+            "drivers": [
+              "triceps",
+              "chest"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "resisted",
+            "start": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "right"
+            },
+            "path": "extends",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "flex",
+            "drivers": [
+              "biceps",
+              "forearm"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "right"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "right"
+            },
+            "path": "flexes",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [],
+        "review": [],
+        "actor": "elbow"
+      }
+    },
+    {
+      "id": "eb534c3e2bba5682953c919ff688d76f8271f5114c524b063c29f2bbbf9876b3",
+      "case": "sustained load",
+      "arm": 1,
+      "expected": "PASS",
+      "observed": "PASS",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "body",
+        "contacts": [
+          "free_bar"
+        ],
+        "elbows": "straight",
+        "owner": "shared",
+        "phases": [
+          {
+            "action": "hold",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius",
+              "forearm"
+            ],
+            "drivers": [],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "stays_fixed",
+            "position": "standing",
+            "role": "hold",
+            "supportHands": "0",
+            "travel": "stationary"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "hold",
+        "transitions": [
+          {
+            "action": "hold",
+            "drivers": [],
+            "travel": "stationary",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "hold",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "path": "stays_fixed"
+          }
+        ],
+        "missing": [],
+        "conflicts": [],
+        "review": [],
+        "actor": "body"
+      }
+    },
+    {
+      "id": "f6b28eb2293f650106df7b4e95de1050c5369ae01d817d2287d893eb557ee814",
+      "case": "excess objects",
+      "arm": 1,
+      "expected": "REJECT",
+      "observed": "REJECT",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "arm",
+        "contacts": [],
+        "elbows": "straight",
+        "owner": "pair",
+        "phases": [
+          {
+            "action": "raise",
+            "braces": [
+              "triceps"
+            ],
+            "drivers": [
+              "deltoids",
+              "abs",
+              "obliques",
+              "lower_back"
+            ],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "pair",
+            "path": "abducts",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up"
+          },
+          {
+            "action": "lower",
+            "braces": [
+              "triceps"
+            ],
+            "drivers": [
+              "deltoids",
+              "abs",
+              "obliques",
+              "lower_back"
+            ],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "pair",
+            "path": "adducts",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "down"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "raise",
+            "drivers": [
+              "deltoids",
+              "abs",
+              "obliques",
+              "lower_back"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "pair"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "pair"
+            },
+            "path": "abducts",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "lower",
+            "drivers": [
+              "deltoids",
+              "abs",
+              "obliques",
+              "lower_back"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "pair"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "pair"
+            },
+            "path": "adducts",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [
+          "Grip ownership disagrees with 1 tracked implement(s)"
+        ],
+        "review": [],
+        "actor": "arm"
+      }
+    },
+    {
+      "id": "eca14a1b838298fda9d5ad1b991e5e9bf10b34b03eb442c971a6e008e333f71b",
+      "case": "missing object",
+      "arm": 1,
+      "expected": "REJECT",
+      "observed": "REJECT",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "load",
+        "contacts": [
+          "free_load"
+        ],
+        "elbows": "bent",
+        "owner": "shared",
+        "phases": [
+          {
+            "action": "push",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back"
+            ],
+            "drivers": [
+              "deltoids",
+              "triceps",
+              "chest",
+              "upper_back",
+              "trapezius"
+            ],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "rises",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up"
+          },
+          {
+            "action": "lower",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back"
+            ],
+            "drivers": [
+              "deltoids",
+              "triceps",
+              "chest",
+              "upper_back",
+              "trapezius"
+            ],
+            "elbows": "bent",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "descends",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "down"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "push",
+            "drivers": [
+              "deltoids",
+              "triceps",
+              "chest",
+              "upper_back",
+              "trapezius"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "lower",
+            "drivers": [
+              "deltoids",
+              "triceps",
+              "chest",
+              "upper_back",
+              "trapezius"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "bent",
+              "owner": "shared"
+            },
+            "path": "descends",
+            "externalWork": "assists"
+          }
+        ],
+        "missing": [],
+        "conflicts": [
+          "Grip ownership disagrees with 2 tracked implement(s)"
+        ],
+        "review": [],
+        "actor": "load"
+      }
+    },
+    {
+      "id": "ca288210ccd91426d53e3fa9a12d8f5f5f251f2de7c63c1021d3a443d0092ca5",
+      "case": "overallocated hands",
+      "arm": 1,
+      "expected": "REJECT",
+      "observed": "REVIEW",
+      "valid": false,
+      "correct": false,
+      "trace": null,
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [],
+        "missing": [
+          "No valid independent movement trace"
+        ],
+        "conflicts": [],
+        "review": []
+      }
+    },
+    {
+      "id": "e8634d63c66a116714b993632c91cfc6fa61d506c348dcc78a7292f067d5d882",
+      "case": "nonclosing path",
+      "arm": 1,
+      "expected": "REJECT",
+      "observed": "REJECT",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "load",
+        "contacts": [
+          "free_load"
+        ],
+        "elbows": "unknown",
+        "owner": "right",
+        "phases": [
+          {
+            "action": "raise",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm"
+            ],
+            "elbows": "unknown",
+            "handoff": "no",
+            "owner": "right",
+            "path": "rises",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up"
+          },
+          {
+            "action": "raise",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "upper_back",
+              "trapezius"
+            ],
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm"
+            ],
+            "elbows": "unknown",
+            "handoff": "no",
+            "owner": "right",
+            "path": "rises",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "up"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "raise",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "right"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "right"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          },
+          {
+            "action": "raise",
+            "drivers": [
+              "biceps",
+              "deltoids",
+              "forearm"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "right"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "right"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          }
+        ],
+        "missing": [],
+        "conflicts": [
+          "Loaded endpoint travels up throughout the repetition",
+          "load rises twice without reversal"
+        ],
+        "review": [
+          "Repeated effort without observable reversal"
+        ],
+        "actor": "load"
+      }
+    },
+    {
+      "id": "79cabe75ad77bfaea787eb794f21c2d1e54a21ef098a8ac0aae77f6b9cde4259",
+      "case": "assisted effort",
+      "arm": 1,
+      "expected": "REJECT",
+      "observed": "REJECT",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "arm",
+        "contacts": [
+          "cable_grip"
+        ],
+        "elbows": "unknown",
+        "owner": "right",
+        "phases": [
+          {
+            "action": "push",
+            "elbows": "unknown",
+            "handoff": "no",
+            "owner": "right",
+            "path": "descends",
+            "position": "standing",
+            "role": "resisted",
+            "supportHands": "0",
+            "travel": "down",
+            "drivers": [
+              "chest",
+              "deltoids",
+              "triceps"
+            ],
+            "braces": [
+              "abs",
+              "forearm",
+              "lower_back",
+              "obliques",
+              "trapezius",
+              "upper_back"
+            ]
+          },
+          {
+            "action": "pull",
+            "elbows": "unknown",
+            "handoff": "no",
+            "owner": "right",
+            "path": "rises",
+            "position": "standing",
+            "role": "return",
+            "supportHands": "0",
+            "travel": "up",
+            "drivers": [
+              "biceps",
+              "trapezius",
+              "upper_back"
+            ],
+            "braces": [
+              "abs",
+              "forearm",
+              "lower_back",
+              "obliques"
+            ]
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "push",
+            "drivers": [
+              "chest",
+              "deltoids",
+              "triceps"
+            ],
+            "travel": "down",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "resisted",
+            "start": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "right"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "right"
+            },
+            "path": "descends",
+            "externalWork": "assists"
+          },
+          {
+            "action": "pull",
+            "drivers": [
+              "biceps",
+              "trapezius",
+              "upper_back"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "return",
+            "start": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "right"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "unknown",
+              "owner": "right"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          }
+        ],
+        "missing": [],
+        "conflicts": [
+          "Phase 1 resistance assists the stated effort (down)"
+        ],
+        "review": [],
+        "actor": "arm"
+      }
+    },
+    {
+      "id": "f8984a741c7f4353cdeb4c98675e32f5b070835bfa3bdc4b73a81523d55d60a3",
+      "case": "unspecified reset",
+      "arm": 1,
+      "expected": "REVIEW",
+      "observed": "REVIEW",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "load",
+        "contacts": [],
+        "elbows": "bent",
+        "owner": "pair",
+        "phases": [
+          {
+            "action": "push",
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "pair",
+            "path": "rises",
+            "position": "seated",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up",
+            "drivers": [
+              "deltoids",
+              "triceps"
+            ],
+            "braces": [
+              "abs",
+              "lower_back",
+              "obliques",
+              "trapezius",
+              "upper_back"
+            ]
+          }
+        ],
+        "position": "seated"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "push",
+            "drivers": [
+              "deltoids",
+              "triceps"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "seated",
+              "elbows": "bent",
+              "owner": "pair"
+            },
+            "end": {
+              "position": "seated",
+              "elbows": "straight",
+              "owner": "pair"
+            },
+            "path": "rises",
+            "externalWork": "opposes"
+          }
+        ],
+        "missing": [
+          "No distinct work and return phases"
+        ],
+        "conflicts": [],
+        "review": [],
+        "actor": "load"
+      }
+    },
+    {
+      "id": "ace6c7b7ab2241319c552266cbfc3537dc61f9c7b2ce263c8b54b70f326752a8",
+      "case": "unclear hold",
+      "arm": 1,
+      "expected": "REVIEW",
+      "observed": "REVIEW",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "load",
+        "contacts": [
+          "free_load"
+        ],
+        "elbows": "straight",
+        "owner": "left",
+        "phases": [
+          {
+            "action": "raise",
+            "braces": [
+              "abs",
+              "obliques",
+              "lower_back",
+              "trapezius",
+              "upper_back"
+            ],
+            "drivers": [
+              "deltoids",
+              "chest",
+              "forearm"
+            ],
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "left",
+            "path": "rises",
+            "position": "standing",
+            "role": "effort",
+            "supportHands": "0",
+            "travel": "up"
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "hold",
+        "transitions": [
+          {
+            "action": "raise",
+            "drivers": [
+              "deltoids",
+              "chest",
+              "forearm"
+            ],
+            "travel": "up",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "effort",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "left"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "left"
+            },
+            "path": "rises"
+          }
+        ],
+        "missing": [
+          "No sustained hold"
+        ],
+        "conflicts": [],
+        "review": [],
+        "actor": "load"
+      }
+    },
+    {
+      "id": "a3984142a9eb207a1fa035513b952e682d82d2d7120d59c5ac4f92f9c8ad2984",
+      "case": "unspecified effort",
+      "arm": 1,
+      "expected": "REVIEW",
+      "observed": "REVIEW",
+      "valid": true,
+      "correct": true,
+      "trace": {
+        "actor": "body",
+        "contacts": [
+          "free_bar"
+        ],
+        "elbows": "straight",
+        "owner": "shared",
+        "phases": [
+          {
+            "action": "hold",
+            "elbows": "straight",
+            "handoff": "no",
+            "owner": "shared",
+            "path": "stays_fixed",
+            "position": "standing",
+            "role": "hold",
+            "supportHands": "0",
+            "travel": "stationary",
+            "drivers": [],
+            "braces": []
+          }
+        ],
+        "position": "standing"
+      },
+      "evidence": {
+        "protocol": "repetition",
+        "transitions": [
+          {
+            "action": "hold",
+            "drivers": [],
+            "travel": "stationary",
+            "supportHands": "0",
+            "handoff": "no",
+            "role": "hold",
+            "start": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "end": {
+              "position": "standing",
+              "elbows": "straight",
+              "owner": "shared"
+            },
+            "path": "stays_fixed"
+          }
+        ],
+        "missing": [
+          "No distinct work and return phases"
+        ],
+        "conflicts": [],
+        "review": [],
+        "actor": "body"
+      }
+    }
+  ],
+  "model": "deepseek-v4.1-flash",
+  "provider": "https://opencode.ai/zen/go/v1"
+}

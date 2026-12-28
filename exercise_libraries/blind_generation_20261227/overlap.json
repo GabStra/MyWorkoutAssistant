@@ -1,0 +1,512 @@
+[
+  {
+    "n": 1,
+    "status": "repeat",
+    "ref": 1,
+    "reason": "Kneeling wheel rollout with a braced trunk."
+  },
+  {
+    "n": 2,
+    "status": "new",
+    "ref": null,
+    "reason": "Vest is an accessory to body-weight tracking, whereas old 56 loads the vest directly."
+  },
+  {
+    "n": 3,
+    "status": "repeat",
+    "ref": 2,
+    "reason": "Bench-edge dip with legs extended."
+  },
+  {
+    "n": 4,
+    "status": "new",
+    "ref": null,
+    "reason": "No vest-assisted calf raise in the reference."
+  },
+  {
+    "n": 5,
+    "status": "repeat",
+    "ref": 4,
+    "reason": "Feet elevated on bench, hands on floor."
+  },
+  {
+    "n": 6,
+    "status": "new",
+    "ref": null,
+    "reason": "Forward stepping with vest differs from the vest split squat."
+  },
+  {
+    "n": 7,
+    "status": "new",
+    "ref": null,
+    "reason": "Bent knees shorten the lever compared with old 5."
+  },
+  {
+    "n": 8,
+    "status": "repeat",
+    "ref": 5,
+    "reason": "Hanging leg lift with pelvic curl."
+  },
+  {
+    "n": 9,
+    "status": "new",
+    "ref": null,
+    "reason": "Hands elevated instead of feet."
+  },
+  {
+    "n": 10,
+    "status": "repeat",
+    "ref": 6,
+    "reason": "Same horizontal pull under a rack bar."
+  },
+  {
+    "n": 11,
+    "status": "repeat",
+    "ref": 7,
+    "reason": "Same anchored kneeling curl, with no different bench support described."
+  },
+  {
+    "n": 12,
+    "status": "repeat",
+    "ref": 8,
+    "reason": "Same station pull-up."
+  },
+  {
+    "n": 13,
+    "status": "repeat",
+    "ref": 9,
+    "reason": "Same turned-out ring dip."
+  },
+  {
+    "n": 14,
+    "status": "new",
+    "ref": null,
+    "reason": "Ring row without the vest load of old 64."
+  },
+  {
+    "n": 15,
+    "status": "repeat",
+    "ref": 11,
+    "reason": "Static straight-arm ring support."
+  },
+  {
+    "n": 16,
+    "status": "new",
+    "ref": null,
+    "reason": "Single-leg squat to a bench target."
+  },
+  {
+    "n": 17,
+    "status": "new",
+    "ref": null,
+    "reason": "Unloaded ascent onto a bench."
+  },
+  {
+    "n": 18,
+    "status": "repeat",
+    "ref": 12,
+    "reason": "Same rack-loaded back squat."
+  },
+  {
+    "n": 19,
+    "status": "repeat",
+    "ref": 15,
+    "reason": "Same flat barbell bench press."
+  },
+  {
+    "n": 20,
+    "status": "repeat",
+    "ref": 13,
+    "reason": "Same hinged pull to lower ribs."
+  },
+  {
+    "n": 21,
+    "status": "repeat",
+    "ref": 16,
+    "reason": "Same barbell press from the floor."
+  },
+  {
+    "n": 22,
+    "status": "repeat",
+    "ref": 17,
+    "reason": "Same front-racked squat."
+  },
+  {
+    "n": 23,
+    "status": "new",
+    "ref": null,
+    "reason": "Shoulder-loaded hinge differs from a hanging bar deadlift."
+  },
+  {
+    "n": 24,
+    "status": "repeat",
+    "ref": 18,
+    "reason": "Same bench-supported barbell hip thrust."
+  },
+  {
+    "n": 25,
+    "status": "repeat",
+    "ref": 23,
+    "reason": "Same standing press from collarbone overhead."
+  },
+  {
+    "n": 26,
+    "status": "new",
+    "ref": null,
+    "reason": "Explosive row resets on floor each rep."
+  },
+  {
+    "n": 27,
+    "status": "new",
+    "ref": null,
+    "reason": "Alternating backward step differs from the forward placement in old 19."
+  },
+  {
+    "n": 28,
+    "status": "repeat",
+    "ref": 21,
+    "reason": "Same Romanian hinge with barbell."
+  },
+  {
+    "n": 29,
+    "status": "repeat",
+    "ref": 19,
+    "reason": "Old lunge cues describe a planted split stance and vertical descent."
+  },
+  {
+    "n": 30,
+    "status": "new",
+    "ref": null,
+    "reason": "Elbow-crook load differs from front rack."
+  },
+  {
+    "n": 31,
+    "status": "repeat",
+    "ref": 22,
+    "reason": "Same inclined barbell press."
+  },
+  {
+    "n": 32,
+    "status": "repeat",
+    "ref": 24,
+    "reason": "Same tucked-elbow cable curl with standing option."
+  },
+  {
+    "n": 33,
+    "status": "repeat",
+    "ref": 25,
+    "reason": "Same bench-supported chest-height cable press."
+  },
+  {
+    "n": 34,
+    "status": "repeat",
+    "ref": 26,
+    "reason": "Same rope pull apart toward face."
+  },
+  {
+    "n": 35,
+    "status": "new",
+    "ref": null,
+    "reason": "Resists rotation instead of chopping across body."
+  },
+  {
+    "n": 36,
+    "status": "uncertain",
+    "ref": 31,
+    "reason": "Same seated pull, but seat unspecified where old 31 requires a bench."
+  },
+  {
+    "n": 37,
+    "status": "repeat",
+    "ref": 32,
+    "reason": "Same fixed upper arm cable pushdown."
+  },
+  {
+    "n": 38,
+    "status": "new",
+    "ref": null,
+    "reason": "Standing single-arm pull differs from bilateral seated row."
+  },
+  {
+    "n": 39,
+    "status": "repeat",
+    "ref": 36,
+    "reason": "Same single dumbbell held goblet-style."
+  },
+  {
+    "n": 40,
+    "status": "new",
+    "ref": null,
+    "reason": "Overhead dumbbell elbow extension absent previously."
+  },
+  {
+    "n": 41,
+    "status": "new",
+    "ref": null,
+    "reason": "Plank support changes trunk demands during the row."
+  },
+  {
+    "n": 42,
+    "status": "new",
+    "ref": null,
+    "reason": "Rear foot elevated with dumbbell load, versus vest in old 59."
+  },
+  {
+    "n": 43,
+    "status": "repeat",
+    "ref": 35,
+    "reason": "Seated rotation with one dumbbell at chest."
+  },
+  {
+    "n": 44,
+    "status": "repeat",
+    "ref": 38,
+    "reason": "Same unilateral flat bench press."
+  },
+  {
+    "n": 45,
+    "status": "new",
+    "ref": null,
+    "reason": "Floor support changes bottom range from old 38."
+  },
+  {
+    "n": 46,
+    "status": "new",
+    "ref": null,
+    "reason": "Standing rather than bench-seated as in old 40."
+  },
+  {
+    "n": 47,
+    "status": "repeat",
+    "ref": 37,
+    "reason": "Same hand and knee bench support."
+  },
+  {
+    "n": 48,
+    "status": "repeat",
+    "ref": 41,
+    "reason": "Same single-leg hinge with opposite-hand dumbbell."
+  },
+  {
+    "n": 49,
+    "status": "repeat",
+    "ref": 42,
+    "reason": "Same paired flat bench press."
+  },
+  {
+    "n": 50,
+    "status": "new",
+    "ref": null,
+    "reason": "Paired pressing on floor changes bottom range."
+  },
+  {
+    "n": 51,
+    "status": "repeat",
+    "ref": 45,
+    "reason": "Same paired lateral arm raise."
+  },
+  {
+    "n": 52,
+    "status": "repeat",
+    "ref": 47,
+    "reason": "Same standing paired overhead press."
+  },
+  {
+    "n": 53,
+    "status": "new",
+    "ref": null,
+    "reason": "Backward step versus forward step in old 46."
+  },
+  {
+    "n": 54,
+    "status": "repeat",
+    "ref": 48,
+    "reason": "Same paired dumbbell hip hinge."
+  },
+  {
+    "n": 55,
+    "status": "repeat",
+    "ref": 49,
+    "reason": "Same paired incline press."
+  },
+  {
+    "n": 56,
+    "status": "repeat",
+    "ref": 51,
+    "reason": "Same seated high-resistance climb."
+  },
+  {
+    "n": 57,
+    "status": "repeat",
+    "ref": 54,
+    "reason": "Sprint effort matches timed bike sprints, with added cadence emphasis."
+  },
+  {
+    "n": 58,
+    "status": "new",
+    "ref": null,
+    "reason": "Explicit slow strength intervals differ from steady heavy climbing."
+  },
+  {
+    "n": 59,
+    "status": "new",
+    "ref": null,
+    "reason": "Single-leg pedaling differs from alternating two pedals in old 50."
+  },
+  {
+    "n": 60,
+    "status": "uncertain",
+    "ref": 54,
+    "reason": "HIIT may use sprint intervals, but effort and recovery are unspecified."
+  },
+  {
+    "n": 61,
+    "status": "new",
+    "ref": null,
+    "reason": "Resistance or cadence ramps up and down."
+  },
+  {
+    "n": 62,
+    "status": "new",
+    "ref": null,
+    "reason": "Out-of-saddle support differs from seated climbing."
+  },
+  {
+    "n": 63,
+    "status": "repeat",
+    "ref": 55,
+    "reason": "Same continuous steady cadence ride."
+  },
+  {
+    "n": 64,
+    "status": "new",
+    "ref": null,
+    "reason": "Adds vest to seated bike work."
+  },
+  {
+    "n": 65,
+    "status": "new",
+    "ref": null,
+    "reason": "Adds vest to bike intervals."
+  },
+  {
+    "n": 66,
+    "status": "repeat",
+    "ref": 57,
+    "reason": "Same vest-loaded wheel rollout."
+  },
+  {
+    "n": 67,
+    "status": "new",
+    "ref": null,
+    "reason": "Vest-loaded burpee absent previously."
+  },
+  {
+    "n": 68,
+    "status": "new",
+    "ref": null,
+    "reason": "Chin-up grip differs from old 61 and old 3 lacks vest load."
+  },
+  {
+    "n": 69,
+    "status": "new",
+    "ref": null,
+    "reason": "Feet elevated with vest load absent from old 4."
+  },
+  {
+    "n": 70,
+    "status": "repeat",
+    "ref": 62,
+    "reason": "Cues specify a weighted dip on rings."
+  },
+  {
+    "n": 71,
+    "status": "new",
+    "ref": null,
+    "reason": "Floor bridge with a vest differs from bench-supported barbell thrust."
+  },
+  {
+    "n": 72,
+    "status": "new",
+    "ref": null,
+    "reason": "Vest-loaded high knees absent previously."
+  },
+  {
+    "n": 73,
+    "status": "new",
+    "ref": null,
+    "reason": "Supine hollow hold with vest absent previously."
+  },
+  {
+    "n": 74,
+    "status": "new",
+    "ref": null,
+    "reason": "Hands elevated with vest load."
+  },
+  {
+    "n": 75,
+    "status": "new",
+    "ref": null,
+    "reason": "Vest-loaded alternating knees in plank absent previously."
+  },
+  {
+    "n": 76,
+    "status": "repeat",
+    "ref": 60,
+    "reason": "Same vest-loaded anchored kneeling curl."
+  },
+  {
+    "n": 77,
+    "status": "new",
+    "ref": null,
+    "reason": "Static vest plank absent previously."
+  },
+  {
+    "n": 78,
+    "status": "repeat",
+    "ref": 61,
+    "reason": "Same weighted station pull-up."
+  },
+  {
+    "n": 79,
+    "status": "new",
+    "ref": null,
+    "reason": "Floor push-up differs from unstable rings in old 63."
+  },
+  {
+    "n": 80,
+    "status": "new",
+    "ref": null,
+    "reason": "Reverse step with vest differs from rear-foot elevation in old 59."
+  },
+  {
+    "n": 81,
+    "status": "repeat",
+    "ref": 63,
+    "reason": "Same vest-loaded push-up on rings."
+  },
+  {
+    "n": 82,
+    "status": "new",
+    "ref": null,
+    "reason": "Adds vest to static ring support."
+  },
+  {
+    "n": 83,
+    "status": "repeat",
+    "ref": 56,
+    "reason": "Same bilateral squat with vest as tracked load."
+  },
+  {
+    "n": 84,
+    "status": "new",
+    "ref": null,
+    "reason": "Vest-loaded standing ankle plantarflexion absent previously."
+  },
+  {
+    "n": 85,
+    "status": "new",
+    "ref": null,
+    "reason": "Vest-loaded step onto bench absent previously."
+  }
+]

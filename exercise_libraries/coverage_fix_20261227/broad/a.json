@@ -1,0 +1,317 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "Kneeling rollout cues active resistance to lumbar extension."
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "reason": "Curling knees toward chest without swinging supports abdominal involvement."
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "reason": "Elevated hands on a flat bench incline the body."
+  },
+  {
+    "n": 4,
+    "verdict": "issue",
+    "reason": "Anchored shins cannot lower forward as cued. A Nordic pivots at the knees with hips extended."
+  },
+  {
+    "n": 5,
+    "verdict": "uncertain",
+    "reason": "Suspended feet require a lever row or another support. The inverted setup does not specify which."
+  },
+  {
+    "n": 6,
+    "verdict": "uncertain",
+    "reason": "Straight-arm support requires shoulder stabilization, but deltoids alone are a debatable primary target."
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "Upper-back placement and midfoot bar path match a squat."
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "Flat bench and rack support a barbell chest press."
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "Hinge loads spinal stabilizers while elbows drive toward ribs."
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "reason": "Rear-foot elevation and back-loaded split stance are compatible."
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "Floor pull combines hip and knee extension."
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "Upper-arm floor contact defines the press endpoint."
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "Front delts and high elbows establish the front rack."
+  },
+  {
+    "n": 14,
+    "verdict": "issue",
+    "reason": "Setup explicitly calls for a bar pad absent from the inventory."
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "Close bar path and hip hinge load posterior chain."
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "Upper-chest start and overhead lockout match the press."
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "reason": "Extended hold against side pull differs from repeated presses."
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "reason": "A low cable and shared grip allow resisted elbow flexion."
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "Face-height rope separates during a rear-deltoid pull."
+  },
+  {
+    "n": 20,
+    "verdict": "uncertain",
+    "reason": "Near-side arm moves toward the machine. Pulley height and stance determine whether the cable initially assists abduction."
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "Repeated press and return resist lateral cable torque."
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "Low rope between legs loads hip extension."
+  },
+  {
+    "n": 23,
+    "verdict": "uncertain",
+    "reason": "Downward pull lacks an elbow path or hold position to distinguish pulldown from pushdown."
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "reason": "Cable toward ribs with elbows back loads the back."
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "Fixed upper arms and high cable isolate elbow extension."
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "reason": "High-to-low diagonal trunk rotation loads obliques."
+  },
+  {
+    "n": 27,
+    "verdict": "issue",
+    "reason": "Reversal after the leg sweep omits rising to standing in a full Turkish get-up."
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "reason": "Flat bench supports a one-arm chest press."
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "reason": "Upper arm meets floor during unilateral press."
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "One arm moves laterally to shoulder height."
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "One dumbbell travels from shoulder to overhead."
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "reason": "One hand loads the hinge with both feet planted."
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "reason": "Hand and knee on bench stabilize the one-arm row."
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "reason": "Offset carry challenges resistance to side bending."
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "reason": "Single chest-held dumbbell matches goblet positioning."
+  },
+  {
+    "n": 36,
+    "verdict": "ok",
+    "reason": "Pair pressed from chest on flat bench."
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "reason": "Supported palms-up forearms allow free wrist flexion."
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "reason": "Unsupported hinge and bilateral elbow drive define the row."
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "reason": "Walking with two hanging loads challenges grip."
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "reason": "Two arms rise laterally to shoulder height."
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "reason": "Two thigh-level loads descend as hips move back."
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "reason": "Free leg extends behind the single supporting leg."
+  },
+  {
+    "n": 43,
+    "verdict": "ok",
+    "reason": "Both dumbbells move from shoulder height overhead."
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "reason": "Forward step and front-foot drive match a walking lunge."
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "reason": "Inclined bench and paired overhead chest press are compatible."
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "reason": "Fast continuous light-resistance pedaling specifies cadence work."
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "reason": "Heavy resistance and slow seated strokes distinguish climbing."
+  },
+  {
+    "n": 48,
+    "verdict": "ok",
+    "reason": "Heavy seated sprints alternate with recovery."
+  },
+  {
+    "n": 49,
+    "verdict": "ok",
+    "reason": "Continuous moderate effort defines steady-state riding."
+  },
+  {
+    "n": 50,
+    "verdict": "uncertain",
+    "reason": "Light resistance and steady moderate cadence overlap easy riding without a clear tempo effort."
+  },
+  {
+    "n": 51,
+    "verdict": "uncertain",
+    "reason": "Hard fast work and easy recovery overlap seated sprint intervals in 48."
+  },
+  {
+    "n": 52,
+    "verdict": "ok",
+    "reason": "Easy seated pedaling suits recovery."
+  },
+  {
+    "n": 53,
+    "verdict": "issue",
+    "reason": "Same easy continuous seated light-resistance pedaling as 52, with only purpose and timer changed."
+  },
+  {
+    "n": 54,
+    "verdict": "ok",
+    "reason": "Standing pedal drive and bar support distinguish a climb."
+  },
+  {
+    "n": 55,
+    "verdict": "uncertain",
+    "reason": "Hands-and-knees start lacks a knee hover, leaving ordinary crawling plausible."
+  },
+  {
+    "n": 56,
+    "verdict": "ok",
+    "reason": "Stepping forward and returning through the front foot defines a lunge."
+  },
+  {
+    "n": 57,
+    "verdict": "ok",
+    "reason": "Supine hip extension lifts the vested trunk."
+  },
+  {
+    "n": 58,
+    "verdict": "uncertain",
+    "reason": "Only a pull-up bar is listed. A low row bar or elevated heel support is unclear."
+  },
+  {
+    "n": 59,
+    "verdict": "ok",
+    "reason": "Alternating knee drives from high plank challenge trunk stability."
+  },
+  {
+    "n": 60,
+    "verdict": "ok",
+    "reason": "Forearms and toes support a rigid vested plank."
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "reason": "Vest loads two-leg squat and ascent."
+  },
+  {
+    "n": 62,
+    "verdict": "ok",
+    "reason": "Vest adds trunk load to the kneeling rollout."
+  },
+  {
+    "n": 63,
+    "verdict": "ok",
+    "reason": "Overhand hang and elbow drive lift the vested body."
+  }
+]

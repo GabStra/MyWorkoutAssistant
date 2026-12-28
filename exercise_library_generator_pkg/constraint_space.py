@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from itertools import product
 
 from .mechanics import PHYSICS
-from .physical_frame import OPPOSITE, world_direction
+from .physical_frame import FIXED_BASES, OPPOSITE, world_direction
 
 
 @dataclass(frozen=True)
@@ -69,7 +69,7 @@ def postures(supports):
 
 def proposal(action, interface, position, support, *, hands=0, torso='braced',
              anchor='none', side='bilateral', mode='effort', percentage=None):
-    tilted = position in ('hinged', 'prone', 'supine')
+    tilted = position in ('hinged', 'prone', 'supine', 'plank')
     axis = 'vertical' if action.plane == 'transverse' and not tilted else 'horizontal'
     return dict(target=action.target, plane=action.plane, position=position,
                 pattern=action.pattern, laterality=side, joint=action.joint, motion=action.motion,
@@ -130,6 +130,15 @@ def axial_paths(coupling, interfaces, supports):
 
 
 def supported_paths(interface, supports):
+    for action in UPPER:
+        for position, role, hands, percentage in FIXED_BASES.get(action.pattern, ()):
+            for link in links(supports, role) if role else [{}]:
+                if link or interface == 'torso_0':
+                    yield proposal(action, interface, position, link, hands=hands,
+                                   torso='moving', percentage=percentage)
+    if interface == 'torso_0':
+        gait = Action('multiple', 'cycle', 'sagittal', 'quads', 'up', 'locomotion')
+        yield proposal(gait, interface, 'standing', {}, side='alternating', mode='cyclic')
     # Fixed hands reverse the moving segment. The trunk rises while the
     # hands remain at their suspension points.
     for link in links(supports, 'hang'):

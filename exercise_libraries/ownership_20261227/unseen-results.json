@@ -1,0 +1,208 @@
+{
+  "before": {
+    "correct": 4,
+    "supports": {
+      "U01": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U02": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "U03": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U04": {
+        "expected": "optional",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U05": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U06": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U07": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "U08": {
+        "expected": "optional",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U09": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U10": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U11": {
+        "expected": "optional",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U12": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "U13": {
+        "expected": "optional",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U14": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U15": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "U16": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      }
+    },
+    "counts": {},
+    "pairs": {}
+  },
+  "after": {
+    "correct": 6,
+    "supports": {
+      "U01": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U02": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "U03": {
+        "expected": "platform",
+        "observed": "uncertain",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "U04": {
+        "expected": "optional",
+        "observed": "optional",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "U05": {
+        "expected": "platform",
+        "observed": "uncertain",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "U06": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U07": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "U08": {
+        "expected": "optional",
+        "observed": "optional",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "U09": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U10": {
+        "expected": "platform",
+        "observed": "uncertain",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "U11": {
+        "expected": "optional",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U12": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "U13": {
+        "expected": "optional",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "U14": {
+        "expected": "platform",
+        "observed": "uncertain",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "U15": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "U16": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      }
+    },
+    "counts": {},
+    "pairs": {}
+  }
+}

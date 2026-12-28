@@ -1,0 +1,66 @@
+"""Retrieve physical neighbors for review. A high score never establishes identity."""
+from collections import defaultdict
+from itertools import combinations
+import re
+
+
+_SKIP = set('the and with your from into then under control while keeping keep for through to at a an of in on as'.split())
+
+
+def _words(text):
+    if isinstance(text, list):
+        text = ' '.join(text)
+    words = re.findall('[a-z]+', (text or '').lower())
+    return {word.removesuffix('s') for word in words if word not in _SKIP}
+
+
+def _fingerprint(row, items):
+    profile = row.get('planningProfile') or {}
+    facts = profile.get('inferred') or {}
+    reviewed = row.get('reviewedExecution') or (profile.get('sourced') or {}).get('reviewedExecution') or {}
+    states = [setup['state'] for setup in reviewed.get('setupConfiguration', [])]
+    bench = {state['backrestMode'] for state in states if 'backrestMode' in state}
+    laterality = reviewed.get('limbMode') or facts.get('laterality')
+    equipment = row.get('requiredAccessoryEquipmentIds') or []
+    supports = {cap for key in equipment for cap in items.get(key, {}).get('capabilities', [])}
+    # Keep evidence channels separate so longer cues don't swamp typed attributes.
+    return (
+        (4, _words(facts.get('jointAction'))),
+        (3, _words(facts.get('executionCue') or row.get('instructions'))),
+        (2, _words(facts.get('setupCue'))),
+        (3, set(facts.get('patterns') or []) - {'other'}),
+        (2, set(row.get('muscleGroups') or [])),
+        (1, set(row.get('secondaryMuscleGroups') or [])),
+        (1, set(facts.get('planes') or [])),
+        (2, {laterality} - {None}),
+        (2, {v.removesuffix('d') for v in bench} or {facts.get('bench')} - {None}),
+        (1, {facts.get('support')} - {None}),
+        (1, supports),
+    )
+
+
+def load_key(row):
+    tracking = row['exerciseType']
+    if row.get('equipmentId') and tracking in ('WEIGHT', 'BODY_WEIGHT'):
+        tracking = 'resistance'
+    return row.get('equipmentId'), tracking
+
+
+def neighbors(rows, items, *, limit=4):
+    """Rank within primary inventory and tracking type, allowing different supports."""
+    groups = defaultdict(dict)
+    scores = {}
+    for row in rows:
+        key = row['id']
+        groups[load_key(row)][key] = _fingerprint(row, items)
+        scores[key] = []
+    for group in groups.values():
+        for left, right in combinations(group, 2):
+            # Weighted Dice overlap. Unknown fields contribute no evidence either way.
+            score = sum(weight * 2 * len(a & b) / (len(a) + len(b))
+                        for (weight, a), (_, b) in zip(group[left], group[right]) if a and b)
+            if score:
+                scores[left].append((-score, right))
+                scores[right].append((-score, left))
+    return {key: [peer for _, peer in sorted(matches)[:max(0, limit)]]
+            for key, matches in scores.items()}

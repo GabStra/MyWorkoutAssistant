@@ -1,0 +1,37 @@
+[
+  {
+    "n": 120,
+    "verdict": "ok",
+    "reason": "A rear pulley resists the inward sweep from an open arm position. The soft elbow fits a chest fly."
+  },
+  {
+    "n": 121,
+    "verdict": "ok",
+    "reason": "The chest-level start, rear pulley and forward press with elbow extension fit a single-arm chest press."
+  },
+  {
+    "n": 122,
+    "verdict": "ok",
+    "reason": "The high pulley, overhead grip and downward handle path led by the elbow match a pulldown."
+  },
+  {
+    "n": 123,
+    "verdict": "ok",
+    "reason": "The front pulley resists the outward and backward sweep at chest height. The fixed elbow bend fits a reverse fly."
+  },
+  {
+    "n": 124,
+    "verdict": "ok",
+    "reason": "The front pulley and forward reach allow a row with the elbow pulling back toward the ribs."
+  },
+  {
+    "n": 125,
+    "verdict": "ok",
+    "reason": "The rear pulley resists forward reach as the shoulder blade moves away from the spine. The straight elbow isolates protraction."
+  },
+  {
+    "n": 126,
+    "verdict": "ok",
+    "reason": "The front pulley resists the backward pull as the shoulder blade moves toward the spine. The straight elbow distinguishes retraction from a row."
+  }
+]

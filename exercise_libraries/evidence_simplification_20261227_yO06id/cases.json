@@ -1,0 +1,628 @@
+{
+  "cases": [
+    {
+      "cohort": "previous",
+      "id": "75ae2524-1d4f-5bd6-9028-5c996aa78c9d",
+      "name": "Single-Arm Dumbbell Bench Press",
+      "label": "ok",
+      "expected": "One-arm chest press with anti-rotation on the linked flat bench.",
+      "execution": "PASS",
+      "final": "REVIEW",
+      "gaps": [],
+      "findings": [
+        "External support under the torso conflicts with the unsupported-trunk demand."
+      ],
+      "verification": {}
+    },
+    {
+      "cohort": "previous",
+      "id": "c159efd8-7a86-5c3a-8e1e-cc00ecf2b3ec",
+      "name": "Weighted Vest Ring Push-Up",
+      "label": "ok",
+      "expected": "Ring height sets the difficulty of the feet-grounded vested push-up.",
+      "execution": "REVIEW",
+      "final": "REVIEW",
+      "gaps": [
+        "Confirm resistance from the wearable through torso motion or bracing",
+        "Stationary torso load may add stabilization but little direct resistance to moving segments"
+      ],
+      "findings": [],
+      "verification": {}
+    },
+    {
+      "cohort": "previous",
+      "id": "47b61eb0-ec4d-5e27-9c04-615db3fa8b4f",
+      "name": "Barbell Atlas Stone Lift",
+      "label": "issue",
+      "expected": "A straight shaft offers no stone-sized surface for the specified bear hug. An elbow cradle would describe a Zercher lift.",
+      "execution": "PASS",
+      "final": "PASS",
+      "gaps": [],
+      "findings": [],
+      "verification": {}
+    },
+    {
+      "cohort": "previous",
+      "id": "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "name": "Ring Inverted Row",
+      "label": "issue",
+      "expected": "Same feet-supported chest-to-rings row as 161. Specifying an anchor does not change the movement.",
+      "execution": "PASS",
+      "final": "PASS",
+      "gaps": [],
+      "findings": [],
+      "verification": {
+        "verdict": "compatible",
+        "left": "support: suspended",
+        "right": "feet supported",
+        "reason": "Left marks the row as suspended support; right has the feet supported but still requires bracing. Foot support and a suspended/trunk-stabilization demand are not mutually exclusive, so the objection does not establish conflict."
+      }
+    },
+    {
+      "cohort": "previous",
+      "id": "b06dd97d-a2b3-507c-aa17-70dee2df7e66",
+      "name": "Weighted Vest Ring Dip Hold",
+      "label": "issue",
+      "expected": "Locked-arm downward ring support repeats 15. Calling the start a hang conflicts with that support.",
+      "execution": "PASS",
+      "final": "PASS",
+      "gaps": [],
+      "findings": [],
+      "verification": {
+        "verdict": "compatible",
+        "left": "Isometric shoulder extension and elbow extension hold",
+        "right": "Hang from rings with arms locked out, shoulders depressed, and body steady.",
+        "reason": "Locked-out ring support with depressed shoulders is an isometric hold at the shoulder and elbow; the right cue describes the same held, extended-arm support position, not a conflicting motion."
+      }
+    },
+    {
+      "cohort": "fresh",
+      "id": "a86b8a15-b4ed-533f-9036-6f806311ce5e",
+      "name": "Barbell Skull Crusher",
+      "label": "ok",
+      "expected": "A narrow grip and elbow bending toward the forehead fit a skull crusher.",
+      "execution": "REVIEW",
+      "final": "REVIEW",
+      "gaps": [
+        "Verify transverse implement clearance past the seat"
+      ],
+      "findings": [],
+      "verification": {
+        "verdict": "compatible",
+        "left": "Elbow extension with shoulder stabilization.",
+        "right": "Bend elbows to lower bar toward forehead, then extend elbows to press up.",
+        "reason": "The requirement names elbow extension, and the execution prescribes elbow extension during the press-up phase. The lowering phase is elbow flexion, but naming the exercise by its extension phase does not conflict with an execution that includes the return phase."
+      }
+    },
+    {
+      "cohort": "fresh",
+      "id": "c1ffbe62-8048-58f6-801a-bdc9c18095d8",
+      "name": "Nordic Hamstring Curl Reverse Nordic Raise",
+      "label": "issue",
+      "expected": "The name combines a hamstring curl with the opposite quadriceps-driven reverse Nordic.",
+      "execution": "PASS",
+      "final": "PASS",
+      "gaps": [],
+      "findings": [],
+      "verification": {
+        "verdict": "compatible",
+        "left": "Knee extension resisted, with hip extension maintained.",
+        "right": "Lean torso back while keeping hips extended, then drive knees to return upright.",
+        "reason": "Both prescribe resisted knee extension while maintaining hip extension; the reverse Nordic raise fits the quads focus. The combined title does not create a conflict, and anchored ankles/leaning back are consistent with the described exercise."
+      }
+    },
+    {
+      "cohort": "fresh",
+      "id": "10cfa317-b076-5ad9-8502-9ee24756eb79",
+      "name": "Spin Bike Single-Leg Pedaling Drill",
+      "label": "ok",
+      "expected": "Resting one foot and driving with the other establishes a unilateral drill.",
+      "execution": "REVIEW",
+      "final": "REVIEW",
+      "gaps": [
+        "Verify pedal retention and clearance for the free leg during one-foot cycling."
+      ],
+      "findings": [],
+      "verification": {}
+    },
+    {
+      "cohort": "fresh",
+      "id": "43f3286d-584b-548a-9658-92b1c3cdec33",
+      "name": "Spin Bike Standing-to-Seated Transition Intervals",
+      "label": "ok",
+      "expected": "Repeated saddle transitions provide a distinct pedaling task.",
+      "execution": "PASS",
+      "final": "REVIEW",
+      "gaps": [
+        "Incomplete field consistency review."
+      ],
+      "findings": [],
+      "verification": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The objection concerns whether the exercise demands balance, but the two excerpts do not directly specify a balance requirement or its absence; 'leaning too far forward or losing control' and 'keep hips centered' are technique cues and do not establish an incompatible prescription."
+      }
+    },
+    {
+      "cohort": "fresh",
+      "id": "4c4daf5a-cf93-54e5-b580-cdb382f1516a",
+      "name": "Weight Vest Burpee",
+      "label": "issue",
+      "expected": "The squat thrust omits a press despite listing chest and triceps as primary movers.",
+      "execution": "PASS",
+      "final": "PASS",
+      "gaps": [],
+      "findings": [],
+      "verification": {}
+    },
+    {
+      "cohort": "fresh",
+      "id": "b1680807-5aa7-5156-9725-65feb4fd16ec",
+      "name": "Weight Vest Glute Bridge",
+      "label": "ok",
+      "expected": "Knee bend can vary with foot placement without changing the supine hip extension task.",
+      "execution": "REVIEW",
+      "final": "REVIEW",
+      "gaps": [
+        "Confirm which part of the vest rises with the pelvis and which rests on the support."
+      ],
+      "findings": [],
+      "verification": {}
+    },
+    {
+      "cohort": "holdout",
+      "id": "0ae7cb97-c7b2-507a-9518-d84fd7908bea",
+      "name": "Barbell Bent-Over Row",
+      "label": "ok",
+      "expected": "The lowering and pulling descriptions give complementary shoulder and elbow directions.",
+      "execution": "PASS",
+      "final": "REVIEW",
+      "gaps": [],
+      "findings": [
+        "Lowering the bar requires shoulder extension with elbow extension, opposite to the stated shoulder flexion; pulling requires shoulder extension, not the stated flexion reversal implied by lowering. The described shoulder actions are inverted relative to the actual bent-over row."
+      ],
+      "verification": {
+        "verdict": "conflict",
+        "left": "Elbows extend and shoulders flex to lower the bar",
+        "right": "Pull the bar toward the lower ribs, squeeze the shoulder blades together, then lower under control",
+        "reason": "Lowering the bar requires shoulder extension with elbow extension, opposite to the stated shoulder flexion; pulling requires shoulder extension, not the stated flexion reversal implied by lowering. The described shoulder actions are inverted relative to the actual bent-over row."
+      }
+    },
+    {
+      "cohort": "holdout",
+      "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+      "name": "Barbell Hip Thrust",
+      "label": "ok",
+      "expected": "The bench supports the upper back while the hip load rises.",
+      "execution": "REVIEW",
+      "final": "REVIEW",
+      "gaps": [],
+      "findings": [
+        "Contradictory: a barbell cannot simultaneously be front-racked at the chest and lie over the hips in the hip-thrust position, so the intended hip extension against load is not feasible as written."
+      ],
+      "verification": {}
+    },
+    {
+      "cohort": "holdout",
+      "id": "ae19cbca-4df3-5ced-b15c-3a1e32a98266",
+      "name": "Barbell Overhead Press",
+      "label": "ok",
+      "expected": "A shared grip permits the prescribed vertical bar path.",
+      "execution": "PASS",
+      "final": "REVIEW",
+      "gaps": [
+        "Incomplete field consistency review."
+      ],
+      "findings": [],
+      "verification": {}
+    },
+    {
+      "cohort": "holdout",
+      "id": "032e99d4-0e82-592c-af42-63a0f1fddff5",
+      "name": "Dumbbell Bulgarian Split Squat",
+      "label": "ok",
+      "expected": "The rear foot uses the linked bench and the pair differs from the single load in 34.",
+      "execution": "REVIEW",
+      "final": "REVIEW",
+      "gaps": [
+        "Verify bench height, traction and suitability for standing loads on one foot."
+      ],
+      "findings": [],
+      "verification": {}
+    },
+    {
+      "cohort": "holdout",
+      "id": "34020990-8017-5450-bdd6-edee3badbb25",
+      "name": "Dumbbell Rear-Foot-Elevated Split Squat",
+      "label": "ok",
+      "expected": "The bench supports the rear foot and the single load can hang beside the body.",
+      "execution": "REVIEW",
+      "final": "REVIEW",
+      "gaps": [
+        "Verify bench height, traction and suitability for standing loads on one foot."
+      ],
+      "findings": [],
+      "verification": {}
+    },
+    {
+      "cohort": "holdout",
+      "id": "42b5430a-d454-5cc4-8137-8ca6ac683c16",
+      "name": "Dumbbell Single-Arm Wrist Curl",
+      "label": "ok",
+      "expected": "The thigh supplies the forearm support with the wrist free.",
+      "execution": "PASS",
+      "final": "REVIEW",
+      "gaps": [],
+      "findings": [
+        "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH."
+      ],
+      "verification": {}
+    },
+    {
+      "cohort": "holdout",
+      "id": "484866c4-f05a-5bf8-b549-41c902c58cda",
+      "name": "Dumbbell Walking Lunge",
+      "label": "ok",
+      "expected": "Alternating steps and paired hanging loads are compatible.",
+      "execution": "REVIEW",
+      "final": "REVIEW",
+      "gaps": [
+        "Foot retention on the rolling support is unconfirmed"
+      ],
+      "findings": [],
+      "verification": {}
+    },
+    {
+      "cohort": "holdout",
+      "id": "17e58c47-bf97-530e-84fc-174b576ef257",
+      "name": "Nordic Hamstring Curl",
+      "label": "ok",
+      "expected": "Kneeling with secured ankles permits controlled lowering and a knee-flexion return with hips extended.",
+      "execution": "PASS",
+      "final": "REVIEW",
+      "gaps": [],
+      "findings": [
+        "The left prescribes knee flexion with controlled hip extension, while the right describes lowering the torso from kneeling with extended hips and returning. The lowering phase is knee extension and hip flexion, not the stated knee flexion with hip extension."
+      ],
+      "verification": {
+        "verdict": "conflict",
+        "left": "Knee flexion with controlled hip extension.",
+        "right": "Lower the torso forward slowly under hamstring control, then return if able.",
+        "reason": "The left prescribes knee flexion with controlled hip extension, while the right describes lowering the torso from kneeling with extended hips and returning. The lowering phase is knee extension and hip flexion, not the stated knee flexion with hip extension."
+      }
+    },
+    {
+      "cohort": "holdout",
+      "id": "b78d26b7-e6be-54e5-b71d-b72da53842b7",
+      "name": "Weighted Reverse Lunge",
+      "label": "issue",
+      "expected": "The summary places front-leg extension during the backward step and rear-leg flexion. Front-leg extension belongs to the return.",
+      "execution": "PASS",
+      "final": "PASS",
+      "gaps": [],
+      "findings": [],
+      "verification": {
+        "verdict": "compatible",
+        "left": "Weighted Reverse Lunge",
+        "right": "Lower rear knee toward floor, keep torso upright, drive through front heel to return.",
+        "reason": "Both prescribe a weighted reverse lunge; the left describes the return extension phase (front knee and hip extension) while the right describes lowering the rear knee first, then driving through the front heel. Opposite phases of the same cycle are not a conflict."
+      }
+    },
+    {
+      "cohort": "holdout",
+      "id": "8748f31e-7863-528a-bce8-c9d3956f842a",
+      "name": "Weighted Wall Sit",
+      "label": "ok",
+      "expected": "Wall support and a timed flexed-knee hold are compatible with a worn vest.",
+      "execution": "REVIEW",
+      "final": "REVIEW",
+      "gaps": [
+        "Confirm resistance from the wearable through torso motion or bracing"
+      ],
+      "findings": [],
+      "verification": {}
+    },
+    {
+      "cohort": "live",
+      "id": "ae84133a-c6b5-5628-a0a5-2356ffc22a85",
+      "name": "Ab Wheel Rollout",
+      "label": "ok",
+      "expected": "The knees anchor the body while both hands roll the wheel out and back with a braced trunk.",
+      "execution": "REVIEW",
+      "final": "REVIEW",
+      "gaps": [
+        "Foot retention on the rolling support is unconfirmed"
+      ],
+      "findings": [
+        "Proposed quantity changes the tracked implement count"
+      ],
+      "verification": {}
+    },
+    {
+      "cohort": "live",
+      "id": "c47bad1e-3b69-51b3-8185-b6b960ce8cd1",
+      "name": "Spin Bike Alternate-Leg Drive",
+      "label": "issue",
+      "expected": "Alternating the ordinary seated pedal strokes adds no distinct unilateral or resistance task beyond the steady ride in 55.",
+      "execution": "PASS",
+      "final": "PASS",
+      "gaps": [],
+      "findings": [],
+      "verification": {}
+    }
+  ],
+  "probes": {
+    "clear gap-only": [
+      [
+        "previous",
+        "Prone Incline Single-Dumbbell Scapular Retraction",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Weighted Vest Ring Push-Up",
+        "ok"
+      ],
+      [
+        "previous",
+        "Bench Step-Up",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Cable Hip Thrust",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Cable Step-Up",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Dumbbell Step-Up",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Single-Dumbbell Elevated Step-Up",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Single-Dumbbell Single-Leg Deadlift to Bench Step",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Weighted Vest Bench Good Morning",
+        "issue"
+      ],
+      [
+        "previous",
+        "Weighted Vest Bench Step-Down",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Weighted Vest Ring Inverted Row",
+        "issue"
+      ],
+      [
+        "previous",
+        "Weighted Vest Step-Up",
+        "uncertain"
+      ],
+      [
+        "fresh",
+        "Barbell Skull Crusher",
+        "ok"
+      ],
+      [
+        "fresh",
+        "Spin Bike Single-Leg Pedaling Drill",
+        "ok"
+      ],
+      [
+        "fresh",
+        "Spin Bike Standing-to-Seated Transition Intervals",
+        "ok"
+      ],
+      [
+        "fresh",
+        "Weight Vest Glute Bridge",
+        "ok"
+      ],
+      [
+        "fresh",
+        "Weight Vest Standing Calf Raise",
+        "uncertain"
+      ],
+      [
+        "holdout",
+        "Ab Wheel Pike Rollout",
+        "issue"
+      ],
+      [
+        "holdout",
+        "Barbell Overhead Press",
+        "ok"
+      ],
+      [
+        "holdout",
+        "Dumbbell Bulgarian Split Squat",
+        "ok"
+      ],
+      [
+        "holdout",
+        "Dumbbell Rear-Foot-Elevated Split Squat",
+        "ok"
+      ],
+      [
+        "holdout",
+        "Dumbbell Walking Lunge",
+        "ok"
+      ],
+      [
+        "holdout",
+        "Spin Bike Pyramid Ride",
+        "issue"
+      ],
+      [
+        "holdout",
+        "Spin Bike Threshold Intervals",
+        "issue"
+      ],
+      [
+        "holdout",
+        "Weighted Glute Bridge",
+        "uncertain"
+      ],
+      [
+        "holdout",
+        "Weighted Wall Sit",
+        "ok"
+      ],
+      [
+        "live",
+        "Cable Lat Pulldown",
+        "issue"
+      ],
+      [
+        "live",
+        "Incline Barbell Bench Press",
+        "uncertain"
+      ]
+    ],
+    "check cited field": [
+      [
+        "previous",
+        "Weighted Vest Reverse Lunge",
+        "ok"
+      ],
+      [
+        "previous",
+        "Weighted Vest Ring Dip Hold",
+        "issue"
+      ],
+      [
+        "fresh",
+        "Nordic Hamstring Curl Reverse Nordic Raise",
+        "issue"
+      ],
+      [
+        "holdout",
+        "Weighted Reverse Lunge",
+        "issue"
+      ]
+    ],
+    "equipment-only": [
+      [
+        "previous",
+        "Bench Step-Up",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Cable Hip Thrust",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Cable Step-Up",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Dumbbell Step-Up",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Single-Dumbbell Elevated Step-Up",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Single-Dumbbell Single-Leg Deadlift to Bench Step",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Weighted Vest Bench Step-Down",
+        "uncertain"
+      ],
+      [
+        "previous",
+        "Weighted Vest Step-Up",
+        "uncertain"
+      ],
+      [
+        "fresh",
+        "Spin Bike Single-Leg Pedaling Drill",
+        "ok"
+      ],
+      [
+        "fresh",
+        "Weight Vest Glute Bridge",
+        "ok"
+      ],
+      [
+        "holdout",
+        "Dumbbell Bulgarian Split Squat",
+        "ok"
+      ],
+      [
+        "holdout",
+        "Dumbbell Rear-Foot-Elevated Split Squat",
+        "ok"
+      ],
+      [
+        "holdout",
+        "Weighted Glute Bridge",
+        "uncertain"
+      ]
+    ],
+    "normalize lead-foot role": [
+      [
+        "holdout",
+        "Dumbbell Bulgarian Split Squat",
+        "ok"
+      ],
+      [
+        "holdout",
+        "Dumbbell Rear-Foot-Elevated Split Squat",
+        "ok"
+      ]
+    ],
+    "proposal-only roller": [
+      [
+        "holdout",
+        "Dumbbell Walking Lunge",
+        "ok"
+      ]
+    ]
+  },
+  "counts": {
+    "clear gap-only": {
+      "uncertain": 12,
+      "ok": 10,
+      "issue": 6
+    },
+    "check cited field": {
+      "ok": 1,
+      "issue": 3
+    },
+    "equipment-only": {
+      "uncertain": 9,
+      "ok": 4
+    },
+    "normalize lead-foot role": {
+      "ok": 2
+    },
+    "proposal-only roller": {
+      "ok": 1
+    }
+  }
+}

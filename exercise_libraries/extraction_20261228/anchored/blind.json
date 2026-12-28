@@ -1,0 +1,1233 @@
+{
+  "fixture": "886f17c96210e4f5a4bbd2765519e1780ac78924d1b23fe98c4e226f858bdfeb",
+  "readings": {
+    "4e6740f7c7bd49c0d6317d3425f131a275d0d283bd9267d7bc9af404007729bf": {
+      "actions": [
+        "elbow.extension",
+        "shoulder.flexion"
+      ],
+      "fixed": [
+        "trunk",
+        "shoulder"
+      ],
+      "drivers": [
+        "triceps",
+        "chest",
+        "shoulders"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "back"
+      ],
+      "pattern": "horizontal_press",
+      "position": "supine",
+      "laterality": "bilateral",
+      "support": "floor",
+      "bench": "unknown",
+      "grip": "neutral",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "561a37e4f05103c369b3f6c2aa803efe5b9b846ad49b5a33b2905f4197702b0b": {
+      "actions": [
+        "shoulder.horizontal_adduction",
+        "elbow.extension"
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "drivers": [
+        "chest",
+        "triceps",
+        "shoulders"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "obliques",
+        "forearms"
+      ],
+      "pattern": "horizontal_press",
+      "position": "supine",
+      "laterality": "bilateral",
+      "support": "floor",
+      "bench": "unknown",
+      "grip": "neutral",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "bc89c31b543b00f1a16fc1d7cebdf490607ad9f6f3938f3a0a63a6f8ae98deae": {
+      "actions": [
+        "hip.extension",
+        "knee.extension",
+        "ankle.plantarflexion",
+        "trunk.stabilization",
+        "shoulder.stabilization",
+        "elbow.stabilization",
+        "wrist.stabilization",
+        "scapula.stabilization"
+      ],
+      "fixed": [
+        "shoulder",
+        "elbow",
+        "wrist",
+        "scapula",
+        "trunk"
+      ],
+      "drivers": [
+        "quads",
+        "glutes",
+        "hamstrings",
+        "adductors",
+        "calves",
+        "lowerBack"
+      ],
+      "braces": [
+        "abs",
+        "obliques",
+        "back",
+        "traps",
+        "shoulders",
+        "forearms"
+      ],
+      "pattern": "squat",
+      "position": "squat",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "unknown",
+      "stance": "even",
+      "loadSite": "front_rack"
+    },
+    "f59c9c970c7162a514eda8b00696b85442b26af9b6a0188633f521b9dcb4befa": {
+      "actions": [
+        "knee.extension",
+        "hip.extension",
+        "trunk.extension"
+      ],
+      "fixed": [
+        "ankle"
+      ],
+      "drivers": [
+        "quads",
+        "glutes",
+        "back",
+        "lowerBack"
+      ],
+      "braces": [
+        "abs",
+        "obliques",
+        "traps"
+      ],
+      "pattern": "squat",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "floor",
+      "bench": "unknown",
+      "grip": "pronated",
+      "stance": "even",
+      "loadSite": "shoulders"
+    },
+    "99a058ae03e81f8309e4fd0f8acc725bc0865473bb57f984ed3e53064ad0c859": {
+      "actions": [
+        "shoulder.extension",
+        "shoulder.horizontal_abduction",
+        "elbow.flexion",
+        "scapula.retraction"
+      ],
+      "fixed": [
+        "trunk",
+        "hip",
+        "knee",
+        "scapula"
+      ],
+      "drivers": [
+        "back",
+        "biceps",
+        "shoulders"
+      ],
+      "braces": [
+        "lowerBack",
+        "abs",
+        "obliques",
+        "quads",
+        "hamstrings",
+        "glutes",
+        "traps"
+      ],
+      "pattern": "row",
+      "position": "hinged",
+      "laterality": "unilateral",
+      "support": "bench",
+      "bench": "flat",
+      "grip": "neutral",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "7bdc2d73be8c46a0514ea36ac203b9ed06ce687eab74522d07bee0c8068e77cd": {
+      "actions": [
+        "shoulder.extension",
+        "elbow.flexion"
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "drivers": [
+        "back",
+        "shoulders",
+        "biceps"
+      ],
+      "braces": [
+        "lowerBack",
+        "abs",
+        "obliques"
+      ],
+      "pattern": "row",
+      "position": "hinged",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "unknown",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "8ce46ebd01e03f82c7f0c4303b608da05eef769a6bf02647e3e0662838f04c29": {
+      "actions": [
+        "shoulder.extension",
+        "shoulder.horizontal_abduction",
+        "elbow.flexion",
+        "scapula.retraction",
+        "wrist.stabilization"
+      ],
+      "fixed": [
+        "trunk",
+        "knee",
+        "wrist"
+      ],
+      "drivers": [
+        "back",
+        "traps",
+        "biceps",
+        "forearms"
+      ],
+      "braces": [
+        "lowerBack",
+        "abs",
+        "obliques"
+      ],
+      "pattern": "row",
+      "position": "seated",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "upright",
+      "grip": "pronated",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "7789478180f3615dc5b1b49a918c723a49ceb9915457202b00385db1fbb247ac": {
+      "actions": [
+        "shoulder.horizontal_abduction",
+        "shoulder.extension",
+        "elbow.flexion",
+        "scapula.retraction"
+      ],
+      "fixed": [
+        "elbow",
+        "trunk",
+        "hip",
+        "knee"
+      ],
+      "drivers": [
+        "back",
+        "shoulders",
+        "biceps",
+        "forearms"
+      ],
+      "braces": [
+        "lowerBack",
+        "abs",
+        "quads"
+      ],
+      "pattern": "row",
+      "position": "seated",
+      "laterality": "bilateral",
+      "support": "machine",
+      "bench": "flat",
+      "grip": "pronated",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "d670302be4e2613657051270ca3ce81a543272805313ef3ec4170791f5751789": {
+      "actions": [
+        "hip.flexion",
+        "hip.extension"
+      ],
+      "fixed": [
+        "knee",
+        "trunk"
+      ],
+      "drivers": [
+        "glutes",
+        "hamstrings",
+        "lowerBack"
+      ],
+      "braces": [
+        "quads",
+        "abs",
+        "forearms",
+        "traps"
+      ],
+      "pattern": "hinge",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "supinated",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "c5c8847cd015836bec5c78b93bdc2c3320ac8111200ca6fdc3ecf9b516b4d382": {
+      "actions": [
+        "hip.extension",
+        "trunk.extension"
+      ],
+      "fixed": [
+        "knee",
+        "ankle",
+        "elbow",
+        "wrist"
+      ],
+      "drivers": [
+        "hamstrings",
+        "glutes",
+        "lowerBack",
+        "back"
+      ],
+      "braces": [
+        "quads",
+        "abs",
+        "obliques",
+        "forearms",
+        "traps"
+      ],
+      "pattern": "hinge",
+      "position": "hinged",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "pronated",
+      "stance": "narrow",
+      "loadSite": "hands"
+    },
+    "2fee1744d2d4b311bea12132e94eea68ab087213b68864ab20def4be1f793f2e": {
+      "actions": [
+        "elbow.flexion"
+      ],
+      "fixed": [
+        "trunk",
+        "shoulder",
+        "scapula",
+        "wrist"
+      ],
+      "drivers": [
+        "biceps",
+        "forearms"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "shoulders"
+      ],
+      "pattern": "isolation",
+      "position": "seated",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat",
+      "grip": "supinated",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "48c767a46cad4f28aa9bdee673a2f6d7c21d266e7bd0514dc0fe6d479fa8b1cb": {
+      "actions": [
+        "elbow.flexion",
+        "elbow.extension"
+      ],
+      "fixed": [
+        "shoulder",
+        "trunk"
+      ],
+      "drivers": [
+        "biceps",
+        "forearms"
+      ],
+      "braces": [
+        "shoulders",
+        "lowerBack"
+      ],
+      "pattern": "isolation",
+      "position": "seated",
+      "laterality": "alternating",
+      "support": "bench",
+      "bench": "upright",
+      "grip": "supinated",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "a29144ecf66750a44fdaf74dd199b1336184ced7572ab83ec4e620270e759045": {
+      "actions": [
+        "hip.flexion",
+        "knee.flexion",
+        "ankle.dorsiflexion",
+        "hip.extension",
+        "knee.extension",
+        "ankle.plantarflexion"
+      ],
+      "fixed": [
+        "trunk",
+        "shoulder",
+        "elbow",
+        "wrist"
+      ],
+      "drivers": [
+        "quads",
+        "glutes",
+        "adductors",
+        "lowerBack"
+      ],
+      "braces": [
+        "abs",
+        "obliques",
+        "back",
+        "traps",
+        "shoulders",
+        "forearms",
+        "calves"
+      ],
+      "pattern": "squat",
+      "position": "squat",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "unknown",
+      "stance": "wide",
+      "loadSite": "front_rack"
+    },
+    "b5ce185f6c81be87c3c7ff441ecb6ca403808d1467b94c865e615362c9003abe": {
+      "actions": [
+        "hip.flexion",
+        "knee.flexion",
+        "hip.extension",
+        "knee.extension",
+        "shoulder.stabilization",
+        "elbow.stabilization",
+        "wrist.stabilization"
+      ],
+      "fixed": [
+        "trunk",
+        "scapula"
+      ],
+      "drivers": [
+        "quads",
+        "glutes",
+        "adductors"
+      ],
+      "braces": [
+        "lowerBack",
+        "abs",
+        "obliques",
+        "hamstrings",
+        "calves",
+        "chest",
+        "shoulders",
+        "biceps",
+        "forearms",
+        "traps",
+        "other"
+      ],
+      "pattern": "squat",
+      "position": "squat",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "supinated",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "67defa7ea6cc432d62f593c429c7c83dc36017184da4ec9f3c6dfd9ed07a6364": {
+      "actions": [
+        "elbow.extension"
+      ],
+      "fixed": [
+        "shoulder",
+        "trunk",
+        "hip",
+        "knee",
+        "ankle",
+        "scapula"
+      ],
+      "drivers": [
+        "triceps"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "traps",
+        "shoulders"
+      ],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "neutral",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "edfe019a2f4183d403bcc737efe647574f5c7857fca4461efe13caae11c51050": {
+      "actions": [
+        "elbow.flexion"
+      ],
+      "fixed": [
+        "shoulder",
+        "trunk"
+      ],
+      "drivers": [
+        "biceps",
+        "forearms"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "traps"
+      ],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "neutral",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "d269ed78d75d307518796ed76e621dbf48b4f7128b5927c731b843f4f87cdb16": {
+      "actions": [
+        "shoulder.horizontal_adduction",
+        "elbow.extension",
+        "shoulder.flexion"
+      ],
+      "fixed": [
+        "trunk",
+        "hip",
+        "knee",
+        "scapula"
+      ],
+      "drivers": [
+        "chest",
+        "triceps",
+        "shoulders"
+      ],
+      "braces": [
+        "back",
+        "lowerBack",
+        "abs",
+        "forearms",
+        "traps"
+      ],
+      "pattern": "horizontal_press",
+      "position": "supine",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat",
+      "grip": "supinated",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "5db4e6c9645fb3d4b9b6f568998d5e4ac1a64649e66f3cdb3b814cc652de36f0": {
+      "actions": [
+        "elbow.extension",
+        "shoulder.flexion",
+        "shoulder.horizontal_adduction"
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "drivers": [
+        "chest",
+        "shoulders",
+        "triceps"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "traps"
+      ],
+      "pattern": "horizontal_press",
+      "position": "seated",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "incline",
+      "grip": "supinated",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "e470ac5f3d77e30493579b76116ccf9935c434713485adb8ba6d2f40bedd3806": {
+      "actions": [
+        "wrist.flexion"
+      ],
+      "fixed": [
+        "elbow",
+        "shoulder",
+        "trunk",
+        "scapula",
+        "wrist"
+      ],
+      "drivers": [
+        "forearms"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "back",
+        "shoulders",
+        "biceps"
+      ],
+      "pattern": "isolation",
+      "position": "seated",
+      "laterality": "unilateral",
+      "support": "bench",
+      "bench": "upright",
+      "grip": "supinated",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "feff0c8281a77539ad1da0a6e43af918a920865f6bfda858d9ffb091a467d2d6": {
+      "actions": [
+        "wrist.flexion"
+      ],
+      "fixed": [
+        "elbow",
+        "scapula",
+        "trunk"
+      ],
+      "drivers": [
+        "forearms"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack"
+      ],
+      "pattern": "isolation",
+      "position": "seated",
+      "laterality": "unilateral",
+      "support": "bench",
+      "bench": "upright",
+      "grip": "supinated",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "5ac8f3c526d117ce38c211828780c731aeeb37860ae015201ea5f3298ee6f89c": {
+      "actions": [
+        "shoulder.horizontal_adduction",
+        "elbow.extension"
+      ],
+      "fixed": [
+        "trunk",
+        "scapula"
+      ],
+      "drivers": [
+        "chest",
+        "triceps",
+        "shoulders"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "back",
+        "traps"
+      ],
+      "pattern": "horizontal_press",
+      "position": "supine",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat",
+      "grip": "pronated",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "9990ae0774614cb5c0dcc4e252b0c6044d3e99ae549d89fd1dbabdc4b8308649": {
+      "actions": [
+        "elbow.extension",
+        "shoulder.horizontal_adduction",
+        "shoulder.flexion"
+      ],
+      "fixed": [],
+      "drivers": [
+        "chest",
+        "triceps",
+        "shoulders"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "back"
+      ],
+      "pattern": "horizontal_press",
+      "position": "supine",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat",
+      "grip": "pronated",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "39c10d7674aaf0927f47300976d398b9de34c30266837ce25f57c88ee5393320": {
+      "actions": [
+        "hip.abduction"
+      ],
+      "fixed": [
+        "knee",
+        "trunk"
+      ],
+      "drivers": [
+        "glutes"
+      ],
+      "braces": [
+        "abs",
+        "obliques",
+        "lowerBack",
+        "quads",
+        "calves"
+      ],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "unknown",
+      "stance": "single",
+      "loadSite": "unknown"
+    },
+    "9cd3ab53d27bec56c3c0fee5be66a1a233ae160e1058af85756e7a03e7bfb25e": {
+      "actions": [
+        "hip.abduction"
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "drivers": [
+        "glutes"
+      ],
+      "braces": [
+        "quads",
+        "abs",
+        "obliques",
+        "lowerBack",
+        "adductors"
+      ],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "standing_supported",
+      "bench": "unknown",
+      "grip": "unknown",
+      "stance": "single",
+      "loadSite": "feet"
+    },
+    "8e35b5d4e49fa3b258fc8a9fab89a542d041b387eea23626cb25f25dc4df688f": {
+      "actions": [
+        "shoulder.flexion"
+      ],
+      "fixed": [
+        "elbow",
+        "wrist",
+        "trunk",
+        "hip",
+        "knee"
+      ],
+      "drivers": [
+        "shoulders"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "traps",
+        "forearms"
+      ],
+      "pattern": "straight_arm_pull",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "neutral",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "afe735b0c419bcdb9436be37dce62e10c941b9a73fc1dc058d41d992039e3cf8": {
+      "actions": [
+        "shoulder.flexion"
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "drivers": [
+        "shoulders"
+      ],
+      "braces": [
+        "lowerBack",
+        "abs"
+      ],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "neutral",
+      "stance": "unknown",
+      "loadSite": "hands"
+    },
+    "65a8f423c442ed8e239d5a65871e0c82c2e91b2c4c6ade66098c4945210e75a1": {
+      "actions": [
+        "ankle.plantarflexion"
+      ],
+      "fixed": [
+        "knee",
+        "trunk",
+        "hip"
+      ],
+      "drivers": [
+        "calves"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "forearms",
+        "shoulders"
+      ],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "neutral",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "512039c9191ae326e7e97e12709d1e361317b89bda945898c71f2315bf3e1382": {
+      "actions": [
+        "ankle.plantarflexion"
+      ],
+      "fixed": [
+        "trunk",
+        "hip",
+        "knee"
+      ],
+      "drivers": [
+        "calves"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "forearms",
+        "traps"
+      ],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "neutral",
+      "stance": "narrow",
+      "loadSite": "hands"
+    },
+    "fd6f9babb0af96fcd5b96238549dec3f47828eefcbbf2b523fa6d4069c38d9eb": {
+      "actions": [
+        "elbow.flexion"
+      ],
+      "fixed": [
+        "shoulder",
+        "trunk"
+      ],
+      "drivers": [
+        "biceps",
+        "forearms"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "traps"
+      ],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "supinated",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "9752f64bbff232af9536b46615ceac7a4c773d39a3ea312fd9a8ff538b938cb2": {
+      "actions": [
+        "elbow.flexion",
+        "shoulder.flexion",
+        "wrist.stabilization"
+      ],
+      "fixed": [
+        "trunk",
+        "shoulder",
+        "hip",
+        "knee",
+        "ankle"
+      ],
+      "drivers": [
+        "biceps",
+        "forearms"
+      ],
+      "braces": [
+        "abs",
+        "lowerBack",
+        "traps",
+        "shoulders"
+      ],
+      "pattern": "isolation",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "supinated",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "5c6a2a360d35e4dba1d9f5ae2c471937e340e30efce211c11979cf41bd307e46": {
+      "actions": [
+        "shoulder.extension",
+        "shoulder.adduction"
+      ],
+      "fixed": [
+        "elbow",
+        "trunk",
+        "hip",
+        "knee"
+      ],
+      "drivers": [
+        "back",
+        "shoulders"
+      ],
+      "braces": [
+        "lowerBack",
+        "abs"
+      ],
+      "pattern": "straight_arm_pull",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "pronated",
+      "stance": "even",
+      "loadSite": "hands"
+    },
+    "3d3d2c588a04b5820cb79cbf028c144e3cee61433223d3974cabe28154d0754b": {
+      "actions": [
+        "shoulder.horizontal_adduction",
+        "elbow.flexion",
+        "scapula.retraction"
+      ],
+      "fixed": [
+        "trunk"
+      ],
+      "drivers": [
+        "back",
+        "shoulders",
+        "biceps",
+        "forearms"
+      ],
+      "braces": [
+        "lowerBack",
+        "abs",
+        "glutes",
+        "quads"
+      ],
+      "pattern": "row",
+      "position": "standing",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "bench": "unknown",
+      "grip": "pronated",
+      "stance": "unknown",
+      "loadSite": "hands"
+    }
+  },
+  "rows": [
+    {
+      "expected": "same",
+      "observed": "same",
+      "proof": {
+        "id": "4e6740f7c7bd49c0d6317d3425f131a275d0d283bd9267d7bc9af404007729bf",
+        "peer": "561a37e4f05103c369b3f6c2aa803efe5b9b846ad49b5a33b2905f4197702b0b",
+        "first": {
+          "verdict": "same",
+          "left": "palms facing one another",
+          "right": "neutral grip",
+          "reason": "Both describe floor dumbbell presses: supine position, dumbbells, upper arms stopped by floor, and vertical press. \"Palms facing one another\" and \"neutral grip\" describe the same hand orientation; setup and movement are interchangeable."
+        },
+        "second": {
+          "verdict": "same",
+          "left": "Lower the pair together until the floor stops your upper arms, then drive the dumbbells toward the ceiling to straighten your elbows.",
+          "right": "Bend both elbows until the backs of your upper arms touch the floor. Press both weights straight back up.",
+          "reason": "Both prescribe a floor dumbbell press: supine, neutral grip, lowering until the upper arms contact the floor, then pressing both weights up. Same load pattern, grip, contact depth, limb use and path."
+        }
+      }
+    },
+    {
+      "expected": "different",
+      "observed": "different",
+      "proof": {
+        "id": "bc89c31b543b00f1a16fc1d7cebdf490607ad9f6f3938f3a0a63a6f8ae98deae",
+        "peer": "f59c9c970c7162a514eda8b00696b85442b26af9b6a0188633f521b9dcb4befa",
+        "first": {
+          "verdict": "different",
+          "left": "bar across the front of the shoulders",
+          "right": "bar across your upper back behind the neck",
+          "reason": "The left cue places the bar on the front of the shoulders with elbows high, while the right places it on the upper back behind the neck. This changes loading position and the movement pattern, so the two prescriptions are not interchangeable."
+        },
+        "second": null
+      }
+    },
+    {
+      "expected": "different",
+      "observed": "different",
+      "proof": {
+        "id": "99a058ae03e81f8309e4fd0f8acc725bc0865473bb57f984ed3e53064ad0c859",
+        "peer": "7bdc2d73be8c46a0514ea36ac203b9ed06ce687eab74522d07bee0c8068e77cd",
+        "first": {
+          "verdict": "different",
+          "left": "Hinge forward with the left palm resting on a flat bench",
+          "right": "place the left hand on your own waist",
+          "reason": "Both perform a bent-over single-arm row with a dumbbell, but the left establishes a bench-supported tripod stance while the right uses no support and a hand-on-waist position. That support difference changes the torso stabilization demand, so not interchangeable."
+        },
+        "second": null
+      }
+    },
+    {
+      "expected": "same",
+      "observed": "unknown",
+      "proof": {
+        "id": "8ce46ebd01e03f82c7f0c4303b608da05eef769a6bf02647e3e0662838f04c29",
+        "peer": "7789478180f3615dc5b1b49a918c723a49ceb9915457202b00385db1fbb247ac",
+        "first": {
+          "verdict": "same",
+          "left": "Sit facing a low pulley with legs slightly bent. Hold a short straight bar with palms down and hands shoulder width apart.",
+          "right": "From a seated position facing the floor-level cable, soften both knees and take a shoulder-width overhand grip on the straight attachment.",
+          "reason": "Both prescribe seated low-cable rowing with slightly bent knees, a shoulder-width overhand grip on a straight handle, pulling to the lower ribs and returning to extended arms. No material difference in equipment, grip, stance, or action."
+        },
+        "second": {
+          "verdict": "same",
+          "left": "soften both knees and take a shoulder-width overhand grip on the straight attachment",
+          "right": "Sit facing a low pulley with legs slightly bent. Hold a short straight bar with palms down and hands shoulder width apart.",
+          "reason": "Both describe seated cable rows with a straight bar, overhand shoulder-width grip, slightly bent knees, and pulling to the lower ribs before extending arms."
+        }
+      }
+    },
+    {
+      "expected": "same",
+      "observed": "different",
+      "proof": {
+        "id": "d670302be4e2613657051270ca3ce81a543272805313ef3ec4170791f5751789",
+        "peer": "c5c8847cd015836bec5c78b93bdc2c3320ac8111200ca6fdc3ecf9b516b4d382",
+        "first": {
+          "verdict": "different",
+          "left": "palms toward you",
+          "right": "overhand grip",
+          "reason": "Left uses a supinated grip (palms toward you) and lowers the bar to mid-shin; right uses an overhand grip and lowers only to halfway down the shins. Both change grip orientation and range, so they are not interchangeable."
+        },
+        "second": null
+      }
+    },
+    {
+      "expected": "different",
+      "observed": "different",
+      "proof": {
+        "id": "2fee1744d2d4b311bea12132e94eea68ab087213b68864ab20def4be1f793f2e",
+        "peer": "48c767a46cad4f28aa9bdee673a2f6d7c21d266e7bd0514dc0fe6d479fa8b1cb",
+        "first": {
+          "verdict": "different",
+          "left": "Curl both weights toward the shoulders together, then lower both until the elbows are straight.",
+          "right": "Bend and straighten the right elbow while the left weight stays down. Repeat on the left while the right arm rests, alternating sides.",
+          "reason": "Both use seated dumbbell curls with palms forward and elbows tucked, but the left descriptor performs both arms simultaneously while the right alternates one arm at a time, so the movement sequence differs."
+        },
+        "second": null
+      }
+    },
+    {
+      "expected": "same",
+      "observed": "unknown",
+      "proof": {
+        "id": "a29144ecf66750a44fdaf74dd199b1336184ced7572ab83ec4e620270e759045",
+        "peer": "b5ce185f6c81be87c3c7ff441ecb6ca403808d1467b94c865e615362c9003abe",
+        "first": {
+          "verdict": "same",
+          "left": "Stand with one dumbbell upright at your chest, both hands supporting the top end.",
+          "right": "Cup the upper head of a single vertical weight in two palms against the breastbone.",
+          "reason": "Both describe a single upright weight held at the sternum with two hands and a stance just outside hip width, then a full squat to thighs parallel. No material grip, load, stance, or action difference is stated."
+        },
+        "second": {
+          "verdict": "same",
+          "left": "Cup the upper head of a single vertical weight in two palms against the breastbone. Take a stance just outside hip width.",
+          "right": "Stand with one dumbbell upright at your chest, both hands supporting the top end. Space your feet a little wider than your hips.",
+          "reason": "Both prescribe a single upright weight held against the chest with both hands and a stance slightly wider than the hips. The squat depth and return to standing are equivalent."
+        }
+      }
+    },
+    {
+      "expected": "different",
+      "observed": "different",
+      "proof": {
+        "id": "67defa7ea6cc432d62f593c429c7c83dc36017184da4ec9f3c6dfd9ed07a6364",
+        "peer": "edfe019a2f4183d403bcc737efe647574f5c7857fca4461efe13caae11c51050",
+        "first": {
+          "verdict": "different",
+          "left": "Straighten the elbow to drive the grip down to the thigh",
+          "right": "Bend the elbow to bring the grip up to your chest",
+          "reason": "Left uses a high pulley and elbow extension from bent to down at thigh; right uses a low pulley and elbow flexion from straight at thigh to chest. Opposite joint action, load direction, and pulley height."
+        },
+        "second": null
+      }
+    },
+    {
+      "expected": "different",
+      "observed": "different",
+      "proof": {
+        "id": "d269ed78d75d307518796ed76e621dbf48b4f7128b5927c731b843f4f87cdb16",
+        "peer": "5db4e6c9645fb3d4b9b6f568998d5e4ac1a64649e66f3cdb3b814cc652de36f0",
+        "first": {
+          "verdict": "different",
+          "left": "horizontal bench",
+          "right": "bench raised to 45 degrees",
+          "reason": "Flat horizontal bench versus 45-degree incline changes torso angle and pressing direction, so the exercises are not interchangeable."
+        },
+        "second": null
+      }
+    },
+    {
+      "expected": "same",
+      "observed": "same",
+      "proof": {
+        "id": "e470ac5f3d77e30493579b76116ccf9935c434713485adb8ba6d2f40bedd3806",
+        "peer": "feff0c8281a77539ad1da0a6e43af918a920865f6bfda858d9ffb091a467d2d6",
+        "first": {
+          "verdict": "same",
+          "left": "one dumbbell in hand",
+          "right": "Hold a weight just beyond the kneecap",
+          "reason": "Both describe a seated single-arm wrist curl with the forearm supported on the thigh, the wrist projecting past the knee, a weight in hand, and movement only at the wrist through palm-up flexion. Equipment wording and grip details are interchangeable; no material difference is stated."
+        },
+        "second": {
+          "verdict": "same",
+          "left": "Seated, support the underside of your right forearm on the same-side thigh, palm facing the ceiling.",
+          "right": "Sit with the right forearm resting palm up on your thigh.",
+          "reason": "Both prescribe a seated wrist curl with the right forearm supported on the thigh, palm up, dumbbell beyond the knee, curling the palm toward the forearm and lowering back; load, grip, support height, path, and tempo are effectively equivalent."
+        }
+      }
+    },
+    {
+      "expected": "different",
+      "observed": "different",
+      "proof": {
+        "id": "5ac8f3c526d117ce38c211828780c731aeeb37860ae015201ea5f3298ee6f89c",
+        "peer": "9990ae0774614cb5c0dcc4e252b0c6044d3e99ae549d89fd1dbabdc4b8308649",
+        "first": {
+          "verdict": "different",
+          "left": "a palms-forward grip one hand span wider than each shoulder",
+          "right": "an overhand grip with the hands directly over the shoulders",
+          "reason": "Left uses a wider-than-shoulder palms-forward grip, while right places an overhand grip directly over the shoulders; the grip width relative to the shoulders differs, changing the pressing alignment."
+        },
+        "second": null
+      }
+    },
+    {
+      "expected": "same",
+      "observed": "same",
+      "proof": {
+        "id": "39c10d7674aaf0927f47300976d398b9de34c30266837ce25f57c88ee5393320",
+        "peer": "9cd3ab53d27bec56c3c0fee5be66a1a233ae160e1058af85756e7a03e7bfb25e",
+        "first": {
+          "verdict": "same",
+          "left": "Stand side-on to a low pulley on your left with an ankle cuff fastened to your right leg. Balance on the left foot.",
+          "right": "Place your left side next to the floor-level cable. Strap the line around the far ankle and put your body weight on the near leg.",
+          "reason": "Both prescribe a left-side low-pulley stance, cuff on the right ankle, and balance on the left foot; both sweep the straight right leg sideways away from the pulley and return, so the setup and hip-abduction action are interchangeable."
+        },
+        "second": {
+          "verdict": "same",
+          "left": "Place your left side next to the floor-level cable. Strap the line around the far ankle and put your body weight on the near leg.",
+          "right": "Stand side-on to a low pulley on your left with an ankle cuff fastened to your right leg. Balance on the left foot.",
+          "reason": "Both prescribe a side-on low-cable setup with the far/right ankle attached and body weight on the near/left leg. The wording differs but the load, support, contact, and stance match."
+        }
+      }
+    },
+    {
+      "expected": "different",
+      "observed": "different",
+      "proof": {
+        "id": "8e35b5d4e49fa3b258fc8a9fab89a542d041b387eea23626cb25f25dc4df688f",
+        "peer": "afe735b0c419bcdb9436be37dce62e10c941b9a73fc1dc058d41d992039e3cf8",
+        "first": {
+          "verdict": "different",
+          "left": "Stand with one dumbbell held horizontally by its ends in both hands just in front of the thighs.",
+          "right": "Stand holding a single dumbbell in your right hand in front of the right thigh. Rest the left hand on the hip.",
+          "reason": "Both use one dumbbell and raise it forward to shoulder level, but the left grips the dumbbell horizontally with both hands, while the right grips it with one right hand and rests the left hand on the hip. This changes grip and stance."
+        },
+        "second": null
+      }
+    },
+    {
+      "expected": "same",
+      "observed": "same",
+      "proof": {
+        "id": "65a8f423c442ed8e239d5a65871e0c82c2e91b2c4c6ade66098c4945210e75a1",
+        "peer": "512039c9191ae326e7e97e12709d1e361317b89bda945898c71f2315bf3e1382",
+        "first": {
+          "verdict": "same",
+          "left": "with a dumbbell hanging in each hand, arms straight and palms toward the thighs",
+          "right": "carry two weights at your sides with a neutral grip",
+          "reason": "Both prescribe a bilateral heel raise: standing tall, straight knees, a weight at each side with palms/neutral grip toward the thighs, rising onto the balls of the feet together and lowering the heels to the floor. Cue wording differs but the movement, load position, stance and range match."
+        },
+        "second": {
+          "verdict": "same",
+          "left": "On level ground carry two weights at your sides with a neutral grip. Keep your legs extended.",
+          "right": "Stand tall on both feet with a dumbbell hanging in each hand, arms straight and palms toward the thighs.",
+          "reason": "Both describe standing on both feet holding a dumbbell at each side with neutral grip and straight arms. The second excerpt adds specific wording about heels and knee straightness, but the movement is the same bilateral standing calf raise."
+        }
+      }
+    },
+    {
+      "expected": "same",
+      "observed": "different",
+      "proof": {
+        "id": "fd6f9babb0af96fcd5b96238549dec3f47828eefcbbf2b523fa6d4069c38d9eb",
+        "peer": "9752f64bbff232af9536b46615ceac7a4c773d39a3ea312fd9a8ff538b938cb2",
+        "first": {
+          "verdict": "different",
+          "left": "palms facing away",
+          "right": "underhand grip",
+          "reason": "Left uses a pronated (overhand) grip with the bar before the thighs; right specifies an underhand (supinated) grip. Different grip orientation changes elbow flexor emphasis and mechanics, so the prescriptions are not interchangeable."
+        },
+        "second": null
+      }
+    },
+    {
+      "expected": "different",
+      "observed": "different",
+      "proof": {
+        "id": "5c6a2a360d35e4dba1d9f5ae2c471937e340e30efce211c11979cf41bd307e46",
+        "peer": "3d3d2c588a04b5820cb79cbf028c144e3cee61433223d3974cabe28154d0754b",
+        "first": {
+          "verdict": "different",
+          "left": "Sweep the bar down to the thighs from the shoulders",
+          "right": "Pull the bar into the upper chest by bending the elbows and drawing them back",
+          "reason": "Left is a straight-arm shoulder extension moving the bar down to the thighs with a fixed elbow angle; right is a bent-elbow row drawing the bar to the upper chest. Different elbow action, movement direction, and target."
+        },
+        "second": null
+      }
+    }
+  ],
+  "correct": 12
+}

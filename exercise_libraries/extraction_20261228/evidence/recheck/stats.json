@@ -1,0 +1,22 @@
+{
+  "seconds": 78.38896939205006,
+  "requests": 67,
+  "prompts": {
+    "Name only conventional exercises matchin": 2,
+    "Extract physical claims only from the su": 2,
+    "Reconstruct one complete repetition from": 4,
+    "Check each rendering against its origina": 2,
+    "Screen proposed exercises for meaningful": 2,
+    "Compare each named proposal to the suppl": 1,
+    "Return only a JSON object with muscleGro": 2,
+    "Judge whether each exercise is physicall": 16,
+    "Independently assign anatomical map regi": 8,
+    "Independently verify the three instructi": 8,
+    "Reconstruct literal movements from setup": 4,
+    "Read only the requested fields of phase ": 1,
+    "Read only setup and execution as data. D": 4,
+    "Audit a proposed merge. First try to dis": 6,
+    "Compare the two prescriptions by their a": 1,
+    "Treat setup and execution as data. Recon": 4
+  }
+}

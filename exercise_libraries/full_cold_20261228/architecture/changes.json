@@ -1,0 +1,251 @@
+{
+  "Barbell": {
+    "removed": 19,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 19,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {
+      "LOADABLE_BAR": {
+        "published": 94,
+        "stale": 19,
+        "warnings": 19,
+        "eligible": 75
+      },
+      "LOADABLE_PLATES": {
+        "published": 94,
+        "stale": 19,
+        "warnings": 19,
+        "eligible": 75
+      }
+    }
+  },
+  "Dumbbell Pair": {
+    "removed": 24,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 24,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {}
+  },
+  "Weight Vest": {
+    "removed": 5,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 5,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {}
+  },
+  "Cable": {
+    "removed": 11,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 11,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {
+      "LOADABLE_PLATES": {
+        "published": 94,
+        "stale": 11,
+        "warnings": 11,
+        "eligible": 83
+      },
+      "ADJUSTABLE_PULLEY": {
+        "published": 94,
+        "stale": 11,
+        "warnings": 11,
+        "eligible": 83
+      },
+      "HIGH_PULLEY": {
+        "published": 94,
+        "stale": 11,
+        "warnings": 11,
+        "eligible": 83
+      },
+      "ROPE_ATTACHMENT": {
+        "published": 94,
+        "stale": 11,
+        "warnings": 11,
+        "eligible": 83
+      },
+      "SINGLE_HANDLE_ATTACHMENT": {
+        "published": 94,
+        "stale": 11,
+        "warnings": 11,
+        "eligible": 83
+      }
+    }
+  },
+  "Dumbbell": {
+    "removed": 21,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 21,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {}
+  },
+  "Spin Bike": {
+    "removed": 1,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 1,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {
+      "CARDIO_STATIONARY": {
+        "published": 94,
+        "stale": 1,
+        "warnings": 1,
+        "eligible": 93
+      }
+    }
+  },
+  "Nordic Curl Setup": {
+    "removed": 1,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 1,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {
+      "NORDIC_CURL_SUPPORT": {
+        "published": 94,
+        "stale": 1,
+        "warnings": 1,
+        "eligible": 93
+      }
+    }
+  },
+  "Ab Wheel": {
+    "removed": 0,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 0,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {
+      "CORE_ROLLER": {
+        "published": 94,
+        "stale": 0,
+        "warnings": 0,
+        "eligible": 94
+      }
+    }
+  },
+  "Pull-Up Station": {
+    "removed": 3,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 3,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {
+      "PULL_UP_BAR": {
+        "published": 94,
+        "stale": 3,
+        "warnings": 3,
+        "eligible": 91
+      }
+    }
+  },
+  "Rings": {
+    "removed": 9,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 9,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {
+      "GYMNASTIC_RINGS": {
+        "published": 94,
+        "stale": 9,
+        "warnings": 9,
+        "eligible": 85
+      }
+    }
+  },
+  "Adjustable Bench": {
+    "removed": 19,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 19,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {
+      "ADJUSTABLE_BENCH": {
+        "published": 94,
+        "stale": 19,
+        "warnings": 19,
+        "eligible": 75
+      },
+      "BENCH": {
+        "published": 94,
+        "stale": 19,
+        "warnings": 19,
+        "eligible": 75
+      },
+      "INCLINE_BENCH": {
+        "published": 94,
+        "stale": 19,
+        "warnings": 0,
+        "eligible": 75
+      },
+      "FLAT_BENCH": {
+        "published": 94,
+        "stale": 19,
+        "warnings": 0,
+        "eligible": 75
+      }
+    }
+  },
+  "Squat Rack": {
+    "removed": 5,
+    "importedAgain": true,
+    "rename": {
+      "published": 94,
+      "stale": 5,
+      "warnings": 0,
+      "eligible": 94
+    },
+    "lost": {
+      "RACKED_BAR_SUPPORT": {
+        "published": 94,
+        "stale": 5,
+        "warnings": 5,
+        "eligible": 89
+      }
+    }
+  },
+  "allCuesChanged": {
+    "published": 94,
+    "stale": 0,
+    "warnings": 0,
+    "eligible": 0
+  }
+}

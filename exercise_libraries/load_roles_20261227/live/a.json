@@ -1,0 +1,786 @@
+[
+  {
+    "n": 1,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The setup is kneeling just like 14, which also explains the return and trunk control.",
+    "duplicateOf": 14
+  },
+  {
+    "n": 2,
+    "verdict": "uncertain",
+    "category": "cue",
+    "reason": "Ankle fixation alone is standard for Nordics. No assistance mechanism distinguishes this from the descent in 15.",
+    "duplicateOf": null
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench Bulgarian Split Squat has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 4,
+    "verdict": "issue",
+    "category": "pattern",
+    "reason": "The body moves vertically in a dip, while the tags describe a horizontal press and isolation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 5,
+    "verdict": "issue",
+    "category": "joint_action",
+    "reason": "The cue extends the knees for the L-sit but the joint action says to hold them flexed.",
+    "duplicateOf": null
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench Step-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench V-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Chin-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Decline Push-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hanging Knee Raise has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hanging Leg Raise has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Incline Push-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 13,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "An adjustable bench edge is not a secure overhead row anchor and the setup needs clearance under the bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Kneeling Ab Wheel Rollout has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Nordic Hamstring Curl has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Pull-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 17,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "Vertical rack uprights give no positive hand support for dips. No dip handles are linked.",
+    "duplicateOf": null
+  },
+  {
+    "n": 18,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The hang needs an overhead bar. The rack lists only racked bar support and an integrated pull-up bar is unconfirmed.",
+    "duplicateOf": null
+  },
+  {
+    "n": 19,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The cue explicitly places a separate bar on the rack. Only the rack is linked.",
+    "duplicateOf": null
+  },
+  {
+    "n": 20,
+    "verdict": "issue",
+    "category": "joint_action",
+    "reason": "The dip ascent brings the shoulder back from extension toward neutral, while the action says extension drives ascent.",
+    "duplicateOf": null
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Ring Push-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Ring Row has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 23,
+    "verdict": "issue",
+    "category": "demands",
+    "reason": "Straight-arm support above the rings puts the hands below the shoulders, inconsistent with overhead stability.",
+    "duplicateOf": null
+  },
+  {
+    "n": 24,
+    "verdict": "issue",
+    "category": "cue",
+    "reason": "The standing rollout explicitly instructs the athlete to put the knees on the floor.",
+    "duplicateOf": null
+  },
+  {
+    "n": 25,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same vested supine bridge as 96, which explains the endpoint and return and links the vest as load.",
+    "duplicateOf": 96
+  },
+  {
+    "n": 26,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The vest is the only load and is listed solely as an accessory although the inventory lists it as weighted equipment.",
+    "duplicateOf": null
+  },
+  {
+    "n": 27,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The vest is listed as an accessory alongside rings although it supplies the load. A ring push-up also does not require overhead support.",
+    "duplicateOf": null
+  },
+  {
+    "n": 28,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The vest supplies the load but is listed solely as an accessory despite its weighted inventory entry.",
+    "duplicateOf": null
+  },
+  {
+    "n": 29,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same vested floor push-up as 104, which specifies securing the vest and links it as load.",
+    "duplicateOf": 104
+  },
+  {
+    "n": 30,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same Nordic descent and equipment as 102, which includes vest fitting and identifies the vest as load.",
+    "duplicateOf": 102
+  },
+  {
+    "n": 31,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The pull-up station provides support while the vest supplies resistance. Both are listed as accessories with no load equipment.",
+    "duplicateOf": null
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Barbell Back Squat has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Barbell Bench Press has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Barbell Bent-Over Row has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Barbell Deadlift has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 36,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Barbell Front Squat has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Barbell Hip Thrust has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Barbell Overhead Press has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Barbell Romanian Deadlift has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Barbell Step-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Cable Biceps Curl (Single Handle) has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Cable Face Pull has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 43,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The handle is attached to the pulley but secure foot engagement for loaded kickbacks is unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 44,
+    "verdict": "issue",
+    "category": "cue",
+    "reason": "The high pulley assists the upper portion of the lateral raise instead of resisting abduction to shoulder height.",
+    "duplicateOf": null
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Cable Pallof Press has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Cable Pull-Through has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Cable Seated Row (Single Handle) has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 48,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Cable Triceps Pushdown (Rope) has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 49,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Cable Woodchop (High-to-Low) has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 50,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Goblet Squat has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 51,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Pullover has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 52,
+    "verdict": "issue",
+    "category": "preparation",
+    "reason": "The preparation specifies a rack for a single-dumbbell bench press with only a bench linked and no rack use.",
+    "duplicateOf": null
+  },
+  {
+    "n": 53,
+    "verdict": "issue",
+    "category": "cue",
+    "reason": "Keeping the upper arm near the floor throughout the press prevents the described shoulder movement to lockout.",
+    "duplicateOf": null
+  },
+  {
+    "n": 54,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Single Arm Dumbbell Overhead Press has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 55,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The setup requires a bench for hand support and support is marked bench, but none is linked.",
+    "duplicateOf": null
+  },
+  {
+    "n": 56,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Single-Dumbbell Bent-Over Row has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 57,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Single-Dumbbell Bulgarian Split Squat has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 58,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Single-Dumbbell Lateral Raise has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 59,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Single-Dumbbell Overhead Triceps Extension has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 60,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Single-Dumbbell Reverse Lunge has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Single-Dumbbell Romanian Deadlift has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 62,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Bench Press has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 63,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Bent-Over Row has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 64,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Bulgarian Split Squat has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 65,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Curl has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 66,
+    "verdict": "uncertain",
+    "category": "joint_action",
+    "reason": "The joint description starts with elbow flexion and leaves elbow extension ambiguous despite a clear upward press cue.",
+    "duplicateOf": null
+  },
+  {
+    "n": 67,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Front Raise has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 68,
+    "verdict": "issue",
+    "category": "laterality",
+    "reason": "The cue pulls both dumbbells back with both elbows despite unilateral metadata and the alternating support of a gorilla row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 69,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Lateral Raise has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 70,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Rear-Delt Fly has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 71,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Reverse Lunge has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 72,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Romanian Deadlift has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 73,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Dumbbell Standing Calf Raise has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 74,
+    "verdict": "uncertain",
+    "category": "preparation",
+    "reason": "Rack preparation could mean a front-rack position or an extra physical rack. The cue only calls for shoulder-height dumbbells.",
+    "duplicateOf": null
+  },
+  {
+    "n": 75,
+    "verdict": "uncertain",
+    "category": "preparation",
+    "reason": "Rack preparation is unclear for dumbbells resting in the elbow creases. No physical rack is linked.",
+    "duplicateOf": null
+  },
+  {
+    "n": 76,
+    "verdict": "uncertain",
+    "category": "preparation",
+    "reason": "Rack preparation is unclear for an incline dumbbell press starting with weights at chest level.",
+    "duplicateOf": null
+  },
+  {
+    "n": 77,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Spin Bike Cool-Down Ride has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 78,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Spin Bike High-Cadence Effort has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 79,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Spin Bike Low-Cadence Climbing Effort has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 80,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Spin Bike Recovery Ride has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 81,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Spin Bike Standing Climb has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 82,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Spin Bike Tempo Interval Ride has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 83,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Spin Bike Timed Over-Under Effort has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 84,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Spin Bike Timed Sprint Effort has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 85,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Spin Bike Warm-Up Ride has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 86,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Steady-State Spin Bike Ride has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 87,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Ab Rollout has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 88,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The setup requires a hip pad with secured ankles. No such support is linked or listed for back extensions.",
+    "duplicateOf": null
+  },
+  {
+    "n": 89,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Bear Crawl has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 90,
+    "verdict": "issue",
+    "category": "pattern",
+    "reason": "The bench dip moves vertically through several joints despite horizontal press and isolation tags.",
+    "duplicateOf": null
+  },
+  {
+    "n": 91,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Bench Step-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 92,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Box Squat has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 93,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Chin-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 94,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Cossack Squat has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 95,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Forward Lunge has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 96,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Glute Bridge has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 97,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Good Morning has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 98,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "Both the setup and support require a bench but only the vest is linked.",
+    "duplicateOf": null
+  },
+  {
+    "n": 99,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Hollow Body Hold has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 100,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "This needs a low bar for inverted rows. The pull-up station lists a pull-up bar without confirming adjustable height.",
+    "duplicateOf": null
+  },
+  {
+    "n": 101,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Jump Squat has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 102,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Nordic Hamstring Curl (Weight Vest) has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 103,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Pike Push-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 104,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Push-Up has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 105,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Reverse Lunge has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 106,
+    "verdict": "issue",
+    "category": "pattern",
+    "reason": "The ring dip is a vertical support press, yet the sole pattern is horizontal press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 107,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Ring Row has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 108,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Side Plank has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 109,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Single-Leg Glute Bridge has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 110,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Split Squat has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 111,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weighted Standing Calf Raise has compatible cues, equipment, targets and tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 112,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same vested step-up as 91. This version requires an unlisted box and has no elevated support linked.",
+    "duplicateOf": 91
+  }
+]

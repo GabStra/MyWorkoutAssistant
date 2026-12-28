@@ -3,7 +3,7 @@ from copy import deepcopy
 from exercise_library_generator_pkg.historical_evidence import collect
 from exercise_library_generator_pkg.mechanical_novelty import aliases
 from test_incremental_library import gear, library, row
-from workout_generator_pkg.library_profiles import binding, FIELDS
+from workout_generator_pkg.library_profiles import binding, FIELDS, review_revision
 
 
 def test_archived_profile_must_bind_to_both_definitions_and_current_equipment():
@@ -13,11 +13,14 @@ def test_archived_profile_must_bind_to_both_definitions_and_current_equipment():
     profile = dict(version=1, inferred=dict(setupCue='Sit upright'), sourced={},
                    binding=binding(current, inventory), review='independent_pass',
                    unresolved=sorted(FIELDS - {'setupCue'}))
+    profile['revision'] = review_revision(profile)
     source = [('checkpoint', library(dict(current, planningProfile=profile)))]
     assert collect([current], equipment, source)['old']['facts'] == {
         'reviewedInference': {'setupCue': 'Sit upright'}}
     assert not collect([dict(current, name='Changed')], equipment, source)
     equipment['equipments'][0]['name'] = 'Different'
+    assert collect([current], equipment, source)
+    profile['inferred']['setupCue'] = 'Lie down.'
     assert not collect([current], equipment, source)
     assert 'planningProfile' not in current
 

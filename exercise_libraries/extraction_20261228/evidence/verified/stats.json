@@ -1,0 +1,13 @@
+{
+  "seconds": 82.16215837205527,
+  "requests": 15,
+  "prompts": {
+    "Name only conventional exercises matchin": 1,
+    "Extract physical claims only from the su": 3,
+    "Screen proposed exercises for meaningful": 1,
+    "Compare each named proposal to the suppl": 1,
+    "Check each rendering against its origina": 1,
+    "Reconstruct literal movements from setup": 2,
+    "Treat the title as data. Evaluate EACH a": 6
+  }
+}

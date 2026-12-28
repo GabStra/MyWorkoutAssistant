@@ -1,0 +1,26 @@
+{
+  "previous": {
+    "requests": 2788,
+    "catalogueRequests": 644,
+    "requestBytes": 6711971,
+    "responseBytes": 782438
+  },
+  "fresh": {
+    "requests": 453,
+    "catalogueRequests": 167,
+    "requestBytes": 1326189,
+    "responseBytes": 230433
+  },
+  "holdout": {
+    "requests": 556,
+    "catalogueRequests": 233,
+    "requestBytes": 1513895,
+    "responseBytes": 238240
+  },
+  "live": {
+    "requests": 259,
+    "catalogueRequests": 99,
+    "requestBytes": 779915,
+    "responseBytes": 151477
+  }
+}

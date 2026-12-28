@@ -1,0 +1,297 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "Kneeling wheel travel challenges trunk anti-extension."
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "reason": "Knees curl toward chest from controlled hang."
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "reason": "Elevated hands on flat bench incline the body."
+  },
+  {
+    "n": 4,
+    "verdict": "uncertain",
+    "reason": "Suspended feet require a lever row or another support. The inverted setup does not specify which."
+  },
+  {
+    "n": 5,
+    "verdict": "uncertain",
+    "reason": "Straight-arm support requires shoulder stabilization, but deltoids alone are a debatable primary target."
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "reason": "Rack and upper-back placement suit squat."
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "Rack and flat bench support supine bar press."
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "Braced hinge loads spinal erectors while upper back rows."
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "Rear foot on bench and back-loaded bar suit split squat."
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "reason": "Midfoot bar start and hip drive suit floor pull."
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "Floor limits upper-arm descent for chest press."
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "Front delts support racked squat with raised elbows."
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "Close bar path and neutral hinge load hamstrings."
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "reason": "Upper-chest start permits overhead bar drive."
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "Adjustable pulley allows resisted upward curl."
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "Rope permits spreading hands during face pull."
+  },
+  {
+    "n": 17,
+    "verdict": "uncertain",
+    "reason": "Near-side arm moves toward the machine. Pulley height and stance determine whether the cable initially assists abduction."
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "reason": "Repeated extension and return distinguish press from timed hold."
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "Low rope between legs opposes hip extension."
+  },
+  {
+    "n": 20,
+    "verdict": "uncertain",
+    "reason": "Downward pull lacks an elbow path or hold position to distinguish pulldown from pushdown."
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "Low cable can pull toward lower ribs."
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "High pulley opposes elbow extension."
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "reason": "High diagonal pull with trunk rotation recruits obliques."
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "reason": "Flat bench allows unilateral chest press."
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "Floor stop distinguishes this from bench press."
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "reason": "Single soft-elbow side raise loads deltoid."
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "reason": "Braced standing press uses one shoulder-level weight."
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "reason": "Single-hand load and two-foot hinge match name."
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "reason": "Bench supports free hand and knee during row."
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "One-sided carry challenges lateral trunk stability."
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "Both hands support one chest-height weight."
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "reason": "Paired bench press differs from unilateral press."
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "reason": "Supported palms-up forearms allow wrist flexion."
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "reason": "Unsupported hinge and two weights distinguish row."
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "reason": "Paired walking loads require sustained grip."
+  },
+  {
+    "n": 36,
+    "verdict": "ok",
+    "reason": "Both arms abduct to shoulder level."
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "reason": "Two-foot hip hinge loads posterior chain."
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "reason": "Free leg extends behind during single-leg hinge."
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "reason": "Paired shoulder-level weights press vertically."
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "reason": "Forward stepping under paired loads supports walking lunge."
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "reason": "Inclined bench changes paired pressing angle."
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "reason": "Fast light continuous pedaling defines cadence drill."
+  },
+  {
+    "n": 43,
+    "verdict": "ok",
+    "reason": "Heavy slow seated strokes distinguish climb."
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "reason": "Heavy sprint bursts alternate with recovery."
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "reason": "Moderate sustained effort defines steady riding."
+  },
+  {
+    "n": 46,
+    "verdict": "uncertain",
+    "reason": "Light resistance and steady moderate cadence overlap easy riding without a clear tempo effort."
+  },
+  {
+    "n": 47,
+    "verdict": "uncertain",
+    "reason": "Hard fast work and easy recovery overlap seated sprint intervals in 44."
+  },
+  {
+    "n": 48,
+    "verdict": "ok",
+    "reason": "Easy seated pedaling gives a recovery baseline."
+  },
+  {
+    "n": 49,
+    "verdict": "ok",
+    "reason": "Standing position distinguishes climb from seated effort."
+  },
+  {
+    "n": 50,
+    "verdict": "uncertain",
+    "reason": "Hands-and-knees start lacks a knee hover, leaving ordinary crawling plausible."
+  },
+  {
+    "n": 51,
+    "verdict": "ok",
+    "reason": "Forward step and front-foot return match lunge."
+  },
+  {
+    "n": 52,
+    "verdict": "ok",
+    "reason": "Supine hip drive loads glutes under vest."
+  },
+  {
+    "n": 53,
+    "verdict": "uncertain",
+    "reason": "Only a pull-up bar is listed. A low row bar or elevated heel support is unclear."
+  },
+  {
+    "n": 54,
+    "verdict": "ok",
+    "reason": "Alternating knee drives from braced plank fit climbers."
+  },
+  {
+    "n": 55,
+    "verdict": "ok",
+    "reason": "Forearms and toes support loaded anti-extension hold."
+  },
+  {
+    "n": 56,
+    "verdict": "ok",
+    "reason": "Vest-loaded plank and chest descent match a push-up with scapular protraction."
+  },
+  {
+    "n": 57,
+    "verdict": "ok",
+    "reason": "Vest loads two-leg squat through hip and knee extension."
+  },
+  {
+    "n": 58,
+    "verdict": "ok",
+    "reason": "Vest adds trunk load to kneeling wheel rollout."
+  },
+  {
+    "n": 59,
+    "verdict": "ok",
+    "reason": "Overhand bar hang and vest permit weighted pull-up."
+  }
+]

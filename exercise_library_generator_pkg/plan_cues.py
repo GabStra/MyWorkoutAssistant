@@ -2,7 +2,7 @@
 from workout_generator_pkg.library_profiles import validate_inference
 
 from . import carry, rotation
-from .physical_frame import LoadFrame
+from .physical_frame import COMPOUND_ACTIONS, FIXED_BASES, LoadFrame
 
 POSTURE = {
     'standing': 'Stand', 'kneeling': 'Kneel', 'plank': 'Start in a plank on your hands',
@@ -15,13 +15,13 @@ DIRECTION = {'up': 'up', 'down': 'down', 'forward': 'forward', 'back': 'back',
              'left': 'to the left', 'right': 'to the right'}
 
 # Joint actions are shared across implements, supports and unilateral variants.
-COMPOUND = {
-    'horizontal_press': ('Shoulder horizontal adduction and elbow extension', 'Press away from your chest'),
-    'vertical_press': ('Shoulder flexion and elbow extension', 'Press overhead'),
-    'row': ('Shoulder extension and elbow flexion', 'Draw your elbows back toward your ribs'),
-    'vertical_pull': ('Shoulder extension and elbow flexion', 'Draw your elbows down toward your sides'),
-    'squat': ('Hip and knee extension', 'Bend at the hips and knees, then push through the floor to rise'),
-    'lunge': ('Hip and knee extension', 'Bend both knees, then push through your front foot to rise'),
+COMPOUND_CUES = {
+    'horizontal_press': 'Press away from your chest',
+    'vertical_press': 'Press overhead',
+    'row': 'Draw your elbows back toward your ribs',
+    'vertical_pull': 'Draw your elbows down toward your sides',
+    'squat': 'Bend at the hips and knees, then push through the floor to rise',
+    'lunge': 'Bend both knees, then push through your front foot to rise',
 }
 MOTION = {'flex': 'flexion', 'extend': 'extension', 'abduct': 'abduction', 'adduct': 'adduction',
           'elevate': 'elevation', 'retract': 'retraction', 'protract': 'protraction'}
@@ -109,6 +109,10 @@ def _setup(plan, primary, supports, frame):
                  'straight_arm_pull': 'overhead'}.get(plan['pattern'])
         if plan['joint'] == 'elbow' and plan['motion'] == 'extend':
             start = 'with elbows bent' + (' overhead' if plan['travel'] == 'up' else '')
+        if (plan['joint'] == 'shoulder' and plan['plane'] == 'transverse'
+                and plan['position'] in ('standing', 'seated', 'kneeling')):
+            start = {'abduct': 'with arms reaching forward at chest height',
+                     'adduct': 'with arms open to the side at chest height'}.get(plan['motion'], start)
         if plan['motion'] == 'retract':
             start = 'with arms reaching forward'
         if plan['joint'] == 'wrist':
@@ -123,6 +127,18 @@ def _setup(plan, primary, supports, frame):
     return ' '.join(filter(None, parts)) + '.'
 
 
+def _compound(pattern):
+    first, second = COMPOUND_ACTIONS[pattern]
+
+    def label(action):
+        joint, motion, plane = action
+        direction = 'horizontal ' if plane == 'transverse' else ''
+        return f'{joint} {direction}{MOTION[motion]}'
+
+    start = first[0] if first[1:] == second[1:] else label(first)
+    return (start + ' and ' + label(second)).capitalize(), COMPOUND_CUES[pattern]
+
+
 def _action(plan, frame):
     joint, motion = plan['joint'], plan['motion']
     if motion == 'hold':
@@ -133,7 +149,7 @@ def _action(plan, frame):
     if plan['mode'] != 'effort':
         raise ValueError('Unsupported movement phase')
     if motion == 'compound':
-        action, verb = COMPOUND[plan['pattern']]
+        action, verb = _compound(plan['pattern'])
     else:
         plane = 'horizontal ' if joint == 'shoulder' and plan['plane'] == 'transverse' else ''
         action = joint.capitalize() + ' ' + plane + MOTION[motion]
@@ -159,7 +175,7 @@ def _action(plan, frame):
                 .replace('with soft elbow', 'with a soft elbow')
                 .replace('straight arm,', 'a straight arm,'))
     direction = DIRECTION[plan['travel']]
-    endpoint = 'the cuff' if frame.contact == 'cuff' else 'the load'
+    endpoint = f'the {frame.contact}' if frame.anchor else 'the load'
     if plan['position'] == 'hanging':
         suffix = ', then lower yourself with control.'
     elif plan['torso'] == 'moving':
@@ -184,6 +200,27 @@ def expected_load_side(extra):
     return extra.get('loadSide', 'none')
 
 
+def _fixed_cues(plan, frame):
+    """With a fixed hand the trunk, rather than a handheld load, travels up."""
+    pattern = plan['pattern']
+    if pattern == 'row':
+        setup = 'Start face up beneath low rings, arms straight, one ring in each hand and heels on the floor.'
+        effort = ('Keep your body straight and pull your chest up toward the rings, driving elbows back. '
+                  'Lower to straight arms under control.')
+    elif pattern == 'vertical_press':
+        setup = 'Support yourself upright above the rings on straight arms, rings beside your hips and feet clear.'
+        effort = ('Bend your elbows to lower your body within a comfortable range. '
+                  'Press down through both rings to raise your torso to straight arms.')
+    else:
+        surface = 'a stable flat bench' if frame.hands else 'the floor'
+        setup = f'Start in a straight plank with both hands on {surface} and toes on the floor.'
+        effort = ('Bend your elbows to lower your chest. Keep your body straight and press through '
+                  'both hands to raise your torso until your elbows are extended.')
+    if frame.contact == 'torso':
+        setup = 'Wear a secured weight vest. ' + setup
+    return setup, effort, _compound(pattern)[0] + '.'
+
+
 def compile_cues(plan, primary, supports, *, orientation=True, singular=True):
     """Only validated solver fields may supply instructions. Fail closed on new vocabulary."""
     frame = LoadFrame.parse(plan)
@@ -192,6 +229,12 @@ def compile_cues(plan, primary, supports, *, orientation=True, singular=True):
     try:
         if plan['pattern'] == 'carry':
             setup, execution, action = carry.cues(plan, primary)
+        elif frame.contact in ('body', 'torso') and plan['pattern'] in FIXED_BASES:
+            setup, execution, action = _fixed_cues(plan, frame)
+        elif frame.contact == 'torso' and plan['mode'] == 'cyclic':
+            setup = 'Stand tall wearing a secured weight vest with a clear path ahead.'
+            execution = 'Walk forward with steady alternating steps while keeping your trunk upright.'
+            action = 'Alternating hip and knee flexion and extension.'
         elif plan['pattern'] in rotation.MODES:
             setup, execution, action = rotation.cues(plan, primary)
         else:
@@ -224,7 +267,7 @@ def _extended_cues(plan, frame, setup, execution, action):
             setup = setup[:-1] + ' ' + placement + '.'
             first = execution.removesuffix(' under control.')
         if next_stage['motion'] == 'compound':
-            following, movement = COMPOUND[next_stage['pattern']]
+            following, movement = _compound(next_stage['pattern'])
             second = movement.lower()
         else:
             following = next_stage['joint'] + ' ' + MOTION[next_stage['motion']]
@@ -276,7 +319,7 @@ def oriented_action(plan, execution, *, singular=True):
             if following['joint'] == 'elbow':
                 return start + ' Curl to shoulder height, then straighten your elbows while standing.'
         return execution
-    if plan['pattern'] == 'horizontal_press':
+    if plan['pattern'] == 'horizontal_press' and plan['gripHands']:
         travel = ' and '.join(extra.get('travel', [plan['travel']]))
         return (f'Press the load {travel} from chest level, drawing your upper {arm} across your chest as you extend '
                 f'your {elbow}. Reverse the path under control.')

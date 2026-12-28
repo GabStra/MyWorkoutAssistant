@@ -1,0 +1,39 @@
+{
+  "seconds": 54.661,
+  "requests": 227,
+  "prompts": {
+    "You are a helpful assistant. Respond with valid ": 1,
+    "Classify reusable movements, not a person's work": 9,
+    "Independently verify the three instructions for ": 5,
+    "Return one valid JSON object.": 5,
+    "Supply only the missing instruction fields liste": 59,
+    "Independently verify setupCue and executionCue t": 102,
+    "Reconstruct literal movements from setup and exe": 44,
+    "Read only the requested fields of phase 1 (one-b": 2
+  },
+  "statuses": {
+    "200": 217,
+    "429": 10
+  },
+  "model": "deepseek-v4.1-flash",
+  "provider": "https://opencode.ai/zen/go/v1",
+  "argv": [
+    "exercise_library_generator.py",
+    "--equipment-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/final/equipment.json",
+    "--skip-capabilities",
+    "--structured-discovery",
+    "--output-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/final/library.json",
+    "--review-checkpoint-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/final/checkpoint.json",
+    "--inventory-cache-dir",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/final/cache",
+    "--max-workers",
+    "12",
+    "--audit-passes",
+    "1",
+    "--resume-planning-from",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/final/recovery/planning.json"
+  ]
+}

@@ -1,0 +1,734 @@
+[
+  {
+    "n": 3,
+    "verdict": "uncertain",
+    "reason": "Reaching forward while prone could put the arm overhead instead of hanging under the shoulder for a vertical scapular lift.",
+    "target": ""
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "verdict": "issue",
+    "reason": "The bar starts on rack hooks and the descent begins without lifting it clear or stepping back.",
+    "target": ""
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 36,
+    "verdict": "issue",
+    "reason": "The push press ends overhead without lowering the dumbbells to the shoulders for another rep.",
+    "target": ""
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 42,
+    "verdict": "issue",
+    "reason": "The catch lacks the above-parallel receiving position that defines a power clean, and no stand or reset follows.",
+    "target": ""
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 48,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 51,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 54,
+    "verdict": "issue",
+    "reason": "The push press ends overhead without a return to shoulder height.",
+    "target": ""
+  },
+  {
+    "n": 57,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 60,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 63,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 66,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 69,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Calves and tibialis alone omit the grip and upper traps primarily loaded in a farmer’s walk."
+  },
+  {
+    "n": 72,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 75,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 78,
+    "verdict": "uncertain",
+    "reason": "Reaching forward in a hinge leaves it unclear whether the bar hangs beneath the shoulders or is held out ahead.",
+    "target": ""
+  },
+  {
+    "n": 81,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 84,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 87,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 90,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 93,
+    "verdict": "uncertain",
+    "reason": "Pulling toward the station leaves the upper endpoint of a full pull-up unspecified.",
+    "target": ""
+  },
+  {
+    "n": 96,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 99,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 102,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 105,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 108,
+    "verdict": "issue",
+    "reason": "With both hands fixed on the bar, the cue omits the scapular depression that raises the body with locked elbows.",
+    "target": ""
+  },
+  {
+    "n": 111,
+    "verdict": "incomplete",
+    "reason": "Both cues are missing.",
+    "target": ""
+  },
+  {
+    "n": 114,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 117,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 120,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 123,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 126,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 129,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 132,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 135,
+    "verdict": "uncertain",
+    "reason": "Reaching forward while prone leaves the starting arm position unclear for a vertical row.",
+    "target": ""
+  },
+  {
+    "n": 138,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 141,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 144,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 147,
+    "verdict": "uncertain",
+    "reason": "The top-down soft-knee hinge reads like a Romanian deadlift. The intended bottom position is unclear.",
+    "target": ""
+  },
+  {
+    "n": 150,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 153,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 156,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 159,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 162,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 165,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 168,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 171,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 174,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 177,
+    "verdict": "uncertain",
+    "reason": "The initial elbow bend and bar location are unspecified, so the first extension and lowering endpoint are unclear.",
+    "target": ""
+  },
+  {
+    "n": 180,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 183,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 186,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 189,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 192,
+    "verdict": "issue",
+    "reason": "The cue calls for pulling the upper arms toward the torso from a fixed straight-arm hang without explaining scapular depression.",
+    "target": ""
+  },
+  {
+    "n": 195,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 198,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 201,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 204,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 207,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 210,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 213,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 216,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 219,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 222,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 225,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 228,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 231,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 234,
+    "verdict": "uncertain",
+    "reason": "The starting arm position is missing, leaving the outward return range of the fly unspecified.",
+    "target": ""
+  },
+  {
+    "n": 237,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 240,
+    "verdict": "issue",
+    "reason": "Setup already lowers into the split squat, then execution calls for another descent. The bar is never lifted clear of the rack.",
+    "target": ""
+  },
+  {
+    "n": 243,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 246,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 249,
+    "verdict": "uncertain",
+    "reason": "Reaching forward in a hinge leaves it unclear whether the weights hang beneath the shoulders or are held out ahead.",
+    "target": ""
+  },
+  {
+    "n": 252,
+    "verdict": "issue",
+    "reason": "The cue never places the dumbbell beside the leg in the defining suitcase position.",
+    "target": ""
+  },
+  {
+    "n": 255,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 258,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Loaded protraction primarily targets serratus anterior along the lateral rib cage, not the upper back."
+  },
+  {
+    "n": 261,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 264,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 267,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 270,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 273,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 276,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 279,
+    "verdict": "issue",
+    "reason": "The setup and movement omit wearing the weight vest.",
+    "target": ""
+  },
+  {
+    "n": 282,
+    "verdict": "issue",
+    "reason": "The rope moves down with no overhead arm position or facing direction, describing a pushdown instead of an overhead extension.",
+    "target": ""
+  },
+  {
+    "n": 285,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 288,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 291,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 294,
+    "verdict": "issue",
+    "reason": "The setup omits the defining bar position behind the legs.",
+    "target": ""
+  },
+  {
+    "n": 297,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 300,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 303,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 306,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 309,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 312,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 315,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 318,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 321,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 324,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 327,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 330,
+    "verdict": "issue",
+    "reason": "A slight forward lean leaves the outward raise mostly loading the side delts. A rear-delt fly needs a deeper hinge for horizontal abduction against gravity.",
+    "target": ""
+  },
+  {
+    "n": 333,
+    "verdict": "issue",
+    "reason": "The setup uses one dumbbell while the linked pair calls for two.",
+    "target": ""
+  },
+  {
+    "n": 336,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 339,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 342,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 345,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 348,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 351,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 354,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 357,
+    "verdict": "issue",
+    "reason": "Lowering the upper arms to seat height would bring the shoulders down near the hands and force excessive shoulder extension.",
+    "target": ""
+  },
+  {
+    "n": 360,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 363,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 366,
+    "verdict": "uncertain",
+    "reason": "Starting over the chest may mean the arm is already extended, leaving no upward press. The starting elbow position is unclear.",
+    "target": ""
+  }
+]

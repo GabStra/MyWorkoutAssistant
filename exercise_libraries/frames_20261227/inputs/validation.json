@@ -1,0 +1,382 @@
+[
+  {
+    "id": "V01",
+    "original": {
+      "setupCue": "Lie on your left side with the left knee bent for balance and your right leg straight in line with your trunk.",
+      "executionCue": "Keep the pelvis still. Raise the straight right leg toward the ceiling, then lower to the starting line.",
+      "jointAction": "The right hip abducts and returns to neutral."
+    },
+    "equivalent": {
+      "setupCue": "Rest on your left flank. Fold the lower knee and stretch the top leg along the long axis of your body.",
+      "executionCue": "With hips stacked, take the upper leg out to the side of your body against gravity. Bring it back in line.",
+      "jointAction": "Move the top thigh away from the midline in the frontal plane and back."
+    },
+    "foil": {
+      "setupCue": "Lie on your left side with the left knee bent for balance and your right leg straight in line with your trunk.",
+      "executionCue": "Keep the pelvis still. Swing the straight right leg toward your chest parallel to the floor, then return to the starting line.",
+      "jointAction": "The right hip flexes and returns to neutral."
+    },
+    "relation": "direction of the top thigh relative to the torso"
+  },
+  {
+    "id": "V02",
+    "original": {
+      "setupCue": "Lie on your back. Reach the right arm straight up over the shoulder, palm facing inward.",
+      "executionCue": "With a soft but fixed elbow, lower the arm in an arc toward the floor beyond your head. Reverse to vertical.",
+      "jointAction": "The right shoulder moves into greater flexion and returns."
+    },
+    "equivalent": {
+      "setupCue": "Face the ceiling with the right hand pointing at it above the shoulder. Turn the palm toward your midline.",
+      "executionCue": "Keep the small elbow bend unchanged. Trace a quarter circle next to your ear toward the ground overhead and retrace it.",
+      "jointAction": "Flex the shoulder overhead and bring the upper arm back over the joint."
+    },
+    "foil": {
+      "setupCue": "Lie on your back. Reach the right arm straight up over the shoulder, palm facing inward.",
+      "executionCue": "With a soft but fixed elbow, lower the arm in an arc out to your right toward the floor at shoulder height. Reverse to vertical.",
+      "jointAction": "The right shoulder moves into horizontal abduction and returns."
+    },
+    "relation": "travel of a raised arm in supine"
+  },
+  {
+    "id": "V03",
+    "original": {
+      "setupCue": "Hold an incline plank facing a sturdy bench, palms on the bench, legs wide.",
+      "executionCue": "Press through your left palm and touch the right hand to your chest. Put it back without turning your trunk.",
+      "jointAction": "The left arm bears the upper body while the right elbow bends."
+    },
+    "equivalent": {
+      "setupCue": "Place both hands on a stable bench with feet spread behind you and body straight.",
+      "executionCue": "Keep the torso square. Leave your left hand planted as you bring the free hand to your sternum and replace it.",
+      "jointAction": "Transfer upper-body support to the left arm during the right-hand reach."
+    },
+    "foil": {
+      "setupCue": "Hold an incline plank facing a sturdy bench, palms on the bench, legs wide.",
+      "executionCue": "Press through your right palm and touch the left hand to your chest. Put it back without turning your trunk.",
+      "jointAction": "The right arm bears the upper body while the left elbow bends."
+    },
+    "relation": "supporting versus reaching arm on a high bench"
+  },
+  {
+    "id": "V04",
+    "original": {
+      "setupCue": "Face a waist-high band anchor and hold the tensioned band at your waist in both hands.",
+      "executionCue": "Hold your elbows against your sides. Take a short step backward with each foot, then walk back to the start.",
+      "jointAction": "The legs move the body away from the anchor and back while the arms stay fixed to the trunk."
+    },
+    "equivalent": {
+      "setupCue": "Stand looking straight at the post, gripping the taut elastic at belt level with both hands.",
+      "executionCue": "Keep the grip at your belt and elbows tucked. Increase the gap between you and the post by one small step per foot, then retrace your steps.",
+      "jointAction": "Move the trunk and hands together farther from the post before returning."
+    },
+    "foil": {
+      "setupCue": "Face a waist-high band anchor and hold the tensioned band at your waist in both hands.",
+      "executionCue": "Hold your elbows against your sides. Take a short step forward with each foot, then walk back to the start.",
+      "jointAction": "The legs move the body toward the anchor and back while the arms stay fixed to the trunk."
+    },
+    "relation": "direction of whole-body travel relative to an anchor"
+  },
+  {
+    "id": "V05",
+    "original": {
+      "setupCue": "Stand with feet wide, holding a light dumbbell overhead in the right hand with the elbow straight.",
+      "executionCue": "Keep the arm vertical and hinge at the hips to reach the left hand down the left thigh. Stand back up.",
+      "jointAction": "The trunk inclines at the hips while the loaded arm stays vertical."
+    },
+    "equivalent": {
+      "setupCue": "With a broad stance, point your straight right arm at the ceiling with a light weight in hand.",
+      "executionCue": "Fold from the hip creases and slide the free hand toward the left knee, then rise. Keep the weight pointing at the ceiling.",
+      "jointAction": "Hip motion changes the trunk angle under an upright weighted arm."
+    },
+    "foil": {
+      "setupCue": "Stand with feet wide, holding a light dumbbell overhead in the right hand with the elbow straight.",
+      "executionCue": "Keep the arm in line with the trunk and hinge at the hips to reach the left hand down the left thigh. Stand back up.",
+      "jointAction": "The loaded arm inclines with the trunk as the hips hinge."
+    },
+    "relation": "moving load versus moving trunk under a fixed load"
+  },
+  {
+    "id": "V06",
+    "original": {
+      "setupCue": "Lie face up with both hips and knees at right angles and arms by your sides.",
+      "executionCue": "Keep the shoulders down. Curl the tailbone up slightly, bringing the knees toward the ribs, then uncurl.",
+      "jointAction": "Posterior pelvic tilt lifts the sacrum with the shoulder blades supported."
+    },
+    "equivalent": {
+      "setupCue": "On your back, hold the legs in tabletop and rest your arms alongside you.",
+      "executionCue": "Roll the bottom of the pelvis off the mat a little and set it back down. Leave your upper back heavy.",
+      "jointAction": "The pelvis rolls toward the rib cage while the upper trunk stays grounded."
+    },
+    "foil": {
+      "setupCue": "Lie face up with both hips and knees at right angles and arms by your sides.",
+      "executionCue": "Keep the tailbone down. Curl the shoulder blades up slightly, bringing the ribs toward the knees, then uncurl.",
+      "jointAction": "Upper trunk flexion lifts the shoulder blades with the sacrum supported."
+    },
+    "relation": "which end of the trunk curls from the mat"
+  },
+  {
+    "id": "V07",
+    "original": {
+      "setupCue": "Stand with both feet on a low step facing straight ahead. Use a rail lightly.",
+      "executionCue": "Leave the left foot on the step. Reach the right heel forward to tap the floor, then come back up.",
+      "jointAction": "The left knee flexes and extends under load as the right leg reaches."
+    },
+    "equivalent": {
+      "setupCue": "Start atop a shallow platform facing forward, fingertips resting on a railing.",
+      "executionCue": "Lower on the left leg until the opposite heel brushes the ground in front of the step. Rise to two feet.",
+      "jointAction": "The working leg stays planted on the left while the right heel descends."
+    },
+    "foil": {
+      "setupCue": "Stand with both feet on a low step facing straight ahead. Use a rail lightly.",
+      "executionCue": "Leave the right foot on the step. Reach the left heel forward to tap the floor, then come back up.",
+      "jointAction": "The right knee flexes and extends under load as the left leg reaches."
+    },
+    "relation": "first foot leaving a low platform"
+  },
+  {
+    "id": "V08",
+    "original": {
+      "setupCue": "Stand facing a wall with the right palm against it at shoulder level and the elbow straight.",
+      "executionCue": "Slide the hand straight up the wall and back down. Keep contact throughout.",
+      "jointAction": "The shoulder flexes overhead as the hand travels along the wall."
+    },
+    "equivalent": {
+      "setupCue": "Face a vertical surface with your extended right arm reaching forward and your palm flat on it at shoulder height.",
+      "executionCue": "Trace a vertical line toward the ceiling and return to the same spot without peeling the palm off.",
+      "jointAction": "Increase shoulder flexion while maintaining the hand against the surface."
+    },
+    "foil": {
+      "setupCue": "Stand facing a wall with the right palm against it at shoulder level and the elbow straight.",
+      "executionCue": "Pull the hand straight away from the wall toward the right shoulder and put it back at the same height.",
+      "jointAction": "The elbow flexes to draw the hand perpendicular to the wall and extends to replace it."
+    },
+    "relation": "motion perpendicular versus parallel to a wall"
+  },
+  {
+    "id": "V09",
+    "original": {
+      "setupCue": "Lie on the right side with knees bent, right elbow under the shoulder and left hand on the hip.",
+      "executionCue": "Press the right forearm and knees into the mat. Raise the hips into a straight shoulder-to-knee line and lower.",
+      "jointAction": "The trunk lifts laterally on the lower forearm and knees."
+    },
+    "equivalent": {
+      "setupCue": "Rest on your right flank with legs folded, lower elbow under the joint above it, top hand at your waist.",
+      "executionCue": "Keep the underside of the right lower arm on the floor. Push through it and your knees until shoulders, pelvis and knees line up, then sink back.",
+      "jointAction": "The right forearm remains the upper support as the pelvis rises and falls."
+    },
+    "foil": {
+      "setupCue": "Lie on the right side with knees bent, right elbow under the shoulder and left hand on the hip.",
+      "executionCue": "Press the right palm and knees into the mat, straightening the elbow as you raise the hips into a straight shoulder-to-knee line. Bend it as you lower.",
+      "jointAction": "The trunk lifts laterally on the lower hand and knees as the support elbow extends."
+    },
+    "relation": "support site under the lower arm"
+  },
+  {
+    "id": "V10",
+    "original": {
+      "setupCue": "Sit near the front of a bench with knees bent and both soles down.",
+      "executionCue": "Lift your left knee a few centimetres. Hold it there while you straighten and bend the right knee, then set the left foot down.",
+      "jointAction": "The left hip holds flexion while the right knee moves."
+    },
+    "equivalent": {
+      "setupCue": "Sit upright at the bench edge with feet flat beneath your knees.",
+      "executionCue": "Float the left thigh above the seat, keeping that knee bent. Kick the opposite foot forward and bring it back before lowering the hovering thigh.",
+      "jointAction": "Maintain the left hip lift through a cycle of right knee extension and flexion."
+    },
+    "foil": {
+      "setupCue": "Sit near the front of a bench with knees bent and both soles down.",
+      "executionCue": "Lift your right knee a few centimetres. Hold it there while you straighten and bend the left knee, then set the right foot down.",
+      "jointAction": "The right hip holds flexion while the left knee moves."
+    },
+    "relation": "fixed thigh versus moving thigh in a seated hold"
+  },
+  {
+    "id": "V11",
+    "original": {
+      "setupCue": "Lie face down on a high flat bench, with upper arms out to the sides at shoulder height, elbows bent to right angles and forearms hanging down.",
+      "executionCue": "Keep upper arms level with the bench. Rotate the forearms upward toward the head until nearly horizontal, then lower.",
+      "jointAction": "The shoulders externally rotate with fixed elbow angles."
+    },
+    "equivalent": {
+      "setupCue": "Rest chest down with elbows out in a T level with the shoulders. Let the hands hang below the elbows at ninety degrees.",
+      "executionCue": "Leave the elbows where they are and swing both hands toward the head end of the bench against gravity. Reverse the arc.",
+      "jointAction": "Turn the upper arms outward in their sockets while the elbows stay bent."
+    },
+    "foil": {
+      "setupCue": "Lie face down on a high flat bench, with upper arms out to the sides at shoulder height, elbows bent to right angles and forearms hanging down.",
+      "executionCue": "Keep upper arms level with the bench. Straighten the elbows so the hands swing out to either side until nearly horizontal, then bend them again.",
+      "jointAction": "The elbows extend and flex while shoulder rotation stays fixed."
+    },
+    "relation": "gravity-relative elbow excursion in prone"
+  },
+  {
+    "id": "V12",
+    "original": {
+      "setupCue": "Stand with your back to a wall a few inches behind you. Soften the knees and fold your arms across your chest.",
+      "executionCue": "Push your hips back until your buttocks touch the wall. Keep the upper back clear and stand again.",
+      "jointAction": "The hips flex as the pelvis translates backward toward the wall."
+    },
+    "equivalent": {
+      "setupCue": "Face away from a wall with a small gap behind your body, arms crossed and knees slightly bent.",
+      "executionCue": "Bow forward from the hips to tap the surface behind you with your seat. Return upright without letting your shoulder blades touch it.",
+      "jointAction": "The pelvis moves to the rear as the torso tilts forward at the hips."
+    },
+    "foil": {
+      "setupCue": "Stand with your back to a wall a few inches behind you. Soften the knees and fold your arms across your chest.",
+      "executionCue": "Keep your hips clear of the wall. Lean the whole body backward from the ankles until the upper back touches the wall, then return upright.",
+      "jointAction": "The trunk stays aligned with the thighs as the body rocks backward from the ankles."
+    },
+    "relation": "which part stays against the wall during a hinge"
+  },
+  {
+    "id": "V13",
+    "original": {
+      "setupCue": "Stand in a hip hinge with your back nearly parallel to the floor and both arms hanging below the shoulders.",
+      "executionCue": "Keeping the trunk still, sweep straight arms toward your hips until level with your back. Lower again.",
+      "jointAction": "The shoulders extend as the hands travel toward the pelvis."
+    },
+    "equivalent": {
+      "setupCue": "Tip forward until your torso is almost horizontal. Let both hands point at the ground.",
+      "executionCue": "Keep the spine angle constant. Raise the long arms backward alongside the torso, fingers pointing toward the feet, and let them descend.",
+      "jointAction": "Extend both upper arms to the sides of the trunk and return."
+    },
+    "foil": {
+      "setupCue": "Stand in a hip hinge with your back nearly parallel to the floor and both arms hanging below the shoulders.",
+      "executionCue": "Keeping the trunk still, sweep straight arms toward your ears until level with your back. Lower again.",
+      "jointAction": "The shoulders flex as the hands travel toward the head."
+    },
+    "relation": "arm direction relative to a forward-leaning trunk"
+  },
+  {
+    "id": "V14",
+    "original": {
+      "setupCue": "Stand with a light loop around your wrists, both arms reaching forward at chest height.",
+      "executionCue": "Keep your left fist directly in front of the left shoulder. Move the right arm out to the side and back.",
+      "jointAction": "The right shoulder horizontally abducts while the left arm holds steady."
+    },
+    "equivalent": {
+      "setupCue": "Reach both hands ahead at sternum level against a light elastic loop at the wrists.",
+      "executionCue": "Anchor the left hand in space. Widen the gap by sweeping the opposite hand to your right and return it to the front.",
+      "jointAction": "Only the right upper arm moves away from the midline in the horizontal plane."
+    },
+    "foil": {
+      "setupCue": "Stand with a light loop around your wrists, both arms reaching forward at chest height.",
+      "executionCue": "Keep your right fist directly in front of the right shoulder. Move the left arm out to the side and back.",
+      "jointAction": "The left shoulder horizontally abducts while the right arm holds steady."
+    },
+    "relation": "relative motion of the hands on a taut band"
+  },
+  {
+    "id": "V15",
+    "original": {
+      "setupCue": "Lie on your back holding a light dumbbell in each hand over your chest with elbows straight.",
+      "executionCue": "Bend both elbows until the backs of the upper arms rest on the floor. Pause there for two seconds, then press up.",
+      "jointAction": "The hold occurs at the lower end of the press with the elbows bent."
+    },
+    "equivalent": {
+      "setupCue": "Face the ceiling with two light weights at arm’s length above your sternum.",
+      "executionCue": "Lower until your upper arms meet the mat. Count two with the weights at their lowest point before driving them toward the ceiling.",
+      "jointAction": "Hold the bottom position before elbow extension begins."
+    },
+    "foil": {
+      "setupCue": "Lie on your back holding a light dumbbell in each hand over your chest with elbows straight.",
+      "executionCue": "Bend both elbows until the backs of the upper arms rest on the floor. Press up immediately and pause for two seconds over the chest.",
+      "jointAction": "The hold occurs at the upper end of the press with the elbows straight."
+    },
+    "relation": "location of the pause relative to gravity"
+  },
+  {
+    "id": "V16",
+    "original": {
+      "setupCue": "Face a high pulley and grasp its rope with both hands. Start with arms reaching diagonally up toward the anchor.",
+      "executionCue": "Keep a small fixed elbow bend. Sweep the hands down to the thighs and return to the diagonal.",
+      "jointAction": "Shoulder extension draws the hands down and away from the high anchor."
+    },
+    "equivalent": {
+      "setupCue": "Stand looking at the cable tower, holding the rope above eye level with both arms nearly straight.",
+      "executionCue": "Draw a long arc away from the overhead pulley until the rope ends reach your upper legs. Retrace the arc without changing the elbow bend.",
+      "jointAction": "The upper arms move from flexion toward the trunk with the elbow angles steady."
+    },
+    "foil": {
+      "setupCue": "Face a high pulley and grasp its rope with both hands. Start with arms reaching diagonally up toward the anchor.",
+      "executionCue": "Keep a small fixed elbow bend. Sweep the hands out to the sides to shoulder height and return to the diagonal.",
+      "jointAction": "The arms open laterally to a T rather than continuing down to the thighs."
+    },
+    "relation": "direction relative to a high pulley"
+  },
+  {
+    "id": "V17",
+    "original": {
+      "setupCue": "Lie with shoulder blades on a stable low bench, feet flat on the floor and hips raised in line with the shoulders and knees.",
+      "executionCue": "Leave the upper back on the bench. Sink the hips toward the floor and drive them back to the starting line.",
+      "jointAction": "The pelvis moves through hip flexion and extension around the supported upper back."
+    },
+    "equivalent": {
+      "setupCue": "Set up with your upper back across a low bench and both soles planted. Make a level bridge from knees to shoulders.",
+      "executionCue": "Keep the shoulder blades in contact as you let your belt line descend and press it upward again.",
+      "jointAction": "The trunk pivots on the bench while the hips bend and straighten."
+    },
+    "foil": {
+      "setupCue": "Lie with shoulder blades on a stable low bench, feet flat on the floor and hips raised in line with the shoulders and knees.",
+      "executionCue": "Keep the hips at their starting height. Curl the shoulder blades slightly off the bench and ease them back down.",
+      "jointAction": "The upper trunk flexes and returns while the pelvis maintains the bridge."
+    },
+    "relation": "head versus pelvis moving away from a bench"
+  },
+  {
+    "id": "V18",
+    "original": {
+      "setupCue": "Lie face up with arms spread, both feet lifted, hips and knees at ninety degrees and knees touching.",
+      "executionCue": "Keep both shoulders down. Lower the joined knees toward the floor on your right and return to center.",
+      "jointAction": "The pelvis rolls right while the upper back stays supported."
+    },
+    "equivalent": {
+      "setupCue": "Start on your back with legs in tabletop, thighs together and arms out wide.",
+      "executionCue": "Leave both shoulder blades heavy. Guide both knees together toward the mat on the same side as your right hand, then bring them above the hips.",
+      "jointAction": "Rotate the lower trunk toward the right around the stationary upper trunk."
+    },
+    "foil": {
+      "setupCue": "Lie face up with arms spread, both feet lifted, hips and knees at ninety degrees and knees touching.",
+      "executionCue": "Keep both shoulders down. Lower the joined knees toward the floor on your left and return to center.",
+      "jointAction": "The pelvis rolls left while the upper back stays supported."
+    },
+    "relation": "which side of the body approaches the floor"
+  },
+  {
+    "id": "V19",
+    "original": {
+      "setupCue": "Stand with the left shoulder nearest a post. Hold a taut chest-height resistance band from the post with both hands in front of the sternum.",
+      "executionCue": "Turn your chest to the right, taking the hands with it. Return to face forward without moving your feet.",
+      "jointAction": "The trunk rotates away from the anchor and returns."
+    },
+    "equivalent": {
+      "setupCue": "Place the band attachment on your left at breastbone height. Stand side-on with the grip centered ahead of your chest in both hands.",
+      "executionCue": "Keep both feet planted. Rotate your ribs and arms together away from the attachment, then unwind to center.",
+      "jointAction": "The upper body turns right relative to the fixed pelvis."
+    },
+    "foil": {
+      "setupCue": "Stand with the left shoulder nearest a post. Hold a taut chest-height resistance band from the post with both hands in front of the sternum.",
+      "executionCue": "Turn your chest to the left, taking the hands with it. Return to face forward without moving your feet.",
+      "jointAction": "The trunk rotates toward the anchor and returns."
+    },
+    "relation": "turning toward or away from a fixed post"
+  },
+  {
+    "id": "V20",
+    "original": {
+      "setupCue": "Start on hands and knees with each palm on a slider, hips over knees and shoulders over wrists.",
+      "executionCue": "Keep the knees in place. Slide both palms forward together, lengthening the reach, then pull the hands back under your shoulders.",
+      "jointAction": "The shoulders flex as the hands travel away from the grounded knees."
+    },
+    "equivalent": {
+      "setupCue": "Begin on all fours, with a gliding disc beneath each hand and the thighs upright.",
+      "executionCue": "Leave the knees where they are. Send both discs toward the head end of the mat and draw them back beneath you.",
+      "jointAction": "The hands translate forward and back around a stationary knee contact."
+    },
+    "foil": {
+      "setupCue": "Start on hands and knees with each palm on a slider, hips over knees and shoulders over wrists.",
+      "executionCue": "Keep both palms in place. Rock your hips back toward your heels, then bring the hips back over the knees.",
+      "jointAction": "The hips flex as the pelvis moves toward the heels with the hands stationary."
+    },
+    "relation": "which contact moves during a quadruped rock"
+  }
+]

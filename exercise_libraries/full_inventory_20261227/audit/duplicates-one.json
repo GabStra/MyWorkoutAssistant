@@ -1,0 +1,44 @@
+[
+  {
+    "n": 7,
+    "duplicateOf": 19,
+    "confidence": "uncertain",
+    "reason": "Both cue a full-hang chest-to-bar pull. Confirm whether the chin-up requires an underhand grip and the pull-up an overhand grip, since neither specifies hand orientation."
+  },
+  {
+    "n": 23,
+    "duplicateOf": 22,
+    "confidence": "uncertain",
+    "reason": "Both list hanging preparation and knees to chest. Clarify whether the tuck starts above the rings in straight-arm support or hanging below them as in 22."
+  },
+  {
+    "n": 32,
+    "duplicateOf": 29,
+    "confidence": "confirmed",
+    "reason": "Both raise and lower both heels on the floor while holding a ring at each side. Row 29 explicitly limits ring use to balance."
+  },
+  {
+    "n": 34,
+    "duplicateOf": 64,
+    "confidence": "confirmed",
+    "reason": "Both put the bar across the upper back, step backward and drive through the front foot to stand. Neither cue prescribes a separate same-leg block, and 64 specifies depth."
+  },
+  {
+    "n": 45,
+    "duplicateOf": 69,
+    "confidence": "uncertain",
+    "reason": "Both use fixed upper arms and a shoulder-width barbell grip on a flat bench. Confirm whether 45 lowers to the forehead as in 69 or behind the head at a different shoulder angle."
+  },
+  {
+    "n": 72,
+    "duplicateOf": 66,
+    "confidence": "uncertain",
+    "reason": "Both cue a standing close-bar hip hinge. Confirm whether 72 requires straighter knees or a different bottom position than 66."
+  },
+  {
+    "n": 166,
+    "duplicateOf": 188,
+    "confidence": "confirmed",
+    "reason": "Both start standing with two dumbbells at the sides, hinge with soft knees, lower along the legs and extend the hips. Row 166 gives no separate floor start or deeper knee bend."
+  }
+]

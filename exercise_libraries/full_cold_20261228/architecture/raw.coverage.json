@@ -1,0 +1,874 @@
+{
+  "retained": [
+    "8f3774f8-b14b-585a-a4cd-920525380030",
+    "9824bb25-4674-5fb4-a449-3b5ff017d71c",
+    "d48ece7b-9e5e-56a0-bd18-85d6cb2a2922",
+    "dfda3127-187a-577b-a5d2-b81c502e27e0",
+    "c4ac43d8-9867-598c-9445-19afaedf8abe",
+    "c14f555b-4288-57f2-8ea9-d680a20a15e5",
+    "57dacaf8-a2b4-59cf-98be-74044bf49ad4",
+    "b1f7d581-a559-515b-99a2-0b8259ceaad8",
+    "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+    "f81fe880-37cb-59bd-ad8e-42130833e0a4",
+    "d94dec53-3a06-5492-8d32-5e1fc0e72e3e",
+    "6cb04e62-d3f1-593c-b1b6-b01daefd6086",
+    "f3f348ec-c800-5fb6-beb9-6f2d1173ebeb",
+    "4e58364e-a57f-574b-a292-3222774c5fc7",
+    "5927d32e-0c83-5b18-be18-a1bf9e410daf",
+    "bc095e45-b949-57d3-aa8d-b3235a575ff1",
+    "f895cb71-9ebf-5248-a186-a484fa087f9d",
+    "9425385b-a1fe-57d3-b108-203dbc9491b5",
+    "885e2ff5-a3ed-54b9-bfae-c17526d90e3e",
+    "fe87940d-089b-522a-a1a7-f79adea03b9c",
+    "63ff6397-3750-51e6-aee1-014ab41176f4",
+    "c4ec5a7d-2fee-5283-8eae-efe11f63262b",
+    "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+    "8ff8191a-6612-50ce-b56b-f246cee5adeb",
+    "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+    "e748a3ed-02ae-5bd5-8a44-85f8be69f68c",
+    "efa72a97-f7aa-5b2c-9232-3d966ecee67e",
+    "096eeeaa-50ce-574c-a1d5-45e0b89bb5a6",
+    "7d17ea69-484c-5e1a-8951-7628051f028a",
+    "2fc73dcd-2b09-5fad-b474-9814087b0870",
+    "b95b909b-21e6-5407-b9be-6f0ce8d5c306",
+    "eb394730-6df7-5cd4-ad18-f69ade45bbbc",
+    "8d1eb1d6-9acc-564f-bfb9-7c9e918ab3d0",
+    "e79641ae-0dfa-556f-a86f-c6b0ccc98891",
+    "4c2a8ef5-2ffd-5140-a384-58016c830edc",
+    "b9924762-cef6-52a3-8ec9-051517076edc",
+    "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45",
+    "419bdf0d-cdd6-5a19-814f-1834ba66bc59",
+    "3d291227-2b73-5cbd-bc25-facf9814049d",
+    "853602ed-f15b-5bb8-8743-3d48f8382516",
+    "8600a516-939d-553b-8af2-19ee6d9ca23f",
+    "a9291cac-2f94-543e-ade2-b12897c5c1e2",
+    "9b615e89-2c78-59e7-b465-19786e1cfc5a",
+    "1d96cf74-0224-5edb-a624-19bd372a4e74",
+    "e4d4305d-c2f0-507c-aa71-d0c2fa2e8b5a",
+    "0e282510-7de6-5b44-992c-f7aa4b98a34c",
+    "c02de53b-b400-5b49-8828-c1a9ccaacd46",
+    "fe15d2d6-639a-536c-ae2c-f3e7ee4f801a",
+    "81383f3d-353e-54dd-8906-c16cdc92d9d1",
+    "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+    "af488d28-07d9-587b-babb-3a3c33007802",
+    "0c7a41b4-874e-5da2-b94f-5fe926123eb6",
+    "2998f5b3-9f08-56a5-b7ed-1dcd5df33f2b",
+    "6f0afa8e-9bcd-5c9c-b596-a489e21e82b6",
+    "2af85c9a-ee11-5fb2-a71f-d7cb8f0de200",
+    "f937cbac-c88d-5bf9-b72b-2bc2d086f784",
+    "dbdfe697-8627-5992-9323-c25455d5cc0e",
+    "5ae95ac2-c7b0-5f14-a42e-95fc75c28c37",
+    "a86b45b2-cf32-518c-b708-ffd509ccf9ff",
+    "5674631c-b0e8-591d-b766-f3b2a026ed4a",
+    "934815e2-2a2b-5475-baa2-01886d9ff4f6",
+    "88b6cfc0-9da1-514c-b5da-82a41c75cd02",
+    "7fad1963-47c4-5dd5-a7ef-59de5825d9f4",
+    "9582ca0e-b5a4-5118-b365-9bc2343b6fa8",
+    "5935470d-b9f3-5745-b092-1b74f7248cc6",
+    "0c95e248-c5bd-5c57-b0c4-951a0701b89f",
+    "01e914ca-06b4-56e7-9d28-9f6503778c33",
+    "87ca641a-f3b9-553d-b83b-363eddd7085f",
+    "5f741d31-eb75-5945-81cc-c7b6524620c1",
+    "d28d0b37-080d-522d-8775-f0f6408a59b6",
+    "a11f1539-819a-5c86-bdb9-208e219e3430",
+    "34df76d4-9ed2-5a0d-a8ef-a9f8a0b6e4f9",
+    "c4592f5b-252d-5322-9e3a-c58784216e0b",
+    "7848cdef-ebd9-5d97-85d3-12f4092d0f0d",
+    "5a66d8de-93e2-5f68-90e9-94b34834ec82",
+    "a411a5e4-b535-5ad9-b738-902d23b60ea1",
+    "2e158e39-1c7e-5691-8ac2-cf6e8226e304",
+    "dcc563a8-071c-5394-97ad-1fcc4099b1bd",
+    "f941b4db-ffb8-5694-a81d-c6e73c36fec7",
+    "2b2b4846-1577-5c24-91db-57ea6f7d955e",
+    "37e37309-5f47-5fb0-897e-9b3740bd9d00",
+    "33d1391d-867a-545e-81b2-c7fe57134887",
+    "8de092d3-b561-5728-9d0f-08dabb7a2717",
+    "4603c6b4-9b41-559c-9df0-dc50dd1bd9d2",
+    "04852e79-4ba5-5e95-8a08-1d6d5f69d967",
+    "ba5bcb01-c166-543b-a7a3-17fb9822e281",
+    "4e4b47fd-894e-587d-b9d7-a6851f5945c6",
+    "f0c3410e-a83b-5282-959b-d2598be32659",
+    "1cf9173d-60ef-56a1-af5c-d4da9a6b0c4e",
+    "6eeb435d-fa46-56d4-bdeb-46bf722e7880",
+    "0de708c2-fdc6-582a-9f31-799c929a966d",
+    "1469c32c-f7dc-5210-9084-9611e19e6095",
+    "822b8bea-7e36-5e55-9b4c-3a8200e084af",
+    "75868679-7db3-5bdb-883a-400be2cd5220",
+    "3872c112-40cb-56da-aa4c-5230e7b47a0f",
+    "b7833c17-b91f-534d-967c-95d587b88215",
+    "d9d1841e-72c4-56d9-bcdd-6326395231f5",
+    "7f45be32-a80a-582e-8e48-99010980be0f",
+    "63c820a9-2e6f-5ea0-8428-9343245a27e2",
+    "ba923bdf-7782-5410-b3bf-faa6f9729dc6",
+    "7b8c12d7-4fee-5ec0-90ff-40dd1f95a791",
+    "5efc5431-2ba9-50de-a63e-1414783c76e2",
+    "e0e3776a-9f28-5bde-aa15-0f612944da40",
+    "ff0cc0f0-383f-500d-b4d9-06a47427d55c",
+    "885b08a6-6311-5c04-8252-1ca58c1014cd",
+    "83b21050-0130-5eeb-b6fa-3846a7b04245",
+    "7a7c2f49-599b-5419-b3d9-82bd211ad667",
+    "a319e5c1-8585-572e-93cc-d76c195133a4",
+    "4ec16e86-c0ab-5fcf-803a-d2b068593340",
+    "3f7d86f9-eaf9-5c16-8c9e-03216116fa8d",
+    "cc6b9f2c-27f7-5249-a8dc-73df82087fc8",
+    "f9075a64-2b87-57ce-958e-f3acf96a5d35",
+    "ffa2bf56-5049-54fb-b1c7-75b362aa7ea1",
+    "72d03cfb-73e0-5e2c-af43-e4bd42409d09",
+    "90f54e69-612a-5ff2-a767-5a5679cced84",
+    "7a677d39-f4d3-55a9-9de3-4360201c0036",
+    "5ac24960-513a-5f58-9856-68fb00d2b62e",
+    "9e5377f6-a4b4-54df-8aba-79dc22adb477",
+    "472fb2b1-344c-51bf-8045-d5fb21070416",
+    "c9ef19e2-a1cc-5436-87d9-3c088f7952fe",
+    "5899d1dd-fc16-53ec-88b4-4127f86902d8",
+    "df397a68-57bf-5b8d-b17b-a8604c52b78b",
+    "8c0b164a-08fb-5e48-bc22-19f86bb74bcf",
+    "36c06cff-959b-5345-a2ee-5e77479b267e",
+    "7d40e02e-595f-5bab-a603-191ea85cf7b2",
+    "357931a5-0add-5b8c-9fdc-442185c4a766",
+    "b5189a83-5734-588a-bd4b-29b268b62c2e",
+    "052d0fa6-50bb-5dc4-98f3-267d587665f8",
+    "22d617dc-4e37-510a-b356-6f0017b880c0",
+    "00639b23-bbf1-5c75-99f3-e1f0f723a8d7",
+    "3a98fab7-ae36-59d0-82fb-f7124f5f4109"
+  ],
+  "unavailable": [],
+  "needsReview": [
+    {
+      "name": "Standing Barbell Calf Raise",
+      "retainedId": "bc095e45-b949-57d3-aa8d-b3235a575ff1",
+      "retainedName": "Barbell Standing Calf Raise",
+      "changes": {
+        "requiredAccessoryEquipmentIds": {
+          "retained": [
+            "31159650-e64d-47ba-95b3-a63ce301dbac"
+          ],
+          "proposed": []
+        },
+        "muscleGroups": {
+          "retained": [
+            "BACK_CALVES"
+          ],
+          "proposed": [
+            "BACK_CALVES",
+            "FRONT_CALVES"
+          ]
+        }
+      },
+      "proposedId": "f633f0f2-c6cc-5478-ad2f-6480fcb3d8ef",
+      "reasons": [
+        "Different tracking mode or support. Original retained."
+      ]
+    }
+  ],
+  "matched": [
+    {
+      "name": "Barbell Back Squat",
+      "retainedId": "9824bb25-4674-5fb4-a449-3b5ff017d71c",
+      "retainedName": "Barbell Back Squat",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_ADDUCTORS"
+          ],
+          "proposed": [
+            "FRONT_ADDUCTORS"
+          ]
+        }
+      },
+      "proposedId": "5a3c600f-c999-55d6-84b5-752d6578a3a4"
+    },
+    {
+      "name": "Barbell Bent-Over Row",
+      "retainedId": "d48ece7b-9e5e-56a0-bd18-85d6cb2a2922",
+      "retainedName": "Barbell Bent-Over Row",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_DELTOIDS",
+            "BACK_TRAPEZIUS",
+            "FRONT_BICEPS"
+          ],
+          "proposed": [
+            "BACK_DELTOIDS",
+            "BACK_LOWER_BACK",
+            "BACK_TRAPEZIUS",
+            "FRONT_BICEPS"
+          ]
+        }
+      },
+      "proposedId": "3ef8d9f3-3fb0-54b6-acf5-2421413d01b6"
+    },
+    {
+      "name": "Barbell Curl",
+      "retainedId": "c4ac43d8-9867-598c-9445-19afaedf8abe",
+      "retainedName": "Barbell Curl",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [],
+          "proposed": [
+            "FRONT_FOREARM"
+          ]
+        }
+      },
+      "proposedId": "bee658cf-bfbd-5e54-982f-df4b21d4ca1d"
+    },
+    {
+      "name": "Barbell Front Raise",
+      "retainedId": "57dacaf8-a2b4-59cf-98be-74044bf49ad4",
+      "retainedName": "Barbell Front Raise",
+      "changes": {},
+      "proposedId": "57dacaf8-a2b4-59cf-98be-74044bf49ad4"
+    },
+    {
+      "name": "Barbell Front Squat",
+      "retainedId": "b1f7d581-a559-515b-99a2-0b8259ceaad8",
+      "retainedName": "Barbell Front Squat",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "FRONT_QUADRICEPS"
+          ],
+          "proposed": [
+            "BACK_GLUTEAL",
+            "FRONT_QUADRICEPS"
+          ]
+        },
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_GLUTEAL"
+          ],
+          "proposed": [
+            "BACK_ADDUCTORS",
+            "BACK_LOWER_BACK",
+            "FRONT_ABS"
+          ]
+        }
+      },
+      "proposedId": "3587afed-8596-5d3e-8b1d-ec9bb3bbddbb"
+    },
+    {
+      "name": "Barbell Glute Bridge",
+      "retainedId": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+      "retainedName": "Barbell Glute Bridge",
+      "changes": {},
+      "proposedId": "70ae5c6f-6f53-5ee6-9574-400d761215d5"
+    },
+    {
+      "name": "Barbell Good Morning",
+      "retainedId": "f81fe880-37cb-59bd-ad8e-42130833e0a4",
+      "retainedName": "Barbell Good Morning",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_ADDUCTORS"
+          ],
+          "proposed": [
+            "BACK_LOWER_BACK"
+          ]
+        }
+      },
+      "proposedId": "998c5861-389f-5531-8d0b-8dc7ecf7c489"
+    },
+    {
+      "name": "Barbell Overhead Triceps Extension",
+      "retainedId": "f3f348ec-c800-5fb6-beb9-6f2d1173ebeb",
+      "retainedName": "Barbell Overhead Triceps Extension",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "FRONT_TRICEPS"
+          ],
+          "proposed": [
+            "BACK_TRICEPS"
+          ]
+        },
+        "secondaryMuscleGroups": {
+          "retained": [],
+          "proposed": [
+            "FRONT_DELTOIDS"
+          ]
+        }
+      },
+      "proposedId": "e1db9991-1948-5a20-acfd-3c946d844ad1"
+    },
+    {
+      "name": "Barbell Reverse Lunge",
+      "retainedId": "4e58364e-a57f-574b-a292-3222774c5fc7",
+      "retainedName": "Barbell Reverse Lunge",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_ADDUCTORS"
+          ],
+          "proposed": [
+            "FRONT_ADDUCTORS"
+          ]
+        }
+      },
+      "proposedId": "04ef9614-6cde-53cf-b777-08143d664579"
+    },
+    {
+      "name": "Barbell Skull Crusher",
+      "retainedId": "5927d32e-0c83-5b18-be18-a1bf9e410daf",
+      "retainedName": "Barbell Skull Crusher",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "BACK_TRICEPS"
+          ],
+          "proposed": [
+            "FRONT_TRICEPS"
+          ]
+        }
+      },
+      "proposedId": "a86b8a15-b4ed-533f-9036-6f806311ce5e"
+    },
+    {
+      "name": "Cable Crunch",
+      "retainedId": "fe87940d-089b-522a-a1a7-f79adea03b9c",
+      "retainedName": "Cable Crunch",
+      "changes": {},
+      "proposedId": "fe87940d-089b-522a-a1a7-f79adea03b9c"
+    },
+    {
+      "name": "Cable Face Pull",
+      "retainedId": "63ff6397-3750-51e6-aee1-014ab41176f4",
+      "retainedName": "Cable Face Pull",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_TRAPEZIUS",
+            "FRONT_BICEPS",
+            "FRONT_TRAPEZIUS"
+          ],
+          "proposed": [
+            "BACK_TRAPEZIUS"
+          ]
+        }
+      },
+      "proposedId": "01cb7569-906f-5ff1-b895-fbe8863f7bba"
+    },
+    {
+      "name": "Dumbbell Biceps Curl",
+      "retainedId": "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+      "retainedName": "Dumbbell Biceps Curl",
+      "changes": {},
+      "proposedId": "8edbecee-2207-5eb1-b6ab-df0eef95a790"
+    },
+    {
+      "name": "Dumbbell Fly",
+      "retainedId": "e748a3ed-02ae-5bd5-8a44-85f8be69f68c",
+      "retainedName": "Dumbbell Fly",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "FRONT_DELTOIDS"
+          ],
+          "proposed": [
+            "FRONT_DELTOIDS",
+            "FRONT_TRICEPS"
+          ]
+        }
+      },
+      "proposedId": "6325f62a-3a61-565a-a573-48445afa4625"
+    },
+    {
+      "name": "Dumbbell Front Squat",
+      "retainedId": "096eeeaa-50ce-574c-a1d5-45e0b89bb5a6",
+      "retainedName": "Dumbbell Front Squat",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "FRONT_ADDUCTORS"
+          ],
+          "proposed": [
+            "BACK_ADDUCTORS",
+            "BACK_LOWER_BACK"
+          ]
+        }
+      },
+      "proposedId": "ad78541c-6d52-5fa1-a043-c74716e3b22b"
+    },
+    {
+      "name": "Dumbbell Incline Curl",
+      "retainedId": "2fc73dcd-2b09-5fad-b474-9814087b0870",
+      "retainedName": "Dumbbell Incline Curl",
+      "changes": {},
+      "proposedId": "2fc73dcd-2b09-5fad-b474-9814087b0870"
+    },
+    {
+      "name": "Dumbbell Incline Fly",
+      "retainedId": "b95b909b-21e6-5407-b9be-6f0ce8d5c306",
+      "retainedName": "Dumbbell Incline Fly",
+      "changes": {},
+      "proposedId": "b95b909b-21e6-5407-b9be-6f0ce8d5c306"
+    },
+    {
+      "name": "Dumbbell Lateral Raise",
+      "retainedId": "e79641ae-0dfa-556f-a86f-c6b0ccc98891",
+      "retainedName": "Dumbbell Lateral Raise",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "FRONT_TRAPEZIUS"
+          ],
+          "proposed": [
+            "BACK_TRAPEZIUS"
+          ]
+        }
+      },
+      "proposedId": "324d51ae-189e-5ed4-94aa-9926ff2d3d6d"
+    },
+    {
+      "name": "Dumbbell Overhead Triceps Extension",
+      "retainedId": "4c2a8ef5-2ffd-5140-a384-58016c830edc",
+      "retainedName": "Dumbbell Overhead Triceps Extension",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "BACK_TRICEPS"
+          ],
+          "proposed": [
+            "FRONT_TRICEPS"
+          ]
+        }
+      },
+      "proposedId": "3da631fa-14e1-541d-b74c-7e4d3d97387e"
+    },
+    {
+      "name": "Dumbbell Pullover",
+      "retainedId": "b9924762-cef6-52a3-8ec9-051517076edc",
+      "retainedName": "Dumbbell Pullover",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "BACK_UPPER_BACK",
+            "FRONT_CHEST"
+          ],
+          "proposed": [
+            "FRONT_CHEST"
+          ]
+        },
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_DELTOIDS",
+            "BACK_TRICEPS"
+          ],
+          "proposed": [
+            "BACK_TRICEPS"
+          ]
+        }
+      },
+      "proposedId": "23a41f70-d332-525c-9dee-3ab3576387fd"
+    },
+    {
+      "name": "Dumbbell Rear Delt Fly",
+      "retainedId": "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45",
+      "retainedName": "Dumbbell Rear Delt Fly",
+      "changes": {},
+      "proposedId": "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45"
+    },
+    {
+      "name": "Dumbbell Side Bend",
+      "retainedId": "a9291cac-2f94-543e-ade2-b12897c5c1e2",
+      "retainedName": "Dumbbell Side Bend",
+      "changes": {},
+      "proposedId": "a9291cac-2f94-543e-ade2-b12897c5c1e2"
+    },
+    {
+      "name": "Dumbbell Skull Crusher",
+      "retainedId": "9b615e89-2c78-59e7-b465-19786e1cfc5a",
+      "retainedName": "Dumbbell Skull Crusher",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "FRONT_TRICEPS"
+          ],
+          "proposed": [
+            "BACK_TRICEPS"
+          ]
+        },
+        "secondaryMuscleGroups": {
+          "retained": [],
+          "proposed": [
+            "FRONT_DELTOIDS"
+          ]
+        }
+      },
+      "proposedId": "b5036e3d-9296-5d17-b037-d5d181c3956b"
+    },
+    {
+      "name": "Dumbbell Walking Lunge",
+      "retainedId": "0e282510-7de6-5b44-992c-f7aa4b98a34c",
+      "retainedName": "Dumbbell Walking Lunge",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "FRONT_ADDUCTORS"
+          ],
+          "proposed": [
+            "BACK_CALVES",
+            "FRONT_ADDUCTORS",
+            "FRONT_CALVES"
+          ]
+        }
+      },
+      "proposedId": "7f9c11f3-6f65-56c9-a0c9-c59f34bb9597"
+    },
+    {
+      "name": "Hanging Knee Raise",
+      "retainedId": "81383f3d-353e-54dd-8906-c16cdc92d9d1",
+      "retainedName": "Hanging Knee Raise",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [],
+          "proposed": [
+            "FRONT_OBLIQUES"
+          ]
+        }
+      },
+      "proposedId": "bd7bd4bf-c995-5606-b669-2c97b9a83b2c"
+    },
+    {
+      "name": "Incline Dumbbell Bench Press",
+      "retainedId": "2998f5b3-9f08-56a5-b7ed-1dcd5df33f2b",
+      "retainedName": "Incline Dumbbell Bench Press",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_TRICEPS",
+            "FRONT_DELTOIDS"
+          ],
+          "proposed": [
+            "FRONT_DELTOIDS",
+            "FRONT_TRICEPS"
+          ]
+        }
+      },
+      "proposedId": "7abbaf07-ebd6-5c50-914f-d6a7316daa82"
+    },
+    {
+      "name": "Kneeling Barbell Overhead Press",
+      "retainedId": "f937cbac-c88d-5bf9-b72b-2bc2d086f784",
+      "retainedName": "Kneeling Barbell Overhead Press",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_TRAPEZIUS",
+            "FRONT_TRAPEZIUS",
+            "FRONT_TRICEPS"
+          ],
+          "proposed": [
+            "FRONT_TRICEPS"
+          ]
+        }
+      },
+      "proposedId": "26f13caf-5e60-5af2-b5da-981a3daddca8"
+    },
+    {
+      "name": "Pull-Up",
+      "retainedId": "934815e2-2a2b-5475-baa2-01886d9ff4f6",
+      "retainedName": "Pull-Up",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_DELTOIDS",
+            "BACK_TRAPEZIUS",
+            "FRONT_BICEPS"
+          ],
+          "proposed": [
+            "BACK_DELTOIDS",
+            "BACK_FOREARM",
+            "FRONT_BICEPS"
+          ]
+        }
+      },
+      "proposedId": "82197050-fb95-5a07-ba3a-7b9d7ae97722"
+    },
+    {
+      "name": "Ring Push-Up",
+      "retainedId": "7fad1963-47c4-5dd5-a7ef-59de5825d9f4",
+      "retainedName": "Ring Push-Up",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_TRICEPS",
+            "FRONT_DELTOIDS"
+          ],
+          "proposed": [
+            "FRONT_DELTOIDS",
+            "FRONT_TRICEPS"
+          ]
+        }
+      },
+      "proposedId": "e79a8b5f-2bfa-54d4-98fd-99ba37979bf1"
+    },
+    {
+      "name": "Ring-Assisted Squat",
+      "retainedId": "87ca641a-f3b9-553d-b83b-363eddd7085f",
+      "retainedName": "Ring-Assisted Squat",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_ADDUCTORS"
+          ],
+          "proposed": [
+            "BACK_LOWER_BACK",
+            "FRONT_ADDUCTORS"
+          ]
+        }
+      },
+      "proposedId": "e61e90da-4718-5021-923c-d16f6c7321ab"
+    },
+    {
+      "name": "Single-Arm Dumbbell Curl",
+      "retainedId": "8de092d3-b561-5728-9d0f-08dabb7a2717",
+      "retainedName": "Single-Arm Dumbbell Curl",
+      "changes": {},
+      "proposedId": "8de092d3-b561-5728-9d0f-08dabb7a2717"
+    },
+    {
+      "name": "Single-Arm Dumbbell Hammer Curl",
+      "retainedId": "ba5bcb01-c166-543b-a7a3-17fb9822e281",
+      "retainedName": "Single-Arm Dumbbell Hammer Curl",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "BACK_FOREARM",
+            "FRONT_BICEPS"
+          ],
+          "proposed": [
+            "FRONT_BICEPS"
+          ]
+        },
+        "secondaryMuscleGroups": {
+          "retained": [],
+          "proposed": [
+            "FRONT_FOREARM"
+          ]
+        }
+      },
+      "proposedId": "b8d5f4ed-8bde-5338-b138-4e3317f8da1d"
+    },
+    {
+      "name": "Single-Arm Dumbbell Overhead Press",
+      "retainedId": "4e4b47fd-894e-587d-b9d7-a6851f5945c6",
+      "retainedName": "Single-Arm Dumbbell Overhead Press",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_TRICEPS"
+          ],
+          "proposed": [
+            "FRONT_TRICEPS"
+          ]
+        }
+      },
+      "proposedId": "a4c7c13a-6440-5d4a-b4a6-7600c9d0d270"
+    },
+    {
+      "name": "Single-Arm Dumbbell Shrug",
+      "retainedId": "1469c32c-f7dc-5210-9084-9611e19e6095",
+      "retainedName": "Single-Arm Dumbbell Shrug",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "FRONT_TRAPEZIUS"
+          ],
+          "proposed": [
+            "BACK_TRAPEZIUS"
+          ]
+        },
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_NECK"
+          ],
+          "proposed": []
+        }
+      },
+      "proposedId": "614edcaf-1ca2-52c3-bea9-1d9576cd2125"
+    },
+    {
+      "name": "Single-Arm Dumbbell Triceps Kickback",
+      "retainedId": "3872c112-40cb-56da-aa4c-5230e7b47a0f",
+      "retainedName": "Single-Arm Dumbbell Triceps Kickback",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "BACK_TRICEPS"
+          ],
+          "proposed": [
+            "FRONT_TRICEPS"
+          ]
+        },
+        "secondaryMuscleGroups": {
+          "retained": [],
+          "proposed": [
+            "BACK_DELTOIDS"
+          ]
+        }
+      },
+      "proposedId": "91025975-feeb-5890-bf4b-98a304b3c050"
+    },
+    {
+      "name": "Single-Dumbbell Front Raise",
+      "retainedId": "ba923bdf-7782-5410-b3bf-faa6f9729dc6",
+      "retainedName": "Single-Dumbbell Front Raise",
+      "changes": {},
+      "proposedId": "ba923bdf-7782-5410-b3bf-faa6f9729dc6"
+    },
+    {
+      "name": "Single-Dumbbell Lateral Raise",
+      "retainedId": "7b8c12d7-4fee-5ec0-90ff-40dd1f95a791",
+      "retainedName": "Single-Dumbbell Lateral Raise",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [
+            "BACK_TRAPEZIUS",
+            "FRONT_TRAPEZIUS"
+          ],
+          "proposed": [
+            "BACK_TRAPEZIUS"
+          ]
+        }
+      },
+      "proposedId": "5009b201-630f-5dff-9698-0f6fc51b7ad3"
+    },
+    {
+      "name": "Single-Leg Dumbbell Calf Raise",
+      "retainedId": "885b08a6-6311-5c04-8252-1ca58c1014cd",
+      "retainedName": "Single-Leg Single-Dumbbell Calf Raise",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "BACK_CALVES"
+          ],
+          "proposed": [
+            "FRONT_CALVES"
+          ]
+        }
+      },
+      "proposedId": "d4e3cc69-946a-5ed3-87ca-01aa5c574b55"
+    },
+    {
+      "name": "Single-Leg Single-Dumbbell Romanian Deadlift",
+      "retainedId": "ff0cc0f0-383f-500d-b4d9-06a47427d55c",
+      "retainedName": "Single-Leg Dumbbell Romanian Deadlift",
+      "changes": {
+        "secondaryMuscleGroups": {
+          "retained": [],
+          "proposed": [
+            "BACK_LOWER_BACK"
+          ]
+        }
+      },
+      "proposedId": "6955b3ed-6ec1-52ed-bb03-56451fc7eb3b"
+    },
+    {
+      "name": "Standing Overhead Dumbbell Triceps Extension",
+      "retainedId": "f9075a64-2b87-57ce-958e-f3acf96a5d35",
+      "retainedName": "Standing Overhead Dumbbell Triceps Extension",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "BACK_TRICEPS",
+            "FRONT_TRICEPS"
+          ],
+          "proposed": [
+            "BACK_TRICEPS"
+          ]
+        },
+        "secondaryMuscleGroups": {
+          "retained": [],
+          "proposed": [
+            "FRONT_DELTOIDS"
+          ]
+        }
+      },
+      "proposedId": "a1a601d9-8707-5368-b5d2-c1f596c5a019"
+    },
+    {
+      "name": "Weighted Vest Ring Push-Up",
+      "retainedId": "357931a5-0add-5b8c-9fdc-442185c4a766",
+      "retainedName": "Weighted Vest Ring Push-Up",
+      "changes": {},
+      "proposedId": "357931a5-0add-5b8c-9fdc-442185c4a766"
+    },
+    {
+      "name": "Weighted Vest Squat",
+      "retainedId": "22d617dc-4e37-510a-b356-6f0017b880c0",
+      "retainedName": "Weighted Vest Squat",
+      "changes": {},
+      "proposedId": "22d617dc-4e37-510a-b356-6f0017b880c0"
+    },
+    {
+      "name": "Weighted Vest Standing Calf Raise",
+      "retainedId": "00639b23-bbf1-5c75-99f3-e1f0f723a8d7",
+      "retainedName": "Weighted Vest Standing Calf Raise",
+      "changes": {
+        "muscleGroups": {
+          "retained": [
+            "BACK_CALVES"
+          ],
+          "proposed": [
+            "FRONT_CALVES"
+          ]
+        }
+      },
+      "proposedId": "6640e18a-cda2-542b-9e8f-895b965116b1"
+    }
+  ],
+  "added": [
+    "Barbell Reverse Curl",
+    "Barbell Romanian Deadlift",
+    "Barbell Shrug",
+    "Barbell Split Squat",
+    "Bent-Over Barbell Scapular Retraction",
+    "Bulgarian Split Squat",
+    "Cable Rope Pushdown",
+    "Cable Rope Scapular Retraction",
+    "Cable Single Arm Reverse Fly",
+    "Cable Single Arm Scapular Protraction",
+    "Cable Single Arm Scapular Retraction",
+    "Cable Single-Arm Lat Pulldown",
+    "Cable Single-Arm Row",
+    "Dumbbell Bench Press",
+    "Dumbbell Calf Raise",
+    "Dumbbell Deadlift",
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Scapular Retraction",
+    "Dumbbell Shoulder Press",
+    "Dumbbell Squat to Biceps Curl",
+    "Dumbbell Wrist Extension",
+    "Elevated Ring Row",
+    "Goblet Squat",
+    "Hanging Knee Hold",
+    "Incline Bench Dumbbell Front Raise",
+    "Incline Bench Dumbbell Shrug",
+    "Incline Dumbbell Overhead Triceps Extension",
+    "Incline Dumbbell Shoulder Press",
+    "Incline Push-Up",
+    "Kneeling Cable Rope Overhead Triceps Extension",
+    "Nordic Hamstring Curl",
+    "Prone Dumbbell Row",
+    "Ring Dip",
+    "Ring Plank",
+    "Ring Pull-Up",
+    "Seated Barbell Wrist Extension",
+    "Single-Arm Cable Diagonal Chest Press",
+    "Single-Arm Dumbbell Bench Press",
+    "Single-Arm Dumbbell Floor Fly",
+    "Single-Arm Dumbbell Floor Press",
+    "Single-Arm Dumbbell Reverse Wrist Curl",
+    "Single-Arm Dumbbell Scapular Protraction",
+    "Single-Arm Dumbbell Scapular Retraction",
+    "Single-Dumbbell Hip Thrust",
+    "Single-Dumbbell Reverse Lunge",
+    "Single-Leg Standing Calf Raise with Ring Support",
+    "Standing Barbell Reverse Wrist Curl",
+    "Stationary Bike Pedaling",
+    "Weighted Vest Pull-Up",
+    "Weighted Vest Single-Leg Calf Raise"
+  ]
+}

@@ -1,0 +1,1688 @@
+[
+  {
+    "row": {
+      "n": 7,
+      "primary": null,
+      "name": "Chin-Up",
+      "tracking": "BODY_WEIGHT",
+      "accessories": [
+        "Pull-Up Station"
+      ],
+      "primaryMuscles": [
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondary": [
+        "FRONT_BICEPS",
+        "BACK_DELTOIDS"
+      ],
+      "percentage": 100.0,
+      "setupCue": "Hang from the pull-up station by gripping the bar with both hands, body extended and shoulders set.",
+      "executionCue": "Pull the chest toward the bar by driving the elbows down and back, then lower under control to a full hang.",
+      "jointAction": "Shoulder adduction and elbow flexion and scapula depression",
+      "laterality": "bilateral",
+      "demands": [
+        "grip",
+        "unsupported_trunk"
+      ],
+      "support": "suspended",
+      "preparation": "hanging",
+      "patterns": [
+        "vertical_pull"
+      ],
+      "planes": [
+        "frontal",
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 7,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Chin-up identifies a supinated bar pull with a full hanging return.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 7,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "Neither cue specifies the underhand grip that distinguishes this chin-up from 19.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 21,
+      "primary": null,
+      "name": "Ring Chin-Up",
+      "tracking": "BODY_WEIGHT",
+      "accessories": [
+        "Rings"
+      ],
+      "primaryMuscles": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondary": [
+        "BACK_LOWER_BACK",
+        "BACK_TRAPEZIUS",
+        "FRONT_BICEPS"
+      ],
+      "percentage": 100.0,
+      "setupCue": "Hang from the rings with a firm grip, arms extended and shoulders active; keep the body steady before beginning the pull.",
+      "executionCue": "Pull the chest toward the rings by driving the elbows down and back, then lower under control to the hanging position.",
+      "jointAction": "Shoulder extension and elbow flexion and scapula depression",
+      "laterality": "bilateral",
+      "demands": [
+        "grip",
+        "unsupported_trunk"
+      ],
+      "support": "suspended",
+      "preparation": "hanging",
+      "patterns": [
+        "vertical_pull"
+      ],
+      "planes": [
+        "sagittal",
+        "frontal"
+      ]
+    },
+    "a": {
+      "n": 21,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Ring chin-up permits supination and full controlled descent.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 21,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "The ring grip is unspecified throughout, leaving out the chin-up supination.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 34,
+      "primary": "Barbell",
+      "name": "Barbell Back Rack Lunge",
+      "tracking": "WEIGHT",
+      "accessories": [
+        "Squat Rack"
+      ],
+      "primaryMuscles": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondary": [
+        "FRONT_ADDUCTORS"
+      ],
+      "percentage": null,
+      "setupCue": "Stand upright with the barbell across the shoulders in a squat rack; set feet hip-width apart and brace the trunk.",
+      "executionCue": "Unrack the barbell and step one foot back, then lower the back knee toward the floor and drive through the front foot to return to standing.",
+      "laterality": "unilateral",
+      "demands": [
+        "axial_loading",
+        "balance",
+        "unsupported_trunk"
+      ],
+      "support": "unsupported",
+      "patterns": [
+        "lunge"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 34,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Back rack and backward step create a loaded reverse lunge.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 34,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "The upper-back bar, backward step and front-foot return match 64, which specifies depth.",
+      "duplicateOf": 64
+    }
+  },
+  {
+    "row": {
+      "n": 45,
+      "primary": "Barbell",
+      "name": "Barbell French Press",
+      "tracking": "WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "FRONT_TRICEPS"
+      ],
+      "secondary": [
+        "FRONT_DELTOIDS"
+      ],
+      "percentage": null,
+      "setupCue": "Lie supine on flat bench, grip barbell with both hands at shoulder width, elbows bent overhead.",
+      "executionCue": "Extend elbows to press bar upward, keeping upper arms still and shoulders stable; lower under control.",
+      "jointAction": "Elbow extension and shoulder stabilization",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat",
+      "patterns": [
+        "isolation"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 45,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Fixed overhead upper arms allow lying elbow extension and return.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 45,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "This is the same flat bench fixed-upper-arm barbell elbow extension with no distinct endpoint specified.",
+      "duplicateOf": 69
+    }
+  },
+  {
+    "row": {
+      "n": 46,
+      "primary": "Barbell",
+      "name": "Barbell Front Rack Carry",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "FRONT_ABS",
+        "FRONT_OBLIQUES",
+        "BACK_LOWER_BACK"
+      ],
+      "secondary": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRAPEZIUS",
+        "BACK_TRAPEZIUS",
+        "FRONT_QUADRICEPS"
+      ],
+      "percentage": null,
+      "setupCue": "Rack a barbell across the front of the shoulders with elbows high, hands gripping the bar, and stance set.",
+      "executionCue": "Walk with controlled steps while keeping the torso braced and the bar stable in the front rack.",
+      "jointAction": "Trunk anti extension and trunk anti rotation and shoulder stabilization",
+      "laterality": "bilateral",
+      "demands": [
+        "axial_loading",
+        "balance",
+        "grip",
+        "unsupported_trunk"
+      ],
+      "support": "unsupported",
+      "patterns": [
+        "carry"
+      ]
+    },
+    "a": {
+      "n": 46,
+      "verdict": "uncertain",
+      "category": "tracking",
+      "reason": "A carry needs the weight logger to represent steps or distance per set. Its units are unspecified.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 46,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "A high-elbow front rack loads trunk stabilization while walking.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 70,
+      "primary": "Barbell",
+      "name": "Barbell Snatch-Grip Deadlift",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING",
+        "BACK_LOWER_BACK",
+        "BACK_UPPER_BACK",
+        "FRONT_QUADRICEPS"
+      ],
+      "secondary": [
+        "BACK_TRAPEZIUS",
+        "FRONT_ADDUCTORS",
+        "BACK_FOREARM"
+      ],
+      "percentage": null,
+      "setupCue": "Stand with feet wide, grip bar outside knees with straight arms, chest up, hinge back, and brace trunk.",
+      "executionCue": "Drive through feet to extend hips and knees, keep bar close, stand tall, then control bar back down with hinge.",
+      "jointAction": "Hip extension and knee extension and trunk stabilization",
+      "laterality": "bilateral",
+      "patterns": [
+        "hinge"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 70,
+      "verdict": "uncertain",
+      "category": "identity",
+      "reason": "How wide are the hands? Outside the knees in a wide stance may still fall short of snatch grip.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 70,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "The wide stance and grip outside knees do not specify a snatch-width hand position.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 72,
+      "primary": "Barbell",
+      "name": "Barbell Stiff-Legged Deadlift",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "BACK_HAMSTRING",
+        "BACK_GLUTEAL"
+      ],
+      "secondary": [
+        "BACK_LOWER_BACK",
+        "BACK_ADDUCTORS"
+      ],
+      "percentage": null,
+      "setupCue": "Stand with feet hip-width, hold the barbell against the thighs with an overhand grip, and brace the trunk",
+      "executionCue": "Push hips back while keeping the bar close, then drive hips forward to return to standing with the trunk braced",
+      "jointAction": "Hip extension and trunk stabilization",
+      "laterality": "bilateral",
+      "demands": [
+        "axial_loading",
+        "grip"
+      ],
+      "support": "unsupported",
+      "patterns": [
+        "hinge"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 72,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Stiff legs define a straighter-knee hinge with a controlled standing return.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 72,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "No cue keeps the knees nearly straight to distinguish this hinge from 66.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 73,
+      "primary": "Barbell",
+      "name": "Barbell Suitcase Carry",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "FRONT_OBLIQUES",
+        "BACK_LOWER_BACK"
+      ],
+      "secondary": [
+        "FRONT_FOREARM",
+        "BACK_TRAPEZIUS"
+      ],
+      "percentage": null,
+      "setupCue": "Stand tall holding a barbell at one side with one grip, arm straight and weight close to the thigh; brace before moving.",
+      "executionCue": "Walk with controlled steps while resisting side bend and rotation, keeping the trunk upright and the loaded side stable.",
+      "jointAction": "Trunk stabilization and shoulder stabilization",
+      "laterality": "unilateral",
+      "demands": [
+        "grip",
+        "unsupported_trunk"
+      ],
+      "support": "unsupported",
+      "patterns": [
+        "carry"
+      ]
+    },
+    "a": {
+      "n": 73,
+      "verdict": "uncertain",
+      "category": "tracking",
+      "reason": "Check whether load tracking records steps or distance for the unilateral walk.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 73,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "One-sided bar carriage challenges lateral trunk stability during walking.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 76,
+      "primary": "Barbell",
+      "name": "Barbell Zercher Squat",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondary": [
+        "BACK_ADDUCTORS",
+        "FRONT_ABS",
+        "BACK_LOWER_BACK"
+      ],
+      "percentage": null,
+      "setupCue": "Hold bar in elbow creases, hands under bar, elbows tight; brace core and stand tall.",
+      "executionCue": "Descend by flexing hips and knees, keep chest up, then drive through feet to stand.",
+      "jointAction": "Hip extension and knee extension and ankle dorsiflexion",
+      "laterality": "bilateral",
+      "demands": [
+        "axial_loading",
+        "unsupported_trunk"
+      ],
+      "support": "unsupported",
+      "patterns": [
+        "squat"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 76,
+      "verdict": "issue",
+      "category": "mechanics",
+      "reason": "Hands underneath a bar already in both elbow creases conflict with the flexed-arm cradle.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 76,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "The elbow cradle provides anterior loading through squat descent and ascent.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 96,
+      "primary": "Cable",
+      "name": "Incline Seated Cable Rope Scapular Protraction",
+      "tracking": "WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "FRONT_CHEST"
+      ],
+      "secondary": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRAPEZIUS",
+        "BACK_UPPER_BACK"
+      ],
+      "percentage": null,
+      "setupCue": "Sit on an inclined bench gripping the cable rope with both hands with arms extended in front of your chest and the pulley behind you.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load forward, then reverse without swinging your arms.",
+      "jointAction": "Scapula protraction.",
+      "laterality": "bilateral",
+      "preparation": "seated",
+      "patterns": [
+        "isolation"
+      ],
+      "planes": [
+        "transverse"
+      ]
+    },
+    "a": {
+      "n": 96,
+      "verdict": "uncertain",
+      "category": "equipment",
+      "reason": "Can both ends reach straight arms around the backrest and body from a single rear attachment?",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 96,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "Straight-elbow scapular glide primarily recruits serratus anterior, with no chest adduction to justify pec dominance.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 110,
+      "primary": "Cable",
+      "name": "Single-Arm Cable Scapular Protraction",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "FRONT_CHEST"
+      ],
+      "secondary": [
+        "FRONT_TRAPEZIUS"
+      ],
+      "percentage": null,
+      "setupCue": "Stand gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+      "executionCue": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load forward, then reverse without swinging your arm.",
+      "jointAction": "Scapula protraction.",
+      "demands": [
+        "unsupported_trunk"
+      ],
+      "support": "unsupported"
+    },
+    "a": {
+      "n": 110,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Rear cable tension directly opposes the straight-arm shoulder reach.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 110,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "Straight-arm scapular protraction primarily loads serratus anterior, with no pec-driven arm sweep.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 129,
+      "primary": "Dumbbell",
+      "name": "Single-Arm Dumbbell Hollow-Body Floor Press",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "FRONT_CHEST"
+      ],
+      "secondary": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS",
+        "FRONT_ABS",
+        "FRONT_OBLIQUES"
+      ],
+      "percentage": null,
+      "setupCue": "Lie supine on the floor holding one dumbbell over the chest with the free arm and legs positioned to keep the lower back pressed down.",
+      "executionCue": "Brace the trunk, lower the dumbbell toward the floor beside the chest, then press it back up while keeping the ribs down.",
+      "jointAction": "Shoulder horizontal adduction and elbow extension and trunk anti extension",
+      "laterality": "unilateral",
+      "support": "floor",
+      "preparation": "floor",
+      "patterns": [
+        "horizontal_press"
+      ],
+      "planes": [
+        "transverse",
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 129,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Sustained lumbar contact adds anti-extension work to the single-arm press.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 129,
+      "verdict": "uncertain",
+      "category": "identity",
+      "reason": "Clarify whether shoulders and legs hover, since grounded limbs with a flat lumbar spine could simply recreate 126.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 130,
+      "primary": "Dumbbell",
+      "name": "Single-Arm Dumbbell Lying External Rotation",
+      "tracking": "WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "BACK_DELTOIDS"
+      ],
+      "secondary": [
+        "BACK_TRAPEZIUS"
+      ],
+      "percentage": null,
+      "setupCue": "Lie supine on a flat bench holding one dumbbell in the working hand. Keep the working elbow bent and tucked close to the side.",
+      "executionCue": "Rotate the shoulder externally against the dumbbell, keeping the elbow stable and close to the side throughout. Return under control.",
+      "jointAction": "Shoulder external rotation and elbow stabilization",
+      "laterality": "unilateral",
+      "support": "bench",
+      "bench": "flat",
+      "patterns": [
+        "rotation"
+      ],
+      "planes": [
+        "transverse"
+      ]
+    },
+    "a": {
+      "n": 130,
+      "verdict": "issue",
+      "category": "mechanics",
+      "reason": "Supine with elbow tucked, gravity assists outward rotation beyond a vertical forearm.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 130,
+      "verdict": "uncertain",
+      "category": "mechanics",
+      "reason": "Supine rotation needs an inward forearm start to lift against gravity, while moving outward from vertical is gravity-assisted.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 140,
+      "primary": "Dumbbell",
+      "name": "Single-Arm Dumbbell Supine Scapular Protraction",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "FRONT_CHEST"
+      ],
+      "secondary": [],
+      "percentage": null,
+      "setupCue": "Lie face up on the floor holding one dumbbell with one hand with arm extended in front of your chest.",
+      "executionCue": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load up, then reverse without swinging your arm.",
+      "jointAction": "Scapula protraction.",
+      "laterality": "unilateral",
+      "demands": [
+        "grip"
+      ],
+      "support": "floor",
+      "preparation": "floor",
+      "patterns": [
+        "isolation"
+      ],
+      "planes": [
+        "transverse"
+      ]
+    },
+    "a": {
+      "n": 140,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Supine straight-arm reaching lifts the weight through scapular motion.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 140,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "Straight-elbow upward reach is serratus-driven protraction, with chest alone assigned primary.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 156,
+      "primary": "Dumbbell",
+      "name": "Two-Hand Incline Dumbbell Scapular Protraction",
+      "tracking": "WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "FRONT_CHEST"
+      ],
+      "secondary": [
+        "FRONT_DELTOIDS",
+        "BACK_TRAPEZIUS"
+      ],
+      "percentage": null,
+      "setupCue": "Lie face up on an inclined bench holding one dumbbell with both hands with arms extended in front of your chest.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula protraction.",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "incline",
+      "patterns": [
+        "isolation"
+      ],
+      "planes": [
+        "transverse"
+      ]
+    },
+    "a": {
+      "n": 156,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Both hands can reach one weight upward from inclined supine support.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 156,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "The upward straight-arm scapular reach primarily trains serratus anterior rather than chest adduction.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 158,
+      "primary": "Dumbbell Pair",
+      "name": "Dumbbell Bench Scapular Protraction",
+      "tracking": "WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "FRONT_CHEST"
+      ],
+      "secondary": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "percentage": null,
+      "setupCue": "Lie face up on a flat bench holding two dumbbells with both hands with arms extended in front of your chest.",
+      "executionCue": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+      "jointAction": "Scapula protraction.",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat"
+    },
+    "a": {
+      "n": 158,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Extended elbows keep the paired bench reach scapular.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 158,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "The straight-arm bench reach is scapular protraction driven by serratus anterior, with chest assigned primary.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 183,
+      "primary": "Dumbbell Pair",
+      "name": "Dumbbell Push Press",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "FRONT_DELTOIDS",
+        "BACK_DELTOIDS"
+      ],
+      "secondary": [
+        "FRONT_TRICEPS",
+        "BACK_TRICEPS",
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL",
+        "FRONT_ABS",
+        "BACK_TRAPEZIUS",
+        "FRONT_TRAPEZIUS"
+      ],
+      "percentage": null,
+      "setupCue": "Stand with feet hip-width apart, hold a dumbbell at each shoulder with elbows slightly forward, and brace the trunk.",
+      "executionCue": "Dip at knees and hips, drive through legs, and press both dumbbells overhead to lockout, then lower to shoulders.",
+      "jointAction": "Shoulder flexion and elbow extension and ankle plantarflexion and knee extension",
+      "laterality": "bilateral",
+      "demands": [
+        "overhead_stability",
+        "unsupported_trunk"
+      ],
+      "support": "unsupported",
+      "patterns": [
+        "vertical_press"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 183,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Leg dip and drive precede pressing and a shoulder reset.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 183,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "The posterior deltoids are marked primary despite the forward-elbow overhead drive favoring anterior deltoids.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 192,
+      "primary": "Dumbbell Pair",
+      "name": "Dumbbell Shoulder Press",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "FRONT_DELTOIDS",
+        "BACK_DELTOIDS"
+      ],
+      "secondary": [
+        "FRONT_TRICEPS",
+        "BACK_TRICEPS",
+        "FRONT_TRAPEZIUS",
+        "BACK_TRAPEZIUS"
+      ],
+      "percentage": null,
+      "setupCue": "Stand holding a dumbbell in each hand at shoulder height with palms facing forward and feet flat.",
+      "executionCue": "Press both dumbbells overhead by flexing the shoulders and extending the elbows, keeping the trunk braced and feet flat, then lower under control.",
+      "jointAction": "Shoulder flexion and elbow extension and trunk stabilization",
+      "laterality": "bilateral",
+      "demands": [
+        "overhead_stability",
+        "unsupported_trunk"
+      ],
+      "support": "unsupported",
+      "patterns": [
+        "vertical_press"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 192,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Both weights return to shoulder level after a strict standing press.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 192,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "Posterior deltoids are marked primary for shoulder flexion despite their opposing extension action.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 201,
+      "primary": "Dumbbell Pair",
+      "name": "Dumbbell Standing Triceps Extension",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "BACK_TRICEPS"
+      ],
+      "secondary": [],
+      "percentage": null,
+      "setupCue": "Stand tall holding a dumbbell in each hand, arms raised so the dumbbells sit overhead; brace the trunk.",
+      "executionCue": "Keep the elbows pointing forward and extend them to lift the dumbbells, then lower under control.",
+      "jointAction": "Elbow extension",
+      "laterality": "bilateral",
+      "demands": [
+        "overhead_stability"
+      ],
+      "support": "unsupported",
+      "patterns": [
+        "isolation"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 201,
+      "verdict": "uncertain",
+      "category": "mechanics",
+      "reason": "Are elbows initially bent? Starting at overhead lockout would leave no extension to perform.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 201,
+      "verdict": "issue",
+      "category": "mechanics",
+      "reason": "Starting overhead and extending immediately omits bending the elbows behind the head to load the triceps.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 261,
+      "primary": null,
+      "name": "Bench Glute Bridge",
+      "tracking": "BODY_WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "BACK_GLUTEAL"
+      ],
+      "secondary": [
+        "BACK_HAMSTRING"
+      ],
+      "percentage": 40,
+      "setupCue": "Lie supine on the floor with knees bent, feet flat, and arms resting beside the body.",
+      "executionCue": "Drive through heels to lift hips, extending hips until the torso and thighs align, then lower under control.",
+      "jointAction": "Hip extension",
+      "laterality": "bilateral",
+      "patterns": [
+        "hinge"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 261,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "All contacts remain on the floor despite the named and linked bench.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 261,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "The entire bridge is performed on the floor with no bench contact.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 263,
+      "primary": null,
+      "name": "Bench Side Plank",
+      "tracking": "COUNTDOWN",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "FRONT_OBLIQUES"
+      ],
+      "secondary": [],
+      "percentage": null,
+      "setupCue": "Lie on one side with forearm on the floor under the shoulder, legs extended, and feet stacked.",
+      "executionCue": "Lift hips to form a straight line from head to feet and hold steady, then lower with control.",
+      "jointAction": "Trunk stabilization and hip stabilization",
+      "laterality": "unilateral",
+      "demands": [
+        "unsupported_trunk"
+      ],
+      "patterns": [
+        "isometric"
+      ]
+    },
+    "a": {
+      "n": 263,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The side plank uses the floor and stacked feet with no bench contact.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 263,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "Forearm and feet remain on the floor and the named bench never supports the plank.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 264,
+      "primary": null,
+      "name": "Bench Single-Leg Step-Up",
+      "tracking": "BODY_WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondary": [],
+      "percentage": 75.0,
+      "setupCue": "Stand facing a flat bench, one foot planted on its surface and the other on the floor.",
+      "executionCue": "Drive through the top foot to rise onto the bench, then lower the working leg under control and repeat.",
+      "jointAction": "Hip extension and knee extension and ankle dorsiflexion",
+      "laterality": "unilateral",
+      "support": "unsupported",
+      "patterns": [
+        "step"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 264,
+      "verdict": "uncertain",
+      "category": "equipment",
+      "reason": "Check whether this bench permits concentrated dynamic stepping on its surface.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 264,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "The same one-foot ascent and lowering as 265 allows repeated same-side reps without a distinct free-leg task.",
+      "duplicateOf": 265
+    }
+  },
+  {
+    "row": {
+      "n": 265,
+      "primary": null,
+      "name": "Bench Step-Up",
+      "tracking": "BODY_WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondary": [],
+      "percentage": 75,
+      "setupCue": "Stand facing a flat bench with one foot on its surface and the other on the floor.",
+      "executionCue": "Drive through the bench foot to rise, then lower under control and alternate legs as desired.",
+      "jointAction": "Hip extension and knee extension and ankle dorsiflexion",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "patterns": [
+        "step"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 265,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "Each ascent loads one leading foot and optional alternation conflicts with bilateral classification.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 265,
+      "verdict": "uncertain",
+      "category": "equipment",
+      "reason": "Confirm the adjustable bench is rated and stable for standing step-ups on its pad.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 269,
+      "primary": null,
+      "name": "Pull-Up Bar Active Hang",
+      "tracking": "COUNTDOWN",
+      "accessories": [
+        "Pull-Up Station"
+      ],
+      "primaryMuscles": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondary": [
+        "BACK_TRAPEZIUS",
+        "BACK_LOWER_BACK"
+      ],
+      "percentage": null,
+      "setupCue": "Grip the pull-up bar with both hands and hang with the arms extended and the body aligned.",
+      "executionCue": "Hold the active hang by keeping the shoulders engaged and the trunk steady without swinging.",
+      "jointAction": "Shoulder stabilization and scapula stabilization",
+      "laterality": "bilateral",
+      "support": "suspended",
+      "preparation": "hanging",
+      "patterns": [
+        "isometric"
+      ]
+    },
+    "a": {
+      "n": 269,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Active shoulder engagement is the focus of this hang instead of grip endurance.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 269,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Both timed straight-arm bar hangs engage the shoulders and keep the body steady without distinct scapular positioning.",
+      "duplicateOf": 20
+    }
+  },
+  {
+    "row": {
+      "n": 271,
+      "primary": null,
+      "name": "Pull-Up Bar Hanging Straight-Leg Raise",
+      "tracking": "BODY_WEIGHT",
+      "accessories": [
+        "Pull-Up Station"
+      ],
+      "primaryMuscles": [
+        "FRONT_ABS"
+      ],
+      "secondary": [
+        "FRONT_QUADRICEPS"
+      ],
+      "percentage": 55,
+      "setupCue": "Hang from the pull-up bar with an overhand grip, legs together and body still before starting.",
+      "executionCue": "Keeping legs straight and together, raise them by flexing the trunk and hips while stabilizing the scapulae, then lower under control.",
+      "jointAction": "Trunk flexion and hip flexion and scapula stabilization",
+      "laterality": "bilateral",
+      "demands": [
+        "grip",
+        "unsupported_trunk"
+      ],
+      "support": "suspended",
+      "preparation": "hanging",
+      "patterns": [
+        "flexion"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 271,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Both use a hanging bar leg raise with trunk and hip flexion and a controlled return.",
+      "duplicateOf": 11
+    },
+    "b": {
+      "n": 271,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "The explicit straight-knee lever and overhand grip narrow the unspecified leg and grip positions in 11.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 275,
+      "primary": null,
+      "name": "Ring German Hang",
+      "tracking": "COUNTDOWN",
+      "accessories": [
+        "Rings"
+      ],
+      "primaryMuscles": [
+        "FRONT_CHEST",
+        "FRONT_DELTOIDS"
+      ],
+      "secondary": [
+        "FRONT_BICEPS"
+      ],
+      "percentage": null,
+      "setupCue": "Grip both rings and hang with arms straight, then rotate shoulders back into extension while staying suspended and controlled.",
+      "executionCue": "Maintain the German hang position with shoulders extended and elbows straight, keeping the body suspended and controlled without swinging.",
+      "jointAction": "Shoulder extension and shoulder stabilization and elbow extension and wrist stabilization",
+      "laterality": "bilateral",
+      "demands": [
+        "axial_loading",
+        "grip",
+        "overhead_stability",
+        "unsupported_trunk"
+      ],
+      "patterns": [
+        "isometric"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 275,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "A suspended straight-arm shoulder-extension hold matches German hang demands.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 275,
+      "verdict": "issue",
+      "category": "mechanics",
+      "reason": "The entry omits turning the body through inversion to reach behind-body shoulder extension from a free hang.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 276,
+      "primary": null,
+      "name": "Ring Hollow Hold",
+      "tracking": "COUNTDOWN",
+      "accessories": [
+        "Rings"
+      ],
+      "primaryMuscles": [
+        "FRONT_ABS"
+      ],
+      "secondary": [
+        "FRONT_OBLIQUES"
+      ],
+      "percentage": null,
+      "setupCue": "Grip a ring in each hand, set hands by the hips, and lift the legs and shoulders off the floor with feet suspended between the rings.",
+      "executionCue": "Press the lower back toward the floor, keep the ribs down, and hold the hollow shape without letting the feet touch.",
+      "jointAction": "Trunk anti extension and hip flexion and scapula stabilization",
+      "laterality": "bilateral",
+      "demands": [
+        "grip",
+        "unsupported_trunk"
+      ],
+      "patterns": [
+        "isometric"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 276,
+      "verdict": "uncertain",
+      "category": "mechanics",
+      "reason": "Clarify whether feet hover freely or use ring support while both hands hold the rings by the hips.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 276,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "A supine hollow hold can keep legs hovering between low rings gripped beside the hips.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 283,
+      "primary": null,
+      "name": "Ring Skin-the-Cat",
+      "tracking": "BODY_WEIGHT",
+      "accessories": [
+        "Rings"
+      ],
+      "primaryMuscles": [
+        "FRONT_ABS",
+        "FRONT_OBLIQUES",
+        "BACK_LOWER_BACK"
+      ],
+      "secondary": [
+        "BACK_GLUTEAL",
+        "BACK_DELTOIDS",
+        "FRONT_DELTOIDS"
+      ],
+      "percentage": 70.0,
+      "setupCue": "Hang from rings with arms straight and legs together, maintaining a firm grip.",
+      "executionCue": "Lift knees and roll hips up and back through a controlled inversion, then reverse the path to return to a straight hang.",
+      "jointAction": "Trunk flexion and trunk extension and hip flexion and hip extension",
+      "laterality": "bilateral",
+      "demands": [
+        "grip",
+        "overhead_stability",
+        "unsupported_trunk"
+      ],
+      "support": "suspended",
+      "preparation": "hanging",
+      "patterns": [
+        "other"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 283,
+      "verdict": "issue",
+      "category": "mechanics",
+      "reason": "Reversing at inversion omits travel beyond it into shoulder extension.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 283,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "Reversing at inversion omits passing the legs through into the extended-shoulder hang that defines skin-the-cat.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 284,
+      "primary": null,
+      "name": "Ring Support Hold",
+      "tracking": "COUNTDOWN",
+      "accessories": [
+        "Rings"
+      ],
+      "primaryMuscles": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondary": [
+        "FRONT_TRICEPS",
+        "FRONT_CHEST",
+        "BACK_TRAPEZIUS"
+      ],
+      "percentage": null,
+      "setupCue": "Press up on the rings with arms straight, hands turned out, and body held still.",
+      "executionCue": "Hold the support position with shoulders pressed down and elbows locked, keeping the body steady throughout the hold.",
+      "jointAction": "Shoulder flexion and elbow extension and scapula depression and trunk stabilization",
+      "laterality": "bilateral",
+      "demands": [
+        "grip",
+        "overhead_stability",
+        "unsupported_trunk"
+      ],
+      "support": "suspended",
+      "patterns": [
+        "isometric"
+      ],
+      "planes": [
+        "sagittal",
+        "frontal"
+      ]
+    },
+    "a": {
+      "n": 284,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Straight arms and depressed shoulders sustain a timed turned-out ring support.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 284,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "Hands support the body below the shoulders, conflicting with the overhead stability demand.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 303,
+      "primary": "Barbell",
+      "name": "Barbell Seated Row",
+      "tracking": "WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondary": [
+        "BACK_DELTOIDS",
+        "BACK_TRAPEZIUS",
+        "FRONT_BICEPS",
+        "BACK_FOREARM"
+      ],
+      "percentage": null,
+      "setupCue": "Sit on flat bench, feet planted. Grip barbell with both hands, arms extended, torso inclined forward.",
+      "executionCue": "Pull bar toward lower chest by driving elbows back, squeeze shoulder blades, then lower under control.",
+      "jointAction": "Shoulder extension and elbow flexion and scapula retraction",
+      "laterality": "bilateral",
+      "support": "bench",
+      "preparation": "seated",
+      "bench": "flat",
+      "patterns": [
+        "row"
+      ],
+      "planes": [
+        "sagittal",
+        "transverse"
+      ]
+    },
+    "a": {
+      "n": 303,
+      "verdict": "uncertain",
+      "category": "mechanics",
+      "reason": "Verify the forward torso angle and knee clearance for the rigid bar to pass the thighs during the seated row.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 303,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "A forward torso lean and bar beyond the knees allow a seated gravity-resisted row.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 311,
+      "primary": "Barbell",
+      "name": "Barbell Upright Row",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "BACK_DELTOIDS",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondary": [
+        "FRONT_BICEPS"
+      ],
+      "percentage": null,
+      "setupCue": "Stand and hold the bar with both hands at shoulder-width, arms extended in front of the thighs.",
+      "executionCue": "Pull the bar upward by elevating the shoulders and flexing the elbows, then lower under control.",
+      "jointAction": "Shoulder elevation and elbow flexion",
+      "laterality": "bilateral",
+      "support": "unsupported",
+      "patterns": [
+        "vertical_pull"
+      ],
+      "planes": [
+        "frontal",
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 311,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Elbows bend and shoulders elevate to draw the bar up from the thighs.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 311,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "Posterior deltoids are marked primary for an upward shoulder lift lacking rearward arm movement.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 330,
+      "primary": "Dumbbell",
+      "name": "Dumbbell Bench-Supported Single-Arm Bent-Over Row",
+      "tracking": "WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondary": [
+        "BACK_DELTOIDS",
+        "FRONT_BICEPS",
+        "BACK_FOREARM"
+      ],
+      "percentage": null,
+      "setupCue": "Lie prone on a flat bench with chest supported, hold one dumbbell in the working hand, and let the arm hang below the bench.",
+      "executionCue": "Pull the dumbbell toward the ribcage by driving the elbow back and retracting the scapula, then lower under control to the hanging start.",
+      "jointAction": "Shoulder extension and elbow flexion and scapula retraction",
+      "laterality": "unilateral",
+      "demands": [
+        "grip"
+      ],
+      "support": "bench",
+      "bench": "flat",
+      "patterns": [
+        "row"
+      ],
+      "planes": [
+        "sagittal",
+        "transverse"
+      ]
+    },
+    "a": {
+      "n": 330,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Pulling to the ribcage changes the elbow path from the hip-directed braced row.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 330,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "The prescribed fully prone chest-supported row repeats the posture of 135 instead of a supported bent-over stance.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 342,
+      "primary": "Dumbbell",
+      "name": "Single-Arm Dumbbell Prone W-Raise",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "BACK_TRAPEZIUS",
+        "BACK_DELTOIDS"
+      ],
+      "secondary": [
+        "BACK_UPPER_BACK"
+      ],
+      "percentage": null,
+      "setupCue": "Lie face down on the floor holding one dumbbell in one hand, with the working arm angled into a W shape and the elbow bent.",
+      "executionCue": "Lift the dumbbell off the floor by abducting the shoulder, keeping the elbow bent and the trunk still; pause briefly, then lower under control.",
+      "jointAction": "Shoulder abduction",
+      "laterality": "unilateral",
+      "support": "floor",
+      "preparation": "floor",
+      "patterns": [
+        "isolation"
+      ]
+    },
+    "a": {
+      "n": 342,
+      "verdict": "issue",
+      "category": "mechanics",
+      "reason": "In prone position simple abduction sweeps along the floor rather than lifting a bent W arm off it.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 342,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "Raising a bent W arm off the floor while prone requires horizontal abduction or external rotation, not frontal abduction.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 365,
+      "primary": "Dumbbell Pair",
+      "name": "Dumbbell Incline Y-Raise",
+      "tracking": "WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "BACK_DELTOIDS"
+      ],
+      "secondary": [
+        "BACK_TRAPEZIUS"
+      ],
+      "percentage": null,
+      "setupCue": "Lie chest down on an incline bench, hold a dumbbell in each hand with arms hanging straight down.",
+      "executionCue": "Raise arms out and up in a Y shape by abducting shoulders, then lower with control.",
+      "jointAction": "Shoulder abduction",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "incline",
+      "patterns": [
+        "isolation"
+      ],
+      "planes": [
+        "frontal"
+      ]
+    },
+    "a": {
+      "n": 365,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Inclined prone support allows both weights to rise diagonally into a Y.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 365,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "The prone overhead Y depends on scapular upward rotation yet lists posterior deltoids as the sole primary muscle.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 366,
+      "primary": "Dumbbell Pair",
+      "name": "Dumbbell Jm Press",
+      "tracking": "WEIGHT",
+      "accessories": [
+        "Adjustable Bench"
+      ],
+      "primaryMuscles": [
+        "FRONT_TRICEPS"
+      ],
+      "secondary": [
+        "FRONT_CHEST",
+        "FRONT_DELTOIDS"
+      ],
+      "percentage": null,
+      "setupCue": "Lie faceup on a flat bench holding a dumbbell in each hand above shoulders with elbows bent.",
+      "executionCue": "Extend elbows to press dumbbells upward, then bend elbows to lower with control.",
+      "jointAction": "Elbow extension and shoulder flexion",
+      "laterality": "bilateral",
+      "support": "bench",
+      "bench": "flat",
+      "patterns": [
+        "extension"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 366,
+      "verdict": "uncertain",
+      "category": "identity",
+      "reason": "Specify the elbow travel and lowering target that separate the JM press from a lying triceps extension.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 366,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "Generic elbow extension above the shoulders lacks the JM press descent toward the upper chest with elbow travel.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 368,
+      "primary": "Dumbbell Pair",
+      "name": "Dumbbell Plank Pull-Through",
+      "tracking": "WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "FRONT_OBLIQUES",
+        "FRONT_ABS"
+      ],
+      "secondary": [
+        "FRONT_DELTOIDS",
+        "BACK_LOWER_BACK"
+      ],
+      "percentage": null,
+      "setupCue": "Start in a forearm plank, feet wide, one hand gripping a dumbbell on the floor under the chest.",
+      "executionCue": "Drag the dumbbell sideways under the chest, then return it; keep hips level and avoid twisting.",
+      "jointAction": "Trunk anti rotation and shoulder stabilization",
+      "laterality": "unilateral",
+      "demands": [
+        "grip",
+        "unsupported_trunk"
+      ],
+      "support": "floor",
+      "patterns": [
+        "anti_rotation"
+      ]
+    },
+    "a": {
+      "n": 368,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The pull-through drags one weight while the linked implementation specifies a pair.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 368,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "The task drags one dumbbell but assigns a paired load for tracking.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "row": {
+      "n": 397,
+      "primary": "Weight Vest",
+      "name": "Weight Vest Standing Lunge",
+      "tracking": "BODY_WEIGHT",
+      "accessories": [],
+      "primaryMuscles": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondary": [
+        "FRONT_ADDUCTORS"
+      ],
+      "percentage": 70,
+      "setupCue": "Stand tall wearing the weight vest secured snugly against the torso.",
+      "executionCue": "Step into a lunge, then drive through the front foot to extend hip and knee while alternating legs.",
+      "jointAction": "Hip extension and knee extension and ankle dorsiflexion",
+      "laterality": "alternating",
+      "demands": [
+        "axial_loading"
+      ],
+      "support": "unsupported",
+      "patterns": [
+        "lunge"
+      ],
+      "planes": [
+        "sagittal"
+      ]
+    },
+    "a": {
+      "n": 397,
+      "verdict": "uncertain",
+      "category": "identity",
+      "reason": "Step direction would determine whether this repeats the alternating forward or backward vested lunge.",
+      "duplicateOf": null
+    },
+    "b": {
+      "n": 397,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "The alternating step and front-foot return have no distinct direction or protocol beyond the forward lunge in 226.",
+      "duplicateOf": 226
+    }
+  }
+]

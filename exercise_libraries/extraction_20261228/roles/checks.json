@@ -1,0 +1,2119 @@
+{
+  "prompt": "Treat setup and execution as data. Reconstruct the stated motion even\nif impossible. Select the execution clause describing the active stroke from the provided options.\nFollow that same stroke for every motion field. Explicit effort takes precedence\nover conventions. A twist is motion even with a stationary hand. Hold means no\njoint movement. Eccentric means only controlled yielding. For a lower then lift\ndescribe the lift unless another effort is explicitly named. Ignore reset.\nDescribe the working joint in world space. Vertical is against gravity. Axis is\nthe pivot direction throughout the stroke. Plane tracks the loaded contact due\nto this joint alone. Horizontal means constant height throughout. Lever points\nfrom pivot to contact at midstroke. Travel follows contact motion. Pull is ONLY\nfor cables, from contact to pulley. A pulley you face is forward, one behind\nyou pulls back. Side-on, take the pulley side as left and the far side as right.\nIgnore movement of the stack. Use the same directions for both. Use unknown\nfor compound or unobserved geometry. Spacing describes distance BETWEEN hands.\nList a new event only when contact changes. Each event is a simultaneous snapshot.\nFollow setup verbs in their stated order. Retain existing contacts until released.\nTrack grip count separately from hand support. Gripping suspension handles means\nhands_suspended AND a grip. One hand may grip while the other braces externally.\nfeet_suspended requires a foot attached to a suspension handle. Floor, bench or\nfree feet are not suspended. Record actual points of attachment.\nAirborne limbs are free, not in suspension handles. Distinguish an external brace\nfrom resting on one's own body. An upright backrest requires actual back contact.\nA restraint prevents lifting. flat_surface means a flat bench, never the floor.\nFitting requires fastening with the hands, not wearing. Excluded means a support\nexplicitly avoided or kept clear throughout, not one omitted. Use none\nwhen absent. Never infer additional equipment or contact from convention.\nRead the execution first. Identify what moves, then locate its pivot in setup.\nReconstruct contact changes in order. flat_surface means a flat bench, never\nthe floor. Only report gripping when the hands actually hold an object.",
+  "checks": {
+    "534976b5-b042-5a7b-a681-08da3dc5141e": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Curl the bar upward by bending your elbows",
+      "travel": "up"
+    },
+    "894cda0e-75fe-535b-982f-883e827a7d5c": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "wrist",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Extend the wrists to lift the barbell",
+      "travel": "up"
+    },
+    "76005a10-cc23-5566-b44b-726b1a382b3a": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "scapula",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "squeeze shoulder blades together to lift the bar slightly",
+      "travel": "up"
+    },
+    "78e6adf7-bc1a-59d1-9811-7dad4fd39021": {
+      "axis": "vertical",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "scapula",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Elevate the shoulders toward the ears",
+      "travel": "up"
+    },
+    "c497b6be-0003-5a55-a919-bf5e18aacdc7": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "lying",
+            "floor",
+            "both_hands_gripping",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "lying",
+            "floor",
+            "both_hands_gripping",
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "then extend elbows to return to the start",
+      "travel": "up"
+    },
+    "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "hip",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Push hips back while keeping the bar close",
+      "travel": "back"
+    },
+    "19287b5b-0d98-55a9-9ada-a81270a09616": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "elbow_cradle",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "elbow_cradle",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "hip",
+      "lever": "back",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Hinge at the hips",
+      "travel": "back"
+    },
+    "0553f6d3-ddc9-5f3a-961e-e58f23ff30bb": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "elbow_cradle",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "elbow_cradle",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "knee",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "then drive through feet to stand",
+      "travel": "up"
+    },
+    "01de508d-7faf-5403-99cc-8fc086177f78": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor"
+          ]
+        }
+      ],
+      "excluded": "suspension",
+      "joint": "knee",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "unknown",
+      "stroke": "then drive through whole feet to stand tall",
+      "travel": "up"
+    },
+    "336f66b2-df35-5e7c-9639-4c0f3ef46829": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor"
+          ]
+        }
+      ],
+      "excluded": "bench",
+      "joint": "hip",
+      "lever": "back",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Sit back to lightly touch the bench",
+      "travel": "up"
+    },
+    "3d4e871f-99ff-5c0f-9cb2-ff93e3d4b002": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single",
+            "external_hand_brace"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single",
+            "external_hand_brace"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "left",
+      "mode": "effort",
+      "plane": "horizontal",
+      "pull": "back",
+      "spacing": "single",
+      "stroke": "Pull the handle horizontally away from the body",
+      "travel": "back"
+    },
+    "7b5c41d3-a0ad-5fb9-9bbb-8d47032ca045": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "back_upright",
+            "floor",
+            "both_hands_gripping",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "back_upright",
+            "floor",
+            "both_hands_gripping",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "suspension",
+      "joint": "hip",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Drive through the feet to extend the hips until the torso and thighs align",
+      "travel": "up"
+    },
+    "84c6a6fb-c0e9-5e4a-adfe-8b40a283be73": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "lying",
+            "floor",
+            "both_hands_gripping",
+            "inclined_bench"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "oblique",
+      "pull": "unknown",
+      "spacing": "narrows",
+      "stroke": "then bring the dumbbells back together by squeezing the chest",
+      "travel": "unknown"
+    },
+    "8044578f-1b85-509e-9601-288e2e49371c": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "lying",
+            "legs_secured",
+            "both_hands_gripping",
+            "inclined_bench"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "lying",
+            "legs_secured",
+            "both_hands_gripping",
+            "inclined_bench"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Pull both dumbbells toward the ribcage",
+      "travel": "up"
+    },
+    "4b18a220-ecde-541d-8030-5f505c41f6fc": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Keep your upper arms still and extend your elbows until your arms are straight",
+      "travel": "down"
+    },
+    "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "horizontal",
+      "pull": "unknown",
+      "spacing": "widens",
+      "stroke": "Sweep arms out to sides with control",
+      "travel": "unknown"
+    },
+    "2d375daa-da45-570a-9d1b-55569014610e": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "external_hand_brace"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "external_hand_brace"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "wrist",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Lift the dumbbells by extending the wrists",
+      "travel": "up"
+    },
+    "c290b69f-3eef-5f38-a5a8-5e38e2e44165": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "hip",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "extend the hips to return",
+      "travel": "up"
+    },
+    "fef9a4bd-4a95-5777-a0a1-8f3f4c2f8880": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "back_upright",
+            "floor",
+            "both_hands_gripping",
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "oblique",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "then extend the elbows to return",
+      "travel": "up"
+    },
+    "363d96c8-1461-55c1-b196-ab4a6fdcacdc": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "trunk",
+      "lever": "unknown",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Flex your trunk sideways toward the dumbbell",
+      "travel": "down"
+    },
+    "f7a479cd-08fb-55d3-a472-94d6eabc847b": {
+      "axis": "vertical",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "then shrug both shoulders upward with the dumbbells",
+      "travel": "up"
+    },
+    "f02ef510-d746-59a9-9d22-027ee8d3f916": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "hands_suspended",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "hands_suspended",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "forward",
+      "mode": "hold",
+      "plane": "horizontal",
+      "pull": "down",
+      "spacing": "fixed",
+      "stroke": "Brace your abdomen",
+      "travel": "unknown"
+    },
+    "f0267840-3060-5264-a498-fd3d4112b760": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "external_hand_brace",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "external_hand_brace",
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "wrist",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Extend wrists upward to lift the barbell",
+      "travel": "up"
+    },
+    "b10ed328-63f8-5cc5-a2ec-cc60e3a7d470": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "joint": "shoulder",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "oblique",
+      "pull": "forward",
+      "spacing": "single",
+      "stroke": "Draw your elbow toward your ribs",
+      "travel": "back"
+    },
+    "f0775c67-c295-5732-b6a1-c755881460ad": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "then press the rings away until your arms are straight while keeping your body rigid",
+      "travel": "forward"
+    },
+    "3d3f9c5e-b202-5875-83e8-e04a07708a9d": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "ankle",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Raise both heels by plantarflexing the ankles",
+      "travel": "up"
+    },
+    "3788ceea-4553-589d-abdf-3b110cf7a72f": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Press both dumbbells overhead until elbows extend",
+      "travel": "up"
+    },
+    "bf92fefc-d9eb-5d28-acdc-4f5a44f12dca": {
+      "axis": "oblique",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "oblique",
+      "pull": "up",
+      "spacing": "single",
+      "stroke": "Pull handle down toward side by driving elbow to hip",
+      "travel": "down"
+    },
+    "7c97cb7d-7572-56ff-abfa-7d7beb86880e": {
+      "axis": "vertical",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "scapula",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "draw the shoulder blade toward the spine",
+      "travel": "up"
+    },
+    "260b7bca-afc9-58a4-b400-b6c822a3a8ae": {
+      "axis": "vertical",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "scapula",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Elevate the shoulder straight up toward the ear by shrugging",
+      "travel": "up"
+    },
+    "7ed06cfd-48d5-5374-93c7-ac00216832da": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "extend the elbow to straighten the arm",
+      "travel": "down"
+    },
+    "c1f5bc23-dc13-5b50-9b75-2019efe4119e": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single",
+            "external_hand_brace",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single",
+            "external_hand_brace",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "ankle",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Rise onto the ball of the target foot",
+      "travel": "up"
+    },
+    "3ad63708-df84-55d4-801f-341a15607ab6": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "knee",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Pedal at a fast cadence against light resistance for the work effort",
+      "travel": "down"
+    },
+    "b1ec1e67-d904-5b05-a35f-229f44da1b8e": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "knee",
+      "lever": "unknown",
+      "mode": "effort",
+      "plane": "oblique",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Maintain a smooth",
+      "travel": "unknown"
+    },
+    "6411894a-5b0f-5d11-aa6e-58ad183e7bba": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "external_hand_brace"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "external_hand_brace"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "knee",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Pedal continuously at a moderate effort and steady cadence",
+      "travel": "down"
+    },
+    "df4ec303-d503-5fe0-83a2-95e446a93d96": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "ankle",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Rise onto the balls of your feet by plantarflexing the ankles",
+      "travel": "up"
+    },
+    "3c60c436-f07e-55a1-9ad3-d870094c6841": {
+      "axis": "unknown",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "unknown",
+      "joint": "knee",
+      "lever": "unknown",
+      "mode": "effort",
+      "plane": "unknown",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Drive through the pedals with fast cadence",
+      "travel": "unknown"
+    },
+    "b915141e-3abb-5794-a6ac-bee8d82600b1": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "lying",
+            "legs_secured",
+            "other",
+            "flat_surface",
+            "fitting"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "lying",
+            "legs_secured",
+            "other",
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "trunk",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "unknown",
+      "stroke": "Curl the torso upward by flexing the trunk",
+      "travel": "up"
+    },
+    "8e6fe8a3-e6fd-5c8c-908e-05d916549e9a": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "hip",
+      "lever": "unknown",
+      "mode": "effort",
+      "plane": "oblique",
+      "pull": "unknown",
+      "spacing": "unknown",
+      "stroke": "then drive through the feet to stand tall",
+      "travel": "up"
+    },
+    "db1010fb-e1b1-5733-86fd-3fbe3a0b4e34": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "feet_elevated",
+            "other",
+            "flat_surface",
+            "fitting"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_elevated"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "knee",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "then drive through front foot to extend hip and knee",
+      "travel": "up"
+    },
+    "fd147039-83e1-5b0d-bfe2-d19e763f66ee": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "hip",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Raise both knees by curling the trunk and flexing the hips",
+      "travel": "up"
+    },
+    "74041214-c6a2-5c6a-be24-d26a6ab5da28": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "unknown",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Pull the torso toward the bar by driving the elbows down and back",
+      "travel": "up"
+    },
+    "0f37de12-1391-58ac-bd35-a8863961ca15": {
+      "axis": "vertical",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "other",
+            "fitting"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping",
+            "hands_suspended",
+            "other"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "floor",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "bench",
+      "joint": "shoulder",
+      "lever": "up",
+      "mode": "hold",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Hold a still hang",
+      "travel": "unknown"
+    },
+    "357931a5-0add-5b8c-9fdc-442185c4a766": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "then press up by extending elbows and protracting scapulae",
+      "travel": "up"
+    },
+    "8c73e24c-02ee-5c88-b92b-0684d33c3792": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "horizontal",
+      "pull": "back",
+      "spacing": "narrows",
+      "stroke": "Pull both rings toward your torso by bending your elbows and squeezing your shoulder blades together",
+      "travel": "back"
+    },
+    "56c2788d-9ab2-594f-8efb-7dbcee29e79b": {
+      "axis": "unknown",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "wall",
+            "floor"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "knee",
+      "lever": "forward",
+      "mode": "hold",
+      "plane": "unknown",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Hold position with back flat against wall and knees aligned over feet",
+      "travel": "unknown"
+    },
+    "7f8f480c-5fd5-5b9a-8abd-0eb863ccc240": {
+      "axis": "vertical",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "scapula",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Hold the hinge and shrug the bar upward by elevating the scapulae",
+      "travel": "up"
+    },
+    "06e8b2f7-c4da-5508-a539-4f2bcfcf6e39": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "trunk",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Bend the trunk sideways",
+      "travel": "left"
+    },
+    "5a427e25-e40a-5a93-8c9e-186c6bd5da56": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "back_upright",
+            "floor",
+            "both_hands_gripping",
+            "hands_suspended",
+            "flat_surface",
+            "unracking"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "back_upright",
+            "floor",
+            "both_hands_gripping",
+            "hands_suspended",
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Press the bar overhead until arms are extended",
+      "travel": "up"
+    },
+    "06802758-1eac-5ec4-a146-3616b2bca4c5": {
+      "axis": "unknown",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "external_hand_brace",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "external_hand_brace",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "knee",
+      "lever": "unknown",
+      "mode": "effort",
+      "plane": "oblique",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "then drive through the front foot and bring the rear leg through to the next lunge",
+      "travel": "unknown"
+    },
+    "6ca341c3-e956-55f4-88aa-21065d27c182": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "elbow_cradle",
+            "hands_on_same_load"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "elbow_cradle",
+            "hands_on_same_load"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "knee",
+      "lever": "down",
+      "mode": "eccentric",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "lowering until the front thigh is near parallel",
+      "travel": "down"
+    },
+    "fa005776-08ae-542f-8132-5c82a0dd6258": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "lying",
+            "legs_secured",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "legs_secured",
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "rack",
+      "joint": "trunk",
+      "lever": "back",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "unknown",
+      "stroke": "Extend the trunk smoothly through a comfortable range",
+      "travel": "up"
+    },
+    "79547801-8d90-5a60-9e35-30fb7a7ac4a3": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor"
+          ]
+        },
+        {
+          "stage": "reset",
+          "contacts": [
+            "floor"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "hip",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "unknown",
+      "stroke": "Drive through heels to lift hips",
+      "travel": "up"
+    },
+    "e0af491e-3cbc-5520-9f73-d0d9baa8e458": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "back",
+      "spacing": "single",
+      "stroke": "Extend the elbow to push the handle downward while keeping the upper arm fixed",
+      "travel": "down"
+    },
+    "21e07000-c5c6-504f-a266-7a6369adc180": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "fitting"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "hip",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "forward",
+      "spacing": "single",
+      "stroke": "drive the working leg back from the hip without arching",
+      "travel": "back"
+    },
+    "cf16f958-31b6-5c3c-8a9f-b45ab9ed05ba": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "lying",
+            "legs_secured",
+            "both_hands_gripping",
+            "flat_surface"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "legs_secured",
+            "both_hands_gripping",
+            "flat_surface"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "hip",
+      "lever": "back",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Extend hips and trunk to lift torso",
+      "travel": "up"
+    },
+    "f94b2c65-ac54-5a0c-82d4-13d8201ff150": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single",
+            "floor"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "horizontal",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Drag the dumbbell sideways under the chest",
+      "travel": "left"
+    },
+    "10b8309f-a2ce-5622-9009-1bfa5fbdea6d": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "knee",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Lower the body by bending the front knee and hip",
+      "travel": "up"
+    },
+    "19133fd0-bf7a-56db-aa0e-6a9069dee7ca": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "hip",
+      "lever": "unknown",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "then extend the hip to return upright",
+      "travel": "up"
+    },
+    "e0224990-853c-5c9c-845d-b33952a0ad6f": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Extend the elbows to straighten the arms while keeping the upper arms still",
+      "travel": "down"
+    },
+    "5b85011f-ce98-5aa1-8603-bfa1fcb6f156": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "trunk",
+      "lever": "up",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "down",
+      "spacing": "fixed",
+      "stroke": "Flex your trunk to curl your ribs toward your pelvis",
+      "travel": "back"
+    },
+    "75077c83-ed89-55f6-a9bf-e4f5acf5d6b8": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "elbow",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "oblique",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "push back to full arm extension",
+      "travel": "back"
+    },
+    "3150ca44-6348-5937-8bbc-95c64c553547": {
+      "axis": "unknown",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "trunk",
+      "lever": "unknown",
+      "mode": "hold",
+      "plane": "unknown",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "and hold the hollow shape without letting the feet touch",
+      "travel": "unknown"
+    },
+    "e824cee6-72bf-55af-ae37-aaf0e6e7bf9f": {
+      "axis": "vertical",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "external_hand_brace",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "external_hand_brace",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "hip",
+      "lever": "left",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Lift the top leg away from the bottom leg by moving at the hip",
+      "travel": "up"
+    },
+    "9567c1f7-6c45-5e03-bf65-d70ae0cb9a9b": {
+      "axis": "unknown",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single",
+            "external_hand_brace"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single",
+            "external_hand_brace"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "oblique",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Raise the dumbbell out to the side to shoulder height",
+      "travel": "up"
+    },
+    "9f872e6a-12e4-5664-b69e-bf938fd68075": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single",
+            "floor"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "horizontal",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Brace the trunk and drive the dumbbell toward the hip",
+      "travel": "back"
+    },
+    "5d660145-cdd3-592c-b025-e6994d55728a": {
+      "axis": "vertical",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Rotate the upper arm outward so the forearm moves away from the body",
+      "travel": "down"
+    },
+    "5f12691b-d395-5a22-b449-465dc65c05bb": {
+      "axis": "vertical",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "both_hands_gripping"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "both_hands_gripping"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "trunk",
+      "lever": "unknown",
+      "mode": "effort",
+      "plane": "oblique",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Rotate the trunk to bring the dumbbell diagonally across the body",
+      "travel": "unknown"
+    },
+    "1ac6144f-7b66-5eb0-b35f-6b44675898ec": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "shoulder",
+      "lever": "down",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Lift dumbbell out to side by moving upper arm horizontally",
+      "travel": "up"
+    },
+    "6fef024d-8cb2-521c-849b-c22b11adbeae": {
+      "axis": "vertical",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "floor",
+            "single",
+            "other"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "floor",
+            "single",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "trunk",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "horizontal",
+      "pull": "unknown",
+      "spacing": "single",
+      "stroke": "Rotate the trunk side to side with control",
+      "travel": "left"
+    },
+    "61a94578-c07d-5b18-818d-cb18b6116e4d": {
+      "axis": "horizontal",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "feet_suspended",
+            "both_hands_gripping",
+            "hands_suspended"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "knee",
+      "lever": "forward",
+      "mode": "effort",
+      "plane": "vertical",
+      "pull": "unknown",
+      "spacing": "fixed",
+      "stroke": "Pedal continuously at an easy",
+      "travel": "unknown"
+    },
+    "21558d66-89be-55bb-9114-8e663e4661e8": {
+      "axis": "unknown",
+      "events": [
+        {
+          "stage": "setup",
+          "contacts": [
+            "wall",
+            "floor",
+            "other",
+            "fitting"
+          ]
+        },
+        {
+          "stage": "work",
+          "contacts": [
+            "wall",
+            "floor",
+            "other"
+          ]
+        }
+      ],
+      "excluded": "none",
+      "joint": "unknown",
+      "lever": "unknown",
+      "mode": "hold",
+      "plane": "unknown",
+      "pull": "unknown",
+      "spacing": "unknown",
+      "stroke": "and breathing steadily through the hold",
+      "travel": "unknown"
+    }
+  }
+}

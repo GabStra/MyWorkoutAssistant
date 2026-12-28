@@ -1,0 +1,104 @@
+{
+  "historical": {
+    "detected": {
+      "before": 16,
+      "after": 16,
+      "gained": [],
+      "lost": []
+    },
+    "transferred": {
+      "before": 14,
+      "after": 14,
+      "gained": [],
+      "lost": []
+    },
+    "falseVeto": {
+      "before": 0,
+      "after": 0,
+      "gained": [],
+      "lost": []
+    }
+  },
+  "prior": {
+    "detected": {
+      "before": 11,
+      "after": 11,
+      "gained": [],
+      "lost": []
+    },
+    "transferred": {
+      "before": 11,
+      "after": 11,
+      "gained": [],
+      "lost": []
+    },
+    "falseVeto": {
+      "before": 0,
+      "after": 0,
+      "gained": [],
+      "lost": []
+    }
+  },
+  "blind": {
+    "detected": {
+      "before": 17,
+      "after": 17,
+      "gained": [],
+      "lost": []
+    },
+    "transferred": {
+      "before": 10,
+      "after": 10,
+      "gained": [],
+      "lost": []
+    },
+    "falseVeto": {
+      "before": 0,
+      "after": 0,
+      "gained": [],
+      "lost": []
+    }
+  },
+  "unseen": {
+    "detected": {
+      "before": 18,
+      "after": 18,
+      "gained": [],
+      "lost": []
+    },
+    "transferred": {
+      "before": 14,
+      "after": 14,
+      "gained": [],
+      "lost": []
+    },
+    "falseVeto": {
+      "before": 1,
+      "after": 0,
+      "gained": [],
+      "lost": [
+        "E15"
+      ]
+    }
+  },
+  "new": {
+    "detected": {
+      "before": 17,
+      "after": 17,
+      "gained": [],
+      "lost": []
+    },
+    "transferred": {
+      "before": 11,
+      "after": 11,
+      "gained": [],
+      "lost": []
+    },
+    "falseVeto": {
+      "before": 0,
+      "after": 0,
+      "gained": [],
+      "lost": []
+    }
+  }
+}

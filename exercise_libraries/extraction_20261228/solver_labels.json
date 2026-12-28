@@ -1,0 +1,758 @@
+[
+  {
+    "n": 1,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "uncertain",
+    "reason": "A straight-elbow hang permits a small scapular lift, but drawing the upper arms to the torso requires an unspecified body-angle change."
+  },
+  {
+    "n": 2,
+    "contacts": [
+      "flat_surface",
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 3,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 4,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 5,
+    "contacts": [
+      "flat_surface",
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 6,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 7,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 8,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "issue",
+    "reason": "The setup omits the behind-the-legs bar position defining a barbell hack squat."
+  },
+  {
+    "n": 9,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 10,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 11,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 12,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 13,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 14,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 15,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 16,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 17,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 18,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 19,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 20,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 21,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 22,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 23,
+    "contacts": [
+      "flat_surface",
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 24,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 25,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 26,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 27,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 28,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 29,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 30,
+    "contacts": [
+      "hands_suspended",
+      "external_hand_brace"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 31,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 32,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 33,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 34,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 35,
+    "contacts": [
+      "flat_surface",
+      "external_hand_brace"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 36,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 37,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 38,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 39,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 40,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 41,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 42,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 43,
+    "contacts": [
+      "legs_secured"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 44,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 45,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 46,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 47,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 48,
+    "contacts": [
+      "hands_suspended",
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 49,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 50,
+    "contacts": [
+      "flat_surface",
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 51,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 52,
+    "contacts": [
+      "hands_suspended",
+      "external_hand_brace"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 53,
+    "contacts": [
+      "flat_surface",
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 54,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "uncertain",
+    "reason": "A straight-elbow hang permits a small scapular lift, but drawing the upper arms to the torso requires an unspecified body-angle change."
+  },
+  {
+    "n": 55,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 56,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 57,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 58,
+    "contacts": [
+      "flat_surface",
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 59,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 60,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 61,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 62,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 63,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 64,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 65,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 66,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 67,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 68,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 69,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 70,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 71,
+    "contacts": [
+      "hands_suspended",
+      "both_hands_gripping"
+    ],
+    "verdict": "uncertain",
+    "reason": "The hang does not specify body angle or the limited range available for a straight-arm lift."
+  },
+  {
+    "n": 72,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 73,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 74,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 75,
+    "contacts": [
+      "hands_suspended",
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 76,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 77,
+    "contacts": [
+      "legs_secured"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 78,
+    "contacts": [
+      "flat_surface",
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 79,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 80,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 81,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 82,
+    "contacts": [
+      "feet_suspended"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 83,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 84,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 85,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 86,
+    "contacts": [
+      "hands_suspended",
+      "external_hand_brace"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 87,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 88,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 89,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 90,
+    "contacts": [
+      "hands_suspended",
+      "external_hand_brace"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 91,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 92,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 93,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 94,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 95,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 96,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 97,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 98,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 99,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 100,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 101,
+    "contacts": [
+      "hands_suspended",
+      "external_hand_brace"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 102,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 103,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "uncertain",
+    "reason": "The cue fixes hip flexion but leaves knee extension and thigh height unspecified, allowing a tuck instead of an L position."
+  }
+]

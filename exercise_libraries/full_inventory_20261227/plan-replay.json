@@ -1,0 +1,678 @@
+[
+  {
+    "name": "Barbell Front Raise",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Barbell Reverse Wrist Curl",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Barbell Scapular Retraction",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "mechanics"
+  },
+  {
+    "name": "Barbell Standing Calf Raise",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Barbell Wrist Curl",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Cable One-Arm Scapular Retraction",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Cable Standing Single-Arm Reverse Fly",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Cable Trunk Rotation",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Dumbbell Floor Fly",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Dumbbell Prone Incline Scapular Retraction",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Dumbbell Reverse Wrist Curl",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Dumbbell Romanian Deadlift to Shrug",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "mechanics"
+  },
+  {
+    "name": "Dumbbell Shoulder Press",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Dumbbell Squat to Shrug",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Half-Kneeling Single-Arm Cable High Pulldown",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "metadata"
+  },
+  {
+    "name": "Incline-Bench Two-Hand Dumbbell Bench Press",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Kneeling Dumbbell Overhead Triceps Extension",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Nordic Hip Extension",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Ring-Assisted Single-Leg Romanian Deadlift",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "mechanics"
+  },
+  {
+    "name": "Ring-Supported Standing Calf Raise",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Seated Dumbbell Shrug",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "equipment"
+  },
+  {
+    "name": "Single-Arm Cable Chest Press",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Single-Arm Cable Lat Pulldown",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Single-Arm Cable Row",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Single-Arm Dumbbell Chest Fly",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Single-Arm Dumbbell Farmer Carry",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Single-Arm Dumbbell Half-Kneeling Overhead Press",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Single-Arm Dumbbell Reverse Wrist Curl",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Single-Arm Dumbbell Scapular Retraction",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "mechanics"
+  },
+  {
+    "name": "Single-Arm Dumbbell Seated Floor Overhead Press",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Single-Arm Dumbbell Shrug",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Single-Arm Standing Dumbbell Calf Raise",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "equipment"
+  },
+  {
+    "name": "Single-Leg Dumbbell Calf Raise",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "metadata"
+  },
+  {
+    "name": "Standing Dumbbell Scapular Retraction",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Two-Hand Dumbbell Bent-Over Row",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Two-Hand Dumbbell Floor Press",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Two-Hand Seated Incline Dumbbell Curl",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Two-Handed Incline Dumbbell Shoulder Press",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Weighted Vest Ab Wheel Hold",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Weighted Vest Incline Plank",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Weighted Vest Ring Plank",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Weighted Vest Standing Calf Raise",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Weighted Vest Walk",
+    "old": "../full_blind_20261227/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Bodyweight Squat",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "equipment"
+  },
+  {
+    "name": "Cable Horizontal Adduction",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "mechanics"
+  },
+  {
+    "name": "Cable Incline Single-Arm Pulldown",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Cable Rope Shrug",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": false,
+    "priorPlanErrors": [
+      "Unavailable pulley height"
+    ],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Cable Standing Single-Leg Calf Raise",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": false,
+    "priorPlanErrors": [
+      "Unavailable pulley height"
+    ],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Dumbbell Romanian Deadlift to Biceps Curl",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "mechanics"
+  },
+  {
+    "name": "Dumbbell Split Squat and Shrug",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "mechanics"
+  },
+  {
+    "name": "Dumbbell Split Squat Curl",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Dumbbell Split Squat to Biceps Curl",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Elevated Plank Hold",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Incline Bench Dumbbell Front Raise",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Incline Bench Dumbbell Overhead Triceps Extension",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Incline Bench Dumbbell Wrist Curl",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "mechanics"
+  },
+  {
+    "name": "Incline Seated Single-Arm Cable Chest Press",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Kneeling Ab Wheel Hold",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "mechanics"
+  },
+  {
+    "name": "Kneeling Barbell Front Raise",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Kneeling Barbell Reverse Wrist Curl",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "equipment"
+  },
+  {
+    "name": "Prone Flat-Bench Dumbbell Scapular Retraction",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "uncertain",
+    "issue": "equipment"
+  },
+  {
+    "name": "Ring Plank",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Ring-Assisted Single-Leg Calf Raise",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Seated Cable Lat Pulldown",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Seated Dumbbell Overhead Press",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Seated Single-Arm Cable Rear Delt Fly",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Single-Arm Cable Lateral Raise",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": false,
+    "priorPlanErrors": [
+      "Unavailable pulley height"
+    ],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Single-Arm Cable Scapular Elevation",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": false,
+    "priorPlanErrors": [
+      "Unavailable pulley height"
+    ],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Single-Arm Cable Shoulder Press",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": false,
+    "priorPlanErrors": [
+      "Unavailable pulley height"
+    ],
+    "newSource": null,
+    "verdict": null,
+    "issue": null
+  },
+  {
+    "name": "Single-Arm Dumbbell Rear Delt Fly",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Standing Calf Raise",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "issue",
+    "issue": "duplicate"
+  },
+  {
+    "name": "Weighted Vest Single-Leg Calf Raise",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  },
+  {
+    "name": "Weighted Vest Single-Leg Hip Hinge",
+    "old": "../coverage_20261227_aeUkdU/",
+    "eligible": true,
+    "priorPlanErrors": [],
+    "newSource": "proposal",
+    "verdict": "ok",
+    "issue": "none"
+  }
+]

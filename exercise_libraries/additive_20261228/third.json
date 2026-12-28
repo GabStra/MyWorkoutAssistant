@@ -1,0 +1,38 @@
+[
+  {
+    "n": 9,
+    "verdict": "issue",
+    "reason": "The bar is still racked when lowering begins. Unrack it and stabilize it over the shoulders first.",
+    "target": ""
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "reason": "",
+    "target": "The rear deltoids are not primary movers in an overhead press."
+  },
+  {
+    "n": 50,
+    "verdict": "ok",
+    "reason": "",
+    "target": "The lower back stabilizes the hinge rather than driving the row."
+  },
+  {
+    "n": 69,
+    "verdict": "uncertain",
+    "reason": "Drawing the upper arms toward the torso suggests a lever movement. It is unclear whether the intended lift is a short scapular pull-up.",
+    "target": ""
+  }
+]

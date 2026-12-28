@@ -9,9 +9,9 @@ AXES = (
     ('elbow knee hip shoulder wrist trunk ankle', 'extended flexed', 'flexes extends stays_extended stays_flexed'),
     ('arm leg', 'adducted abducted', 'abducts adducts'),
     ('hand foot heel forearm back pelvis knee elbow', 'contact free', 'releases contacts stays_supported stays_free'),
-    ('hand foot heel elbow pelvis body load', 'low high', 'rises descends'),
+    ('hand foot heel elbow knee arm leg shoulder pelvis body load', 'low high', 'rises descends'),
     ('hand foot arm leg body load', 'backward forward', 'advances retreats'),
-    ('hand foot arm leg load', 'near far', 'moves_away moves_closer'),
+    ('hand foot arm leg knee elbow load', 'near far', 'moves_away moves_closer'),
     ('trunk shoulder hip', 'internal external', 'rotates_out rotates_in'),
 )
 ACTORS = dict.fromkeys(actor for actors, _, _ in AXES for actor in actors.split())
@@ -146,7 +146,7 @@ def compare(left, right):
     return list(dict.fromkeys(reasons)),len(agreements)
 
 
-def audit(rows, read, workers=1, catalogue=()):
+def audit(rows, read, workers=1, catalogue=(), *, phases=PHASES, focus=None):
     """Read each unique source once. Keep findings separate from publication decisions."""
     from concurrent.futures import ThreadPoolExecutor
     from dataclasses import asdict
@@ -155,9 +155,21 @@ def audit(rows, read, workers=1, catalogue=()):
     inputs = {row['id']:channels(_facts(row)) for row in rows}
     if len(inputs)!=len(rows):
         raise ValueError('Duplicate transition input id')
-    jobs = dict.fromkeys((k,t) for record in inputs.values() for k,t in record.items() if t)
+    decoded = {}
+
+    def collect(jobs):
+        pending = dict.fromkeys(job for job in jobs if job[1] and job not in decoded)
+        values = pool.map(lambda job: parse(read(*job), phases), pending)
+        decoded.update(zip(pending, values, strict=True))
+
     with ThreadPoolExecutor(workers) as pool:
-        decoded = dict(zip(jobs,pool.map(lambda job:parse(read(*job)),jobs),strict=True))
+        if focus:
+            # Only the targeted experiment needs a declaration before reading motion.
+            collect(('declaration', source['declaration']) for source in inputs.values())
+            for source in inputs.values():
+                claim = decoded.get(('declaration', source['declaration']), ())
+                source['execution'] = focus(source['execution'], claim)
+        collect(job for source in inputs.values() for job in source.items())
     peers = {r['id']:r['duplicateOf'] for r in catalogue if r.get('duplicateOf')}
     report = []
     for key, texts in inputs.items():

@@ -1,0 +1,176 @@
+Stage 1/3: Enumerating exercises in 7 bounded batch(es) with up to 7 concurrent request(s).
+Inventory batch 7/7 complete: 2 distinct candidate(s).
+Inventory batch 6/7 complete: 10 distinct candidate(s).
+Inventory batch 3/7 complete: 8 distinct candidate(s).
+Inventory batch 5/7 complete: 7 distinct candidate(s).
+Inventory batch 4/7 complete: 6 distinct candidate(s).
+Inventory batch 1/7 complete: 5 distinct candidate(s).
+Inventory batch 2/7 complete: 13 distinct candidate(s).
+Stage 2/3: Reusing 0 validated drafts and emitting 51 definition(s) in 51 batch(es) with 7 worker(s).
+Definition batch 6/51 finished; 1/51 complete.
+Definition batch 1/51 finished; 2/51 complete.
+Definition batch 5/51 finished; 3/51 complete.
+Definition batch 3/51 finished; 4/51 complete.
+Definition batch 4/51 finished; 5/51 complete.
+Definition batch 2/51 finished; 6/51 complete.
+Definition batch 7/51 finished; 7/51 complete.
+Definition batch 8/51 finished; 8/51 complete.
+Definition batch 9/51 finished; 9/51 complete.
+Definition batch 10/51 finished; 10/51 complete.
+Definition batch 14/51 finished; 11/51 complete.
+Definition batch 11/51 finished; 12/51 complete.
+Definition batch 13/51 finished; 13/51 complete.
+Definition batch 12/51 finished; 14/51 complete.
+Definition batch 15/51 finished; 15/51 complete.
+Definition batch 19/51 finished; 16/51 complete.
+Definition batch 17/51 finished; 17/51 complete.
+Definition batch 18/51 finished; 18/51 complete.
+Definition batch 20/51 finished; 19/51 complete.
+Definition batch 21/51 finished; 20/51 complete.
+Definition batch 22/51 finished; 21/51 complete.
+Definition batch 16/51: individual emission fallback for 1/1 candidate(s).
+  - Dumbbell Farmer's Walk: Definition requires at least one primary muscle group
+Definition batch 16/51 finished; 22/51 complete.
+Definition batch 23/51 finished; 23/51 complete.
+Definition batch 25/51 finished; 24/51 complete.
+Definition batch 24/51 finished; 25/51 complete.
+Definition batch 27/51 finished; 26/51 complete.
+Definition batch 26/51 finished; 27/51 complete.
+Definition batch 28/51 finished; 28/51 complete.
+Definition batch 32/51 finished; 29/51 complete.
+Definition batch 30/51 finished; 30/51 complete.
+Definition batch 34/51 finished; 31/51 complete.
+Definition batch 31/51 finished; 32/51 complete.
+Definition batch 33/51 finished; 33/51 complete.
+Definition batch 35/51 finished; 34/51 complete.
+Definition batch 36/51 finished; 35/51 complete.
+Definition batch 29/51: individual emission fallback for 1/1 candidate(s).
+  - Dumbbell Suitcase Carry: Definition requires at least one primary muscle group
+Definition batch 29/51 finished; 36/51 complete.
+Definition batch 37/51 finished; 37/51 complete.
+Definition batch 39/51 finished; 38/51 complete.
+Definition batch 40/51 finished; 39/51 complete.
+Definition batch 41/51 finished; 40/51 complete.
+Definition batch 38/51 finished; 41/51 complete.
+Definition batch 44/51 finished; 42/51 complete.
+Definition batch 45/51 finished; 43/51 complete.
+Definition batch 43/51 finished; 44/51 complete.
+Definition batch 42/51 finished; 45/51 complete.
+Definition batch 46/51 finished; 46/51 complete.
+Definition batch 47/51 finished; 47/51 complete.
+Definition batch 48/51 finished; 48/51 complete.
+Definition batch 50/51 finished; 49/51 complete.
+Definition batch 51/51 finished; 50/51 complete.
+Definition batch 49/51 finished; 51/51 complete.
+Stage 3/3: Reviewing muscle semantics and physical feasibility.
+Reviewing muscle semantics in 51 batch(es) with up to 4 concurrent batch(es).Reviewing physical feasibility by two-review consensus in 51 batch(es) with up to 3 concurrent batch(es).
+
+Muscles batches complete: 1/51
+Muscles batches complete: 2/51
+Muscles batches complete: 3/51
+Muscles batches complete: 4/51
+Muscles batches complete: 5/51
+Muscles batches complete: 6/51
+Muscles batches complete: 7/51
+Muscles batches complete: 8/51
+Feasibility batches complete: 1/51
+Feasibility batches complete: 2/51
+Feasibility batches complete: 3/51
+Muscles batches complete: 9/51
+Muscles batches complete: 10/51
+Muscles batches complete: 11/51
+Muscles batches complete: 12/51
+Muscles batches complete: 13/51
+Muscles batches complete: 14/51
+Muscles batches complete: 15/51
+Feasibility batches complete: 4/51
+Muscles batches complete: 16/51
+Muscles batches complete: 17/51
+Muscles batches complete: 18/51
+Feasibility batches complete: 5/51
+Muscles batches complete: 19/51
+Feasibility batches complete: 6/51
+Muscles batches complete: 20/51
+Muscles batches complete: 21/51
+Muscles batches complete: 22/51
+Muscles batches complete: 23/51
+Feasibility batches complete: 7/51
+Muscles batches complete: 24/51
+Muscles batches complete: 25/51
+Muscles batches complete: 26/51
+Muscles batches complete: 27/51
+Feasibility batches complete: 8/51
+Muscles batches complete: 28/51
+Muscles batches complete: 29/51
+Muscles batches complete: 30/51
+Muscles batches complete: 31/51
+Feasibility batches complete: 9/51
+Muscles batches complete: 32/51
+Feasibility batches complete: 10/51
+Muscles batches complete: 33/51
+Muscles batches complete: 34/51
+Muscles batches complete: 35/51
+Muscles batches complete: 36/51
+Feasibility batches complete: 11/51
+Muscles batches complete: 37/51
+Muscles batches complete: 38/51
+Muscles batches complete: 39/51
+Muscles batches complete: 40/51
+Feasibility batches complete: 12/51
+Muscles batches complete: 41/51
+Feasibility batches complete: 13/51
+Muscles batches complete: 42/51
+Muscles batches complete: 43/51
+Muscles batches complete: 44/51
+Feasibility batches complete: 14/51
+Muscles batches complete: 45/51
+Muscles batches complete: 46/51
+Muscles batches complete: 47/51
+Muscles batches complete: 48/51
+Muscles batches complete: 49/51
+Feasibility batches complete: 15/51
+Muscles batches complete: 50/51
+Muscles batches complete: 51/51
+Feasibility batches complete: 16/51
+Feasibility batches complete: 17/51
+Feasibility batches complete: 18/51
+Feasibility batches complete: 19/51
+Feasibility batches complete: 20/51
+Feasibility batches complete: 21/51
+Feasibility batches complete: 22/51
+Feasibility batches complete: 23/51
+Feasibility batches complete: 24/51
+Feasibility batches complete: 25/51
+Feasibility batches complete: 26/51
+Feasibility batches complete: 27/51
+Feasibility batches complete: 28/51
+Feasibility batches complete: 29/51
+Feasibility batches complete: 30/51
+Feasibility batches complete: 31/51
+Feasibility batches complete: 32/51
+Feasibility batches complete: 33/51
+Feasibility batches complete: 34/51
+Feasibility batches complete: 35/51
+Feasibility batches complete: 36/51
+Feasibility batches complete: 37/51
+Feasibility batches complete: 38/51
+Feasibility batches complete: 39/51
+Feasibility batches complete: 40/51
+Feasibility batches complete: 41/51
+Feasibility batches complete: 42/51
+Feasibility batches complete: 43/51
+Feasibility batches complete: 44/51
+Feasibility batches complete: 45/51
+Feasibility batches complete: 46/51
+Feasibility batches complete: 47/51
+Feasibility batches complete: 48/51
+Feasibility batches complete: 49/51
+Muscle/feasibility review stages: waiting; 1/2 complete, 1 remaining, elapsed 46s.
+Feasibility batches complete: 50/51
+Feasibility batches complete: 51/51
+Physical feasibility kept 49 definition(s) and discarded 2 definition(s).
+Deterministic validation kept 49 definition(s) and excluded 0 unresolved definition(s).
+Independent audit input ready: 45
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 14120.70it/s]
+Completed 45
+Elapsed 319.6

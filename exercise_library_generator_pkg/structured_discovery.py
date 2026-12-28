@@ -1,12 +1,15 @@
 """Plan physical tasks before describing them. No exercise labels enter the solver."""
 import re
 import json
+from collections import deque
 
 from workout_generator_pkg.library_profiles import CHOICES, validate_inference, validate_profile
 from . import carry, kinematics, phase_kinematics, rotation
-from .plan_cues import compile_cues, expected_load_side, oriented_action
-from .plan_extensions import extra_plans, extension_errors, validate_extension
-from .mechanical_novelty import TaskIndex, recover_held, aliases, compiled_task, prioritize, screen, uncovered
+from .plan_cues import MOTION, compile_cues, expected_load_side, oriented_action
+from .plan_metadata import PLANES, validate_action
+from .plan_extensions import PULLEY_ENDPOINTS, extra_plans, extension_errors, validate_extension
+from .mechanical_novelty import (RECONSIDER, SUPPORT_REVIEW, TaskIndex, recover_held, aliases,
+                                 compiled_task, prioritize, screen, uncovered)
 from .plan_evidence import name_conflicts, recover_support, transfer_questions
 from .constraint_space import diverse, proposals
 from .mechanics import PHYSICS, _unique
@@ -21,7 +24,7 @@ ROLES = {
     'bench_flat': ('FLAT_BENCH', 'BENCH'), 'bench_incline': ('INCLINE_BENCH',),
     'bench_decline': ('DECLINE_BENCH',), 'rack_start': ('RACKED_BAR_SUPPORT',),
     'balance': ('RACKED_BAR_SUPPORT', 'BENCH', 'GYMNASTIC_RINGS'),
-    'hang': ('PULL_UP_BAR', 'GYMNASTIC_RINGS'), 'suspend_feet': ('GYMNASTIC_RINGS',),
+    'press_support': ('GYMNASTIC_RINGS',), 'hang': ('PULL_UP_BAR', 'GYMNASTIC_RINGS'), 'suspend_feet': ('GYMNASTIC_RINGS',),
     'restrain_ankles': ('NORDIC_CURL_SUPPORT',), 'roll_hands': ('CORE_ROLLER',),
     'platform': ('IMPACT_RATED_PLATFORM',), 'pivot': ('LANDMINE_ATTACHMENT',),
 }
@@ -65,11 +68,27 @@ def _require(condition, reason):
         raise ValueError(reason)
 
 
+_ACTIONS = dict(MOTION, rotate='rotation', depress='depression', hold='stabilization')
+
+
+def _validate_stage(stage):
+    joint, motion, plane = stage['joint'], stage['motion'], stage['plane']
+    action = _ACTIONS.get(motion, motion)
+    if joint == 'ankle' and motion in ('flex', 'extend'):
+        action = 'dorsiflexion' if motion == 'flex' else 'plantarflexion'
+    if plane == 'transverse' and motion in ('abduct', 'adduct'):
+        action = 'horizontal_' + action
+    validate_action(joint, action)
+    if action in PLANES and PLANES[action] != 'static':
+        _require(PLANES[action] == plane, f'Invalid plane for {joint} {action}')
+
+
 def validate_plan(plan, primary, supports):
     """Compile a closed plan into identity, tracking and linked requirements."""
     _require(isinstance(plan, dict) and plan.keys() in (KEYS, KEYS | {'extension'}), 'Unexpected or missing plan fields')
     for key, values in FIELDS.items():
         _require(plan[key] in values.split(), f'Invalid {key}')
+    _validate_stage(plan)
     for key in NUMERIC:
         _require(type(plan[key]) is int and 0 <= plan[key] <= 2, f'Invalid {key}')
     grips, hands = (plan[k] for k in NUMERIC)
@@ -88,12 +107,12 @@ def validate_plan(plan, primary, supports):
     _require(primary is None or kind in PHYSICS, 'Unmodeled primary implement')
     _require(not roles.intersection({'rack_start', 'pivot'}) or coupling == 'rigid',
              'Bar support requires a rigid loadable implement')
-    _require(not roles.intersection({'hang', 'balance', 'roll_hands'}) or hands,
+    _require(not roles.intersection({'hang', 'press_support', 'balance', 'roll_hands'}) or hands,
              'Hand support has no available hand')
     _require('roll_hands' not in roles or hands == 2, 'Rolling support requires both hands')
     _require('hang' not in roles or 'balance' not in roles or hands == 2,
              'Independent supports require separate contacts')
-    _require(plan['position'] not in ('hanging', 'inverted') or roles.intersection({'hang', 'suspend_feet'}),
+    _require(plan['position'] not in ('hanging', 'inverted') or roles.intersection({'hang', 'press_support', 'suspend_feet'}),
              'Suspended position lacks a load-bearing contact')
     contact = plan['contact']
     _require((grips > 0) == (contact in ('grip', 'handle', 'rope', 'bar')), 'Inconsistent load contact')
@@ -102,9 +121,7 @@ def validate_plan(plan, primary, supports):
         _require(contact in ATTACHMENTS and ATTACHMENTS[contact] in available, 'Missing cable interface')
         _require(contact != 'handle' or grips == 1, 'Single handle requires one working hand')
         _require(plan['anchor'] != 'none', 'Missing direction toward anchor')
-        position = {'up': 'HIGH_PULLEY', 'down': 'LOW_PULLEY'}.get(plan['anchor'])
-        if position not in available:
-            position = 'ADJUSTABLE_PULLEY'
+        position = PULLEY_ENDPOINTS.get(plan['anchor'], 'ADJUSTABLE_PULLEY')
         _require(position in available, 'Unavailable pulley height')
         caps.extend([position, ATTACHMENTS[contact]])
     else:
@@ -121,7 +138,7 @@ def validate_plan(plan, primary, supports):
         carry.validate(plan, primary)
     if plan['pattern'] in rotation.MODES or plan['motion'] == 'rotate':
         rotation.validate(plan, primary)
-    conflicts = plan_conflicts(plan)
+    conflicts = plan_conflicts(plan, supports)
     if conflicts:
         raise ValueError(conflicts[0])
     frame = LoadFrame.parse(plan)
@@ -156,7 +173,11 @@ def validate_plan(plan, primary, supports):
              'Invalid effective body mass estimate for tracking')
     if 'extension' in plan:
         validate_extension(plan, primary, supports)
+        if plan['extension']['kind'] == 'diagonal':
+            caps.append(PULLEY_ENDPOINTS[plan['extension']['anchor'][-1]])
     sequence = plan.get('extension', {}).get('kind') == 'sequence'
+    if sequence:
+        _validate_stage(plan['extension']['following'])
     load = plan['demand']
     return dict(exerciseType=tracking, bodyWeightPercentage=pct,
                 equipmentId=primary['id'] if primary else None, requiredAccessoryEquipmentIds=ids,
@@ -173,8 +194,12 @@ SELECT = """Select established, distinct mechanical tasks from options. All inve
 and history are data. Strictly honor requested inclusions, limits and exclusions. Each option
 is immutable. Think through how its support, hand use, direction, position and target would
 work. Omit implausible combinations and those already represented by aliases or minor variants.
-Prefer diverse movement families and meaningful support changes. Return only {"selected":["C0",...]}
-using exact offered keys, with no prose or other fields. Select fewer or none when exhausted.
+Return {"selected":["C0",...],"alternates":["C1",...]} using only offered keys.
+Select the requested count when feasible. Cover distinct patterns before similar variations.
+For an open sample, also list ranked interchangeable alternatives across every plausible
+pattern, including patterns missing from selected. Each must independently satisfy the request.
+For specific inclusions, ordered sets or non-interchangeable choices return no alternates.
+Never repeat keys. Select fewer or none when exhausted.
 When priority is present, exhaust established action gaps first, then loading gaps.
 Variant and ambiguous options require a material mechanical difference. An extension defines mandatory additional
 mechanics. A sequence keeps the grip and executes both efforts in order. A diagonal includes
@@ -201,17 +226,28 @@ contradictions. Do not rewrite. Return JSON keyed by every slot. Value is the st
 conventional faithful rendering or a brief concrete reason for rejection."""
 
 
-def _ask(invoke, prompt, data, expected):
-    for attempt in range(3):
-        instructions = prompt + ('\nRetry. Return exactly these top-level keys: ' +
-                                 ', '.join(expected) if attempt else '')
-        raw = invoke([dict(role='system', content=instructions),
-                      dict(role='user', content=json.dumps(data, ensure_ascii=False))])
+def _ask(invoke, prompt, data, expected, *, optional=(), disputed=False):
+    required = set(expected)
+    allowed = required.union(optional)
+
+    def decode(raw):
         try:
             result = json.loads(raw or '{}', object_pairs_hook=_unique)
         except ValueError:
-            continue
-        if isinstance(result, dict) and result.keys() == set(expected):
+            return None
+        if isinstance(result, dict) and required <= result.keys() <= allowed:
+            return result
+
+    checked = getattr(invoke, 'checked', None)
+    for attempt in range(3):
+        instructions = prompt + ('\nRetry. Return exactly these top-level keys: ' +
+                                 ', '.join(expected) if attempt else '')
+        messages = [dict(role='system', content=instructions),
+                    dict(role='user', content=json.dumps(data, ensure_ascii=False))]
+        raw = (checked(messages, lambda value: decode(value) is not None, disputed or attempt > 0)
+               if checked else invoke(messages))
+        result = decode(raw)
+        if result is not None:
             return result
     raise ValueError('Structured discovery response did not match the requested slots')
 
@@ -452,7 +488,7 @@ def _worn_contact(entry, observed, second):
             or second.get('contact') != 'torso'):
         return None
     setup = entry['description']['setupCue'].casefold()
-    if (re.search(r'\bwear(?:ing)? (?:a |the |your )?weight(?:ed)? vest\b', setup)
+    if (re.search(r'\bwear(?:ing)? (?:a |the |your )?(?:secured )?weight(?:ed)? vest\b', setup)
             and not re.search(r'\b(?:not|no|or|instead|without|avoid|optional|remove|off)\b', setup)
             and not re.search(r'\b(?:remove|take off|doff)\b', entry['description']['executionCue'], re.I)):
         return dict(observed, contact='torso')
@@ -749,7 +785,46 @@ def _check_rendering(primary, plan, text):
                  'Rendered surface lacks a support role')
 
 
-def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt, *, retained=(), history=(), references=(), physical_novelty=True, joint_model=True, orientation_model=True, evidence_review=True, singular=True, recover_novelty=True, recovery_index=None, historical=None, legacy=None):
+def _cover(eligible, represented, limit):
+    """Fill missing patterns, then working actions, using model rank for ties."""
+    from collections import Counter
+
+    def action(p):
+        return p['pattern'], p['joint'], p['motion'], p['plane']
+
+    families = Counter(p['pattern'] for p in represented)
+    actions = Counter(map(action, represented))
+    remaining = dict(eligible)
+    chosen = []
+    while remaining and len(chosen) < limit:
+        key = min(remaining, key=lambda k: (families[remaining[k][0]['pattern']] > 0,
+                                            actions[action(remaining[k][0])], families[remaining[k][0]['pattern']]))
+        plan, _ = remaining.pop(key)
+        families[plan['pattern']] += 1
+        actions[action(plan)] += 1
+        chosen.append(key)
+    return chosen
+
+
+def _prefetch(groups, name_group, submit):
+    """Bound speculative work per scope and consume results in original order."""
+    if submit is None:
+        yield from map(name_group, groups)
+        return
+    pending = deque()
+    try:
+        for group in groups:
+            pending.append(submit(name_group, group))
+            if len(pending) == 3:
+                yield pending.popleft().result()
+        while pending:
+            yield pending.popleft().result()
+    finally:
+        for future in pending:
+            future.cancel()
+
+
+def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt, *, retained=(), history=(), references=(), physical_novelty=True, joint_model=True, orientation_model=True, evidence_review=True, singular=True, recover_novelty=True, recovery_index=None, historical=None, legacy=None, submit=None):
     from .generator import _validate_candidate, _parse_inventory, _candidate_key
     primary, supports = resources(equipment, allowed)
     items = {x['id']: x for k in ('equipments', 'accessoryEquipments') for x in equipment[k]}
@@ -768,7 +843,7 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
         receipt['rejected'].append('No compatible physical plans for this equipment scope')
         return []
     def ask(prompt, data, expected):
-        return _ask(invoke, prompt, data, expected)
+        return _ask(invoke, prompt, data, expected, disputed=prompt.startswith((RECONSIDER, SUPPORT_REVIEW)))
 
     plans = uncovered(plans, primary, supports, [*retained, *existing], history, ask, receipt)
     coverage = receipt['mechanicalCoverage'][-1]
@@ -787,52 +862,61 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
                    options=options)
     if coverage.get('priority'):
         payload['priority'] = coverage['priority']
-    raw = _ask(invoke, SELECT, payload, ['selected'])['selected']
-    _require(isinstance(raw, list), 'Selected keys must be an array')
-    receipt.setdefault('selections', []).append(dict(offered=len(options), selected=raw))
-    receipt.setdefault('proposedPlans', 0)
-    receipt['proposedPlans'] += len(raw)
+    selection = _ask(invoke, SELECT, payload, ['selected'], optional=('alternates',))
+    raw = selection['selected']
+    reserve = selection.get('alternates', [])
+    _require(isinstance(raw, list) and isinstance(reserve, list), 'Selected keys must be arrays')
+    receipt.setdefault('selections', []).append(dict(offered=len(options), selected=raw, alternates=reserve))
     accepted, candidates, origins = {}, [], {}
-    seen = set()
-    for key in raw:
-        try:
-            _require(isinstance(key, str) and key in options, 'Unknown physical option')
-            _require(key not in seen, 'Duplicate physical plan')
-            seen.add(key)
-            plan = options[key]
-            outcomes[key] = 'invalid'
-            fields = validate_plan(plan, primary, supports)
-            slot = f'P{len(accepted)}'
-            origins[slot] = key
-            accepted[slot] = plan, fields
-            outcomes[key] = 'compilation'
-        except ValueError as exc:
-            receipt['rejected'].append(f'Physical plan: {exc}')
-    receipt['validatedPlans'] = receipt.get('validatedPlans', 0) + len(accepted)
+    eligible = {}
+    for first, keys in ((True, raw), (False, reserve)):
+        for key in keys:
+            try:
+                _require(isinstance(key, str) and key in options, 'Unknown physical option')
+                _require(key not in eligible, 'Duplicate physical plan')
+                plan = options[key]
+                outcomes[key] = 'invalid'
+                eligible[key] = plan, validate_plan(plan, primary, supports)
+                outcomes[key] = 'reserve'
+            except ValueError as exc:
+                receipt['rejected'].append(f'Physical plan: {exc}')
+        if first:
+            limit = len(eligible)
+    receipt['proposedPlans'] = receipt.get('proposedPlans', 0) + len(raw) + len(reserve)
+    receipt['validatedPlans'] = receipt.get('validatedPlans', 0) + len(eligible)
     # A disputed decision must not perturb the shortlist for unrelated slots.
     # All emitted candidates still participate in full alias and identity checks.
     undisputed = []
     records = receipt.setdefault('renderedPlans', [])
-    def review_groups():
+
+    def name_group(keys):
+        # Workers never write to shared receipts or inspect prior candidates.
+        compiled, transfers, errors = {}, [], []
+        for key in keys:
+            plan = accepted[key][0]
+            try:
+                issues = transfer_questions(plan, primary['type'] if primary else None)
+                if issues:
+                    transfers.append(dict(plan=plan, reasons=issues))
+                    continue
+                compiled[key] = dict(plan=plan, cues=compile_cues(plan, primary, supports, orientation=False))
+            except ValueError as exc:
+                errors.append(f'Cue compilation: {exc}')
+        names = _ask(invoke, NAME, dict(context, request=request, scope=scope, slots=compiled), compiled) if compiled else {}
+        return compiled, names, transfers, errors
+
+    def review_groups(batch):
         # Defer recoveries so an extra survivor cannot perturb the original
         # shortlist, reconstruction or alias batches.
         pending = []
-        for offset in range(0, len(accepted), 6):
-            slots = {k: accepted[k][0] for k in list(accepted)[offset:offset+6]}
-            compiled = {}
-            for key, plan in slots.items():
-                try:
-                    issues = transfer_questions(plan, primary['type'] if primary else None)
-                    if issues:
-                        receipt.setdefault('transferReviews', []).append(dict(plan=plan, reasons=issues))
-                        receipt.setdefault('needsReview', []).extend(issues)
-                        continue
-                    compiled[key] = dict(plan=plan, cues=compile_cues(plan, primary, supports, orientation=False))
-                except ValueError as exc:
-                    receipt['rejected'].append(f'Cue compilation: {exc}')
+        groups = (batch[i:i+6] for i in range(0, len(batch), 6))
+        for compiled, names, transfers, errors in _prefetch(groups, name_group, submit):
+            receipt['rejected'].extend(errors)
+            for transfer in transfers:
+                receipt.setdefault('transferReviews', []).append(transfer)
+                receipt.setdefault('needsReview', []).extend(transfer['reasons'])
             if not compiled:
                 continue
-            names = _ask(invoke, NAME, dict(context, request=request, scope=scope, slots=compiled), compiled)
             prior_names = [r['name'] for r in (*retained, *existing, *references, *undisputed, *history)]
             if joint_model:
                 exclusions = {n.casefold() for n in prior_names}
@@ -848,7 +932,7 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
                 if repairs:
                     revised = _ask(invoke, NAME + '\nCorrect only the conflicting label. Preserve all physical '
                                    'facts and name the actual bearing contacts. Never substitute another task.',
-                                   dict(context, request=request, scope=scope, slots=repairs), repairs)
+                                   dict(context, request=request, scope=scope, slots=repairs), repairs, disputed=True)
                     for key, item in repairs.items():
                         receipt.setdefault('labelReviews', []).append(dict(**item, replacement=revised[key]))
                     names.update(revised)
@@ -892,15 +976,38 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
                     entry = dict(plan=record['plan'], description=record['description'])
                     yield {key: entry}, {key: record['recoveryReview']}
 
-    for review, recovery in review_groups():
-        observed = reconstruct(invoke, {k: v['description'] for k, v in review.items()},
-                               phase_model=_phase_reader(joint_model, orientation_model))
+    def batches():
+        # One bounded refill. Only explicitly interchangeable options may replace a loss.
+        for count in (limit, (limit + 1) // 2):
+            missing = limit - len(candidates)
+            if not missing or not eligible:
+                break
+            represented = [*prior_plans, *(r['plan'] for r in records)]
+            keys = _cover(eligible, represented, min(count, missing)) if reserve else list(eligible)[:missing]
+            batch = []
+            for key in keys:
+                slot = f'P{len(accepted)}'
+                origins[slot] = key
+                accepted[slot] = eligible.pop(key)
+                outcomes[key] = 'compilation'
+                batch.append(slot)
+            coverage.setdefault('attempts', []).append(keys)
+            yield from review_groups(batch)
+
+    for review, recovery in batches():
         rigid = bool(primary and PHYSICS[primary['type']][1] == 'rigid')
         kind = primary['type'] if primary else None
         entries = {k: dict(v, rigid=rigid, primaryType=kind) for k, v in review.items()}
-        assessments = assess_phases(invoke, entries, observed, joint_model=joint_model, orientation_model=orientation_model,
-                                    evidence_review=evidence_review)
-        for key, assessment in assessments.items():
+        from .plan_claims import assess_claims
+        assessments = assess_claims(invoke, entries) if evidence_review and joint_model and orientation_model else {}
+        pending = {k: entry for k, entry in entries.items() if k not in assessments}
+        if pending:
+            observed = reconstruct(invoke, {k: v['description'] for k, v in pending.items()},
+                                   phase_model=_phase_reader(joint_model, orientation_model))
+            assessments.update(assess_phases(invoke, pending, observed, joint_model=joint_model,
+                                            orientation_model=orientation_model, evidence_review=evidence_review))
+        for key in entries:
+            assessment = assessments[key]
             entry = review[key]
             receipt.setdefault('reconstructions', []).append(dict(**entries[key], **assessment))
             if assessment['status'] != 'PASS':
@@ -949,14 +1056,7 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
                 _require(candidate['exerciseType'] == fields['exerciseType'], 'Tracking changed')
                 if any(_candidate_key(r) == _candidate_key(candidate) for r in candidates):
                     raise ValueError('Repeated rendered identity')
-                stages = [plan]
-                if plan.get('extension', {}).get('kind') == 'sequence':
-                    stages.append(plan['extension']['following'])
-                def values(field):
-                    return list(dict.fromkeys(stage[field] for stage in stages))
-                cues = dict(patterns=values('pattern'), laterality=plan['laterality'], planes=values('plane'),
-                            focus=values('target'),
-                            **{k: v for k, v in text.items() if k != 'name'})
+                cues = {k: v for k, v in text.items() if k != 'name'}
                 validate_inference(cues)
                 if 'extension' in plan:
                     task = compiled_task(plan, cues)
@@ -974,13 +1074,29 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
                             require_any_accessory=not allowed, rejections=receipt['rejected'])
 
 
-def missing_evidence(row, plan):
+def missing_evidence(row, plan, equipment=None):
     profile = row['planningProfile']
     values = profile['inferred']
-    missing = [k for k in ('setupCue', 'executionCue', 'jointAction')
-               if values.get(k) != plan['cues'][k]]
-    primary = profile['derived']['muscles']['primary']
     physical = plan['plan']
+    expected = plan['cues']
+    missing = []
+    if equipment is not None:
+        # Reconstruct from the actual load and supports. A cached cue and the
+        # reviewed copy can agree with each other while both have drifted.
+        implement = row.get('equipmentId')
+        try:
+            load, supports = resources(equipment, [implement] if implement else [])
+            binding = validate_plan(physical, load, supports)
+            expected = compile_cues(physical, load, supports)
+        except ValueError as exc:
+            return [str(exc)]
+        if set(row['requiredAccessoryEquipmentIds']) != set(binding['requiredAccessoryEquipmentIds']):
+            missing.append('support binding')
+        if row['exerciseType'] != binding['exerciseType']:
+            missing.append('tracking')
+        missing.extend(name_conflicts(physical, dict(name=row['name'], **expected), load and load['type']))
+    missing.extend(k for k, cue in expected.items() if values.get(k) != cue or plan['cues'].get(k) != cue)
+    primary = profile['derived']['muscles']['primary']
     if physical['target'] not in primary:
         missing.append('primary target')
     extra = physical.get('extension', {})

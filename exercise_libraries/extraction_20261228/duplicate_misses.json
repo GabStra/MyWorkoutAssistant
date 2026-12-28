@@ -1,0 +1,34 @@
+[
+  {
+    "n": 166,
+    "category": "duplicate",
+    "rootCause": "Representative order and row-based scoring disagree. The pair was found and only one row passed.",
+    "evidence": "Input 71 passed. Its audit peer 188 (input 93, audited OK) went to review as a possible duplicate of 166. Both comparisons in pairs.json said same. Each starts standing with paired side loads and uses a soft-knee hip hinge. The identity reader disagreed on stance phase and knee action. No duplicate pair was published.",
+    "fix": "Score duplicate leakage on co-published pairs and representative quality separately. Prefer the clearer motion-specific label among eligible same-batch peers. Preserve a genuinely floor-starting, knee-driven pull as distinct.",
+    "confidence": "high"
+  },
+  {
+    "n": 300,
+    "category": "duplicate",
+    "rootCause": "The audit chose a different representative from the catalogue. The nominated peer also has an independent metadata defect.",
+    "evidence": "Input 269 passed. Peer 305 (input 274) went to review with duplicateOf pointing to 300. Both cues describe a shoulder-loaded lateral bend and upright return. The reader disagreed on laterality, so compatibility excludes the pair from pairs.json. The audit flags 305 for rotation metadata despite explicit anti-rotation. No duplicate pair was published.",
+    "fix": "Count only co-published equivalents as duplicate leaks. Audit unsupported title modifiers separately. Do not select a peer with contradictory metadata just to match the audit representative. Preserve genuinely reversed loading or motion.",
+    "confidence": "high"
+  },
+  {
+    "n": 315,
+    "category": "duplicate",
+    "rootCause": "The two-way comparison found the equivalence. The benchmark penalizes whichever side it originally marked redundant, regardless of which one survived.",
+    "evidence": "Input 293 passed. Peer 328 (input 342, audited OK) went to review as a possible duplicate of 315. Both pair directions said same. Both kneel with rope by head, flex the trunk and keep hips fixed. The reader added shoulder and scapular movement to 315, preventing identical signatures. No duplicate pair was published.",
+    "fix": "Evaluate at most one published row per confirmed pair. Prefer a candidate specifying anchor height when otherwise equivalent. Never infer that omitted height contradicts a stated height or merge explicitly opposed lines of pull.",
+    "confidence": "high"
+  },
+  {
+    "n": 354,
+    "category": "duplicate",
+    "rootCause": "True cross-batch leakage. Candidate compatibility requires an exact shared action or an equal non-isolation pattern. The independently extracted labels fail both conditions.",
+    "evidence": "Input 383 and retained peer 133 (input 181, audited OK) both passed. Their physical setup is identical. Both cues prescribe an unsupported hinge and one-arm outward sweep with one dumbbell. Both patterns are isolation. One reading says shoulder horizontal abduction, the other abduction plus scapular rotation and shoulder stabilization. No direct comparison is recorded in pairs.json. Compatibility alone is sufficient to block this pair regardless of shortlist membership.",
+    "fix": "Add a bounded retrieval route using setup, working joint, posture, load site and laterality across retained and new rows. Compare trajectories in the same body frame and require independent direct evidence before suppression. Preserve a forward raise versus an outward sweep and a supported versus an unsupported variant.",
+    "confidence": "high"
+  }
+]
