@@ -15,6 +15,7 @@ from scipy.spatial.transform import Rotation
 
 from ..contacts import chosen_contacts, holding_rows
 from ..contracts import SMPL_NAMES, Check
+from ..fit.canonical import straight_from_knees
 from ..implements import grip_rotations, square_to_axis
 from ..physics.geometry import unit_strict
 from ..physics.grip import Handle, palm_center
@@ -70,6 +71,8 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     pose, clip = candidate.pose, candidate.clip
     smooth = fit_motion(inp)
     names = tuple(pose.joint_names)
+    if pose.body_line:  # this fit reads the detector again, hip keypoint included: the declared line holds here too
+        smooth["joints"] = straight_from_knees(smooth["joints"], names)
     # the fit follows the pictures, whose estimated camera leaves the body a few degrees askew: it is squared to the
     # world before anything is simulated against it
     square = square_to_axis(body_heading(smooth["joints"], names, pose.execution.legs == "mirrored"))

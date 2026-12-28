@@ -9,7 +9,7 @@ import json
 import re
 from typing import Any, Mapping
 
-from ..contracts import Execution, digest
+from ..contracts import BODY_LINES, Execution, digest
 from ..implements import FREE_WEIGHTS, HELD_KINDS, WORN, accessory_kind, primary_kind
 from ..contacts import CONTACT_FIELDS
 from .contract import MAX_PHASES, POSE_ENUMS, TEXT_MAX, TEXT_MIN, is_trusted_definition
@@ -284,7 +284,7 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False, pair: bool = Fa
         if reply.get(key) not in allowed:
             raise DefinitionError(f"{key} must be one of {allowed}, got {reply.get(key)!r}")
         out[key] = reply[key]
-    for key, allowed in {**GRIP_CHOICES, "motionView": MOTION_VIEWS}.items():
+    for key, allowed in {**GRIP_CHOICES, "motionView": MOTION_VIEWS, "bodyLine": BODY_LINES}.items():
         if key in reply:
             if reply[key] not in allowed:
                 raise DefinitionError(f"{key} must be one of {allowed}, got {reply[key]!r}")
@@ -365,7 +365,7 @@ def build_contract(exercise: Mapping, reply: Mapping) -> dict:
                   "contacts": choice.pop("contacts")}
     if "barPosition" in choice:
         definition["barPosition"] = choice["barPosition"]
-    definition.update({k: choice[k] for k in (*CABLE_CHOICES, *GRIP_CHOICES, "motionView") if k in choice})
+    definition.update({k: choice[k] for k in (*CABLE_CHOICES, *GRIP_CHOICES, "motionView", "bodyLine") if k in choice})
     observable = {"schemaVersion": 1, "primaryMovingRegions": choice["primaryMovingRegions"],
                   "referenceRegions": choice["referenceRegions"], "primaryAxis": choice.pop("primaryAxis"),
                   "motionPattern": choice.pop("motionPattern"), "requiresReturnToStart": returns,

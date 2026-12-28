@@ -61,7 +61,7 @@ from ..source import Cycle, build_source, inferred_clock, load_raw_clip, mirrore
 from ..validate import select as select_mod, validate_artifact
 from ..validate.source_agreement import Observation, seen_straight_legs, source_agreement
 from ..validate.intent import bearing_joints, intent_checks
-from ..validate.technique import phase_metrics, technique_checks
+from ..validate.technique import body_line_check, phase_metrics, technique_checks
 from ..validate.policy import DENSE_SAMPLE_OFFSETS, DENSE_SUBDIVISIONS, SMPL_NAMES, SMPL_PARENTS
 from .clips import source_paths
 from .pipeline import StageSet
@@ -390,7 +390,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         return replace(aligned, equipment=clip.equipment, acting_side=side, visibility=visibility(clip),
                        straight_legs=straight_legs(clip, aligned), unseen_lateral=side_on(clip),
                        anchor=(clip.anchor_side, clip.anchor_level), bar_position=clip.bar_position,
-                       grip=clip.grip, cable_handle=clip.cable_handle,
+                       grip=clip.grip, cable_handle=clip.cable_handle, body_line=clip.body_line,
                        source_repairs=result_of(clip).repairs + repairs)
 
     def visibility(clip) -> tuple:
@@ -664,6 +664,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             depth = physics_pkg.limb_penetration(joints, names, pads)
             limit = physics_pkg.LIMB_PENETRATION_LIMIT_M
             checks += (Check("limb_support_penetration_m", depth <= limit, depth, limit, "physics.support"),)
+        if pose.body_line:
+            checks += (body_line_check(joints, list(names)),)
         bearing = bearing_joints(names, holding_rows(clip.contacts, pose.raised_feet), pose.observed_contact,
                                  pose.joints, pose.stepping)
         planted = {joint: pose.observed_contact[joint] for joint in pose.stepping}

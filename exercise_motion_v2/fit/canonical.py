@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from ..contacts import sole_pitch, two_bone
 
@@ -408,7 +409,49 @@ def technique_target(pose, execution):
         rule, excess, what = broken
         execution = replace(execution, **{rule: "unconstrained"})
         dropped.append(dropped_rule(rule, excess, what))
-    return replace(target, source_repairs=target.source_repairs + tuple(dropped)) if dropped else target
+    if dropped:
+        target = replace(target, source_repairs=target.source_repairs + tuple(dropped))
+    if pose.body_line == "knees_to_shoulders":
+        observed = target.observed_joints if target.observed_joints is not None else pose.joints
+        target = replace(target, joints=straight_from_knees(target.joints, target.joint_names),
+                         observed_joints=observed)
+    return target
+
+
+def straight_from_knees(points, names):
+    """``points`` with hips held straight: knees, hips and shoulders on one line in every frame.
+
+    The line is knee to shoulder, both seen far better than the hip between them. The thighs turn about the
+    knee line and the trunk about the hip line, so bones and both knees stay exactly put. The arms move with
+    their shoulders without turning: the camera saw which way they point, and turning them with a trunk
+    that was never bent would carry the hands away from where it saw them.
+    """
+    names, out = list(names), points.copy()
+    knees, hips, shoulders = ([names.index(f"{side}_{part}") for side in ("left", "right")]
+                              for part in ("knee", "hip", "shoulder"))
+    lower = {f"{side}_{part}" for side in ("left", "right") for part in ("knee", "ankle", "foot")}
+    above = [i for i, name in enumerate(names) if name not in lower]  # the pelvis, hips and everything on them
+    trunk = [i for i in above if i not in hips]
+    arms = [(names.index(f"{side}_shoulder"), [names.index(n) for n in (f"{side}_{part}" for part in
+             ("elbow", "wrist", "hand")) if n in names]) for side in ("left", "right")]
+
+    def turn(frame, moved, pair, start, end, along):
+        """Rotate ``moved`` about the ``pair`` joint line until start->end points ``along``, seen down that line."""
+        centre = frame[pair].mean(axis=0)
+        axis = frame[pair[0]] - frame[pair[1]]
+        axis /= np.linalg.norm(axis)
+        a, b = (v - axis * (v @ axis) for v in (end - start, along))
+        angle = np.arctan2(np.cross(a, b) @ axis, a @ b)
+        frame[moved] = centre + Rotation.from_rotvec(axis * angle).apply(frame[moved] - centre)
+
+    for frame in out:
+        hanging = [frame[limb] - frame[shoulder] for shoulder, limb in arms]
+        along = frame[shoulders].mean(axis=0) - frame[knees].mean(axis=0)
+        turn(frame, above, knees, frame[knees].mean(axis=0), frame[hips].mean(axis=0), along)
+        turn(frame, trunk, hips, frame[hips].mean(axis=0), frame[shoulders].mean(axis=0), along)
+        for (shoulder, limb), offsets in zip(arms, hanging):
+            frame[limb] = frame[shoulder] + offsets
+    return out
 
 
 def _imposed(pose, execution):

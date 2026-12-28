@@ -76,6 +76,10 @@ class Execution:
             raise ValueError("unsupported bilateral execution policy")
 
 
+# Lines a definition may declare the body holds throughout: no video can be trusted to show a hip is not bent.
+BODY_LINES = ("knees_to_shoulders",)
+
+
 @dataclass(frozen=True)
 class SourceClip:
     """Authoritative input: a retained source window. ``video_sha`` is the byte hash."""
@@ -106,6 +110,7 @@ class SourceClip:
     bar_kg: float | None = None           # planned empty bar weight
     required_phases: tuple[str, ...] = ()
     required_supports: tuple = ()         # contract (region, side, surface) rows the body must be seen to rest on
+    body_line: str | None = None          # declared line the body keeps; one of BODY_LINES
 
     @property
     def lateral_step(self):
@@ -141,6 +146,7 @@ class PoseTrack:
     stepping: tuple[str, ...] = ()   # feet the source shows stepping, with a mask for their planted frames
     gravity_measured: bool = False   # +y is read from the picture, not inferred from the body
     raised_feet: bool = False        # that gravity shows the feet declared on the floor held above it
+    body_line: str | None = None     # declared line the body keeps; one of BODY_LINES
 
     def __post_init__(self):
         t, j, _ = self.joints.shape
