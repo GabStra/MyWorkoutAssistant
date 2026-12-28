@@ -213,7 +213,7 @@ def _by_agreement(frames: list[dict], aspect: float, windows: list[tuple], mirro
     still = {name for posture in postures for name in posture if moving[name] <= len(windows) / 2}
 
     def apart(a, b):
-        shared = still & a.keys() & b.keys()
+        shared = sorted(still & a.keys() & b.keys())
         return np.mean([np.linalg.norm(a[name] - b[name]) for name in shared]) if shared else np.inf
 
     distance = [np.median([apart(a, b) for j, b in enumerate(postures) if j != i]) for i, a in enumerate(postures)]

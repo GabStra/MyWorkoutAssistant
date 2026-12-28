@@ -68,23 +68,12 @@ def folded_start(M, targets, axes=None):
     hanging[:3], hanging[3:7] = t['pelvis'], mquat(root)
     hanging[M.hq] = np.clip(0, M.lo, M.hi)
     folded = hanging.copy()
-    names = [d[0] for d in M.dofs]
-    unit = lambda v: v / max(np.linalg.norm(v), 1e-9)
     bent = False
     for side in M.ball:
-        if not all(f'{side}_{p}' in t for p in ('shoulder', 'elbow', 'wrist')):
-            continue
-        upper = unit(t[side + '_elbow'] - t[side + '_shoulder'])
-        lower = unit(t[side + '_wrist'] - t[side + '_elbow'])
-        across = lower - (lower @ upper) * upper
-        if np.linalg.norm(across) < STRAIGHT_ARM:
-            continue
-        across = unit(across)
-        a = M.ball[side][0]
-        folded[a:a + 4] = mquat(root.T @ np.column_stack([np.cross(-upper, across), -upper, across]))
-        k = names.index(side + '_forearm_elbow_flex')
-        folded[M.hq[k]] = np.clip(np.arccos(np.clip(upper @ lower, -1, 1)), M.lo[k], M.hi[k])
-        bent = True
+        seen = seen_arm(targets, side, 0)
+        if seen is not None:
+            fold_arm(M, folded, side, root, seen)
+            bent = True
     if not bent:
         return None
     for start in (hanging, folded):  # a flat hand's arm starts where it has to end up, whatever the other does
@@ -102,6 +91,45 @@ def folded_start(M, targets, axes=None):
 
     (q, miss), (_, plain) = settle(folded), settle(hanging)
     return q if miss < plain - SEED_GAIN_M else None
+
+
+def seen_arm(targets, side, f):
+    """(upper arm direction, forearm's direction across it, elbow bend) the targets show at frame ``f``, or None where the
+    arm is missing or too straight to show a plane."""
+    parts = [f'{side}_{p}' for p in ('shoulder', 'elbow', 'wrist')]
+    if not all(p in targets for p in parts):
+        return None
+    shoulder, elbow, wrist = (targets[p][f] for p in parts)
+    upper, lower = ((v / max(np.linalg.norm(v), 1e-9)) for v in (elbow - shoulder, wrist - elbow))
+    across = lower - (lower @ upper) * upper
+    if np.linalg.norm(across) < STRAIGHT_ARM:
+        return None
+    return upper, across / np.linalg.norm(across), np.arccos(np.clip(upper @ lower, -1, 1))
+
+
+def fold_arm(M, q, side, parent, seen):
+    """turn one arm of ``q`` the way ``seen_arm`` shows it; ``parent``: orientation of the body the shoulder turns in."""
+    upper, across, bend = seen
+    a = M.ball[side][0]
+    k = [d[0] for d in M.dofs].index(side + '_forearm_elbow_flex')
+    q[a:a + 4] = mquat(parent.T @ np.column_stack([np.cross(-upper, across), -upper, across]))
+    q[M.hq[k]] = np.clip(bend, M.lo[k], M.hi[k])
+
+
+def unlock_elbows(M, q, targets, f):
+    """A straight arm gives the solver no direction to bend it again (the wrist's distance does not change to first
+    order), and its shoulder may by then be turned so the elbow cannot fold the observed way. So one frame that
+    straightens an arm would keep it straight through every later one. Where ``q`` has an arm straight that the
+    input shows bent, frame ``f`` starts from the arm as observed."""
+    names = [d[0] for d in M.dofs]
+    for side in M.ball:
+        seen = seen_arm(targets, side, f)
+        if seen is None or q[M.hq[names.index(side + '_forearm_elbow_flex')]] >= np.arcsin(STRAIGHT_ARM):
+            continue
+        M.d.qpos[:] = q
+        mujoco.mj_kinematics(M.m, M.d)
+        ball = next(j for j in range(M.m.njnt) if M.m.jnt_qposadr[j] == M.ball[side][0])
+        fold_arm(M, q, side, M.d.xmat[M.m.body_parentid[M.m.jnt_bodyid[ball]]].reshape(3, 3), seen)
 
 
 def girdle_seen(M, targets):
@@ -184,6 +212,8 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
     jac = np.zeros((3, nv))
     for f in range(T):
         n = iters or (60 if f == 0 else 14)
+        if f:  # the first frame is folded_start's: it keeps a folded seed only where that fits better
+            unlock_elbows(M, q, targets, f)
         qprev = q.copy()
         for it in range(n):
             d.qpos[:] = q
@@ -318,7 +348,7 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                 tilt, row = axis_error(d, tb, Jr, component)
                 A.append(5 * row[None])
                 b.append(np.atleast_1d(-5 * tilt))
-            for side in M.flat_legs:  # sole level across: no rolling onto an edge
+            for side in sorted(M.flat_legs):  # sole level across: no rolling onto an edge. Sorted: rows' order is arithmetic
                 k_ = M.bid[side + '_foot']
                 across = d.xmat[k_].reshape(3, 3)[:, 0]
                 Jr = np.zeros((3, nv))
@@ -558,7 +588,7 @@ STEP_KEEP = .5
 
 
 def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
-    """min |c - c_ref|^2 + w |c''|^2  s.t. c - h/(g + y'') c'' inside the support polygon (periodic, LIPM)."""
+    """min |c - c_ref|^2 + w |(c - c_ref)''|^2  s.t. c - h/(g + y'') c'' inside the support polygon (periodic, LIPM)."""
     T = len(com)
     step = max(int(round(fps / 20)), 1)
     idx = np.arange(0, T, step)
@@ -617,7 +647,9 @@ def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
     w = .01 if w is None else w
     H1 = np.eye(n) + w * D.T @ D
     H = np.block([[H1, np.zeros((n, n))], [np.zeros((n, n)), H1]])
-    g = -np.concatenate([c[:, 0], c[:, 2]])
+    # the CORRECTION is small and smooth, the movement itself is free (as in statics.filter_com): a reference the
+    # supports already hold is not moved at all
+    g = -np.concatenate([H1 @ c[:, 0], H1 @ c[:, 2]])
     C = np.array(rows)
     qp = proxsuite.proxqp.dense.QP(2 * n, 0, len(C))
     qp.settings.eps_abs = 1e-7
