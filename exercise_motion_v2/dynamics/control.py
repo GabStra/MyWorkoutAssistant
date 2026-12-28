@@ -39,7 +39,7 @@ def spline_ref(M, ref, fps, h):
     L = np.zeros((n, 3))
     Am = np.zeros((3, m.nv))
     tasks = {k: np.zeros((n, 3)) for k in ('left_wrist', 'right_wrist', 'head')}
-    for foot in getattr(M, 'stepping', ()):
+    for foot in sorted(getattr(M, 'stepping', ())):  # a set's order changes with the process: fix it
         tasks[foot.removesuffix('_foot') + '_ankle'] = np.zeros((n, 3))
     Rt = np.zeros((n, 3, 3))
     for i in range(n):
