@@ -450,3 +450,15 @@ def test_the_pulley_height_of_a_draft_comes_from_its_own_question():
     stated = definitions.draft_contract(cable, Asked())["motionContext"]["exerciseDefinition"]
     assert (stated["cableFrom"], stated["cableHeight"], stated["cableHandle"]) == ("front", "high", "single")
     assert definition.cable_setup(EXERCISE | {"primaryEquipment": None}) is None
+
+
+def test_a_limb_is_compared_with_the_video_in_its_own_length():
+    from exercise_motion_v2.validate.video_match import _limb_motion
+
+    swing = np.linspace(0.0, np.pi / 2, 20)
+    arm = np.stack([np.cos(swing), np.sin(swing)], -1)
+    longer = _limb_motion([("left_shoulder_elbow", 40.0 * arm, 60.0 * arm, 1.0)])["left_arm"]
+    assert longer["excess"] == pytest.approx(0.0, abs=1e-9)  # the same swing, drawn on a longer arm
+    still = np.repeat(arm[:1], 20, axis=0)
+    wider = _limb_motion([("left_shoulder_elbow", 40.0 * still, 40.0 * arm, 1.0)])["left_arm"]
+    assert wider["excess"] > 0.9  # the figure swings an arm the video holds still

@@ -87,6 +87,9 @@ def _limb_motion(segments):
     """Per arm and leg, from its segment vectors: how far the video limb moves (in segment lengths), the figure's
     share of that range, the correlation of the two movements and the most the figure moves beyond the video.
 
+    "Beyond" compares each limb's movement in its own segment lengths, so a video limb that only looks shorter
+    than the figure's (a turned or partly hidden arm) does not make the same swing count as a larger one.
+
     A segment counts only when seen in half the frames, so a hidden limb is not judged.
     """
     totals = {}
@@ -100,7 +103,8 @@ def _limb_motion(segments):
         seen, drawn = _extent(video), _extent(ours)
         row[:5] += seen, drawn, (x * y).sum(), (x * x).sum(), (y * y).sum()
         row[5] = max(row[5], seen / length)
-        row[6] = max(row[6], (drawn - seen) / length)
+        own = max(float(np.percentile(np.linalg.norm(ours, axis=-1), 95)), 1e-9)
+        row[6] = max(row[6], drawn / own - seen / length)
     return {limb: {"videoRange": float(most), "rangeRatio": float(drawn / max(seen, 1e-9)),
                    "timing": float(both / max(np.sqrt(a * b), 1e-9)), "excess": float(excess)}
             for limb, (seen, drawn, both, a, b, most, excess) in totals.items()}
