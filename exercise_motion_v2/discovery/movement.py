@@ -1,5 +1,6 @@
 """What the person in the selected cut moves and how they stand, measured from its 2D track: a definition drafted
-from text cannot know it. Completion mode and left/right coordination are not measured: the track did not decide them reliably.
+from text cannot know it. Completion mode is not measured: the track did not decide it reliably. Left/right
+coordination is judged only where the track plainly contradicts a mirrored claim.
 """
 from __future__ import annotations
 
@@ -36,6 +37,12 @@ END_SHARE = 0.1              # share of the cut that shows its start (and its en
 STILL_HANDS_TORSOS = 0.15
 BODY_OVER_HANDS = 3.0  # the body must travel this much farther: a small lift moves hands and body alike
 CAMERA_WIDTH = 480     # pixels; enough to follow the background
+# Two sides are out of step (pedalling, marching) when both knees or elbows bend by MOVES_DEG or more, one while the
+# other straightens (correlation of their angles), and they differ by more than the output review lets a mirrored
+# pair differ. On the cached clips pedalling reads -0.97; a symmetric row read in a side view reaches -0.73.
+OUT_OF_STEP = -0.8
+SIDES_APART_DEG = 20.0
+MIRRORABLE = {"arms": "upper_limb", "legs": "lower_limb"}
 
 
 def _sweep(degrees: np.ndarray) -> float:
@@ -45,6 +52,11 @@ def _sweep(degrees: np.ndarray) -> float:
 
 def _direction(vectors: np.ndarray) -> np.ndarray:
     return np.degrees(np.arctan2(vectors[:, 0], vectors[:, 1]))
+
+
+def _bend(upper: np.ndarray, lower: np.ndarray) -> np.ndarray:
+    """Degrees the middle joint is bent between a chain's two segments; 0 is straight."""
+    return np.abs((_direction(lower) - _direction(upper) + 180.0) % 360.0 - 180.0)
 
 
 def _seen(frames: Sequence[dict], aspect: float) -> list[tuple[dict, object]]:
@@ -172,7 +184,7 @@ def measure(frames: Sequence[dict], aspect: float) -> dict[str, float]:
             points = np.array([[seen[i][0][n][:2] for n in names] for i in at]) * (aspect, 1.0)
             upper, lower = points[:, 1] - points[:, 0], points[:, 2] - points[:, 1]
             picture, against = _direction(upper), _direction(upper) - _direction(trunk[at])
-            bend = np.abs((_direction(lower) - _direction(upper) + 180.0) % 360.0 - 180.0)
+            bend = _bend(upper, lower)
             out[f"{side} {region}"] = max(_sweep(bend), min(_sweep(picture), _sweep(against)))
             if region == "lower_limb":
                 out[f"{side} hips"] = _sweep(against)
@@ -290,9 +302,50 @@ def _shown(claim: str, wanted: str, track: dict, ends: np.ndarray) -> tuple[str,
     return None
 
 
+def out_of_step(frames: Sequence[dict], aspect: float) -> dict[str, float]:
+    """``{"arms"/"legs": correlation}`` of the limb pairs the track plainly shows taking turns."""
+    seen = [joints for joints, _ in _seen(frames, aspect)]
+    out = {}
+    for limbs, region in MIRRORABLE.items():
+        names = [[f"{side}_{part}" for part in LIMBS[region]] for side in ("left", "right")]
+        both = [j for j in seen if all(n in j for chain in names for n in chain)]
+        if len(both) < max(8, SEEN_SHARE * len(seen)):
+            continue
+        bends = []
+        for chain in names:
+            points = np.array([[j[n][:2] for n in chain] for j in both]) * (aspect, 1.0)
+            bends.append(_bend(points[:, 1] - points[:, 0], points[:, 2] - points[:, 1]))
+        if min(np.ptp(np.percentile(b, (5, 95))) for b in bends) < MOVES_DEG or np.median(np.abs(bends[0] - bends[1])) <= SIDES_APART_DEG:
+            continue
+        together = float(np.corrcoef(*bends)[0, 1])
+        if together <= OUT_OF_STEP:
+            out[limbs] = round(together, 2)
+    return out
+
+
+def _check_mirrored(contract: dict, frames: Sequence[dict], aspect: float) -> dict:
+    """``contract`` against a claim that both arms or legs move alike. Unless the plan or a person gave it
+    (``executionGiven``), a drafted one the track contradicts becomes unconstrained, in the definition too."""
+    claimed = contract.get("bilateralExecution") or {}
+    apart = {limbs: value for limbs, value in out_of_step(frames, aspect).items() if claimed.get(limbs) == "mirrored"}
+    if not apart:
+        return contract
+    drafted = bool(contract.get("poseDrafted")) and not contract.get("executionGiven")
+    found = [{"when": "throughout", "claim": limbs, "declared": "mirrored", "shown": "out of step",
+              "measured": value, "corrected": drafted} for limbs, value in apart.items()]
+    out = {**contract, "postureCheck": [*(contract.get("postureCheck") or []), *found]}
+    if drafted:
+        execution = {**claimed, **{limbs: "unconstrained" for limbs in apart}}
+        context = contract["motionContext"]
+        definition = {**context["exerciseDefinition"], "bilateralExecution": execution}
+        out.update(bilateralExecution=execution, motionContext={**context, "exerciseDefinition": definition})
+    return out
+
+
 def check_posture(contract: dict, frames: Sequence[dict], aspect: float) -> dict:
-    """``contract`` against the start and end posture the cut shows. A drafted pose (``poseDrafted``) is
-    corrected; a given one is left as it is. Either way ``postureCheck`` lists each disagreement."""
+    """``contract`` against what the cut shows: its start and end posture, and limbs said to move alike. A drafted
+    claim is corrected; a given one is left as it is. Either way ``postureCheck`` lists each disagreement."""
+    contract = _check_mirrored(contract, frames, aspect)
     track = _posture(frames, aspect)
     if track is None:
         return contract
@@ -301,7 +354,8 @@ def check_posture(contract: dict, frames: Sequence[dict], aspect: float) -> dict
     first[:size], last[-size:] = True, True
     returns = contract.get("completionMode") != "distinct_end_state"  # otherwise both ends show the same position
     drafted = bool(contract.get("poseDrafted"))
-    out, found = dict(contract), []
+    out, found = dict(contract), list(contract.get("postureCheck") or [])
+    checked = len(found)
     for when, ends in (("start", first), ("end", last)):
         key = f"{when}PoseConstraints"
         for claim in ("torsoOrientation", "kneeState", "stance"):
@@ -314,7 +368,7 @@ def check_posture(contract: dict, frames: Sequence[dict], aspect: float) -> dict
                           "corrected": drafted})
             if drafted:
                 out[key] = {**out[key], claim: shown[0]}
-    return {**out, "postureCheck": found} if found else contract
+    return {**out, "postureCheck": found} if len(found) > checked else contract
 
 
 def posture_notes(contract: Mapping) -> list[str]:
