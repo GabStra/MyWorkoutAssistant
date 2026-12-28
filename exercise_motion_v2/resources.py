@@ -22,7 +22,7 @@ from typing import Callable, TypeVar
 os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")  # torch indices must mean the same card as nvidia-smi
 # Cards a stage may run on, fastest first; a later one takes a job only while the first has enough work queued
 # that this one finishes it sooner. Override: MWA_STAGE_CARDS="detector=0,1;gvhmr=0".
-STAGE_CARDS = {"detector": (0, 1), "feco": (0, 1), "gvhmr": (0, 1)}
+STAGE_CARDS = {"detector": (0, 1), "feco": (0, 1), "gvhmr": (0, 1), "unidepth": (0, 1)}
 # Seconds per job on the first and on the slower card, measured on one warm 160-frame clip.
 COST_S = {"detector": (1.7, 7.5), "feco": (5.1, 24.4), "gvhmr": (12.1, 65.1)}
 _FREE = threading.Condition()
