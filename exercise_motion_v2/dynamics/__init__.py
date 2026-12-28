@@ -19,6 +19,7 @@ from ..implements import grip_rotations, square_to_axis
 from ..physics.geometry import unit_strict
 from ..physics.grip import Handle, palm_center
 from ..physics.grip_held import obstacle_gaps, select_held
+from ..physics.grip_selection import cup_palms, cup_pose
 from ..physics.hold import hold_bar
 from ..physics.support import LIMB_PENETRATION_LIMIT_M, PENETRATION_LIMIT_M
 from .bench import floor_contacts, spread_feet, stability
@@ -63,6 +64,7 @@ class Motion:
     turn: np.ndarray = field(default_factory=lambda: np.eye(3))  # fit frame into this one (column vectors)
     cable_bar: bool = False  # a rigid cable attachment is part of implements
     bench_loads: np.ndarray | None = None  # (substeps, 6), reaction force and moment about the floor origin
+    cupped: bool = False  # both hands cup one head of a dumbbell; its handle hangs between them
 
 
 def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
@@ -90,6 +92,7 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         floor = fit_floor(smooth["joints"], names, holding_rows(clip.contacts, pose.raised_feet), inp.floor,
                           {joint: pose.observed_contact[joint] for joint in pose.stepping})
     spec["floor_y"] += floor - inp.floor
+    spec["hands_apart"] = pose.hands_apart
     spec["idle_legs"] = smooth["info"]["idle_legs"]
     spec["stepping"] = pose.stepping
     if pose.stepping and clip.lateral_step:
@@ -118,6 +121,9 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         out = run_balance(*args, cycles=cycles)
         out["scene"], out["recorded"] = scene, recorded
         out["cable_bar"] = cable_bar and "bar_axis" in scene  # the simulation may have had to drop the axis
+        if pose.hands_apart is not None:  # cupped under one head, the weight hangs from the hands, not rigid to one
+            out["joints"] = cup_palms(out["joints"], names)
+            out["implements"] = np.concatenate(cup_pose(out["joints"], names), axis=1)[:, None]
         out["metrics"]["implement_in_body_cm"] = round(100 * implement_in_body(
             out["joints"], names, out["implements"], scene["objects"], out["cable_bar"]), 1)
         return out
@@ -140,7 +146,7 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     anchors = {side: np.asarray(a) for side, a in out["equipment"]["anchors"].items()}
     return Motion(joints, held, out["foot_sides"], out["pads"], smooth["joints"], floor, out["metrics"],
                   smooth["info"], anchors, tuple(out["equipment"]["fixed"]), wraps, recorded, turn, out["cable_bar"],
-                  out["bench_loads"])
+                  out["bench_loads"], cupped=pose.hands_apart is not None)
 
 
 def clear_of_body(simulate, reference: np.ndarray, names, fps: float) -> tuple[np.ndarray, dict]:
@@ -380,6 +386,25 @@ def _draw_grip(payload: dict, objects: list, cable_axis: np.ndarray | None = Non
             item["contacts"][f"{side}_hand"] = [float(np.median(x)), 0, 0]
 
 
+def _draw_cup(payload: dict, objects: list) -> None:
+    """Palms up under the held head of a cupped dumbbell, and its hand contacts where the delivered hands are."""
+    names = tuple(payload["jointNames"])
+    joints = np.array([[frame["joints"][n] for n in names] for frame in payload["frames"]])
+    item = next(o for o in objects if o["kind"] == "DUMBBELL")
+    rotations = Rotation.from_quat([pose["quaternionXYZW"] for pose in item["poses"]])
+    centres = np.array([pose["translation"] for pose in item["poses"]])
+    axis = rotations.apply([1., 0., 0.])
+    for side in ("left", "right"):
+        along = joints[:, names.index(f"{side}_hand")] - joints[:, names.index(f"{side}_wrist")]
+        along /= np.linalg.norm(along, axis=1, keepdims=True)
+        across = np.cross(along, axis)
+        across /= np.maximum(np.linalg.norm(across, axis=1, keepdims=True), 1e-9)
+        for frame, row in zip(payload["frames"], across):
+            frame["boneSides"][f"{side}_wrist->{side}_hand"] = row.tolist()
+        local = rotations.inv().apply(palm_center(joints, names, side) - centres)
+        item["contacts"][f"{side}_hand"] = np.median(local, axis=0).tolist()
+
+
 def draw(payload: dict, motion: Motion, shift: np.ndarray) -> None:
     """Make the payload show what was simulated: implements, anchors, fixtures and shoe sides. ``shift`` is the payload's centring of the
     motion. Supports are passed in before the scene is drawn (``drawn_pads``)."""
@@ -399,6 +424,8 @@ def draw(payload: dict, motion: Motion, shift: np.ndarray) -> None:
         sides = sorted({k.split("_")[0] for k in item.get("contacts", {})} & set(motion.anchors))
         if sides and item.get("tetherAnchor") is not None:
             item["tetherAnchor"] = (np.mean([motion.anchors[s] for s in sides], axis=0) + shift).tolist()
+    if motion.cupped:
+        _draw_cup(payload, objects)
     if motion.wraps:
         _draw_grip(payload, objects, motion.implements[:, 0, 3:] if motion.cable_bar else None)
     if motion.fixtures:

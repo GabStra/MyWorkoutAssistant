@@ -131,6 +131,7 @@ class PoseTrack:
     hold: bool = False               # static hold: the playback is a near-still loop
     bar_position: str | None = None  # declared resting place of a barbell on the trunk
     grip: str | None = None          # declared palm direction on a dumbbell
+    hands_apart: float | None = None  # seen metres between hands cupping one head of a shared dumbbell, else None
     cable_handle: str | None = None  # declared 'single' handle held in both hands, else a bar or one each
     resting: tuple = ()              # declared soles to anchor: (joint, "floor" | "surface"), sides from the source
     bench_trunk: tuple = ()          # trunk joints declared bearing on a bench for the whole repetition
