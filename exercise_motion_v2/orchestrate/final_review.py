@@ -21,7 +21,7 @@ from typing import Sequence
 
 import numpy as np
 
-from ..discovery import edge, equipment
+from ..discovery import edge, equipment, movement
 from ..discovery.llama_server import LlamaCppClient
 from ..discovery.model import ClientError, ModelClient, Window
 from ..discovery.reply import extract_json
@@ -250,6 +250,12 @@ def person_switches(pose_receipt: Path) -> int:
     return switches
 
 
+def _grip_still(video: Path, pose_receipt: Path) -> bool | None:
+    record = json.loads(Path(pose_receipt).read_text())["pose"]
+    aspect = record["imageWidth"] / record["imageHeight"]
+    return movement.grip_still(record["frames"], aspect, movement.camera_motion(video, record["frames"]))
+
+
 def review_source(video: Path, window: Window, contract: dict, client: ModelClient,
                   pose_receipt: Path | None = None, measured: bool = False) -> Review:
     """``measured``: the 2D track showed a closing full-range repetition, which then decides completeness
@@ -272,7 +278,9 @@ def review_source(video: Path, window: Window, contract: dict, client: ModelClie
     review = _ask("source", question, frames, identity, client, wording)
     if contract.get("motionContext") and review.status == "reviewed":  # seen by the model, judged by code
         try:
-            wrong = equipment.mismatch(contract, equipment.observe(client, frames))
+            seen = equipment.observe(client, frames)
+            still = _grip_still(video, pose_receipt) if seen.get("held") in equipment.GRIPS and pose_receipt else None
+            wrong = equipment.mismatch(contract, seen, still)
         except ClientError as exc:
             return replace(review, status="unavailable", criteria={}, reason=str(exc)[:REASON_LIMIT])
         if wrong:

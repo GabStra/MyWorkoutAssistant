@@ -1,17 +1,23 @@
 """Hard equipment gate: the model counts what it sees, code compares it with the approved definition.
 
-A video with other implements (kind or number), without the defined bench, rack, cable or rings, or resting on a
+The model reports only the shape held; whether a bar is mounted or lifted is measured from the 2D track
+(``movement.grip_still``). A video with other implements (kind or number), without the defined bench, rack, cable or rings, or resting on a
 bench the definition does not have is rejected, whether it was found by search or supplied by the user. A hand the frames never show is not a mismatch.
 """
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 from typing import Mapping, Sequence
+
+from PIL import Image
 
 from exercise_motion_v2.discovery.reply import extract_json
 from exercise_motion_v2.resources import carried
 
-HELD = ("nothing", "dumbbell", "kettlebell", "barbell", "cable_handle", "rings_or_straps", "fixed_grip", "other")
+HELD = ("nothing", "dumbbell", "kettlebell", "bar", "cable_handle", "rings_or_straps", "other")
+# Shapes that load nothing when mounted: a bike's handlebar is also read as a cable handle.
+GRIPS = ("bar", "cable_handle", "other")
 COUNTS = ("dumbbells", "handsSeen", "emptyHandsSeen")
 FLAGS = ("sideView", "frontView", "sharedWeight", "benchUsed", "rackSeen")
 FIELDS = {"held": {"enum": list(HELD)}, "dumbbells": {"type": "integer", "minimum": 0, "maximum": 4},
@@ -22,10 +28,10 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": list(FIEL
 # reported a second one in an empty hand. It counts only hands it sees: in a side view the far hand hides
 # behind the near one, and "how many hands are empty" then came back as 1.
 ASK = ("Count only what is visible in the picture. sideView: the person is seen from the side, so one side "
-       "of the body largely covers the other. held: what the person's hands hold (a bar or grip attached "
-       "to a cable is cable_handle; rings or straps hanging from above are rings_or_straps; a bar with weight plates on it, "
-       "or any bar the person lifts or carries, is barbell; fixed_grip is only a bar, handlebar or rail bolted to "
-       "a frame or machine, which the person cannot lift, such as a pull-up bar or an exercise bike's). dumbbells: how many "
+       "of the body largely covers the other. held: the shape of what the person's hands hold (a bar or grip "
+       "attached to a cable is cable_handle; rings or straps hanging from above are rings_or_straps; a bar is a long "
+       "bar, a handlebar or a rail, lifted or mounted; a short handle with removable weight plates on both ends is a "
+       "dumbbell, not a bar). dumbbells: how many "
        "separate dumbbells are there in the person's hands. A dumbbell has a weight at each end; one that both "
        "hands hold together counts once. handsSeen: how many of the person's hands can you actually "
        "see. emptyHandsSeen: how many of those hold nothing. sharedWeight: true only if both "
@@ -36,11 +42,22 @@ ASK = ("Count only what is visible in the picture. sideView: the person is seen 
        "diagonal view.")
 LOOKS = 4  # frames asked one at a time: several in one request were answered worse
 TIMEOUT_S = 180.0
+BLANK_LEVEL = 40  # of 255: a fade or title gap with no pixel brighter than this (to 1%) shows nothing
+
+
+def _blank(frame: bytes) -> bool:
+    """A black frame: asked about one, the model still names implements (two dumbbells, seen on a real video)."""
+    try:
+        histogram = Image.open(BytesIO(frame)).convert("L").histogram()
+    except OSError:
+        return False  # not a picture this can judge
+    return sum(histogram[BLANK_LEVEL:]) < 0.01 * sum(histogram)
 
 
 def observe(client, frames: Sequence[bytes]) -> dict:
     """What ``LOOKS`` spread frames show, each judged alone; the middle or most common answer wins."""
     looker = client.shaped(SCHEMA) if hasattr(client, "shaped") else client
+    frames = [frame for frame in frames if not _blank(frame)]
     picks = sorted({round(i * (len(frames) - 1) / (LOOKS - 1)) for i in range(LOOKS)}) if frames else []
     with ThreadPoolExecutor(LOOKS) as pool:  # one frame per request still, sent together
         replies = list(pool.map(carried(lambda i: extract_json(looker.ask(ASK, [frames[i]], TIMEOUT_S))), picks))
@@ -90,8 +107,12 @@ def _requirements(contract: Mapping) -> tuple[str, list[str], bool, bool]:
     return kind, names, definition.get("cableHandle") == "single", supported
 
 
-def mismatch(contract: Mapping, seen: Mapping) -> list[str]:
-    """Why the observed equipment is not the defined one; empty when it is."""
+def mismatch(contract: Mapping, seen: Mapping, still: bool | None = None) -> list[str]:
+    """Why the observed equipment is not the defined one; empty when it is.
+
+    ``still``: the hands stay put while the body moves, so what they grip is mounted and loads nothing; False, a
+    held bar is lifted; None, not measured (no track yet, or nothing moves) and a bar may be either.
+    """
     if not contract.get("motionContext"):
         return []
     if any(key not in seen for key in FIELDS):
@@ -101,7 +122,10 @@ def mismatch(contract: Mapping, seen: Mapping) -> list[str]:
     empty, both = seen["emptyHandsSeen"], seen["handsSeen"] == 2
     shared, clear = seen["sharedWeight"], both and not seen["sideView"]  # profiles merge two hands into one
     same = shared and clear
-    shown = f"seen: {held}, {dumbbells} dumbbell(s), {empty} of {seen['handsSeen']} visible hand(s) empty"
+    bar = held == "bar"
+    grip = {True: " (hands stay still)", False: " (hands move)", None: ""}[still] if held in GRIPS else ""
+    unloaded = held == "nothing" or (still is True and held in GRIPS) or (still is None and bar)
+    shown = f"seen: {held}{grip}, {dumbbells} dumbbell(s), {empty} of {seen['handsSeen']} visible hand(s) empty"
     rings = any("ring" in name for name in names)
     wrong = []
     if kind == "DUMBBELLS":
@@ -111,14 +135,14 @@ def mismatch(contract: Mapping, seen: Mapping) -> list[str]:
         if held != "dumbbell" or (dumbbells > 1 and not empty and not shared):
             wrong.append(f"needs exactly one dumbbell; {shown}")
     elif kind == "BARBELL":
-        if held != "barbell" or empty:
+        if not bar or still is True or empty:
             wrong.append(f"needs a barbell; {shown}")
     elif "CABLE" in kind:
-        if held != "cable_handle" or (single and clear and not shared):
+        if held != "cable_handle" or (empty and empty == seen["handsSeen"]) or (single and clear and not shared):
             wrong.append(f"needs a cable{' with one handle in both hands' if single else ''}; {shown}")
     elif rings and held != "rings_or_straps":
         wrong.append(f"needs rings; {shown}")
-    elif not rings and held not in ("nothing", "fixed_grip") and not empty:  # a still grip loads nothing
+    elif not rings and not unloaded and not empty:  # a mounted grip is no load
         wrong.append(f"needs empty hands; {shown}")
     bench = any("bench" in name or "box" in name for name in names)
     if bench and not seen["benchUsed"]:

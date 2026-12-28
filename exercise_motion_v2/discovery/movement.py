@@ -3,6 +3,7 @@ from text cannot know it. Completion mode and left/right coordination are not me
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -30,6 +31,11 @@ UPRIGHT_DEG, TILTED_DEG, LYING_DEG = 20.0, 40.0, 70.0  # apparent torso lean (th
 BENT_KNEE_DEG, STRAIGHT_KNEE_DEG = 140.0, 155.0
 SEGMENT_TORSOS = 0.5         # a thigh or shank drawn shorter points at the camera and its angle means nothing
 END_SHARE = 0.1              # share of the cut that shows its start (and its end) position
+# Torso lengths a wrist travels in the scene. On the cached clips hands on a mounted bar (pull-up, bike) read up
+# to 0.06 and hands that lift or carry one 0.28 and more.
+STILL_HANDS_TORSOS = 0.15
+BODY_OVER_HANDS = 3.0  # the body must travel this much farther: a small lift moves hands and body alike
+CAMERA_WIDTH = 480     # pixels; enough to follow the background
 
 
 def _sweep(degrees: np.ndarray) -> float:
@@ -43,9 +49,13 @@ def _direction(vectors: np.ndarray) -> np.ndarray:
 
 def _seen(frames: Sequence[dict], aspect: float) -> list[tuple[dict, object]]:
     """``(confident joints, torso segment)`` of each cleaned frame that shows the torso."""
-    frames = clean([{**f, "joints": {n: p for n, p in f["joints"].items()
-                                      if f.get("jointConfidence", {}).get(n, 1.0) >= SEEN}} for f in frames], aspect)
-    return [(f["joints"], t) for f in frames if (t := torso_segment(f["joints"], aspect))]
+    return [(f["joints"], t) for f in _confident(frames, aspect) if (t := torso_segment(f["joints"], aspect))]
+
+
+def _confident(frames: Sequence[dict], aspect: float) -> list[dict]:
+    """The cleaned frames holding only confident joints, one for one."""
+    return clean([{**f, "joints": {n: p for n, p in f["joints"].items()
+                                    if f.get("jointConfidence", {}).get(n, 1.0) >= SEEN}} for f in frames], aspect)
 
 
 def _mid(joints: dict, part: str, aspect: float) -> np.ndarray:
@@ -72,6 +82,69 @@ def hand_travel(frames: Sequence[dict], aspect: float) -> float | None:
         local = np.stack([(offset * u).sum(1), offset[:, 1] * u[:, 0] - offset[:, 0] * u[:, 1]], 1)
         travels.append(float(np.linalg.norm(np.ptp(np.percentile(local, (5, 95), axis=0), axis=0))))
     return round(max(travels) / float(np.median(length)), 2) if travels else None
+
+
+def camera_motion(video: Path, frames: Sequence[dict]) -> list[np.ndarray]:
+    """Per frame, the 3x3 map from its normalized picture coordinates to the first frame's, followed on the
+    background outside the person; a step that cannot be followed counts as no camera movement."""
+    import cv2
+
+    capture, maps, total, before = cv2.VideoCapture(str(video)), [], np.eye(3), None
+    for frame in frames:
+        ok, picture = capture.read()
+        if not ok:
+            break
+        gray = cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY)
+        scale = min(1.0, CAMERA_WIDTH / gray.shape[1])
+        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        size = np.array(gray.shape[::-1], float)
+        background = np.full(gray.shape, 255, np.uint8)
+        if frame["joints"]:
+            points = np.array([p[:2] for p in frame["joints"].values()]) * size
+            margin = 0.25 * (points.max(0) - points.min(0)) + 10
+            low, high = np.maximum(points.min(0) - margin, 0).astype(int), (points.max(0) + margin).astype(int)
+            background[low[1]:high[1], low[0]:high[0]] = 0
+        if before is not None:
+            corners = cv2.goodFeaturesToTrack(before[0], 300, 0.01, 8, mask=before[1])
+            if corners is not None and len(corners) >= 10:
+                moved, found, _ = cv2.calcOpticalFlowPyrLK(before[0], gray, corners, None)
+                step, inliers = cv2.estimateAffinePartial2D(moved[found == 1], corners[found == 1],
+                                                            method=cv2.RANSAC, ransacReprojThreshold=1.0)
+                if step is not None and inliers.sum() >= 10:
+                    normalize = np.diag([*(1 / size), 1.0])
+                    total = total @ normalize @ np.vstack([step, [0, 0, 1]]) @ np.linalg.inv(normalize)
+        maps.append(total)
+        before = gray, background
+    capture.release()
+    return maps
+
+
+def grip_still(frames: Sequence[dict], aspect: float, camera: Sequence[np.ndarray]) -> bool | None:
+    """True when the hands stay put in the scene while the body moves (a mounted bar, rail or handlebar), False
+    when they travel with a load; ``None`` when no wrist is seen enough or nothing moves. ``camera``: from
+    ``camera_motion``, so a panning or zooming camera moves neither."""
+    seen = [(f["joints"], to_first) for f, to_first in zip(_confident(frames, aspect), camera)]
+    torsos = [t[1] for joints, _ in seen if (t := torso_segment(joints, aspect))]
+    if len(torsos) < 8:
+        return None
+
+    def travel(part: str) -> list[float]:
+        out = []
+        for name in (f"left_{part}", f"right_{part}"):
+            at = [(to_first @ (*j[name][:2], 1.0))[:2] * (aspect, 1.0) for j, to_first in seen if name in j]
+            if len(at) >= max(8, SEEN_SHARE * len(seen)):
+                extent = np.ptp(np.percentile(at, (5, 95), axis=0), axis=0)
+                out.append(float(np.linalg.norm(extent)) / float(np.median(torsos)))
+        return out
+
+    hands = travel("wrist")
+    if not hands:
+        return None
+    if max(hands) > STILL_HANDS_TORSOS:
+        return False
+    body = max((np.mean(sides) for part in ("shoulder", "hip", "knee", "ankle") if (sides := travel(part))),
+               default=0.0)
+    return True if body >= BODY_OVER_HANDS * max(max(hands), STILL_HANDS_TORSOS) else None
 
 
 def measure(frames: Sequence[dict], aspect: float) -> dict[str, float]:

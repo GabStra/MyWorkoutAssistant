@@ -1,6 +1,11 @@
 import json
+from io import BytesIO
 
-from exercise_motion_v2.discovery import definition, equipment
+import numpy as np
+import pytest
+from PIL import Image
+
+from exercise_motion_v2.discovery import definition, equipment, movement
 from exercise_motion_v2.discovery.model import Source, Window
 from exercise_motion_v2.discovery.review import search_sources
 
@@ -30,10 +35,12 @@ def test_implement_kind_count_and_supports_must_match():
     assert not equipment.mismatch(one, seen("dumbbell", 1, empty=1))
     assert not equipment.mismatch(one, seen("dumbbell", 1, shared=True))
     assert equipment.mismatch(one, seen("dumbbell", 2))
-    assert equipment.mismatch(contract("BARBELL", "Squat Rack"), seen("barbell", shared=True))
+    assert equipment.mismatch(contract("BARBELL", "Squat Rack"), seen("bar", shared=True))
     single = contract("PLATELOADEDCABLE", cableHandle="single")
     assert not equipment.mismatch(single, seen("cable_handle", shared=True))
     assert equipment.mismatch(single, seen("cable_handle"))
+    assert equipment.mismatch(single, seen("cable_handle", empty=2, shared=True))  # nothing is held
+    assert not equipment.mismatch(contract("PLATELOADEDCABLE"), seen("cable_handle", empty=1))  # one-arm pull
     assert not equipment.mismatch(contract(None, "Rings"), seen("rings_or_straps"))
     assert not equipment.mismatch(contract(), seen("nothing", empty=2))
     assert equipment.mismatch(contract(), seen("dumbbell", 2))
@@ -106,20 +113,80 @@ def test_a_missing_motion_view_is_asked_once_and_kept_on_the_definition():
 def test_a_rack_that_carries_nothing_during_the_repetitions_need_not_be_visible():
     for position in ("upper_back", "front_rack"):
         squat = contract("BARBELL", "Squat Rack", barPosition=position)
-        assert not equipment.mismatch(squat, seen("barbell", shared=True))
+        assert not equipment.mismatch(squat, seen("bar", shared=True))
         assert equipment.mismatch(squat, seen("dumbbell", 2))  # the load itself is still required
     carried = contract("BARBELL", "Squat Rack", barPosition="in_hands")  # may rest on the rack between repetitions
-    assert equipment.mismatch(carried, seen("barbell", shared=True)) == ["needs a squat rack; none is visible"]
+    assert equipment.mismatch(carried, seen("bar", shared=True)) == ["needs a squat rack; none is visible"]
     bench = contract("BARBELL", "Squat Rack", "Flat Bench", barPosition="upper_back")
-    assert equipment.mismatch(bench, seen("barbell", shared=True)) == ["needs a bench or box; none is used"]
+    assert equipment.mismatch(bench, seen("bar", shared=True)) == ["needs a bench or box; none is used"]
 
 
-def test_a_still_grip_is_not_a_load_but_a_cable_or_weight_is():
-    contract = {"motionContext": {"requiredAccessories": [{"name": "Pull-up Bar"}], "exerciseDefinition": {}}}
-    seen = {"held": "fixed_grip", "dumbbells": 0, "handsSeen": 2, "emptyHandsSeen": 0, "sideView": False,
-            "frontView": True, "sharedWeight": True, "benchUsed": False, "rackSeen": False}
-    assert equipment.mismatch(contract, seen) == []
-    for held in ("cable_handle", "dumbbell", "barbell"):
-        assert any("empty hands" in why for why in equipment.mismatch(contract, {**seen, "held": held}))
+def test_a_bar_is_mounted_or_lifted_as_measured_not_as_the_model_says():
+    pull_up = {"motionContext": {"requiredAccessories": [{"name": "Pull-up Bar"}], "exerciseDefinition": {}}}
     weighted = {"motionContext": {"primaryEquipment": {"type": "BARBELL"}, "exerciseDefinition": {}}}
-    assert equipment.mismatch(weighted, seen)
+    held = {"held": "bar", "dumbbells": 0, "handsSeen": 2, "emptyHandsSeen": 0, "sideView": False,
+            "frontView": True, "sharedWeight": True, "benchUsed": False, "rackSeen": False}
+    assert not equipment.mismatch(pull_up, held, True) and equipment.mismatch(weighted, held, True)
+    assert equipment.mismatch(pull_up, held, False) and not equipment.mismatch(weighted, held, False)
+    assert not equipment.mismatch(pull_up, held) and not equipment.mismatch(weighted, held)  # not measured
+    handle = {**held, "held": "cable_handle"}  # a bike's handlebar reads as one
+    assert not equipment.mismatch(pull_up, handle, True)
+    for other, still in (("cable_handle", False), ("cable_handle", None), ("dumbbell", True)):
+        assert any("empty hands" in why for why in equipment.mismatch(pull_up, {**held, "held": other}, still))
+
+
+def track(hands, body, frames=40):
+    """A person whose wrists and body move vertically by ``hands``/``body`` torso lengths (torso 0.2 high)."""
+    out = []
+    for i in range(frames):
+        phase = np.sin(2 * np.pi * i / frames) / 2
+        joints = {}
+        for side, x in (("left", 0.4), ("right", 0.6)):
+            for part, y in (("wrist", 0.2), ("shoulder", 0.4), ("hip", 0.6), ("knee", 0.7), ("ankle", 0.8)):
+                joints[f"{side}_{part}"] = [x, y + 0.2 * phase * (hands if part == "wrist" else body)]
+        out.append({"sourceTimeSec": i / 30, "joints": joints})
+    return out
+
+
+def test_grip_still_follows_the_hands_not_the_camera():
+    steady = [np.eye(3)] * 40
+    assert movement.grip_still(track(0.0, 1.0), 1.0, steady) is True
+    assert movement.grip_still(track(1.0, 1.0), 1.0, steady) is False  # carried
+    assert movement.grip_still(track(1.0, 0.0), 1.0, steady) is False  # pressed
+    assert movement.grip_still(track(0.1, 0.1), 1.0, steady) is None  # nothing really moves
+    pan = [np.array([[1, 0, 0.004 * i], [0, 1, 0], [0, 0, 1.0]]) for i in range(40)]
+    for hands, still in ((0.0, True), (1.0, False)):
+        filmed = track(hands, 1.0)
+        for frame, to_first in zip(filmed, pan):
+            frame["joints"] = {n: [p[0] - to_first[0, 2], p[1]] for n, p in frame["joints"].items()}
+        assert movement.grip_still(filmed, 1.0, pan) is still
+
+
+def test_camera_motion_follows_the_background(tmp_path):
+    cv2 = pytest.importorskip("cv2")
+    scene = cv2.resize(np.random.default_rng(1).integers(0, 255, (60, 90, 3), np.uint8), (450, 300),
+                       interpolation=cv2.INTER_NEAREST)
+    writer = cv2.VideoWriter(str(tmp_path / "pan.avi"), cv2.VideoWriter_fourcc(*"MJPG"), 30, (320, 240))
+    for i in range(10):
+        writer.write(scene[:240, 4 * i:4 * i + 320])
+    writer.release()
+    maps = movement.camera_motion(tmp_path / "pan.avi", [{"joints": {}}] * 10)
+    assert maps[-1][0, 2] * 320 == pytest.approx(36, abs=1.5)  # the camera moved 36 pixels to the right
+
+
+def test_black_frames_are_not_asked_about():
+    def picture(level):
+        out = BytesIO()
+        Image.new("L", (8, 8), level).save(out, "PNG")
+        return out.getvalue()
+
+    asked = []
+
+    class Looker:
+        def ask(self, prompt, images, timeout):
+            asked.append(images[0])
+            return json.dumps(seen("bar"))
+
+    black, lit = picture(5), picture(120)
+    assert equipment.observe(Looker(), [black, lit, lit, black])["held"] == "bar" and set(asked) == {lit}
+    assert equipment.observe(Looker(), [black]) == {}
