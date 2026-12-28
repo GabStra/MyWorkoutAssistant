@@ -191,3 +191,18 @@ def test_a_bar_rests_on_the_trunk_only_while_the_arms_hold_still(tmp_path, regio
     manifest.write_text(json.dumps([entry]))
     (clip,), _ = load_clips(manifest)
     assert clip.bar_position == carried
+
+
+@pytest.mark.parametrize("alternating", [False, True])
+def test_mirroring_is_imposed_only_when_it_keeps_the_movement(observed, alternating):
+    n, x = observed.joint_names, observed.joints.copy()
+    phase = .25 * np.sin(np.arange(len(x)) * 2 * np.pi / len(x))
+    x[:, n.index("left_wrist"), 1] += phase
+    x[:, n.index("right_wrist"), 1] += -phase if alternating else phase
+    result = technique_target(replace(observed, joints=x), Execution(arms="mirrored"))
+    dropped = [r for r in result.source_repairs if r.kind == "constraint_dropped"]
+    if alternating:
+        assert result.execution == Execution() and [r.target for r in dropped] == ["arms"]
+        np.testing.assert_array_equal(result.joints, x)
+    else:
+        assert result.execution == Execution(arms="mirrored") and not dropped

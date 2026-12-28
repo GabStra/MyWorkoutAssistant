@@ -13,6 +13,7 @@ import numpy as np
 from ..contacts import sole_pitch, two_bone
 
 from ..contracts import Check, hips_tilted
+from ..motion_change import dropped_rule, motion_change
 
 
 def sagittal_reflect(points: np.ndarray, root: np.ndarray, normal: np.ndarray) -> np.ndarray:
@@ -384,6 +385,33 @@ def _solve_legs(points, body, legs):
 
 
 def technique_target(pose, execution):
+    """The fit reference under as much of the approved ``execution`` as leaves the movement the one reconstructed.
+
+    A rule that moves a limb or the trunk past ``motion_change``'s limits (mirroring two feet that pedal in turn,
+    say) is dropped, and the drop is recorded with the movement's other source decisions. The returned pose's
+    ``execution`` is what was really imposed, so every later stage and check follows it.
+    """
+    dropped = []
+    while True:
+        target = _imposed(pose, execution)
+        if target is pose:
+            break
+        at = [lambda name, joints=joints: joints[:, pose.joint_names.index(name)]
+              for joints in (pose.joints, target.joints)]
+        changes = motion_change(*at, pose.visibility)
+        rules = {"legs": (("legs", "mirrored"), ("stance", "stationary_bilateral")),
+                 "arms": (("arms", "mirrored"),), "torso": (("torso", "sagittal"),)}
+        broken = next(((rule, *changes[group]) for group, options in rules.items() if changes[group][0] > 1
+                       for rule, value in options if getattr(execution, rule) == value), None)
+        if broken is None:
+            break
+        rule, excess, what = broken
+        execution = replace(execution, **{rule: "unconstrained"})
+        dropped.append(dropped_rule(rule, excess, what))
+    return replace(target, source_repairs=target.source_repairs + tuple(dropped)) if dropped else target
+
+
+def _imposed(pose, execution):
     """Build the fit reference before optimization. Preserve original observations and contact masks."""
     from . import rig
     from ..contracts import Execution

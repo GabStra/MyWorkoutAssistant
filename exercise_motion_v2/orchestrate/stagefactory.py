@@ -454,7 +454,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         aimed = replace(aimed, joints=anchored(aimed, holding(aimed, aimed.joints)))
         if "BENCH" not in aimed.equipment:
             return lifted(aimed)
-        if clip.execution.torso != "sagittal":
+        if aimed.execution.torso != "sagittal":
             return aimed
         points, names = aimed.joints, aimed.joint_names
         rested = rest_on_pads(points, names, bench_pads(points, names, aimed.bench_trunk), fps=fps_of(aimed))

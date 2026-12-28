@@ -110,8 +110,9 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         recorded = record(args, cycles)
         out = run_balance(*args, cycles=cycles)
         out["scene"], out["recorded"] = scene, recorded
+        out["cable_bar"] = cable_bar and "bar_axis" in scene  # the simulation may have had to drop the axis
         out["metrics"]["implement_in_body_cm"] = round(100 * implement_in_body(
-            out["joints"], names, out["implements"], scene["objects"], cable_bar), 1)
+            out["joints"], names, out["implements"], scene["objects"], out["cable_bar"]), 1)
         return out
 
     if "BARBELL" in pose.equipment and pose.bar_position != "upper_back":
@@ -131,7 +132,8 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         out["metrics"]["palms_off_bar_cm"] = round(100 * palms_off_bar(joints, tuple(pose.joint_names), bar), 1)
     anchors = {side: np.asarray(a) for side, a in out["equipment"]["anchors"].items()}
     return Motion(joints, held, out["foot_sides"], out["pads"], smooth["joints"], inp.floor, out["metrics"],
-                  smooth["info"], anchors, tuple(out["equipment"]["fixed"]), wraps, recorded, turn, cable_bar, out["bench_loads"])
+                  smooth["info"], anchors, tuple(out["equipment"]["fixed"]), wraps, recorded, turn, out["cable_bar"],
+                  out["bench_loads"])
 
 
 def clear_of_body(simulate, reference: np.ndarray, names, fps: float) -> tuple[np.ndarray, dict]:

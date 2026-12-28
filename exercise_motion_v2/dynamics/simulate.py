@@ -1,4 +1,5 @@
 """Build the simulated scene for one smooth motion, run the controller on it, measure and resample the result."""
+import copy
 import time
 
 import mujoco
@@ -7,6 +8,7 @@ from scipy.spatial.transform import Rotation as Rot
 
 from ..contracts import SMPL_NAMES
 from ..implements import square_to_axis
+from ..motion_change import motion_change
 from ..physics.clearance import drawn_body
 from ..physics.drawn_body import _surface_samples
 from ..physics.torso import upper_back_correction
@@ -899,11 +901,45 @@ def align_held_bar(bar, half_length, target):
     return error
 
 
+BAR_CONSTRAINTS = ("arm_plane", "bar_axis")  # arms mirrored in the simulation, bar held level and square
+
+
+def retargeted(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing):
+    """``build`` and ``build_reference`` under as many of the bar constraints as leave the arms and trunk doing
+    what the input does (``motion_change``). The solver can settle far from it with them: straight arms for a press.
+
+    ``spec`` is left as the chosen attempt wrote it, without the constraints dropped. Returns also the record.
+    """
+    imposed = [name for name in BAR_CONSTRAINTS if name in spec]
+    drops = [()] + [(name,) for name in imposed] + ([tuple(imposed)] if len(imposed) > 1 else [])
+    tried = []
+    for dropped in drops:
+        scene = copy.deepcopy({k: v for k, v in spec.items() if k not in dropped})  # ``build`` writes into it
+        M, targets, fps, declared = build(target, fit, names, times, scene, contacts, world_rotation, floor_y, bearing)
+        ref = build_reference(M, targets, fps, declared, axes=M.axes)
+        excess, what = 0., ""
+        if imposed:
+            changes = motion_change(targets.__getitem__, ref['J'].__getitem__)
+            excess, what = max(changes["arms"], changes["torso"])  # nothing here holds the legs
+        tried.append((excess, dropped, what, (scene, M, targets, fps, declared, ref)))
+        if excess <= 1:
+            break
+    # A constraint is dropped only when doing so brings the movement back within the limits. When no attempt does,
+    # the constraints are not the cause: everything stays as approved and the checks of the result judge it.
+    excess, dropped, _, (scene, *chosen) = tried[-1] if tried[-1][0] <= 1 else tried[0]
+    for name in dropped:
+        del spec[name]
+    spec['objects'] = scene['objects']
+    record = dict(dropped=list(dropped), excess=round(float(excess), 2),
+                  rejected=[dict(dropped=list(d), moved=w) for e, d, w, _ in tried if e > 1])
+    return (*chosen, record)
+
+
 def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing, cycles=MAX_CYCLES) -> dict:
     """Simulate the whole body under the controller. Everything returned is in ``target``'s frame."""
     started = time.time()
-    M, targets, fps, declared = build(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing)
-    ref = build_reference(M, targets, fps, declared, axes=M.axes)
+    M, targets, fps, declared, ref, constraints = retargeted(
+        target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing)
     if M.padded:  # last word: the pads lie against the body that is actually simulated
         settle_pads(M, M.spec, ref['Q'], limit=PAD_SETTLED_M)
     sim = simulate(M, ref, fps, cycles=cycles, until=(CYCLES, STEADY_M))
@@ -915,7 +951,8 @@ def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor
                cycle_change_cm=[round(100 * c, 2) for c in sim['cycle_change_m']], reference=ref['info'], retarget_to_source_cm=round(ref['source_fit_cm'], 2),
                contacts=ref['contacts'], loads=M.loads, assumed=M.assumed, cables_N=[round(c[3]) for c in M.cables],
                strap_length_m=[round(s['length'], 3) for s in M.straps], two_hand_links=[link[4] for link in M.loops],
-               unsupported_equipment=M.unsupported, runtime_total_s=round(time.time() - started, 1))
+               unsupported_equipment=M.unsupported, runtime_total_s=round(time.time() - started, 1),
+               constraints=constraints)
     _, Q, at = resample(M, sim, len(ref['Q']), fps)
     frames = [joints(M, q) for q in Q]
     held = np.array([f[1] for f in frames])
