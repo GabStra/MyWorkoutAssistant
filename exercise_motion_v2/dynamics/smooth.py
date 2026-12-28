@@ -49,6 +49,7 @@ class FitInput:
 
 
 KNOT_S=.25; STILL_MPS=.05; STILL_S=.5; STILL_M=.04
+PLANTED_M=.002          # how closely a standing foot keeps the place it was planted at
 S2D, S3D_SEEN, S3D_UNSEEN, SJERK = .03, (.10,.10,.25), (.05,.05,.15), 4.0
 # both smoothness penalties (position jerk, SJERK, and the angles' third difference) are widened together, stepwise,
 # while they flatten observed elbow/knee bend: either one alone still holds a turnaround back
@@ -383,10 +384,13 @@ class Fit:
         s.Az=sp.vstack([s.Az,Sel@s.BI]).tocsr(); s.bz=np.concatenate([s.bz,ref.ravel()*wv])
         z=np.linalg.lstsq((s.Mt.T@s.Mt).toarray(),s.Mt.T@C0.ravel(),rcond=None)[0]
         s.place0=np.array([np.median(s.target[m_,j],0) for j,m_ in s.anchors]).reshape(-1)
-        p0=s.place0.reshape(-1,3); s.py=np.full(len(p0),.05)
+        p0=s.place0.reshape(-1,3); s.py=np.full(len(p0),.05); s.px=np.full(len(p0),.05)
         for i,(j,m_) in enumerate(s.anchors):
             # height of a support is the grounding stage's (native shoe and body geometry), not the raw target's
-            p0[i,1]=np.median(s.current[m_,j,1]); s.py[i]=.002 if NAMES[j].split('_')[-1] in ('foot','ankle') else .01
+            foot=NAMES[j].split('_')[-1] in ('foot','ankle')
+            p0[i,1]=np.median(s.current[m_,j,1]); s.py[i]=.002 if foot else .01
+            if foot and s.sel.pose.stepping:   # where a stepping movement stands is the video's word; the raw target drifts
+                p0[i,[0,2]]=planted_at(s.current,s.target,j,m_); s.px[i]=PLANTED_M
         x_=np.median(body_lateral(s.target,NAMES),0)*[1,0,1]; x_/=np.linalg.norm(x_); mid_=np.median(s.target[:,I('pelvis')]@x_)
         keys=[j if m_.all() else None for j,m_ in s.anchors]
         for part,end in (('legs','foot'),('legs','ankle'),('arms','wrist'),('arms','hand')):
@@ -438,7 +442,9 @@ class Fit:
         for i,(j,m_) in enumerate(s.anchors):
             k=int(m_.sum()); rows=np.arange(3*k); w=1/.004
             add(((P[m_,j]-places[i])*w).ravel(),rows,ix[m_,j].ravel(),np.full(3*k,w),rows,np.tile(np.arange(3)+3*i,k),np.full(3*k,-w))
-            w3=np.sqrt(k)/np.array([.05*np.sqrt(k),s.py[i],.05*np.sqrt(k)])   # height counts as much as all the frames that hold it
+            # height, and a foot's place, count as much as all the frames that hold it
+            flat=s.px[i] if s.px[i]<.05 else .05*np.sqrt(k)
+            w3=np.sqrt(k)/np.array([flat,s.py[i],flat])
             add((places[i]-s.place0[3*i:3*i+3])*w3,[],[],[],np.arange(3),np.arange(3)+3*i,w3)
         def numeric(Q,qi,fn):
             res=fn(Q); G=np.zeros((T,)+Q.shape[1:])
@@ -669,6 +675,16 @@ def spine_evidence(s):
     chord=np.linalg.norm(xy[:,2]-xy[:,0],axis=1)/s.scale
     trunk=np.median(np.linalg.norm(s.current[:,I('neck')]-s.current[:,I('pelvis')],axis=1))
     return s.inp.spine_w*np.clip((chord/trunk-.5)/.3,0,1),seen
+
+
+def planted_at(current,target,j,mask):
+    """Horizontal place of a foot that stands during ``mask``: where the grounded fit (``current``) planted it, moved
+    by the steady offset between the fit's pelvis and the target's. The target is the rebuilt source before planting,
+    whose feet drift with the reconstruction's root."""
+    root=I('pelvis')
+    return np.median(current[mask,j][:,[0,2]],0)-np.median(current[:,root][:,[0,2]]-target[:,root][:,[0,2]],0)
+
+
 def stance(s,seen):
     """feet as wide apart as the reconstruction has them. Only a stance narrower than the hips needs the camera to see it
     sideways: along the ray it is no evidence, and feet cannot be squeezed together on it."""
