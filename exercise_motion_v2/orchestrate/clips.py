@@ -15,7 +15,7 @@ from typing import Callable, Mapping
 import numpy as np
 
 from ..contacts import CONTACT_FIELDS
-from ..contracts import Execution, SourceClip
+from ..contracts import BODY_LINES, Execution, SourceClip
 from ..discovery.contract import is_trusted_definition
 from ..discovery.definition import BAR_POSITIONS, NO_BAR_POSITION
 from ..implements import equipment_kinds, primary_kind
@@ -149,9 +149,12 @@ def _bind_contract(entry: dict) -> None:
         entry["motion_pattern"] = (contract.get("observableMotionSpec") or {}).get("motionPattern")
         for key, stated, field in (("anchorSide", "cableFrom", "anchor_side"),
                                    ("anchorLevel", "cableHeight", "anchor_level"),
-                                   ("grip", "grip", "grip"), ("cableHandle", "cableHandle", "cable_handle")):
+                                   ("grip", "grip", "grip"), ("cableHandle", "cableHandle", "cable_handle"),
+                                   ("bodyLine", "bodyLine", "body_line")):
             if value := contract.get(key) or context.get(key) or definition.get(stated):
                 entry[field] = value
+        if entry.get("body_line") not in (None, *BODY_LINES):
+            raise ValueError(f"{entry['exercise_key']}: unsupported bodyLine {entry['body_line']!r}")
         if "BARBELL" in kinds:
             position = definition.get("barPosition")
             if position not in BAR_POSITIONS:

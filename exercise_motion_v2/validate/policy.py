@@ -27,6 +27,9 @@ DENSE_SAMPLE_OFFSETS = (0.0, 0.5)
 DENSE_NEGATIVE_MARGIN = -1e-8
 FLOOR_LIMIT_METERS = 0.002  # contracts/kinematic_policy.py PLAYBACK_FLOOR_LIMIT_METERS
 SOURCE_ARTICULATION_MAX_DEGREES = 20.0  # controlled_motion.py sourceArticulation gate
+# A declared straight body line departs no further than any articulation may depart from its source. Simulated
+# bodies give a few degrees where the hips meet the floor.
+BODY_LINE_MAX_DEGREES = SOURCE_ARTICULATION_MAX_DEGREES
 
 PHYSICAL_CHECK_NAMES = (
     "anatomy", "contacts", "heightOnlyContacts", "sourceArticulation", "sourceKneeEnvelope",

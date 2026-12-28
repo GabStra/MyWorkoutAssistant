@@ -5,7 +5,7 @@ import numpy as np
 
 from ..contracts import Check, Execution, hips_tilted
 from .kinematics import triple_angles
-from .policy import RIG_CONSISTENCY_METERS
+from .policy import BODY_LINE_MAX_DEGREES, RIG_CONSISTENCY_METERS
 
 
 def mirror_errors(points, names, policy: Execution, source=None):
@@ -55,6 +55,17 @@ def technique_checks(points, names, policy, source=None):
     return tuple(Check("technique:" + name, bool(np.max(row) <= RIG_CONSISTENCY_METERS),
                        float(np.max(row)), RIG_CONSISTENCY_METERS, "validate.technique")
                  for name, row in errors.items())
+
+
+def body_line_check(points, names):
+    """The largest hip bend between knees, hips and shoulders, for a movement declared to keep them in line."""
+    knee, hip, shoulder = (points[:, [names.index(f"{side}_{part}") for side in ("left", "right")]].mean(axis=1)
+                           for part in ("knee", "hip", "shoulder"))
+    thigh, trunk = hip - knee, shoulder - hip
+    cosine = np.sum(thigh * trunk, axis=1) / (np.linalg.norm(thigh, axis=1) * np.linalg.norm(trunk, axis=1))
+    worst = float(np.degrees(np.arccos(np.clip(cosine, -1.0, 1.0))).max())
+    return Check("technique:bodyLine", worst <= BODY_LINE_MAX_DEGREES, worst, BODY_LINE_MAX_DEGREES,
+                 "validate.technique")
 
 
 def phase_metrics(points, names, policy):
