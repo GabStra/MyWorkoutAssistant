@@ -9,6 +9,9 @@ Current status for every session. Details, what stays on legacy and what is open
 - Master `4786e37a2` (local): one run of the 12-exercise plan, cached work reused, published 12 of 12 (607 s). Output copied to `build/exercise_motion/full-run-20261228`. Lunge source is `-ggTGE8A-6w.mp4` 0.0-3.2 (`build/exercise_motion/lunge-sources`).
 - `tests/motion_v2`: 609 passed; the `test_boundaries` failure above remains. `:mobile` and `:wearos` `compileDebugKotlin` succeed. No device playback.
 - Still frames show defects the checks and video review let through, being worked on: lunge skewed start stance (mainly `dynamics/smooth.py`) and chest twist on the return (balance retry in the reference); Nordic curl hip bend; cable crunch hands leaving the head; spin bike feet off the pedals.
+- Later the same day, master `f6c12acc9`: the fixes below are merged and the plan published 12 of 12 again (588 s); output in `build/exercise_motion/full-run-20261228-final`; `tests/motion_v2` 626 passed plus the `test_boundaries` failure.
+  - Fixed or improved: lunge start stance and return twist; spin bike feet on platform pedals (new check); cable crunch head tuck (fists still slightly below the face).
+  - Open: Nordic curl hip bend needs `bodyLine` in an approved definition and a corrected `definingAction` (waiting for the user); lunge stance still wider than the video; an older 101-frame lunge input now falls.
 
 ## Default switch (2026-12-28)
 
