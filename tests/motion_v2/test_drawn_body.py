@@ -2,7 +2,8 @@ import numpy as np
 import pytest
 
 from exercise_motion_v2.contracts import SMPL_NAMES
-from exercise_motion_v2.physics.drawn_body import (BoxPad, DrawnBody, box_penetration, floor_heights, load_movement,
+from exercise_motion_v2.physics.drawn_body import (BoxPad, DrawnBody, box_penetration, floor_heights, head_penetration,
+                                                   load_movement,
                                                    lowest_points)
 from exercise_motion_v2.physics.native_foot import native_foot_payload
 from exercise_motion_v2.physics.torso import torso_shell
@@ -117,3 +118,25 @@ def test_missing_foot_profile_is_rejected():
             for side, row in native_foot_payload()["sides"].items()}
     with pytest.raises(ValueError):
         DrawnBody(_standing(), SMPL_NAMES, feet).frame(0)
+
+
+def test_head_penetration_sees_the_crown_and_a_plate_but_not_a_bar_in_front_of_the_face():
+    frames = [{"joints": dict(zip(SMPL_NAMES, row.tolist()))} for row in _standing()]
+    payload = {"frames": frames, "nativeFootGeometry": native_foot_payload()}
+    head = load_movement(payload)[0].frame(0)["head"][0]
+    high, middle = head.max(0), head.mean(0)
+
+    def depth(half, radius, at):
+        part = {"shape": "cylinder", "role": "grip", "start": [0., 0., -half], "end": [0., 0., half],
+                "radius": radius}
+        obj = {"kind": "BARBELL", "contacts": {}, "parts": [part],
+               "poses": [{"translation": list(at), "quaternionXYZW": [0., .5 ** .5, 0., .5 ** .5]}]}  # across the body
+        held = dict(payload, equipmentConstraints={"scene": {"objects": [obj]}})
+        return head_penetration(held, load_movement(held)[0])
+
+    crown = np.array([middle[0], high[1], middle[2]])
+    assert depth(.6, .02, crown) > .012
+    assert depth(.6, .02, [middle[0], middle[1], high[2] + .03]) == 0.  # in front of the face
+    # a plate over the head reaches it only when its rim comes down to the crown
+    assert depth(.035, .2, crown + [0., .18, 0.]) > .012
+    assert depth(.035, .2, crown + [0., .22, 0.]) == 0.

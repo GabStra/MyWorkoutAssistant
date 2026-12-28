@@ -15,7 +15,8 @@ from scipy.spatial.transform import Rotation
 
 from ..contracts import Check
 from .body import lying
-from .drawn_body import SIDES, DrawnBody, _surface_samples, box_penetration, floor_heights, load_movement
+from .drawn_body import (SIDES, DrawnBody, _surface_samples, box_penetration, floor_heights, head_penetration,
+                         load_movement)
 from .native_foot import native_foot_payload
 from .support import PENETRATION_LIMIT_M, Pad
 from .torso import torso_shell
@@ -207,13 +208,14 @@ def fit_drawn_rack(payload):
 
 
 def drawn_checks(payload: Mapping) -> tuple[Check, ...]:
-    """The exported movement against its own floor, pads and rack."""
+    """The exported movement against its own floor, pads and rack, and its implements against its head."""
     body, floor_y, pads = load_movement(payload)
     floor = 0. if floor_y is None else max(float(-v.min()) for v in floor_heights(body, floor_y).values())
     _, overlap = box_penetration(body, pads) if pads else ({}, {})
     pad = max((float(v.max()) for v in overlap.values()), default=0.)
     checks = tuple(Check(name, value <= PENETRATION_LIMIT_M, max(value, 0.), PENETRATION_LIMIT_M, OWNER)
-                 for name, value in (("drawn_floor_penetration_m", floor), ("drawn_pad_penetration_m", pad)))
+                 for name, value in (("drawn_floor_penetration_m", floor), ("drawn_pad_penetration_m", pad),
+                                     ("drawn_head_penetration_m", head_penetration(payload, body))))
     if pair := rack_pair(payload):
         _, athlete, implement = rack_gaps(*pair, body)
         checks += tuple(Check(name, gap >= 0., gap, 0., OWNER) for name, gap in
