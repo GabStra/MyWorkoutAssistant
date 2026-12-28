@@ -66,3 +66,45 @@ def test_given_definition_is_reported_not_changed():
     pose, out = _checked(_contract(knees="extended", drafted=False), knee=100)
     assert pose["kneeState"] == "extended" and not out["postureCheck"][0]["corrected"]
     assert "mismatch" in movement.posture_notes(out)[0]
+
+
+def _cycling(phase, frames=40):
+    """Both legs bending, the right one ``phase`` radians behind the left, under an upright torso."""
+    out = _frames(count=1)[0]["joints"]
+    rows = []
+    for i in range(frames):
+        joints = dict(out)
+        for side, shift in (("left", 0.0), ("right", phase)):
+            bend = math.radians(50 + 40 * math.sin(2 * math.pi * i / 20 + shift))
+            knee = joints[f"{side}_knee"]
+            joints[f"{side}_ankle"] = (knee[0] + 0.15 * math.sin(bend), knee[1] + 0.15 * math.cos(bend))
+        rows.append({"sourceTimeSec": i / 20, "joints": joints})
+    return rows
+
+
+def _mirrored(**extra):
+    execution = {"arms": "mirrored", "legs": "mirrored", "stance": "unconstrained", "torso": "sagittal"}
+    return {"completionMode": "return_to_start", "bilateralExecution": dict(execution), "poseDrafted": True,
+            "motionContext": {"exerciseDefinition": {"bilateralExecution": dict(execution)}}, **extra}
+
+
+def test_drafted_mirrored_legs_that_take_turns_become_unconstrained():
+    contract = _mirrored()
+    out = movement.check_posture(contract, _cycling(math.pi), 1.0)
+    for row in (out, out["motionContext"]["exerciseDefinition"]):
+        assert (row["bilateralExecution"]["legs"], row["bilateralExecution"]["arms"]) == ("unconstrained", "mirrored")
+    assert [(r["claim"], r["corrected"]) for r in out["postureCheck"]] == [("legs", True)]
+    assert contract["motionContext"]["exerciseDefinition"]["bilateralExecution"]["legs"] == "mirrored"
+
+
+@pytest.mark.parametrize("phase", [0.0, math.pi / 2])  # together, and not plainly out of step
+def test_mirrored_legs_the_track_does_not_contradict_stay(phase):
+    contract = _mirrored()
+    assert movement.check_posture(contract, _cycling(phase), 1.0) is contract
+
+
+@pytest.mark.parametrize("given", [{"poseDrafted": False}, {"executionGiven": True}])
+def test_given_mirrored_legs_are_reported_not_changed(given):
+    out = movement.check_posture(_mirrored(**given), _cycling(math.pi), 1.0)
+    assert out["bilateralExecution"]["legs"] == "mirrored" and not out["postureCheck"][0]["corrected"]
+    assert "mismatch" in movement.posture_notes(out)[0]
