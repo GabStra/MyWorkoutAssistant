@@ -1,4 +1,6 @@
 """The reference is the movement the input shows: balance and the solver's warm start must not change it."""
+from types import SimpleNamespace
+
 import mujoco
 import numpy as np
 
@@ -41,3 +43,21 @@ def test_a_straight_arm_starts_from_the_arm_the_input_shows():
     q[M.hq[k]] = 1.  # a bent elbow is the solver's to place
     reference.unlock_elbows(M, q, targets, 0)
     assert q[M.hq[k]] == 1.
+
+
+def test_a_step_without_a_balance_plan_is_reported_not_pursued(monkeypatch):
+    points = [(f"{side}_{name}", f"{side}_foot") for side in ("left", "right")
+              for name in ("heel_i", "heel_o", "toe_i", "toe_o")]
+    M = SimpleNamespace(points=points, pt_r=np.zeros(8), stepping={"left_foot"}, bid={"pelvis": 0},
+                        m=SimpleNamespace(body_subtreemass=np.array([70.])))
+    sole = np.array([[0, 0, 0], [0, 0, .1], [.25, 0, 0], [.25, 0, .1]])
+    P = np.tile(np.vstack([sole + [0, 0, .3], sole]), (60, 1, 1))
+    on = np.ones((60, 8), bool)
+    on[20:40, :4] = False
+    com = np.tile([.1, .9, .2], (60, 1))
+    monkeypatch.setattr(reference, "STEP_KEEP", 1.5)  # a margin wider than half the sole: nothing satisfies it
+
+    out, info = reference.filter_com(M, com, P, on, 30.)
+
+    assert info["violated"] and info["infeasible_step_cm"] > 0
+    np.testing.assert_array_equal(out, com)

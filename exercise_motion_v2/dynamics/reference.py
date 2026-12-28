@@ -658,6 +658,10 @@ def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
     qp.solve()
     x = qp.results.x
     viol = float(np.max(C @ x - np.array(ub)))
+    if feet and viol > 1e-3:
+        # no weight transfer satisfies the steps: the solver's last iterate is no plan, and pursuing it drives the feet
+        # through the floor. The observed path is kept and the failure is reported (check physics_step_balance)
+        return com.copy(), dict(moved_mean_cm=0, moved_max_cm=0, violated=True, infeasible_step_cm=round(viol * 100, 1))
     out = com.copy()
     tt = np.arange(T) / fps
     for k, col in ((0, x[:n]), (2, x[n:])):

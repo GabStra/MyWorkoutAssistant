@@ -283,6 +283,9 @@ def checks(motion: Motion) -> tuple[Check, ...]:
                            ("held_bar_end_error_m", BAR_END_TOLERANCE_M))
         if key in m
     )
+    if "infeasible_step_cm" in m.get("reference", {}):  # only a movement with steps reports it
+        short = m["reference"]["infeasible_step_cm"] / 100
+        mount += (Check("physics_step_balance", False, short, 0., OWNER),)
     if "bench_tip_margin_m" in m:
         mount += (
             Check("physics_bench_tip_margin_m", m["bench_tip_margin_m"] > 0., m["bench_tip_margin_m"], 0., OWNER),
