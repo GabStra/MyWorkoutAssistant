@@ -26,7 +26,12 @@ def pose_from_record(record: dict) -> Pose2D:
             if name in frame["joints"]:
                 joints[t, k] = np.array(frame["joints"][name][:2]) * (aspect, 1.0)
                 confidence[t, k] = frame.get("jointConfidence", {}).get(name, 1.0)
-    return Pose2D(np.array([f["sourceTimeSec"] for f in frames], float), joints, confidence, names)
+    head = np.zeros((len(frames), 3))
+    for t, frame in enumerate(frames):
+        if seen := frame.get("head"):
+            head[t] = seen[0] * aspect, seen[1], seen[2]
+    return Pose2D(np.array([f["sourceTimeSec"] for f in frames], float), joints, confidence, names,
+                  head=head if head[:, 2].any() else None)
 
 
 def with_spine(pose: Pose2D, detector: dict, evidence: dict | None) -> Pose2D:

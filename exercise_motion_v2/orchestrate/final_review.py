@@ -376,6 +376,8 @@ def against_video(payload_path: Path, contract: dict) -> tuple[dict[str, list[st
     warnings += [f"reconstruction: {joint} differs by {angle:.0f} degrees"
                  for joint, angle in (report.get("reconstructionDivergenceDeg") or {}).items()
                  if angle > DIVERGENCE_WARN_DEG]
+    if report.get("headOffFace"):
+        problems["postureMatchesVideo"].append(f"head points {abs(report['headErrorDeg']):.0f} degrees off the face")
     for key, label in (("directionErrorDeg", "body"), ("trunkDirectionErrorDeg", "trunk")):
         error = report.get(key)
         if error is None:

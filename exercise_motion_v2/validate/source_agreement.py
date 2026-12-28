@@ -35,6 +35,7 @@ class Observation:
     world_to_camera: np.ndarray          # (3, 3): exported world -> camera x right, y up
     similarity: tuple[float, float]      # (scale cos, scale sin): camera plane -> image
     swap_bilateral: bool
+    head: np.ndarray | None = None       # (N, 3): middle of the head in image units and its confidence
 
 
 def _unit(v):

@@ -364,7 +364,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if motion := meta.get("motion"):  # the simulated figure was turned square to the world after the source was
             yaw = motion.turn @ yaw
         observation = Observation(seen.times_s, seen.joints, seen.confidence, tuple(seen.names),
-                                  camera.matrix @ yaw.T, tuple(camera.transform[:2]), camera.swap_bilateral)
+                                  camera.matrix @ yaw.T, tuple(camera.transform[:2]), camera.swap_bilateral,
+                                  head=seen.head)
         names = payload["jointNames"]
         points = np.array([[frame["joints"][n] for n in names] for frame in payload["frames"]], float)
         seconds = meta["sourceTimesSec"]

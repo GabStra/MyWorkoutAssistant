@@ -18,6 +18,7 @@ from .. import cache
 from ..weights import local_weights
 from . import vitpose
 
+COCO_EARS = (3, 4)
 COCO_JOINTS = {5: "left_shoulder", 6: "right_shoulder", 7: "left_elbow", 8: "right_elbow", 9: "left_wrist",
                10: "right_wrist", 11: "left_hip", 12: "right_hip", 13: "left_knee", 14: "right_knee",
                15: "left_ankle", 16: "right_ankle"}
@@ -145,6 +146,15 @@ def _release_detector(card: int) -> None:
 resources.on_release("detector", _release_detector)
 
 
+def _head(keypoints, width: int, height: int) -> list[float] | None:
+    """[x, y, confidence] of the middle of the head: the ears seen. Kept apart from ``joints``, which are limbs."""
+    ears = [(x, y, score) for x, y, score in keypoints[list(COCO_EARS)] if score >= MIN_JOINT_CONFIDENCE]
+    if not ears:
+        return None
+    x, y, score = np.mean(ears, axis=0)
+    return [float(x) / width, float(y) / height, float(score)]
+
+
 def detect_batches(model: str, images):
     """(image, result) for every image, inferred in batches; the card is free while frames decode."""
     batch: list = []
@@ -185,7 +195,7 @@ def detect_pose(video: Path, clock_path: Path, out: Path, *, model: str) -> Path
     width, height, fps, _ = _probe(video)
     frames, exposures, previous, missing = [], [], None, 0
     for n, (_, result) in enumerate(detect_batches(model, _frames(video, width, height))):
-        joints, confidence = {}, {}
+        joints, confidence, head = {}, {}, None
         if result.keypoints is not None and len(result.boxes):
             boxes = result.boxes.xyxy.cpu().numpy()
             person = _follow(boxes, previous)
@@ -194,11 +204,13 @@ def detect_pose(video: Path, clock_path: Path, out: Path, *, model: str) -> Path
                 if k in COCO_JOINTS and score >= MIN_JOINT_CONFIDENCE:
                     joints[COCO_JOINTS[k]] = [float(x) / width, float(y) / height]
                     confidence[COCO_JOINTS[k]] = float(score)
+            head = _head(result.keypoints.data[person].cpu().numpy(), width, height)
         missing += not joints
         source = clock["frames"][n]
         frames.append({"sourceFrameOrdinal": n, "sourceParentFrameIndex": source["sourceFrameIndex"],
                        "sourceTimeSec": n / fps, "sourceVideoSha256": video_sha,
-                       "sourceFrameClockSha256": clock_sha, "joints": joints, "jointConfidence": confidence})
+                       "sourceFrameClockSha256": clock_sha, "joints": joints, "jointConfidence": confidence,
+                       **({"head": head} if head else {})})
         exposures.append({"ordinal": n, "sourceParentFrameIndex": source["sourceFrameIndex"], "sourceTimeSec": n / fps})
     if len(frames) != len(clock["frames"]):
         raise ValueError("detector frame count differs from the exposure clock")

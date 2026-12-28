@@ -46,6 +46,13 @@ def fit_input(candidate, window, seen, detector_pose, camera, report) -> FitInpu
         uv[:, j] = np.nan_to_num(xy)
         weight[:, j] = np.where(ok, np.nan_to_num(confidence), 0)
 
+    if detector_pose.head is not None and "head" in names:  # the face is the only view of where the head points
+        j, ears = names.index("head"), detector_pose.head
+        seen_at = ears[:, 2] > 0
+        uv[:, j] = np.stack([np.interp(seconds, detector_pose.times_s[seen_at], ears[seen_at, a]) for a in (0, 1)], -1)
+        confidence = np.interp(seconds, detector_pose.times_s, ears[:, 2])
+        weight[:, j] = np.where(np.arange(length) < observed, confidence, 0)
+
     spine_uv, spine_w = _spine(detector_pose, seconds, observed)
     grip = report.grip
     floor = float(report.floor_y)

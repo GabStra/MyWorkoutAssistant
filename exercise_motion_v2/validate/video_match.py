@@ -17,6 +17,10 @@ STILL_FIGURE, MOVING_VIDEO = 0.05, 0.25      # travel as a fraction of the limb 
 # Provisional review bounds, fractions of the limb's true length at camera scale. The seven accepted baseline
 # outputs reach 0.28 (joint) and 0.42 (spread); none is verified correct, so these never gate.
 JOINT_GAP, SPREAD_GAP = 0.30, 0.35
+# Degrees the head may point off the face the camera saw, both measured from the trunk. Figures whose head looks
+# right stay within 7; the ones visibly tipped were 23 to 33 off.
+HEAD_GAP_DEG = 20.0
+HEAD_MIN_COVERAGE = 0.5
 
 
 def _travel(track):
@@ -102,6 +106,36 @@ def _limb_motion(segments):
             for limb, (seen, drawn, both, a, b, most, excess) in totals.items()}
 
 
+def head_error_deg(projected, names, times, obs, seen, usable):
+    """Signed median angle between trunk->head in the figure and trunk->face in the video; None when unseen.
+
+    Measured from each one's own trunk, so a camera or a trunk that is turned is not counted again here.
+    """
+    trunk = [f"{side}_{part}" for side in SIDES for part in ("shoulder", "hip")]
+    if obs.head is None or "head" not in names or not all(j in seen for j in trunk):
+        return None
+    known = obs.head[:, 2] > 0
+    if not known.any():
+        return None
+    scale = np.asarray(obs.similarity) / np.hypot(*obs.similarity)  # the camera orientation ``observed`` uses
+    x, y = (np.interp(times, obs.times_s[known], obs.head[known, a]) for a in (0, 1))
+    face = np.stack([scale[0] * x + scale[1] * y, scale[1] * x - scale[0] * y], -1)
+    keep = np.interp(times, obs.times_s, obs.head[:, 2], left=0.0, right=0.0) >= MIN_CONFIDENCE
+    keep &= np.logical_and.reduce([usable[j] for j in trunk])
+    if keep.mean() < HEAD_MIN_COVERAGE:
+        return None
+
+    def bend(at, head):
+        shoulders, hips = ((at(f"left_{p}") + at(f"right_{p}")) / 2 for p in ("shoulder", "hip"))
+        a, b = shoulders - hips, head - shoulders
+        return np.arctan2(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0], (a * b).sum(-1))
+
+    video = bend(lambda j: seen[j][0], face)
+    ours = bend(lambda j: projected[:, names.index(j)], projected[:, names.index("head")])
+    off = np.angle(np.exp(1j * (ours - video)))[keep]
+    return float(np.degrees(np.median(off)))
+
+
 def video_match(points, names, times, obs, observed):
     """(diagnostics, known gaps). ``observed(obs, joint, times)`` -> (camera-oriented track, confidence)."""
     scale = float(np.hypot(*obs.similarity))
@@ -146,6 +180,11 @@ def video_match(points, names, times, obs, observed):
             report["spread"][part] = error
             if error > SPREAD_GAP:
                 gaps.append(f"video_mismatch:{part}s:left_right_spread:{error:.2f}_of_limb")
+    head = head_error_deg(projected, names, times, obs, seen, usable)
+    report["headErrorDeg"] = head
+    report["headOffFace"] = head is not None and abs(head) > HEAD_GAP_DEG
+    if report["headOffFace"]:
+        gaps.append(f"video_mismatch:head:direction:{abs(head):.0f}deg")
     segments = list(_segments(projected, names, seen, usable))
     report["motionUnexplained"] = _motion_unexplained(segments)
     report["limbMotion"] = _limb_motion(segments)
