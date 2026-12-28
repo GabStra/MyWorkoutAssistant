@@ -13,6 +13,7 @@ from scipy.spatial.transform import Rotation as Rot
 from ..physics.drawn_body import DrawnBody, _surface_samples
 from ..mannequin import BODY_KG, MASS_PERCENT, PROFILES, SHOULDER_WIDENING
 from ..physics.native_foot import load_native_feet, native_foot_payload
+from ..physics.pedals import BALL_STATION, PEDAL_TOP_M, SPINDLE_GRIP_M
 from ..physics.torso import upper_back_mount
 from .hands import EXTENSION_DEG
 from .rig import frame_of
@@ -554,6 +555,17 @@ class Model:
         sole = [pos - r * np.array([0, 1., 0]) for n, _, b, pos, r in self.points if b == body and ('heel' in n or 'toe' in n)]
         return np.mean(sole, axis=0) - self.sk.p[side + '_ankle']
 
+    def pedal_point(self, limb):
+        """the spindle of the pedal this foot rests on, in the foot's body frame: straight under the ball of the
+        drawn sole. The resting foot is level, x to its left, z forward."""
+        side = limb.split('_')[0]
+        a, f = self.sk.p[side + '_ankle'], self.sk.p[side + '_foot']
+        fw = (f - a) / np.linalg.norm(f - a)
+        heel, toe = (FOOT[side][end + 'FromAnkleLocalMeters'] for end in ('heel', 'toe'))
+        ahead, lateral, up = (heel + (toe - heel) * BALL_STATION) * np.linalg.norm(f - a) / FOOT[side]['ankleToFootJointLengthMeters']
+        sole = fw * ahead + np.array([0, fw[2], -fw[1]]) * up - [lateral, 0, 0]
+        return sole - [0, PEDAL_TOP_M, 0]
+
     def _fixtures(self, objects, bodies, world, eq):
         """equipment fixed to the room. Their geometry comes from where the body is (`points`, filled by the caller):
         BAR: the closed hands cannot move (a connect to the room, any force direction, no torque about the bar);
@@ -572,11 +584,14 @@ class Model:
                 b = ET.SubElement(world, 'body', name=name, pos=vec(centre))
                 ET.SubElement(b, 'joint', name=name, type='hinge', axis=vec(axle), damping='0.5')
                 ET.SubElement(b, 'inertial', pos='0 0 0', mass=f'{CRANK_KG}', diaginertia=vec([CRANK_INERTIA] * 3))
+                across = np.array(o['across'], float)  # the rider's left, as the foot's own x
                 for limb, pedal in o['pedals'].items():
                     body = f"{limb.split('_')[0]}_foot"
-                    self._loop(eq, f'{name}_{limb}', body, name, self.limb_point(limb), np.array(pedal, float))
+                    for k_, x in enumerate((-SPINDLE_GRIP_M, SPINDLE_GRIP_M)):  # two points: level and straight
+                        self._loop(eq, f'{name}_{limb}_{k_}', body, name, self.pedal_point(limb) + [x, 0, 0],
+                                   np.array(pedal, float) + across * x)
                 self.guides.append(dict(name=name, resist=float(o['resist_Nm']), turns=o['turns']))
-                self.guide_draw.append(dict(kind='CRANK', name=name, center=centre, axle=axle,
+                self.guide_draw.append(dict(kind='CRANK', name=name, center=centre, axle=axle, across=across,
                                             pedals={k: np.array(v, float) for k, v in o['pedals'].items()}))
                 continue
             points = {limb: np.array(x, float) for limb, x in o['points'].items()}
