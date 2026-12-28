@@ -79,7 +79,8 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         smooth["joints"] = straight_from_knees(smooth["joints"], names)
     # the fit follows the pictures, whose estimated camera leaves the body a few degrees askew: it is squared to the
     # world before anything is simulated against it
-    square = square_to_axis(body_heading(smooth["joints"], names, pose.execution.legs == "mirrored"))
+    square = square_to_axis(body_heading(smooth["joints"], names, pose.execution.legs == "mirrored",
+                                         bar="BARBELL" in pose.equipment))
     smooth["joints"] = smooth["joints"] @ square.T
     turn = square @ np.asarray(smooth["world_rotation"])
     if ("BARBELL" in pose.equipment and pose.bar_position != "upper_back"
@@ -244,13 +245,21 @@ def wrap_hands(joints: np.ndarray, names) -> np.ndarray:
     return out
 
 
-def body_heading(joints: np.ndarray, names, feet: bool) -> np.ndarray:
+def body_heading(joints: np.ndarray, names, feet: bool, bar: bool = False) -> np.ndarray:
     """(3,) a horizontal direction the body has: along the trunk when it lies, else its left-right line (with the
-    ``feet`` where they stand as a pair, not one ahead of the other)."""
+    ``feet`` where they stand as a pair, not one ahead of the other).
+
+    Standing with a ``bar`` it is the line between the hands where the movement starts: that is the bar the viewer
+    reads against the room, and what the body turns after that is the movement's own."""
     at = lambda name: joints[:, names.index(name)]
     trunk = np.median(at("neck") - at("pelvis"), axis=0)
     if abs(trunk[1]) < .7 * np.linalg.norm(trunk):
         return trunk
+    if bar:
+        relative = joints - at("pelvis")[:, None]
+        away = np.linalg.norm(relative - relative[0], axis=2).mean(axis=1)
+        start = away <= np.percentile(away, 33)
+        return np.median((at("left_wrist") - at("right_wrist"))[start], axis=0)
     pairs = ("hip", "shoulder", "foot") if feet else ("hip", "shoulder")
     return np.median(sum(at(f"left_{n}") - at(f"right_{n}") for n in pairs), axis=0)
 
