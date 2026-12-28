@@ -1,7 +1,7 @@
-"""Which card the vision model runs on, so that both cards work.
+"""Which card the vision model runs on: the first whenever it can.
 
 Where it fits, the first (faster) card holds it while the model is asked and is freed for the card stages; a second
-server on the other card stays up throughout and takes what the first cannot. Requests choose between them in
+server on the other card stays up in a batch and answers while the first is stopped. Requests choose between them in
 ``discovery.llama_server``; card stages choose their card in ``resources``. No running server is ever stopped.
 """
 from __future__ import annotations

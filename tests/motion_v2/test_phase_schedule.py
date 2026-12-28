@@ -1,13 +1,14 @@
 import argparse
 import contextlib
 import io
+import json
 import threading
 
 import pytest
 
 from exercise_motion_v2 import resources
 from exercise_motion_v2.discovery import llama_server
-from exercise_motion_v2.orchestrate import generate, placement, plan, report
+from exercise_motion_v2.orchestrate import generate, placement, plan, report, windows
 
 
 @pytest.mark.parametrize("peer", [False, True])
@@ -35,6 +36,7 @@ def test_model_and_card_phases_never_overlap_and_a_failed_window_goes_round_agai
         key, first = ns.exercise_key, f"compute {ns.exercise_key}" not in events
         events.append(f"{ns.phase} {key}")
         assert bool(serving) == (ns.phase == "ask")
+        ns.pending = False
         assert (resources._PLACED.get("detector") == (1,)) == (ns.phase == "ask")
         ns.waiting = ns.phase == "ask"
         ns.pending = ns.phase == "compute" and key == "two" and first  # its accepted window did not reconstruct
@@ -70,10 +72,10 @@ def test_model_and_card_phases_never_overlap_and_a_failed_window_goes_round_agai
     order = [e for e in events if not e.startswith("fit")]
     reviews = sorted(e for e in order if e.startswith("review"))
     assert reviews == ["review one", "review two"]
-    assert (order[0], order[-1]) == (("peer", "peer stopped") if peer else ("server", "stopped"))
+    assert (order[0], order[-1]) == (("peer", "peer stopped") if peer else ("detect one", "stopped"))
     assert [e for e in order if not e.startswith(("review", "peer"))] == [
-        "server", "ask one", "ask two", "stopped", "compute one", "compute two",
-        "server", "ask two", "stopped", "compute two",
+        "detect one", "detect two", "server", "ask one", "ask two", "stopped", "compute one", "compute two",
+        "detect two", "server", "ask two", "stopped", "compute two",
         "server", "stopped"]
     assert {row["status"] for row in rows.values()} == {"completed"}
 
@@ -99,13 +101,14 @@ def test_slow_card_takes_a_job_only_when_it_finishes_it_first():
     assert not resources._EXPECTED and not resources._WAITING
 
 
-def test_peer_takes_overflow_and_covers_a_stopped_server(monkeypatch):
+def test_peer_only_covers_a_stopped_server(monkeypatch):
     up = {"http://127.0.0.1:7", "http://127.0.0.1:8"}
     monkeypatch.setattr(llama_server, "healthy", lambda url: url in up)
     monkeypatch.setenv(llama_server.PEER_ENV, "http://127.0.0.1:8")
-    held = [llama_server.slot("http://127.0.0.1:7") for _ in range(llama_server.PARALLEL + 1)]
+    # a full server is waited for, not overflowed: the peer only covers a stopped one
+    held = [llama_server.slot("http://127.0.0.1:7") for _ in range(llama_server.PARALLEL)]
     taken = [context.__enter__() for context in held]
-    assert taken == ["http://127.0.0.1:7"] * llama_server.PARALLEL + ["http://127.0.0.1:8"]
+    assert taken == ["http://127.0.0.1:7"] * llama_server.PARALLEL
     for context in held:
         context.__exit__(None, None, None)
     up.discard("http://127.0.0.1:7")
@@ -187,6 +190,70 @@ def test_every_request_goes_through_both_servers_and_a_standalone_run_takes_turn
     monkeypatch.setattr(generate, "model_server", server)
     monkeypatch.setattr(generate, "beside_model", lambda: (1,))
     monkeypatch.setattr(generate, "prepare", prepare)
-    a = argparse.Namespace(out_dir=tmp_path)
+    a = argparse.Namespace(out_dir=tmp_path, video=None)
     generate._prepare_in_turns(a, {})
-    assert events == ["server", "ask", "stopped", "compute"] * 2 and a.phase is None
+    assert events == ["detect", "server", "ask", "stopped", "compute"] * 2 and a.phase is None
+
+
+def _rows_run(tmp_path, monkeypatch, review_passes):
+    """``prepare`` as a phased batch calls it, with two local videos and the detector and review faked."""
+    contract = tmp_path / "contract.json"
+    contract.write_text(json.dumps({"completionMode": "return_to_start", "motionContext": {}}))
+    parser = argparse.ArgumentParser()
+    generate.register_parser(parser.add_subparsers())
+    a = parser.parse_args(["generate", "--exercise-key", "k", "--contract", str(contract), "--out-dir",
+                           str(tmp_path / "out"), "--video", "a.mp4", "b.mp4"])
+    a.run = "r"
+    events = []
+
+    def select(a, contract, state, save):
+        state["selected"] = [{"id": name, "video": name, "start": 0, "end": 0} for name in "ab"]
+        save()
+
+    def cut(a, row):
+        events.append(f"{a.phase} cut {row['id']}")
+
+    def one(a, row, base, backends):
+        cut(a, row)
+        events.append(f"review {row['id']}")
+        if not review_passes(row["id"]):
+            row["refused"] = "source review failed: exercise_matches"
+            raise ValueError("rejected")
+        row["asked"] = {"run": a.run}
+
+    monkeypatch.setattr(generate, "_select", select)
+    monkeypatch.setattr(generate, "_cut_and_detect", cut)
+    monkeypatch.setattr(generate, "_prepare", one)
+    for a.phase in ("detect", "ask", "detect", "ask"):
+        generate.prepare(a, {})
+        events.append(f"waiting={a.waiting} pending={a.pending}")
+        if a.waiting:
+            break
+    return events
+
+
+def test_a_window_reached_only_by_a_rejection_is_detected_before_the_model_is_back(tmp_path, monkeypatch):
+    events = _rows_run(tmp_path, monkeypatch, lambda name: name == "b")
+    assert events == ["detect cut a", "waiting=False pending=False", "ask cut a", "review a",
+                      "waiting=False pending=True", "detect cut b", "waiting=False pending=False",
+                      "ask cut b", "review b", "waiting=True pending=False"]
+
+
+def test_a_video_refused_three_times_alike_is_not_searched_further(tmp_path, monkeypatch):
+    spans = [(n * 10.0, n * 10.0 + 2) for n in range(1, 5)]
+    contract = tmp_path / "contract.json"
+    contract.write_text(json.dumps({"completionMode": "return_to_start"}))
+    a = argparse.Namespace(prepared_only=False, contract=contract)
+
+    def unseen(a, state, contract, mode, number, video):
+        for start, end in spans:
+            yield {"id": video, "video": video, "start": start, "end": end, "searched": True}
+
+    monkeypatch.setattr(windows, "_unseen", unseen)
+    state = {"selected": [{"id": v, "video": v, "start": 0, "end": 0} for v in ("bad", "other")]}
+    tried = []
+    for row in windows.alternatives(a, state, []):
+        tried.append((row["video"], row["start"]))
+        row["refused"] = "alike" if row["video"] == "bad" else f"reason {row['start']}"
+    assert [t for t in tried if t[0] == "bad"] == [("bad", 0), ("bad", 10.0), ("bad", 20.0)]
+    assert [t for t in tried if t[0] == "other"] == [("other", 0), ("other", 10.0), ("other", 20.0)]

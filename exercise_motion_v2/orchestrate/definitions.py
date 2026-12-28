@@ -14,6 +14,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .. import resources
 from ..discovery import definition
 from ..discovery.contract import critique
 from ..discovery.llama_server import chat, serving
@@ -91,7 +92,8 @@ def _draft(a) -> int:
     path = a.out_dir / f"{definition.slug(exercise['name'])}.review.json"
     if path.exists() and not a.replace:
         raise definition.DefinitionError(f"{path} exists (hand edits would be lost); pass --replace")
-    with serving(a.llama_url):
+    # nothing else of this command uses a card, so the model gets the fast one where it fits
+    with serving(a.llama_url, card=0 if (resources.free_mib(0) or 0) >= resources.LLAMA_MIB else None):
         review = definition.review_document(exercise, draft_contract(exercise, JsonModel(a.llama_url)))
     _write(path, review)
     print(path)

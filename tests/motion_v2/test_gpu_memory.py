@@ -47,6 +47,7 @@ def test_a_second_card_takes_a_job_only_while_the_first_is_busy(monkeypatch):
     monkeypatch.setattr(resources, "free_mib", lambda card: 9000)
     monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
     monkeypatch.setenv("MWA_STAGE_CARDS", "mine=0,1")
+    monkeypatch.setitem(resources.COST_S, "mine", (10.0, 15.0))  # the slower card finishes a second job first
     both, seen = threading.Barrier(2, timeout=10), []
 
     def job():
@@ -176,3 +177,43 @@ def test_running_out_of_memory_while_screening_is_not_an_unscreened_video(monkey
     monkeypatch.setattr(screen, "screen_video", starve)
     with pytest.raises(RuntimeError):
         run.screener({"motionView": "side"})(tmp_path / "video.mp4")
+
+
+def test_a_stage_without_a_timing_waits_for_the_first_card(monkeypatch):
+    monkeypatch.setattr(resources, "_installed", lambda: (0, 1))
+    monkeypatch.setattr(resources, "free_mib", lambda card: 9000)
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    seen = []
+    with resources.card((0, 1), stage="unidepth"):
+        waiter = threading.Thread(target=lambda: seen.append(resources.run_on_card("unidepth", resources.current_card, 0)))
+        waiter.start()
+        waiter.join(0.5)
+        assert waiter.is_alive()
+    waiter.join(5)
+    assert seen == [0]
+
+
+def test_a_first_card_held_by_another_process_is_waited_for_unless_the_other_card_is_faster(monkeypatch):
+    monkeypatch.setattr(resources, "_installed", lambda: (0, 1))
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    monkeypatch.setattr(resources, "free_mib", lambda card: 9000)
+    monkeypatch.setattr(resources, "_WAITING", ["gvhmr"])  # ``card`` lists its caller here
+    with resources._lock_file("card", 0) as other:  # another process's job
+        assert resources._try_flock(other)
+        assert resources._choose((0, 1), lambda card: 0, "gvhmr") is None
+    monkeypatch.setattr(resources, "free_mib", lambda card: 500 if card == 0 else 9000)  # a model holds it
+    card, held = resources._choose((0, 1), lambda card: 2000, "gvhmr")
+    held.close()
+    assert card == 1
+
+
+def test_our_own_idle_models_give_way_before_a_job_moves_to_the_slower_card(monkeypatch):
+    free, released = {0: 500, 1: 9000}, []
+    monkeypatch.setattr(resources, "_installed", lambda: (0, 1))
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    monkeypatch.setattr(resources, "free_mib", lambda card: free[card])
+    monkeypatch.setattr(resources, "_RELEASERS",
+                        {("other", ""): lambda card: (released.append(card), free.update({0: 9000}))})
+    card, held = resources._choose((0, 1), lambda card: 2000, "gvhmr")
+    held.close()
+    assert (card, released) == (0, [0])

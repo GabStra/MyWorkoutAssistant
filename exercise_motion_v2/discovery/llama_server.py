@@ -4,7 +4,8 @@ The values port legacy's ``llama_defaults``. ``--image-min-tokens`` is the one t
 it Qwen-VL answers review questions from a few hundred tokens per image. On two GPUs the whole model, vision
 encoder included, runs on the second card: reviews overlap reconstruction, which needs all of the first. Every
 run on the machine shares that server; whoever started it stops it, after the others have finished with it.
-A batch may also keep a peer server (same model and settings) whole on the second card; ``slot`` picks between them.
+A batch may also keep a peer server (same model and settings) whole on the second card; ``slot`` uses it only
+while the first server is stopped.
 """
 from __future__ import annotations
 
@@ -40,9 +41,6 @@ SETTINGS = ["--jinja", "--parallel", str(PARALLEL), "--ctx-size", str(16384 * PA
             "--cont-batching"]
 LOAD_TIMEOUT_S = 300.0
 PEER_ENV = "MWA_LLAMA_PEER"  # url of the batch's second server; children inherit it
-# The slower peer takes only overflow while the first server is up, one at a time: on the P40 four at once were
-# 6% faster in total than one after another, and three times slower each.
-PEER_TAIL_SLOTS = 1
 USERS_WAIT_S = 3600.0  # how long a server's owner waits for other runs before stopping it anyway
 
 
@@ -170,14 +168,15 @@ def _try_lock(handle) -> bool:
 @contextlib.contextmanager
 def slot(url: str):
     """The server to send one request to, holding one of its slots across every process so none times out in the
-    queue: ``url``, or the batch's peer while ``url`` is full or stopped."""
+    queue: ``url``, or the batch's peer while ``url`` is stopped. A full ``url`` is waited for: it answers several
+    times faster than the peer."""
     peer = os.environ.get(PEER_ENV)
     handles = {server: _locks(server) for server in (url, peer) if server}
     try:
         while True:
             for server, locks in handles.items():
                 if server != url and healthy(url):
-                    locks = locks[:PEER_TAIL_SLOTS]
+                    continue
                 for handle in locks:
                     if not _try_lock(handle):
                         continue

@@ -1,9 +1,10 @@
 """Opt-in ``generate-plan``: run ``generate`` for every exercise of a workout plan, then package the results.
 
-With two cards and no server already running, the GPU work goes in phases so the model has the fast card to
-itself: all source and support questions, then (server stopped) detection, FECO and reconstruction while the CPU
-fits, then the output reviews. A second server of the same model stays on the second card throughout where memory
-allows: it takes overflow questions and reviews each fit as it ends; without it, reviews wait for the last phase.
+With two cards and no server already running, the GPU work goes in phases so that the model and the card stages
+take turns on the fast card: detection of the known windows, then all source and support questions, then (server
+stopped) FECO and reconstruction while the CPU fits, then the output reviews. A second server of the same model
+stays on the second card where memory allows: it only answers while the first is stopped, so each fit is reviewed
+as it ends; without it, reviews wait for the last phase.
 An exercise whose accepted window fails to reconstruct, or whose fit or output review is rejected, goes round again
 with its next source, then with other windows (the same cap as for rejected sources).
 
@@ -534,6 +535,8 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         with resources.timed("prepare"), resources.working_on(key):
             problems[key] = prepare_exercise(lines[key], backends, flags)
         add_times(key, times)
+        if phase == "detect":
+            return flags  # whatever failed, "ask" meets it again and reports it
         if resources.is_out_of_memory(RuntimeError(problems[key])):
             # fitting what an earlier run prepared could deliver a worse video
             starved.add(key)
@@ -577,21 +580,24 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         generate.close_backends(backends)
         with peer_server(a, running) as overlap:
             waiting = items
-            # One round per extra window at most: a search that keeps failing the same way must not cycle.
-            for _ in range(MAX_ALTERNATIVES + 1):
+            # One round per further window at most (given videos are among the arguments): no endless cycling.
+            for _ in range(MAX_ALTERNATIVES + 1 + max(len(item[2]) for item in items)):
                 if not waiting:
                     break
-                # Detection still precedes each question, on the second card, which the model leaves free.
                 generate.close_backends(backends)
+                prepare_all(waiting, "detect")  # on the first card, before the model takes it
+                generate.close_backends(backends)
+                # What only a search with the model finds is detected on the second card, which it leaves free.
                 with model_server(a), resources.placed(detector=beside_model()):
                     asked = prepare_all(waiting, "ask")
                 for item, flags in asked:
-                    if not flags.get("waiting"):  # nothing to compute; the CPU process reports why
+                    if not (flags.get("waiting") or flags.get("pending")):  # nothing to compute or detect
                         submit_fit(item)
                 ready = [item for item, flags in asked if flags.get("waiting")]
                 resources.expect([item[0]["id"] for item in ready], ("feco", "gvhmr"))
                 computed = prepare_all(ready, "compute")
-                waiting = [item for item, flags in computed if flags.get("pending")]
+                waiting = [item for item, flags in asked if flags.get("pending") and not flags.get("waiting")]
+                waiting += [item for item, flags in computed if flags.get("pending")]
             for item in waiting:  # rounds used up; the CPU process reports why
                 submit_fit(item)
             if not fits:
@@ -673,9 +679,8 @@ def command(a: argparse.Namespace) -> int:
                 phased, running = first_card_server(a)
                 with offload.workers(), contextlib.nullcontext() if phased else serving(a.llama_url):
                     drafting = phased and any(d["name"] not in contracts for d in definitions)
-                    # both servers draft; the second stays for the batch
-                    with (peer_server(a, running) if drafting else contextlib.nullcontext()), \
-                            (model_server(a) if drafting else contextlib.nullcontext()):
+                    # one server on the first card drafts every exercise, side by side
+                    with model_server(a) if drafting else contextlib.nullcontext():
                         maps["draft_errors"] = draft_missing(plan, definitions, contracts, a)
                     _run_all(definitions, contracts, maps, rows, a, phased, progress, running)
         except KeyboardInterrupt:

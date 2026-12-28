@@ -33,7 +33,7 @@ from ..hold import stable_span
 from ..source import measured_complete, MAX_UNMEASURED_S, longest_shot, mirrored_parts, shots, MARGIN_S, load_evidence, load_raw_clip, repetition_span
 from .windows import MAX_ALTERNATIVES, alternatives
 from .emit import slugify
-from .placement import beside_model, first_card_server, model_server, peer_server
+from .placement import beside_model, first_card_server, model_server
 from .legacy import BRIDGE_PACKAGE
 from .policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
 
@@ -345,15 +345,11 @@ def _aspect(video: Path) -> float:
     return width / height
 
 
-def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
-    """One selected source -> a ``run`` clips entry with verified live evidence; None after the "ask" phase."""
-    phase = getattr(a, "phase", None)
-    from ..reconstruct.edge import GvhmrDocker, SpinePose, reconstruct
-    from ..reconstruct.warm import WarmGvhmr
-    from .. import cache as shared_cache
+def _cut_and_detect(a, row: dict) -> tuple[Path, Path, float, Path, bool, Path]:
+    """The window's cut and 2D track, narrowed to one repetition: (video, clock, fps, registration,
+    measured closing, folder)."""
     from ..reconstruct.observe import cut_window, detect_pose
-    from ..resources import FECO_MIB, run_on_card, timed
-    resources.devices(forget=True)  # forget the previous clip's cards
+    from ..resources import timed
     folder = a.out_dir / "candidates-input" / slugify(f"{row['id']}-{row['start']:.3f}")
     with timed("cut"):
         video, clock, fps = cut_window(Path(row["video"]), row["start"], row["end"], folder / f"{folder.name}.mp4")
@@ -395,6 +391,61 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
             with timed("detect"):
                 registration = detect_pose(video, clock, folder / "detector_pose.json", model=a.pose_model)
             row["repetition"] = [round(start, 3), round(end, 3)]
+    return video, clock, fps, registration, measured, folder
+
+
+def _detect_ahead(a, contract: dict, state: dict, save) -> None:
+    """Cut and detect what the coming "ask" phase will review, while no model holds the first card.
+
+    ``state['detected']`` names those windows and ``state['more']`` whether there may be others; "ask" leaves
+    any other window for the next round. Without known windows (a search still needs the model) neither is set.
+    """
+    from ..discovery.definition import MOTION_VIEWS
+    definition = (contract.get("motionContext") or {}).get("exerciseDefinition") or {}
+    state.pop("detected", None)
+    save()
+    if state.get("askedRun") != a.run:
+        # choosing among local videos needs only the detector, unless the model has to name the view first
+        if not a.video or (definition and definition.get("motionView") not in MOTION_VIEWS
+                           and contract.get("completionMode") != "stable_hold"):
+            return
+        _select(a, contract, state, save)
+        state["askedRun"] = a.run
+    clips, found = [], []
+    want = MAX_ALTERNATIVES if state.get("fitRejected") else 1
+    for row in alternatives(a, state, clips, want):
+        key = f"{row['id']}@{row['start']}"
+        asked = row.get("asked", {}) if row.get("asked", {}).get("run") == a.run else {}
+        if key in state.get("fitRejected", {}) or "rejected" in asked:
+            continue
+        if not (asked or _is_prepared(a, row, state["clips"].get(key))):
+            try:
+                _cut_and_detect(a, row)
+            except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
+                if resources.is_out_of_memory(exc):
+                    raise
+                found.append(key)  # "ask" meets the same failure, records it and goes on
+                continue
+        found.append(key)
+        clips.append(None)
+        if not row.get("searched"):
+            break
+    state["detected"], state["more"] = found, bool(clips)
+    save()
+
+
+def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
+    """One selected source -> a ``run`` clips entry with verified live evidence; None after the "ask" phase."""
+    phase = getattr(a, "phase", None)
+    from ..reconstruct.edge import GvhmrDocker, SpinePose, reconstruct
+    from ..reconstruct.warm import WarmGvhmr
+    from .. import cache as shared_cache
+    from ..resources import FECO_MIB, run_on_card, timed
+    resources.devices(forget=True)  # forget the previous clip's cards
+    row.pop("refused", None)
+    video, clock, fps, registration, measured, folder = _cut_and_detect(a, row)
+    contract = json.loads(a.contract.read_text())
+    mode = contract.get("completionMode", "return_to_start")
     if phase == "compute":
         pass  # reviewed, and recorded in the row, by the "ask" phase
     elif a.accept_no_visual_review:
@@ -413,6 +464,8 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
             failed = ", ".join(key for key, value in review.criteria.items() if not value)
             # a review that could not run is a processing error, not a verdict on the video
             error = RuntimeError if review.status == "unavailable" else ValueError
+            if error is ValueError and failed:
+                row["refused"] = f"source review {review.status}: {failed}"  # without the model's free text
             raise error(f"source review {review.status}: {failed} {review.reason}".strip())
         row["sourceReview"] = "passed"
     if phase == "ask":
@@ -617,8 +670,9 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
     Returns (contract, clips entries). ``backends`` stays open so a batch can share the loaded models.
     Raises ``OSError``/``ValueError``/``KeyError`` for a bad contract or out-dir.
     ``a.run`` names the invocation: windows rejected by its fits are skipped, earlier invocations' are retried.
-    With ``a.phase`` (and ``a.run``, naming the batch run whose answers are current): "ask" sets ``a.waiting``
-    when a source awaits compute; "compute" sets ``a.pending`` when a further window needs the model first.
+    With ``a.phase`` (and ``a.run``, naming the batch run whose answers are current): "detect" only cuts and
+    detects (``_detect_ahead``);
+    "ask" sets ``a.waiting`` when a source awaits compute; "compute" sets ``a.pending`` when a further window needs the model first.
     """
     a.out_dir.mkdir(parents=True, exist_ok=True)
     contract = json.loads(a.contract.read_text())
@@ -634,6 +688,10 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
     if run and state.get("fitRun") != run:
         state.pop("fitRejected", None)
         state["fitRun"] = run
+    if phase == "detect":
+        _detect_ahead(a, contract, state, save)
+        return contract, []
+    ahead = phase == "ask" and "detected" in state  # only those windows; the rest wait for the first card
     if not a.prepared_only and phase != "compute" and not (run and state.get("askedRun") == run):
         try:
             with resources.timed("discovery"):
@@ -646,7 +704,7 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
     state.pop("noGoodVideo", None)
     # once a window has been turned down, the next ones are prepared together and then judged in order
     want = MAX_ALTERNATIVES if state.get("fitRejected") and not a.prepared_only else 1
-    for row in alternatives(a, state, clips, want):
+    for row in alternatives(a, state, clips, want, search=not ahead):
         key = f"{row['id']}@{row['start']}"
         if key in state.get("fitRejected", {}):
             continue
@@ -663,6 +721,9 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
         if asked and "rejected" in asked:
             continue  # its failure is already recorded
         if phase == "compute" and not asked:
+            a.pending = True
+            break
+        if ahead and key not in state["detected"]:
             a.pending = True
             break
         try:
@@ -693,6 +754,8 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
                 row["asked"] = {"run": a.run, "rejected": state["failures"][key]}
             print(f"candidate {key} failed: {exc}", file=sys.stderr)
         save()
+    if ahead and not clips and state["more"]:
+        a.pending = True
     state["fitting"] = fitting
     save()
     return contract, [clip for clip in clips if clip]
@@ -700,13 +763,13 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
 
 def command(a: argparse.Namespace) -> int:
     # a plan's child (``prepared_only``) uses the placement its batch made
-    placed, running = (False, "") if a.prepared_only else first_card_server(a)
+    placed = not a.prepared_only and first_card_server(a)[0]
     a.placed = placed
     needs_model = not (a.prepared_only and a.defer_review or a.accept_no_visual_review and a.video)
     times = resources.collect_times()
     try:
-        with peer_server(a, running) if placed else contextlib.nullcontext(), \
-                serving(a.llama_url) if needs_model and not placed else contextlib.nullcontext():
+        # alone, nothing asks while the cards compute, so a placed run needs no second server
+        with serving(a.llama_url) if needs_model and not placed else contextlib.nullcontext():
             return _generate(a)
     except ClientError as exc:
         print(f"vision model unavailable: {exc}", file=sys.stderr)
@@ -762,16 +825,17 @@ def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
 def _prepare_in_turns(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
     """``prepare`` with the model and the card stages taking turns on the first card."""
     try:
-        for _ in range(MAX_ALTERNATIVES + 1):  # one round per extra window at most
-            a.phase = "ask"
+        for _ in range(MAX_ALTERNATIVES + 1 + len(a.video or ())):  # one round per further window at most
             close_backends(backends)
+            a.phase = "detect"
+            prepare(a, backends)
+            a.phase = "ask"
             with model_server(a), resources.placed(detector=beside_model()):
                 contract, clips = prepare(a, backends)
             close_backends(backends)
-            if not a.waiting:
-                break
-            a.phase = "compute"
-            contract, clips = prepare(a, backends)
+            if a.waiting:
+                a.phase = "compute"
+                contract, clips = prepare(a, backends)
             if not a.pending:
                 break
         return contract, clips

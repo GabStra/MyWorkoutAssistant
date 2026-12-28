@@ -38,7 +38,7 @@ def _fake(monkeypatch, verdicts, prepared):
     monkeypatch.setattr(generate, "_prepare", one)
     monkeypatch.setattr(generate, "_prepare_key", lambda a, row: [])
     monkeypatch.setattr(generate, "_fit", fit)
-    monkeypatch.setattr(generate, "alternatives", lambda a, state, clips, want=1: iter(list(state["selected"])))
+    monkeypatch.setattr(generate, "alternatives", lambda a, state, clips, want=1, search=True: iter(list(state["selected"])))
     return fitted
 
 

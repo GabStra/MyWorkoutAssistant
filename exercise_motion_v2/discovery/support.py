@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Sequence
 
-from exercise_motion_v2.discovery.llama_server import chat
+from exercise_motion_v2.discovery.llama_server import cached_chat
 from exercise_motion_v2.discovery.model import ClientError
 from exercise_motion_v2.discovery.reply import extract_json
 
@@ -33,7 +33,7 @@ def observe_support(base_url: str, images: Sequence[bytes], video_sha: str, time
     """Support receipt in the source stage's format. Raises ``ClientError`` on a missing or off-list answer."""
     schema = {"type": "object", "additionalProperties": False, "required": list(KEYS),
               "properties": {key: {"type": "string", "enum": list(values)} for key, values in KEYS.items()}}
-    answer = extract_json(chat(base_url, PROMPT, images, timeout_s, schema, "support"))
+    answer = extract_json(cached_chat(base_url, PROMPT, images, timeout_s, schema, "support"))
     if not isinstance(answer, dict) or any(answer.get(key) not in values for key, values in KEYS.items()):
         raise ClientError("support answer is incomplete or off-list")
     return {"sourceVideoSha256": video_sha, "status": "observed", "unresolvedClaims": [],

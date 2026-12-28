@@ -18,6 +18,14 @@ from .emit import slugify
 
 SEARCH_FPS = 10.0
 MAX_ALTERNATIVES = 4
+ALIKE_REFUSALS = 3  # windows of one video turned down for the same thing end that video's search
+
+
+def _refused_alike(state: dict, video: str) -> bool:
+    """Whether ``ALIKE_REFUSALS`` windows of ``video`` failed the same review criteria or the same gates."""
+    reasons = [state.get("fitRejected", {}).get(f"{row['id']}@{row['start']}") or row.get("refused")
+               for row in state["selected"] if row["video"] == video]
+    return any(reasons.count(reason) >= ALIKE_REFUSALS for reason in set(filter(None, reasons)))
 
 
 def _from_detection(record: Path, video_sha: str, model: str, stride: int, fps: float) -> list[dict] | None:
@@ -106,15 +114,16 @@ def _unseen(a, state: dict, contract: dict, mode: str, number: int, video: str) 
                "measured": any(abs(start - a) < 0.01 and abs(end - b) < 0.01 for a, b in closing)}
 
 
-def alternatives(a, state: dict, clips: list, want: int = 1) -> Iterator[dict]:
+def alternatives(a, state: dict, clips: list, want: int = 1, search: bool = True) -> Iterator[dict]:
     """The selected rows; then, if none gave an accepted clip, other repetition windows of their videos.
 
     Discovery judges short fixed-length windows, which rarely hold exactly one repetition, so its videos are
     searched like a local one. Videos take turns, each offering its best window first. Appended rows join
-    ``state['selected']``, so a later run reuses them. Stops once ``clips`` holds ``want`` of them.
+    ``state['selected']``, so a later run reuses them. Stops once ``clips`` holds ``want`` of them. A video whose
+    windows keep being refused alike (``_refused_alike``) is searched no further. ``search`` False: rows only.
     """
     yield from list(state["selected"])
-    if clips or a.prepared_only or not state["selected"]:
+    if clips or a.prepared_only or not search or not state["selected"]:
         return
     contract = json.loads(a.contract.read_text())
     mode = contract.get("completionMode", "return_to_start")
@@ -123,17 +132,17 @@ def alternatives(a, state: dict, clips: list, want: int = 1) -> Iterator[dict]:
     videos = list(dict.fromkeys(row["video"] for row in state["selected"]))
 
     def fresh() -> list:
-        return [_unseen(a, state, contract, mode, number, video) for number, video in enumerate(videos)]
+        return [(video, _unseen(a, state, contract, mode, number, video)) for number, video in enumerate(videos)]
 
     searches = fresh()
     added = sum(bool(row.get("searched")) for row in state["selected"])  # one cap, however often resumed
     if added >= MAX_ALTERNATIVES:
         return
     while searches:
-        for search in list(searches):
-            row = next(search, None)
+        for entry in list(searches):
+            row = None if _refused_alike(state, entry[0]) else next(entry[1], None)
             if row is None:
-                searches.remove(search)
+                searches.remove(entry)
                 continue
             state["selected"].append(row)
             held = len(clips)

@@ -54,8 +54,7 @@ def draft_missing(plan: dict, definitions: list[dict], contracts: dict, a: argpa
         contracts[item["name"]] = (json.dumps(contract, sort_keys=True).encode(), contract)
 
     missing = [item for item in definitions if item["name"] not in contracts]
-    # one more than a server takes at once, so that the second server has work too
-    with ThreadPoolExecutor(PARALLEL + 1) as pool:
+    with ThreadPoolExecutor(PARALLEL) as pool:  # as many as the server answers at once
         list(pool.map(draft, missing))
     return errors
 
