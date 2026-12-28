@@ -1,0 +1,346 @@
+{
+  "baseline": {
+    "P01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P10": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "P11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "P01": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Turn the palms forward as you press up.",
+        "right": "Press with the palms still facing you. At full reach turn the palms forward",
+        "reason": "Left turns the palms forward during the upward press; right keeps palms facing the body until full arm extension, so pronation occurs after the press completes."
+      },
+      "transferred": null
+    },
+    "P02": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "P03": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Both knees extend against resistance and only the right knee controls loaded flexion.",
+        "right": "Only the right knee extends against the load and both knees control loaded flexion.",
+        "reason": "Left assigns loaded extension to both knees and loaded flexion to the right knee alone; right assigns loaded extension to the right knee alone and loaded flexion to both knees. The loaded roles are reversed for both knees."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Lift the roller with two legs.",
+        "right": "straighten just the right leg",
+        "reason": "Concentric phase differs: left raises the roller with both legs, while right straightens only the right leg to move the load."
+      }
+    },
+    "P04": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Ankle plantarflexion begins after hip and knee extension is complete.",
+        "right": "Plantarflex both ankles before extending the hips and knees",
+        "reason": "The left description places ankle plantarflexion after full hip and knee extension, while the right explicitly places it before hip and knee extension. This reverses the phase order."
+      },
+      "transferred": null
+    },
+    "P05": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Wait two seconds there, then press straight up without pausing at the top.",
+        "right": "press straight up immediately. Wait two seconds at full reach.",
+        "reason": "Both start face up with weights over shoulders and lower until upper arms touch the floor, but the two-second wait is at the bottom on the left and at full reach/top (elbows extended) on the right, with immediate pressing from the floor on the right."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Hold the bottom position with bent elbows before straightening both arms.",
+        "right": "The elbows are extended during the pause between ascent and descent.",
+        "reason": "The excerpts place the hold at different phases and specify different elbow angles: left holds bent elbows at the bottom before straightening; right pauses with elbows extended between ascent and descent."
+      }
+    },
+    "P06": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Elbows bend before the hips flex farther and straighten once the hips come forward.",
+        "right": "Keep the elbows extended during the hip rock and bend and straighten them afterward.",
+        "reason": "Left bends elbows while rocking hips back and straightens as hips come forward; right keeps elbows extended throughout the hip rock and only bends/straightens them afterward. Same actor and phase, explicit timing difference."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Bring your elbows to the floor and stay there for a backward and forward rock. Return to straight arms afterward.",
+        "right": "Rock your hips back toward your heels and forward again on straight arms. Then lower onto both forearms and push onto your palms.",
+        "reason": "Left rocks backward and forward while elbows are on the floor, then returns to straight arms; right rocks on straight arms, then lowers onto forearms and pushes back up. Rocking support phase differs."
+      }
+    },
+    "P07": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Reach overhead during the climb",
+        "right": "stand up with the weights still at shoulder level",
+        "reason": "Left raises the weights overhead during the step-up/climb, while right keeps them at shoulder level throughout the stand-up and only presses after standing; the overhead press is synchronized differently with the climb."
+      }
+    },
+    "P08": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "P09": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Release the counter and balance for three seconds, then touch the counter again before replacing the foot.",
+        "right": "balance for three seconds with left fingertips on the counter. Put the right foot down before briefly releasing the counter.",
+        "reason": "Left explicitly has the hand released during the three-second balance, then recovered before the foot is replaced; right explicitly keeps fingertips on the counter during balance and puts the foot down before releasing it."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "let go with the left hand for a three-second balance, and regain hand support before setting the right foot down",
+        "right": "balance for three seconds with left fingertips on the counter. Put the right foot down before briefly releasing the counter",
+        "reason": "Both perform single-leg right-foot balance, but the left excerpt releases hand support during the three-second hold and regains it before foot-down; the right excerpt retains hand support during the hold and releases only after foot-down."
+      }
+    },
+    "P10": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Raise both arms forward to shoulder height. Sweep them outward at that height",
+        "right": "Raise both arms out to the sides to shoulder height. Sweep them forward at that height",
+        "reason": "The first phase is reversed: left raises arms forward first then sweeps outward; right raises arms outward/lateral first then sweeps forward. Same actor, arms, and shoulder-height phase, so this is a material difference in movement order."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Lift the pair straight ahead until level with your shoulders.",
+        "right": "Raise both arms out to the sides to shoulder height.",
+        "reason": "Both go from arms down to shoulder height and end in a T/front sweep, but the left lifts straight ahead (shoulder flexion) while the right raises out to the sides (abduction); initial path differs."
+      }
+    },
+    "P11": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Switch to the left hand on the ground and stand with the bell in that hand.",
+        "right": "Stand with the bell still in your right hand and transfer it to your left at waist height.",
+        "reason": "Both start standing and hinge to set the bell between the feet. The left transfers hands on the ground before standing; the right stands still holding it in the right hand, then transfers at waist height. Different transfer height/phase."
+      },
+      "transferred": null
+    },
+    "P12": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Lower straight down. At the bottom turn your chest to the left",
+        "right": "Turn your chest to the left while upright. Lower and rise holding that rotation",
+        "reason": "Both start upright in the same split stance, but the left description lowers first and rotates at the bottom, while the right rotates while upright, keeps the rotation through the lower-and-rise, then returns to center."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Drop into a split squat. Stay low as you look and turn left, untwist fully, then stand back up.",
+        "right": "Turn your chest to the left while upright. Lower and rise holding that rotation, then turn back to center.",
+        "reason": "Left initiates the leftward turn after dropping and stays low; right turns the chest while upright first, then lowers and rises while holding the rotation, then returns to center. Contact, posture, and phase order differ."
+      }
+    },
+    "P13": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Shoulder abduction and adduction occur with the elbows held flexed.",
+        "right": "Shoulder abduction and adduction occur with the elbows held extended.",
+        "reason": "The descriptions explicitly specify opposite elbow angles during shoulder abduction/adduction: flexed on the left versus extended on the right."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Keep about ninety degrees of elbow flexion during the entire outward and inward shoulder motion.",
+        "right": "Shoulder abduction and adduction occur with the elbows held extended.",
+        "reason": "Both describe shoulder abduction/adduction, but the left specifies maintaining about 90\u00b0 elbow flexion throughout, whereas the right specifies the elbows held extended."
+      }
+    },
+    "P14": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Lift the left foot. Raise and lower your pelvis using the right heel alone",
+        "right": "Lift the right foot. Raise and lower your pelvis using the left heel alone",
+        "reason": "Mirrored support: left description lifts the left foot and loads the right heel; right description lifts the right foot and loads the left heel. Same actor and phase, opposite side."
+      },
+      "transferred": null
+    },
+    "P15": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Pull the rope ends toward your temples, return to straight arms, then pull toward the bottom of your ribs and release.",
+        "right": "Pull the rope ends toward the bottom of your ribs, return to straight arms, then pull toward your temples and release.",
+        "reason": "The same rope face-pull movement is performed, but the first pulling phase is reversed: temples first on the left versus ribs first on the right."
+      },
+      "transferred": null
+    },
+    "P16": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Bring the right leg back to the start, then the left.",
+        "right": "Bring both legs back to the start simultaneously.",
+        "reason": "Both descriptions lower the heels together, but the return phase differs: left returns the right leg then the left sequentially, while right returns both legs simultaneously."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Lift the right knee back over the hip before lifting the left one.",
+        "right": "Bring both legs back to the start simultaneously.",
+        "reason": "Both start with hips/knees at right angles and lower both heels together, but the return phase differs: left lifts the right knee first then the left; right returns both legs simultaneously."
+      }
+    },
+    "P17": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Stay low as you step right and bring the left foot across to restore your original stance width. Stand tall.",
+        "right": "Bend into a shallow squat and stand tall. Keeping the knees straight, step right and bring the left foot across to restore your original stance width.",
+        "reason": "Left keeps the body low with hip and knee flexion while stepping sideways; right stands tall and keeps the knees straight during the same sideways step, so the squat and stepping phases differ in posture."
+      },
+      "transferred": null
+    },
+    "P18": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Hold high for two seconds before returning to the chest.",
+        "right": "Reach down toward the left hip and hold low for two seconds.",
+        "reason": "Both start with the ball in front of the chest in both hands and sweep to above shoulder level. The left holds high for two seconds; the right holds low at the left hip for two seconds. Different pause location and phase."
+      },
+      "transferred": null
+    },
+    "P19": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "lift the left knee in front of the hip",
+        "right": "lift the left leg out to the side",
+        "reason": "Both start identically and push through the right foot, but the left leg lift is in front of the hip on the left versus out to the side (abduction) on the right, a different movement path for the same limb."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Lower the left foot to the ground without moving the planted right foot.",
+        "right": "Step back down with the left foot, leaving the right foot on the bench.",
+        "reason": "Both start right foot on bench, left foot down, and end with left foot down and right foot planted; the material difference is the free left leg moving forward in the left description versus lifting out to the side (lateral) in the right description."
+      }
+    },
+    "P20": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Use the left hand to help curl the right wrist up. Withdraw it and lower the weight with the right wrist alone",
+        "right": "Withdraw the left hand and curl the right wrist up unaided. Put the left hand back under the right to help lower the weight",
+        "reason": "Assistance differs in the same phase: left hand assists the upward curl on the left but lowers the weight on the right; the downward movement is unassisted on the left but assisted on the right."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Help the loaded hand rise with your free palm, then remove that support for the controlled descent.",
+        "right": "Withdraw the left hand and curl the right wrist up unaided. Put the left hand back under the right to help lower the weight.",
+        "reason": "Opposite assistance phases: left assists the upward rise and leaves the descent unassisted; right leaves the upward curl unassisted and assists the lowering, a reversal in the same right-wrist movement."
+      }
+    }
+  }
+}

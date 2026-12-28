@@ -1,9 +1,9 @@
 """Reconcile simultaneous physical contacts with the original planning metadata."""
 import re
 
-from .movement_contract import _facts, _read, _valid
+from .movement_contract import _facts, _valid, collect_motion, motion_cues
 from .evidence_gaps import Gap
-from .physical_evidence import HANDS, SUPPORT, hand_conflict, target_conflict
+from .physical_evidence import SUPPORT, add_conflicts, excess_hands, hand_conflict as hand_conflict, target_conflict
 
 FIELDS = {
     'supportHands': 'none one both unknown',
@@ -32,19 +32,7 @@ use multiple for compound actions, static for holds. Use unknown if unclear."""
 
 
 def collect(rows, call, workers):
-    requests = []
-    for row in rows:
-        facts = _facts(row)
-        motion = {k: facts[k] for k in ('setupCue', 'executionCue', 'jointAction') if facts.get(k)}
-        if motion:
-            requests.append((row['id'], dict(name=row['name'], **motion)))
-    observations = _read(requests, call, PROMPT, FIELDS, workers, 6, lambda v: _valid(v, FIELDS))
-    unresolved = [request for request in requests if request[0] not in observations]
-    if unresolved:
-        observations.update(_read(unresolved, call, PROMPT + '\nUse unknown for ambiguous fields.',
-                                  FIELDS, workers, 1, lambda v: _valid(v, FIELDS)))
-    return observations
-
+    return collect_motion(rows, call, workers, PROMPT, FIELDS, 'Use unknown for ambiguous fields.')
 
 
 # In an isolated joint action these regions can brace the trunk but cannot
@@ -60,11 +48,9 @@ def conflicts(row, items, reading):
     kind = items.get(row.get('equipmentId'), {}).get('type')
     concerns = []
     # A hand gripping the implement that also supports the body counts once.
-    support = HANDS.get(reading['supportHands'])
-    other = HANDS.get(reading['otherHands'])
-    if (reading['timing'] == 'simultaneous' and support is not None and other is not None
-            and support + other > 2 and (kind in ('DUMBBELL', 'DUMBBELLS', 'BARBELL') or len(gear) > 1)):
-        concerns.append(hand_conflict(support, other))
+    conflict = excess_hands(reading)
+    if conflict and (kind in ('DUMBBELL', 'DUMBBELLS', 'BARBELL') or len(gear) > 1):
+        concerns.append(conflict)
 
     if (reading['supportHands'] == 'both' and reading['timing'] != 'sequential'
             and len(gear) > 1 and reading['assistance'] == 'unspecified'
@@ -101,14 +87,10 @@ def apply(rows, items, results, observations):
         if _valid(reading, FIELDS):
             updated['contactConstraints'] = reading
             reasons = conflicts(row, items, reading)
-        elif any(_facts(row).get(k) for k in ('setupCue', 'executionCue', 'jointAction')):
+        elif motion_cues(_facts(row)):
             reasons = [Gap.CONTACTS.value]
         else:
             reasons = []
-        if reasons:
-            updated['contactConflicts'] = reasons
-            updated['reasons'] = list(dict.fromkeys(original['reasons'] + reasons))
-            if original['status'] == 'PASS':
-                updated['status'] = 'REVIEW'
+        add_conflicts(updated, 'contactConflicts', reasons)
         output.append(updated)
     return output

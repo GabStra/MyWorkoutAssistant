@@ -378,7 +378,13 @@ def resolve(rows, items, prior, profiles, proposals, reviews, paths=None, contac
                             and (explicit.get('setupCue') or explicit.get('executionCue'))
                             and gear['count'] not in constraints(data)['compatibleQuantities']))
                 result['status'] = 'REJECT' if contradiction else 'REVIEW'
-                result['reasons'] = errors if obs else list(dict.fromkeys(reasons + errors))
+                # An incompatible reconstruction is evidence against the proposal.
+                # Preserve the source concerns and the full proposal audit separately.
+                if (not contradiction and obs and obs['identity'] == 'contradicts'
+                        and _review(checks) and not checks['compatible']):
+                    result['reasons'] = reasons
+                else:
+                    result['reasons'] = errors if obs else list(dict.fromkeys(reasons + errors))
         results.append(result)
     return results
 
@@ -423,16 +429,14 @@ def _audit(rows, items, prior, call, max_workers, review_call, *, retry_profile=
     evidence = collect_definitions(rows, items, call, max_workers)
     from .movement_contract import audit as audit_contracts
     reviewed = apply_reviews(rows, items, results, evidence, prior)
-    from . import contact_constraints
+    from . import contact_constraints, physical_model, reconciliation, resistance
+
     results = audit_contracts(rows, items, reviewed, call, max_workers)
-    observations = contact_constraints.collect(rows, call, max_workers)
-    results = contact_constraints.apply(rows, items, results, observations)
-    from . import physical_model
-    results = physical_model.apply(rows, items, results, physical_model.collect(rows, call, max_workers))
-    from . import reconciliation
+    for stage in (contact_constraints, physical_model):
+        observations = stage.collect(rows, call, max_workers)
+        results = stage.apply(rows, items, results, observations)
     readings = reconciliation.collect(rows, items, results, call, max_workers)
     results = reconciliation.apply(rows, items, results, readings)
-    from . import resistance
     return resistance.apply(rows, items, results)
 
 

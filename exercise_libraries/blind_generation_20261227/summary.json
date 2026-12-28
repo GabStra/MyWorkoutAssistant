@@ -1,0 +1,80 @@
+{
+  "previous": {
+    "total": 64,
+    "ok": 47,
+    "issue": 11,
+    "uncertain": 6,
+    "caught": 11,
+    "missed": 0,
+    "falseAlarms": 0,
+    "cleared": 47,
+    "uncertainFlagged": 2,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "fresh": {
+    "total": 85,
+    "ok": 61,
+    "issue": 18,
+    "uncertain": 6,
+    "caught": 11,
+    "missed": 7,
+    "falseAlarms": 10,
+    "cleared": 51,
+    "uncertainFlagged": 2,
+    "precision": 0.5238095238095238,
+    "recall": 0.6111111111111112
+  },
+  "byMatch": {
+    "new": {
+      "total": 41,
+      "ok": 28,
+      "issue": 10,
+      "uncertain": 3,
+      "caught": 4,
+      "missed": 6,
+      "falseAlarms": 8,
+      "cleared": 20,
+      "uncertainFlagged": 2,
+      "precision": 0.3333333333333333,
+      "recall": 0.4
+    },
+    "repeat": {
+      "total": 42,
+      "ok": 33,
+      "issue": 6,
+      "uncertain": 3,
+      "caught": 6,
+      "missed": 0,
+      "falseAlarms": 2,
+      "cleared": 31,
+      "uncertainFlagged": 0,
+      "precision": 0.75,
+      "recall": 1.0
+    },
+    "uncertain": {
+      "total": 2,
+      "ok": 0,
+      "issue": 2,
+      "uncertain": 0,
+      "caught": 1,
+      "missed": 1,
+      "falseAlarms": 0,
+      "cleared": 0,
+      "uncertainFlagged": 0,
+      "precision": 1.0,
+      "recall": 0.5
+    }
+  },
+  "retained": 42,
+  "possible": 1,
+  "lost": 21,
+  "lostOk": 16,
+  "agreement": 74,
+  "requests": {
+    "generation": 129,
+    "review": 428
+  },
+  "unique": 550,
+  "previousRequests": 345
+}

@@ -1,0 +1,860 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 2,
+    "verdict": "uncertain",
+    "reason": "No route for one rear cable and rope to clear both backrest and torso to reach two hands in front.",
+    "target": "Anterior deltoids hold the arms up but do not drive isolated scapular protraction."
+  },
+  {
+    "n": 3,
+    "verdict": "uncertain",
+    "reason": "Flat bench height may not clear the hanging dumbbell at full reach. No clearance or alternative start specified.",
+    "target": ""
+  },
+  {
+    "n": 4,
+    "verdict": "uncertain",
+    "reason": "No route for one rear cable and rope to clear both backrest and torso to reach two hands in front.",
+    "target": ""
+  },
+  {
+    "n": 5,
+    "verdict": "incomplete",
+    "reason": "Missing setup and execution cues.",
+    "target": ""
+  },
+  {
+    "n": 6,
+    "verdict": "uncertain",
+    "reason": "Starts above the shoulder with no initial lowering step or clear remaining press range.",
+    "target": ""
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 17,
+    "verdict": "uncertain",
+    "reason": "Flat bench height may not clear the hanging dumbbell at full reach. No clearance or alternative start specified.",
+    "target": ""
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 20,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "verdict": "uncertain",
+    "reason": "The loaded arm’s open starting position and floor limit are unspecified.",
+    "target": ""
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 29,
+    "verdict": "incomplete",
+    "reason": "Missing setup cues.",
+    "target": ""
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Lower back stabilizes the hinge rather than driving the row."
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 36,
+    "verdict": "uncertain",
+    "reason": "Rear cable needs an offset to clear the incline backrest. No alignment given.",
+    "target": ""
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 39,
+    "verdict": "issue",
+    "reason": "Describes a deadlift ending at standing, omitting turnover and front-rack catch.",
+    "target": ""
+  },
+  {
+    "n": 40,
+    "verdict": "uncertain",
+    "reason": "No rack or method for getting the bar into position on the incline bench.",
+    "target": "Serratus anterior drives protraction. Upper-back retractors oppose it."
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 43,
+    "verdict": "uncertain",
+    "reason": "Top-down hip hinge reads as a Romanian deadlift. No floor start or reset is described.",
+    "target": ""
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 48,
+    "verdict": "issue",
+    "reason": "Loaded elbow is required to be both straight and bent at the start.",
+    "target": ""
+  },
+  {
+    "n": 49,
+    "verdict": "issue",
+    "reason": "Instructions place gripping the bar after unracking it.",
+    "target": ""
+  },
+  {
+    "n": 50,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 51,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 52,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 53,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 54,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 55,
+    "verdict": "uncertain",
+    "reason": "Steps forward under a racked bar without first lifting it clear of the hooks and backing away.",
+    "target": ""
+  },
+  {
+    "n": 56,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 57,
+    "verdict": "uncertain",
+    "reason": "No rack or method for getting the bar into position on the incline bench.",
+    "target": ""
+  },
+  {
+    "n": 58,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 59,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 60,
+    "verdict": "incomplete",
+    "reason": "Missing setup and execution cues.",
+    "target": ""
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 62,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 63,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 64,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 65,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 66,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 67,
+    "verdict": "uncertain",
+    "reason": "Single rear cable has no described route around the torso to both hands in front.",
+    "target": ""
+  },
+  {
+    "n": 68,
+    "verdict": "issue",
+    "reason": "Suspended heels and shoulders over hands provide no supported leaning row position.",
+    "target": ""
+  },
+  {
+    "n": 69,
+    "verdict": "uncertain",
+    "reason": "Both hands must converge under the incline pad without a specified clear path or shoulder position beyond its edge.",
+    "target": ""
+  },
+  {
+    "n": 70,
+    "verdict": "uncertain",
+    "reason": "No bar position is given to keep the thighs from supporting the bar or blocking a seated shrug.",
+    "target": ""
+  },
+  {
+    "n": 71,
+    "verdict": "uncertain",
+    "reason": "Top-down hip hinge reads as a Romanian deadlift. No floor start or reset is described.",
+    "target": ""
+  },
+  {
+    "n": 72,
+    "verdict": "uncertain",
+    "reason": "Flat bench height may not clear the hanging dumbbell at full reach. No clearance or alternative start specified.",
+    "target": ""
+  },
+  {
+    "n": 73,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 74,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 75,
+    "verdict": "uncertain",
+    "reason": "Tall kneeling cue leaves the named half-kneeling stance unclear.",
+    "target": ""
+  },
+  {
+    "n": 76,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 77,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 78,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 79,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 80,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 81,
+    "verdict": "uncertain",
+    "reason": "With hands fixed and elbows straight, shoulder extension requires a body swing or lever. No body path or scapular action is given.",
+    "target": ""
+  },
+  {
+    "n": 82,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 83,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 84,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 85,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 86,
+    "verdict": "uncertain",
+    "reason": "Single rear cable has no described route around the torso to both hands in front.",
+    "target": "Upper-back retractors and trapezius are unsuitable as the primary drivers of pure protraction."
+  },
+  {
+    "n": 87,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 88,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 89,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 90,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 91,
+    "verdict": "uncertain",
+    "reason": "Single rear cable has no described route around the torso to both hands in front.",
+    "target": ""
+  },
+  {
+    "n": 92,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 93,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 94,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Serratus anterior drives protraction. Upper-back retractors oppose it."
+  },
+  {
+    "n": 95,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 96,
+    "verdict": "incomplete",
+    "reason": "Missing execution cues.",
+    "target": ""
+  },
+  {
+    "n": 97,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 98,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 99,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 100,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 101,
+    "verdict": "incomplete",
+    "reason": "Missing setup and execution cues.",
+    "target": ""
+  },
+  {
+    "n": 102,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 103,
+    "verdict": "incomplete",
+    "reason": "Missing execution cues.",
+    "target": ""
+  },
+  {
+    "n": 104,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 105,
+    "verdict": "incomplete",
+    "reason": "Missing setup and execution cues.",
+    "target": ""
+  },
+  {
+    "n": 106,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 107,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 108,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 109,
+    "verdict": "issue",
+    "reason": "Facing squarely toward the anchor contradicts the side-on antirotation stance.",
+    "target": ""
+  },
+  {
+    "n": 110,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 111,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 112,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Calves assist walking, but calves alone misrepresent the primary demands of a loaded carry."
+  },
+  {
+    "n": 113,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 114,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 115,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Posterior deltoids are not primary movers in this forward overhead press."
+  },
+  {
+    "n": 116,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 117,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Serratus anterior drives protraction. Upper-back retractors oppose it."
+  },
+  {
+    "n": 118,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 119,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 120,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 121,
+    "verdict": "uncertain",
+    "reason": "No rack, handoff or floor transfer is described to get the bar over the chest.",
+    "target": ""
+  },
+  {
+    "n": 122,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 123,
+    "verdict": "uncertain",
+    "reason": "The loaded arm’s open starting position and floor limit are unspecified.",
+    "target": ""
+  },
+  {
+    "n": 124,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 125,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 126,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 127,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 128,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 129,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 130,
+    "verdict": "uncertain",
+    "reason": "Pulley height is left unspecified. A low setting would fail to resist the downward sweep.",
+    "target": ""
+  },
+  {
+    "n": 131,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Serratus anterior drives protraction. Upper-back retractors oppose it."
+  },
+  {
+    "n": 132,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 133,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 134,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 135,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 136,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 137,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 138,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 139,
+    "verdict": "issue",
+    "reason": "A straight-arm hang is below the rings. Lowering into a dip requires starting in support above them.",
+    "target": ""
+  },
+  {
+    "n": 140,
+    "verdict": "uncertain",
+    "reason": "Flat bench height may not clear the hanging dumbbell at full reach. No clearance or alternative start specified.",
+    "target": ""
+  },
+  {
+    "n": 141,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 142,
+    "verdict": "uncertain",
+    "reason": "No route for one rear cable and rope to clear both backrest and torso to reach two hands in front.",
+    "target": ""
+  },
+  {
+    "n": 143,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Tibialis anterior assists toe clearance and foot placement but is not a primary loaded walking target."
+  }
+]

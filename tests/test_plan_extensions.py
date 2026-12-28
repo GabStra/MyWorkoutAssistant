@@ -35,6 +35,9 @@ def test_join_requires_a_continuous_grip_and_two_ordered_efforts():
 
 def test_diagonal_requires_both_observed_components_in_the_working_phase():
     line = gear('line', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT', 'ADJUSTABLE_PULLEY')
+    assert not variants(line, 'diagonal')
+    line['capabilities'].append('LOW_PULLEY')
+    assert all('up' not in p['extension']['anchor'] for p in variants(line, 'diagonal'))
     plan = next(p for p in variants(line, 'diagonal') if p['pattern'] == 'horizontal_press'
                 and p['position'] == 'standing' and 'down' in p['extension']['anchor'])
     extra = plan['extension']

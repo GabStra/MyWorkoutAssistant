@@ -1,0 +1,306 @@
+{
+  "supports": [
+    {
+      "id": "S01",
+      "benchRole": "platform",
+      "setupCue": "Face a low bench rated for stepping. Put the whole left foot on its top, leaving the right foot on the floor.",
+      "executionCue": "Push through the left leg until you stand on the bench, then lower the right foot back to the floor.",
+      "jointAction": "The loaded hip and knee extend to raise the body and flex to lower it."
+    },
+    {
+      "id": "S02",
+      "benchRole": "brace",
+      "setupCue": "Stand in a long split stance with the right instep resting lightly on the bench behind you. Plant the left sole on the ground.",
+      "executionCue": "Sink straight down, then drive through the left heel to rise. Leave the right instep in place.",
+      "jointAction": "The left hip and knee bend and straighten under load."
+    },
+    {
+      "id": "S03",
+      "benchRole": "optional",
+      "setupCue": "Sit on a chair. Rest your right forearm palm down on your thigh or on the end of a bench, with the hand hanging free.",
+      "executionCue": "Raise the back of your hand and lower it slowly while the forearm stays still.",
+      "jointAction": "The wrist extends and flexes."
+    },
+    {
+      "id": "S04",
+      "benchRole": "none",
+      "setupCue": "Stand on the floor beside a bench with arms folded. Keep a gap between your body and the bench.",
+      "executionCue": "Rise onto both forefeet and lower the heels without touching the bench.",
+      "jointAction": "Both ankles plantarflex and return to neutral."
+    },
+    {
+      "id": "S05",
+      "benchRole": "brace",
+      "setupCue": "Place your palms on the bench and walk your feet back until your body forms a straight line.",
+      "executionCue": "Bend the elbows until the chest nears the edge, then press away. Keep both feet on the floor.",
+      "jointAction": "Elbows flex and extend while the trunk remains rigid."
+    },
+    {
+      "id": "S06",
+      "benchRole": "platform",
+      "setupCue": "Start balanced on your right leg on top of a low, stable stepping bench, with the left foot clear of its side.",
+      "executionCue": "Lower the free heel to tap the floor beside the bench. Straighten the right leg to return without pushing off the left heel.",
+      "jointAction": "The stance knee and hip flex and extend."
+    },
+    {
+      "id": "S07",
+      "benchRole": "none",
+      "setupCue": "Sit on the floor with bent knees and the soles on the mat. Keep arms extended ahead.",
+      "executionCue": "Roll the spine back partway, pause, then curl forward to the starting position.",
+      "jointAction": "The trunk moves from flexion toward extension and back."
+    },
+    {
+      "id": "S08",
+      "benchRole": "optional",
+      "setupCue": "Stand on the left foot beside a wall. Use the wall or a steady bench for light fingertip support.",
+      "executionCue": "Carry the right leg out to the side and ease it back, keeping the pelvis level.",
+      "jointAction": "Right hip abduction and adduction with a steady stance leg."
+    },
+    {
+      "id": "S09",
+      "benchRole": "platform",
+      "setupCue": "Place your right foot flat on a low bench designed for step training, with the left foot flat on the floor.",
+      "executionCue": "Transfer your weight onto the right foot, climb onto the bench with both feet, then descend left foot first.",
+      "jointAction": "Hip and knee extension lift the body onto the raised surface."
+    },
+    {
+      "id": "S10",
+      "benchRole": "none",
+      "setupCue": "Stand in front of a bench with feet apart and hands at the chest. The bench is a depth marker only.",
+      "executionCue": "Sit the hips back, stop just before contact with the seat, then rise.",
+      "jointAction": "Hips and knees flex and extend together."
+    },
+    {
+      "id": "S11",
+      "benchRole": "brace",
+      "setupCue": "Set the back foot on the bench behind you, front foot flat on the floor and torso tall.",
+      "executionCue": "Lower the back knee toward the ground. Drive through the front leg to stand without moving either foot.",
+      "jointAction": "The front knee and hip straighten on the ascent."
+    },
+    {
+      "id": "S12",
+      "benchRole": "optional",
+      "setupCue": "Use either a stable bench or the floor underneath your upper back. Plant both feet and set the hips low.",
+      "executionCue": "Drive through the feet to lift the hips until thighs and torso line up, then lower.",
+      "jointAction": "The hips extend and flex while the knees remain bent."
+    }
+  ],
+  "triplets": [
+    {
+      "id": "D01",
+      "original": {
+        "setupCue": "Sit upright on a bike with both feet secured in the pedals and hands resting on the bars.",
+        "executionCue": "Turn the pedals at a steady cadence, alternating the downstroke between legs.",
+        "jointAction": "Each hip and knee extends on the downstroke and bends as the pedal rises."
+      },
+      "equivalent": {
+        "setupCue": "Remain in the saddle with feet on the pedals.",
+        "executionCue": "Pedal continuously at an even pace using both legs.",
+        "jointAction": "The two legs cycle through hip and knee flexion and extension."
+      },
+      "foil": {
+        "setupCue": "Sit upright on a bike with the left foot secured in its pedal and the right on a stationary footrest clear of the crank.",
+        "executionCue": "Turn the crank using only the left leg, keeping the right leg at rest.",
+        "jointAction": "Only the left hip and knee cycle through flexion and extension."
+      }
+    },
+    {
+      "id": "D02",
+      "original": {
+        "setupCue": "Take a handle in each hand from two suspension straps set at waist height. Lean back on your heels with arms straight.",
+        "executionCue": "Bring the chest toward the handles by drawing both elbows behind you, then straighten the arms to lean back.",
+        "jointAction": "Shoulders extend and elbows bend during the pull."
+      },
+      "equivalent": {
+        "setupCue": "Lean away from the straps on planted heels, gripping both handles with extended arms.",
+        "executionCue": "Pull yourself forward to the handles, elbows tracking back. Return under control.",
+        "jointAction": "The elbows flex as the upper arms move backward."
+      },
+      "foil": {
+        "setupCue": "Hold both suspension handles and lean back on your heels. Keep the upper arms pointing toward the anchors.",
+        "executionCue": "Bend only the elbows to draw the handles beside the forehead, then straighten the arms.",
+        "jointAction": "Elbows flex and extend without shoulder movement."
+      }
+    },
+    {
+      "id": "D03",
+      "original": {
+        "setupCue": "Lie face up with a small ball between the knees, feet flat and hips on the mat.",
+        "executionCue": "Squeeze both knees inward against the ball for ten seconds. Keep the pelvis down.",
+        "jointAction": "Isometric hip adduction."
+      },
+      "equivalent": {
+        "setupCue": "Rest on your back, knees bent around a ball with feet planted.",
+        "executionCue": "Hold steady inward pressure on the ball, keeping the hips grounded.",
+        "jointAction": "Both thighs resist separation without movement."
+      },
+      "foil": {
+        "setupCue": "Lie face up with a loop around both knees, feet flat and hips on the mat.",
+        "executionCue": "Press the knees outward against the loop without moving the feet or lifting the pelvis.",
+        "jointAction": "Isometric hip abduction."
+      }
+    },
+    {
+      "id": "D04",
+      "original": {
+        "setupCue": "Stand facing a cable anchored above the head. Grasp the rope with both hands and tuck bent elbows at the sides.",
+        "executionCue": "Press the rope down to the thighs by straightening the elbows, then allow it to rise.",
+        "jointAction": "Elbow extension followed by flexion with upper arms fixed."
+      },
+      "equivalent": {
+        "setupCue": "Face the high pulley holding a rope in both hands, elbows bent against your ribs.",
+        "executionCue": "Straighten both arms toward the floor and slowly bend them again without moving the upper arms.",
+        "jointAction": "The elbows extend and flex."
+      },
+      "foil": {
+        "setupCue": "Face a high cable holding the rope in both hands with straight arms reaching forward.",
+        "executionCue": "Sweep the arms down to the thighs from the shoulders and return with the elbows still straight.",
+        "jointAction": "Shoulder extension and flexion with fixed elbows."
+      }
+    },
+    {
+      "id": "D05",
+      "original": {
+        "setupCue": "Kneel on a mat with the hands shoulder-width apart on a sliding board.",
+        "executionCue": "Slide both hands forward and bring them back while keeping the knees planted and trunk braced.",
+        "jointAction": "The shoulders flex on the outward slide and extend on the return."
+      },
+      "equivalent": {
+        "setupCue": "Rest on both knees and put the palms on the same slider.",
+        "executionCue": "Reach away along the floor and pull the board back. Do not shift the knees or let the back sag.",
+        "jointAction": "Both upper arms travel overhead and back while the spine stays stable."
+      },
+      "foil": {
+        "setupCue": "Kneel on a sliding board with both palms fixed on the mat ahead of you.",
+        "executionCue": "Slide the knees away from the hands, then pull the knees back underneath the hips without moving the hands.",
+        "jointAction": "The hips extend and flex as the knees travel."
+      }
+    },
+    {
+      "id": "D06",
+      "original": {
+        "setupCue": "Stand tall holding one weight in the right hand, arm straight beside the thigh.",
+        "executionCue": "Walk forward ten metres resisting any sideways bend, then stop.",
+        "jointAction": "The trunk resists lateral flexion while the legs alternate."
+      },
+      "equivalent": {
+        "setupCue": "Start upright with a single load hanging from the right hand.",
+        "executionCue": "Carry it forward at your side without leaning to either side.",
+        "jointAction": "Walk with alternating strides and a steady torso."
+      },
+      "foil": {
+        "setupCue": "Stand tall holding one weight in the right hand directly overhead.",
+        "executionCue": "Walk forward ten metres keeping the loaded elbow locked and the hand above the shoulder.",
+        "jointAction": "Alternate the legs while holding the shoulder overhead and resisting trunk lean."
+      }
+    },
+    {
+      "id": "D07",
+      "original": {
+        "setupCue": "Lie on the left side with the head supported and both legs straight.",
+        "executionCue": "Raise the upper leg toward the ceiling without bending the knee. Lower it until the ankles meet.",
+        "jointAction": "Right hip abduction and adduction."
+      },
+      "equivalent": {
+        "setupCue": "Rest on your left side with straight legs stacked.",
+        "executionCue": "Lift the right leg away from the left and lower it back onto the lower leg.",
+        "jointAction": "Move the straight upper leg outward at the hip and return."
+      },
+      "foil": {
+        "setupCue": "Lie on the left side with the right knee bent and the right foot on the floor in front of the straight left leg.",
+        "executionCue": "Lift the lower leg toward the ceiling, then lower it to the mat.",
+        "jointAction": "Left hip adduction and return."
+      }
+    },
+    {
+      "id": "D08",
+      "original": {
+        "setupCue": "Set the balls of both feet on the edge of a low step, heels free and knees straight.",
+        "executionCue": "Raise both heels together, then lower them below the edge while keeping the knees straight.",
+        "jointAction": "Both ankles plantarflex and dorsiflex."
+      },
+      "equivalent": {
+        "setupCue": "Stand on the step with the heels overhanging, legs extended.",
+        "executionCue": "Rise onto your toes and sink both heels below the platform together. Do not bend the knees.",
+        "jointAction": "The ankles move through plantarflexion and dorsiflexion with extended knees."
+      },
+      "foil": {
+        "setupCue": "Place both forefeet on the step and hold a deep knee bend with heels free.",
+        "executionCue": "Lift and lower both heels without changing the bent knee position.",
+        "jointAction": "The ankles plantarflex and dorsiflex while the knees stay flexed."
+      }
+    },
+    {
+      "id": "D09",
+      "original": {
+        "setupCue": "Lie on the floor, feet flat and knees bent, with a weight resting across the hips.",
+        "executionCue": "Raise the pelvis until the torso and thighs form a straight line. Lower to the floor.",
+        "jointAction": "Both hips extend and flex."
+      },
+      "equivalent": {
+        "setupCue": "Rest face up on the mat with knees bent, soles planted and a load over the pelvis.",
+        "executionCue": "Push through both feet to lift the hips into line with the thighs, then lower.",
+        "jointAction": "Extend both hips on the way up and bend them on the way down."
+      },
+      "foil": {
+        "setupCue": "Lie on the floor with the weight across the hips, left foot planted and right leg extended off the ground.",
+        "executionCue": "Lift and lower the pelvis through the left foot only, holding the right leg clear.",
+        "jointAction": "The left hip extends and flexes under load."
+      }
+    },
+    {
+      "id": "D10",
+      "original": {
+        "setupCue": "Stand with both palms pressed together in front of the sternum, holding a cable handle anchored to the left.",
+        "executionCue": "Reach both hands straight ahead and pull them back without turning the torso.",
+        "jointAction": "Elbows extend and flex as the trunk resists rotation."
+      },
+      "equivalent": {
+        "setupCue": "Stand with a cable pulling from your left and hold the grip at chest level in both hands.",
+        "executionCue": "Push the grip directly forward, pause and return it to the chest. Keep shoulders and pelvis square.",
+        "jointAction": "The arms straighten and bend while the trunk stays facing ahead."
+      },
+      "foil": {
+        "setupCue": "Stand with a cable pulling from the left, both arms extended in front of the chest.",
+        "executionCue": "Rotate the chest to the right, taking the grip with you, then turn back. Keep the elbows straight.",
+        "jointAction": "The trunk rotates while both elbow angles remain unchanged."
+      }
+    },
+    {
+      "id": "D11",
+      "original": {
+        "setupCue": "Lie face down on a flat bench with two light weights hanging under the shoulders.",
+        "executionCue": "Sweep the straight arms out to the sides until they line up with the shoulders, then lower.",
+        "jointAction": "Shoulder horizontal abduction and return."
+      },
+      "equivalent": {
+        "setupCue": "Rest prone with the chest supported by a bench, a weight in each hand and arms pointing down.",
+        "executionCue": "Raise the weights sideways into a T, keeping elbows extended. Lower slowly.",
+        "jointAction": "The arms move apart horizontally at the shoulders and come back."
+      },
+      "foil": {
+        "setupCue": "Lie face down on a flat bench with two light weights hanging under the shoulders.",
+        "executionCue": "Lift the straight arms forward toward the head to form a Y, then lower.",
+        "jointAction": "The arms elevate diagonally overhead with straight elbows."
+      }
+    },
+    {
+      "id": "D12",
+      "original": {
+        "setupCue": "Start on hands and knees with palms under shoulders and knees under hips.",
+        "executionCue": "Reach the right arm ahead and the left leg behind at the same time. Return both to the mat.",
+        "jointAction": "Right shoulder flexion and left hip extension occur together."
+      },
+      "equivalent": {
+        "setupCue": "Set up on all fours, with a neutral spine.",
+        "executionCue": "Extend the left leg back as you send the opposite arm forward. Bring hand and knee down together.",
+        "jointAction": "The right arm rises in front while the left thigh travels back."
+      },
+      "foil": {
+        "setupCue": "Start on hands and knees with palms under shoulders and knees under hips.",
+        "executionCue": "Reach the right arm forward and return the hand to the mat. Only then extend the left leg back and return the knee.",
+        "jointAction": "Right shoulder flexion is completed before left hip extension begins."
+      }
+    }
+  ]
+}

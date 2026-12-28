@@ -247,6 +247,7 @@
     <string name="loc_analyzing_heart_rate_chart">Analyzing heart-rate chart (timeline tools)...</string>
     <string name="loc_chart_analysis_progress">Chart analysis: %1$s</string>
     <string name="loc_unable_chart_analysis_budget">Unable to complete chart analysis within the configured tool-call budget.</string>
+    <string name="loc_tool_budget_exhausted">The answer needed more data lookups than allowed. Try a narrower question.</string>
     <string name="loc_preparing_insight_tools">Preparing insight tools...</string>
     <string name="loc_reading_workout_data_step">Reading your workout data (step %1$d)...</string>
     <string name="loc_unable_synthesis_budget">Unable to complete tool-driven insight synthesis within the configured tool-call budget.</string>

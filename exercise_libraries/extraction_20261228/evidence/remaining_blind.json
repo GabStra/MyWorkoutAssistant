@@ -1,0 +1,65 @@
+[
+  {
+    "n": 120,
+    "name": "Single-Arm Cable Chest Fly",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control."
+  },
+  {
+    "n": 121,
+    "name": "Single-Arm Cable Chest Press",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand at chest level and the pulley behind you.",
+    "execution": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control."
+  },
+  {
+    "n": 122,
+    "name": "Single-Arm Cable Pulldown",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the handle down, then return with control."
+  },
+  {
+    "n": 123,
+    "name": "Single-Arm Cable Reverse Fly",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward at chest height and the pulley in front.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control."
+  },
+  {
+    "n": 124,
+    "name": "Single-Arm Cable Row",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Draw your elbow back toward your ribs, moving the handle back, then return with control."
+  },
+  {
+    "n": 125,
+    "name": "Single-Arm Cable Scapular Protraction",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load forward, then reverse without swinging your arm."
+  },
+  {
+    "n": 126,
+    "name": "Single-Arm Cable Scapular Retraction",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load back, then reverse without swinging your arm."
+  }
+]

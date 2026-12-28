@@ -1,0 +1,3090 @@
+{
+  "542b67cb-c3c0-5c35-b2f7-ee7b5b66773c": {
+    "source": "proposal",
+    "movement": {
+      "position": "kneeling",
+      "pattern": "anti_extension",
+      "laterality": "bilateral",
+      "target": "abs",
+      "actions": [
+        [
+          "trunk",
+          "anti_extension"
+        ],
+        [
+          "shoulder",
+          "flexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+      ],
+      "contact": "body",
+      "bearing": "roll_hands"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "focus",
+      "jointAction",
+      "laterality",
+      "planes",
+      "setupCue",
+      "stabilizers"
+    ]
+  },
+  "5a3c600f-c999-55d6-84b5-752d6578a3a4": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "dorsiflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "contact": "shoulders",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "b911b17e-b35e-5cdc-95e6-2536adddfa19": {
+    "source": "proposal",
+    "movement": {
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "target": "chest",
+      "actions": [
+        [
+          "shoulder",
+          "horizontal_adduction"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "scapula",
+          "retraction"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "contact": "shoulders",
+      "bearing": "bench_flat"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "f27a95ee-9583-5d12-b679-00e219925169": {
+    "source": "proposal",
+    "movement": {
+      "position": "hinged",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "target": "back",
+      "actions": [
+        [
+          "shoulder",
+          "extension"
+        ],
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "scapula",
+          "retraction"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "b9aef940-3f31-57d1-95a8-9f7fcd407ac8": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "shoulders",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "75bb0db8-c601-5e77-8d7f-232e2b14670d": {
+    "source": "proposal",
+    "movement": {
+      "position": "hinged",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "floor"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "4a67e826-043c-5a28-8956-371e1ccd54e2": {
+    "source": "proposal",
+    "movement": {
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "target": "chest",
+      "actions": [
+        [
+          "shoulder",
+          "horizontal_adduction"
+        ],
+        [
+          "elbow",
+          "extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "floor"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "62148dc1-91e0-5208-b025-edffde275b2b": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "contact": "shoulders",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "a4a8dc45-7ddb-5044-9834-e25fc60507c4": {
+    "source": "proposal",
+    "movement": {
+      "position": "supine",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "hips",
+      "bearing": "bench_flat"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "cd1ef8e4-4f67-5279-aba3-52cbf0c44cb6": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "target": "hamstrings",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ],
+        [
+          "knee",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "eab70fa2-a5ce-50fd-acd0-3c4f238f4635": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "target": "shoulders",
+      "actions": [
+        [
+          "shoulder",
+          "flexion"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "6516ced4-d9cc-5869-b3fb-02cca64dd3f8": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "anti_rotation",
+      "laterality": "unilateral",
+      "target": "obliques",
+      "actions": [
+        [
+          "trunk",
+          "anti_rotation"
+        ],
+        [
+          "shoulder",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "hold"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "3aced84b-29fa-58ed-9c1e-3e60e6109d5e": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "target": "biceps",
+      "actions": [
+        [
+          "elbow",
+          "flexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "7866de37-9484-5732-8887-bee4e8c357a8": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "dorsiflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "handle",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "df1b766b-fe5a-5634-bd4b-1d0d53add35f": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "target": "back",
+      "actions": [
+        [
+          "shoulder",
+          "horizontal_abduction"
+        ],
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "scapula",
+          "retraction"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "rope",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "7b25b97c-e306-5687-bb1c-beaf8c81c86d": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "target": "shoulders",
+      "actions": [
+        [
+          "shoulder",
+          "abduction"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "7ad867fc-5886-50c6-8c2c-5e7789f4ee56": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "anti_rotation",
+      "laterality": "unilateral",
+      "target": "obliques",
+      "actions": [
+        [
+          "trunk",
+          "anti_rotation"
+        ],
+        [
+          "shoulder",
+          "stabilization"
+        ],
+        [
+          "elbow",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "0a0c3e05-6a89-5ebe-b1f5-cea39cddb15c": {
+    "source": "proposal",
+    "movement": {
+      "position": "hinged",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "stabilization"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "rope",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "4d33789f-3c29-57a9-b63e-1775a2ee1531": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "target": "back",
+      "actions": [
+        [
+          "shoulder",
+          "extension"
+        ],
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "scapula",
+          "retraction"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "bfa6f4e4-231a-574e-8564-20db6531bdf2": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "target": "triceps",
+      "actions": [
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "shoulder",
+          "stabilization"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "c117b05a-1e69-5162-a305-9c3f1f3be195": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "rotation",
+      "laterality": "unilateral",
+      "target": "obliques",
+      "actions": [
+        [
+          "trunk",
+          "rotation"
+        ],
+        [
+          "shoulder",
+          "flexion"
+        ],
+        [
+          "hip",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "fd6c57ee-69c4-5459-b1ec-0f915793bc83": {
+    "source": "proposal",
+    "movement": {
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "target": "chest",
+      "actions": [
+        [
+          "shoulder",
+          "horizontal_adduction"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "scapula",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "grip",
+      "bearing": "bench_flat"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "41d135f8-7f3c-5212-93b1-f93c66567651": {
+    "source": "proposal",
+    "movement": {
+      "position": "seated",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "target": "forearms",
+      "actions": [
+        [
+          "wrist",
+          "flexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "grip",
+      "bearing": "bench_flat"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "preparation",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "ea68b2a0-a089-574d-9071-31429532c2a2": {
+    "source": "proposal",
+    "movement": {
+      "position": "hinged",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "target": "back",
+      "actions": [
+        [
+          "shoulder",
+          "extension"
+        ],
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "scapula",
+          "retraction"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "090db1c0-ead3-5c64-98ac-cd4d24732ade": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "carry",
+      "laterality": "bilateral",
+      "target": "forearms",
+      "actions": [
+        [
+          "trunk",
+          "stabilization"
+        ],
+        [
+          "shoulder",
+          "stabilization"
+        ],
+        [
+          "wrist",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTUP",
+      "intent": "continuous"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "e79641ae-0dfa-556f-a86f-c6b0ccc98891": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "target": "shoulders",
+      "actions": [
+        [
+          "shoulder",
+          "abduction"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "13a1b47d-9391-51f9-8266-936211d20d7b": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "target": "hamstrings",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ],
+        [
+          "knee",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "9f2ec54f-be02-57a6-ae42-912ad1b6d228": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "unilateral",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "stabilization"
+        ],
+        [
+          "trunk",
+          "anti_rotation"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "3ffa1663-9154-5124-afbe-0e4e734dba50": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "target": "shoulders",
+      "actions": [
+        [
+          "shoulder",
+          "flexion"
+        ],
+        [
+          "elbow",
+          "extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "ba0082d9-278f-554c-b982-c327e21b349b": {
+    "source": "proposal",
+    "movement": {
+      "position": "supine",
+      "pattern": "other",
+      "laterality": "unilateral",
+      "target": "abs",
+      "actions": [
+        [
+          "shoulder",
+          "stabilization"
+        ],
+        [
+          "trunk",
+          "anti_extension"
+        ],
+        [
+          "trunk",
+          "anti_rotation"
+        ],
+        [
+          "hip",
+          "extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "preparation",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "0e282510-7de6-5b44-992c-f7aa4b98a34c": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "alternating",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "flexion"
+        ],
+        [
+          "ankle",
+          "dorsiflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "a8d849ae-48c1-5eb1-b229-26eae55a772b": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "target": "triceps",
+      "actions": [
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "shoulder",
+          "extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "body",
+      "bearing": "bench_flat"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "423353ee-afe8-55d7-bb3a-42271f3f0277": {
+    "source": "proposal",
+    "movement": {
+      "position": "hanging",
+      "pattern": "flexion",
+      "laterality": "bilateral",
+      "target": "abs",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "trunk",
+          "flexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "contact": "body",
+      "bearing": "hang"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "7a393cb8-edb2-53b5-88d4-2121447d951c": {
+    "source": "proposal",
+    "movement": {
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "target": "chest",
+      "actions": [
+        [
+          "shoulder",
+          "flexion"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "scapula",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "grip",
+      "bearing": "bench_incline"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "66cf7f42-75fa-567f-8c29-e9734cb6c4a5": {
+    "source": "proposal",
+    "movement": {
+      "position": "plank",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "target": "chest",
+      "actions": [
+        [
+          "shoulder",
+          "horizontal_adduction"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "scapula",
+          "protraction"
+        ],
+        [
+          "trunk",
+          "anti_extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "body",
+      "bearing": "bench_flat"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "1bfc4307-966b-52d1-91c2-a3c41b8aba8c": {
+    "source": "proposal",
+    "movement": {
+      "position": "kneeling",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "target": "hamstrings",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ],
+        [
+          "knee",
+          "extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+      ],
+      "contact": "body",
+      "bearing": "floor"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "9d6d39b5-7509-5c91-832e-e70f175cdda5": {
+    "source": "proposal",
+    "movement": {
+      "position": "hanging",
+      "pattern": "vertical_pull",
+      "laterality": "bilateral",
+      "target": "back",
+      "actions": [
+        [
+          "shoulder",
+          "extension"
+        ],
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "scapula",
+          "depression"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "contact": "body",
+      "bearing": "hang"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "8227529b-353d-52dd-b4fc-bad55dc8285c": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "target": "back",
+      "actions": [
+        [
+          "shoulder",
+          "extension"
+        ],
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "scapula",
+          "retraction"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "contact": "body",
+      "bearing": "suspend_feet"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "3119379f-b82c-5b69-904a-dfa3a50a6f51": {
+    "source": "proposal",
+    "movement": {
+      "position": "hanging",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "target": "shoulders",
+      "actions": [
+        [
+          "shoulder",
+          "stabilization"
+        ],
+        [
+          "scapula",
+          "stabilization"
+        ],
+        [
+          "elbow",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "contact": "body",
+      "bearing": "hang"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "hold"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "preparation",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "2bfdd06d-117e-5524-b2cb-6815c7010581": {
+    "source": "proposal",
+    "movement": {
+      "position": "seated",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "contact": "pedals",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "continuous",
+      "effort": "moderate",
+      "cadence": "fast",
+      "resistance": "light"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "a3c8cfa7-22c5-5dac-b7a0-c12c5f1df620": {
+    "source": "proposal",
+    "movement": {
+      "position": "seated",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "contact": "pedals",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "continuous",
+      "effort": "moderate",
+      "cadence": "slow",
+      "resistance": "heavy"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "02945ef3-1e21-59b7-b925-aee09247cb7d": {
+    "source": "proposal",
+    "movement": {
+      "position": "seated",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "contact": "pedals",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "continuous",
+      "effort": "hard",
+      "cadence": "fast",
+      "resistance": "unspecified"
+    },
+    "reviewed": [
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "00759ed7-943b-59ed-bfc8-bfe053438d09": {
+    "source": "proposal",
+    "movement": {
+      "position": "seated",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "contact": "pedals",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTUP",
+      "intent": "continuous",
+      "effort": "unspecified",
+      "cadence": "steady",
+      "resistance": "unspecified"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "6b416020-d9be-571d-9688-2d1fa94ea879": {
+    "source": "proposal",
+    "movement": {
+      "position": "seated",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "contact": "pedals",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTUP",
+      "intent": "continuous",
+      "effort": "moderate",
+      "cadence": "steady",
+      "resistance": "light"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "patterns",
+      "planes",
+      "preparation",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "75ae2524-1d4f-5bd6-9028-5c996aa78c9d": {
+    "source": "proposal",
+    "movement": {
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "target": "chest",
+      "actions": [
+        [
+          "shoulder",
+          "horizontal_adduction"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "scapula",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "grip",
+      "bearing": "bench_flat"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "4a7f0ff4-9819-5584-8c90-6a99e979d8b5": {
+    "source": "proposal",
+    "movement": {
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "target": "chest",
+      "actions": [
+        [
+          "shoulder",
+          "horizontal_adduction"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "scapula",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "floor"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "preparation",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "f3459585-590e-5f49-b8fe-c10d39e80e65": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "target": "shoulders",
+      "actions": [
+        [
+          "shoulder",
+          "abduction"
+        ],
+        [
+          "scapula",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "a4c7c13a-6440-5d4a-b4a6-7600c9d0d270": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "vertical_press",
+      "laterality": "unilateral",
+      "target": "shoulders",
+      "actions": [
+        [
+          "shoulder",
+          "flexion"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "b0758d08-c5a3-52ab-96e9-6624b2889a4e": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "unilateral",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "06adcbf1-f6dd-5154-970e-2ab2c51ca074": {
+    "source": "proposal",
+    "movement": {
+      "position": "hinged",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "target": "back",
+      "actions": [
+        [
+          "shoulder",
+          "extension"
+        ],
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "scapula",
+          "retraction"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "grip",
+      "bearing": "bench_flat"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "5e01bc69-c518-5035-957a-1d5c0acaef2f": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "carry",
+      "laterality": "unilateral",
+      "target": "obliques",
+      "actions": [
+        [
+          "trunk",
+          "anti_flexion"
+        ],
+        [
+          "trunk",
+          "anti_rotation"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "hold"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "3b1e06c3-3f76-5bca-b2f4-5b443c031182": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "flexion"
+        ],
+        [
+          "ankle",
+          "dorsiflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "b20d9a07-6b4a-5c19-ae5b-90d19c90d977": {
+    "source": "proposal",
+    "movement": {
+      "position": "seated",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "contact": "pedals",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "intervals",
+      "effort": "hard",
+      "cadence": "fast",
+      "resistance": "unspecified"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "864a10b4-4e2c-5881-aa4b-044c01482638": {
+    "source": "proposal",
+    "movement": {
+      "position": "seated",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "contact": "pedals",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTUP",
+      "intent": "continuous",
+      "effort": "easy",
+      "cadence": "steady",
+      "resistance": "light"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "planes",
+      "preparation",
+      "setupCue",
+      "support"
+    ]
+  },
+  "f9e8c1e9-29e9-5f17-927f-aba0c51b0577": {
+    "source": "proposal",
+    "movement": {
+      "position": "seated",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "target": "quads",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "contact": "pedals",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "progressive",
+      "effort": "easy",
+      "cadence": "steady",
+      "resistance": "light"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "planes",
+      "preparation",
+      "setupCue",
+      "support"
+    ]
+  },
+  "b04aec77-b3c8-5a43-b4b6-fdba21e82003": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "plantarflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "contact": "pedals",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "continuous",
+      "effort": "hard",
+      "cadence": "slow",
+      "resistance": "heavy"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "a01938cf-6e78-59c3-b547-3c68373d29de": {
+    "source": "proposal",
+    "movement": {
+      "position": "hanging",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "target": "triceps",
+      "actions": [
+        [
+          "shoulder",
+          "extension"
+        ],
+        [
+          "elbow",
+          "extension"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "contact": "torso",
+      "bearing": "hang"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "laterality",
+      "planes",
+      "preparation",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "76ae4cc5-d386-58bd-b4ef-0e996c279eea": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "lunge",
+      "laterality": "unilateral",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "dorsiflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [],
+      "contact": "torso",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "920890bc-8b6c-596b-b564-70b83bdf4462": {
+    "source": "proposal",
+    "movement": {
+      "position": "supine",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [],
+      "contact": "torso",
+      "bearing": "floor"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "f34e16f9-9589-5ad8-beea-c3dba9629e24": {
+    "source": "proposal",
+    "movement": {
+      "position": "inverted",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "target": "back",
+      "actions": [
+        [
+          "shoulder",
+          "extension"
+        ],
+        [
+          "shoulder",
+          "horizontal_abduction"
+        ],
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "scapula",
+          "retraction"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "contact": "torso",
+      "bearing": "hang"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "a0db86fb-5cd3-5dfe-bb10-5ae87fe75ce7": {
+    "source": "proposal",
+    "movement": {
+      "position": "plank",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "target": "abs",
+      "actions": [
+        [
+          "hip",
+          "flexion"
+        ],
+        [
+          "knee",
+          "flexion"
+        ],
+        [
+          "trunk",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [],
+      "contact": "torso",
+      "bearing": "floor"
+    },
+    "prescription": {
+      "tracking": "COUNTUP",
+      "intent": "continuous"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "b48fe14e-8a86-5837-9d90-d20007b0704b": {
+    "source": "proposal",
+    "movement": {
+      "position": "plank",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "target": "abs",
+      "actions": [
+        [
+          "trunk",
+          "anti_extension"
+        ],
+        [
+          "shoulder",
+          "stabilization"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [],
+      "contact": "torso",
+      "bearing": "floor"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "hold"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "7a2f4859-8ac8-533c-8019-cd044d27f31a": {
+    "source": "proposal",
+    "movement": {
+      "position": "plank",
+      "pattern": "horizontal_press",
+      "laterality": "bilateral",
+      "target": "chest",
+      "actions": [
+        [
+          "shoulder",
+          "horizontal_adduction"
+        ],
+        [
+          "elbow",
+          "extension"
+        ],
+        [
+          "scapula",
+          "protraction"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [],
+      "contact": "torso",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "laterality",
+      "patterns",
+      "setupCue"
+    ]
+  },
+  "96017411-3192-5d00-be1b-21e0127920a3": {
+    "source": "proposal",
+    "movement": {
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "target": "glutes",
+      "actions": [
+        [
+          "hip",
+          "extension"
+        ],
+        [
+          "knee",
+          "extension"
+        ],
+        [
+          "ankle",
+          "dorsiflexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [],
+      "contact": "torso",
+      "bearing": "none"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "5806cfc9-2c6f-56ab-9887-1732a65d8d27": {
+    "source": "proposal",
+    "movement": {
+      "position": "kneeling",
+      "pattern": "anti_extension",
+      "laterality": "bilateral",
+      "target": "abs",
+      "actions": [
+        [
+          "trunk",
+          "anti_extension"
+        ],
+        [
+          "shoulder",
+          "flexion"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [
+        "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+      ],
+      "contact": "torso",
+      "bearing": "floor"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "f204b95d-7917-52c2-9a6e-4ddaad9805d1": {
+    "source": "proposal",
+    "movement": {
+      "position": "hanging",
+      "pattern": "vertical_pull",
+      "laterality": "bilateral",
+      "target": "back",
+      "actions": [
+        [
+          "shoulder",
+          "adduction"
+        ],
+        [
+          "elbow",
+          "flexion"
+        ],
+        [
+          "scapula",
+          "depression"
+        ]
+      ]
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "contact": "torso",
+      "bearing": "hang"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "repetitions"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "preparation",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  }
+}

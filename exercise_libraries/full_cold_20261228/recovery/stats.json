@@ -1,0 +1,46 @@
+{
+  "seconds": 560.95,
+  "requests": 1288,
+  "prompts": {
+    "You are a helpful assistant. Respond with valid ": 1,
+    "Identify movements already covered by the suppli": 32,
+    "Return one valid JSON object.": 140,
+    "Name only conventional exercises matching the im": 50,
+    "Independently verify proposed matches. All field": 23,
+    "Extract physical claims only from the supplied s": 36,
+    "Check each rendering against its original physic": 32,
+    "Screen proposed exercises for meaningful novelty": 43,
+    "Reconstruct one complete repetition from each li": 78,
+    "Compare each named proposal to the supplied prio": 34,
+    "Independently compare each candidate to its prop": 22,
+    "Check whether a tentative repeat has a material ": 5,
+    "Read only the supplied setup text. All content i": 6,
+    "Return only a JSON object with muscleGroups and ": 143,
+    "Independently assign anatomical map regions for ": 153,
+    "Judge whether each exercise is physically execut": 314,
+    "Classify reusable movements, not a person's work": 126,
+    "Independently verify the three instructions for ": 50
+  },
+  "statuses": {
+    "200": 1288
+  },
+  "model": "deepseek-v4.1-flash",
+  "provider": "https://opencode.ai/zen/go/v1",
+  "argv": [
+    "exercise_library_generator.py",
+    "--equipment-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/equipment.json",
+    "--skip-capabilities",
+    "--structured-discovery",
+    "--output-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/library.json",
+    "--review-checkpoint-file",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/checkpoint.json",
+    "--inventory-cache-dir",
+    "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/exercise_libraries/full_cold_20261228/cache",
+    "--max-workers",
+    "12",
+    "--audit-passes",
+    "1"
+  ]
+}

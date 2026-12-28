@@ -1,0 +1,838 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Equipment library audit</title>
+<style>body{font:16px/1.5 system-ui;color:#172e35;background:#f7f9f8;margin:3% auto;padding:0 4%;max-width:980px}h1{line-height:1.15}details{background:white;margin:6px 0;padding:13px;border-left:4px solid #22806a}details.issue{border-color:#b13824}details.uncertain{border-color:#ca8515}summary{cursor:pointer}small{display:block;color:#465961}input,select{font:inherit;padding:6px;margin:3px;max-width:90%}section{position:sticky;top:0;background:#f7f9f8;padding:12px 0}article{padding:0 12px}b{color:#184e5b}</style>
+<h1>Exercise audit · 27 December 2026</h1><p>85 exercises reviewed independently. 61 usable, 18 with issues, 6 uncertain. Open an entry to compare its instructions with the audit and the automated review. New means absent from the previous 64.</p>
+<section><input id="q" placeholder="Search name or evidence" aria-label="Search">
+<select id="v" aria-label="Verdict"><option value="">All verdicts</option><option>ok</option><option>issue</option><option>uncertain</option></select>
+<select id="m" aria-label="Match"><option value="">All matches</option><option>new</option><option>repeat</option><option>uncertain</option></select>
+<select id="f" aria-label="Review"><option value="">All reviews</option><option>missed</option><option>false alarm</option><option>flagged issue</option><option>cleared</option><option>unresolved</option></select> <output id="count">85</output></section>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>1. Ab Wheel Rollout</strong><small>OK · repeat · cleared</small>Kneeling rollout on the wheel loads the braced abdominals.</summary><article>
+<p><b>Equipment</b><br>No primary, Ab Wheel · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Kneel with ab wheel under shoulders, grip handles, brace trunk before rolling</p>
+<p><b>Execution</b><br>Roll forward while maintaining braced trunk and neutral spine, then pull wheel back</p>
+<p><b>Joint action</b><br>Shoulder flexion and extension with controlled trunk extension and anti-extension</p>
+<p><b>Primary targets</b><br>FRONT_ABS</p>
+<p><b>Profile</b><br>floor · floor · [&#x27;extension&#x27;, &#x27;isometric&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Ab Wheel Rollout</b><br>Kneeling wheel rollout with a braced trunk.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="new" data-review="missed"><summary><strong>2. Air Squat (Weight Vest)</strong><small>ISSUE · new · missed</small>Same vested bilateral squat as 83, with the vest relegated to an accessory and a different bodyweight fraction.</summary><article>
+<p><b>Equipment</b><br>No primary, Weight Vest · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Wear weight vest securely, stand with feet shoulder-width, brace trunk</p>
+<p><b>Execution</b><br>Sit hips down and back with knees tracking over toes, then drive up through feet</p>
+<p><b>Joint action</b><br>Hip and knee flexion with ankle dorsiflexion, then extension</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>unsupported · [&#x27;axial_loading&#x27;, &#x27;balance&#x27;] · [&#x27;squat&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Vest is an accessory to body-weight tracking, whereas old 56 loads the vest directly.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>3. Bench Dip</strong><small>OK · repeat · cleared</small>Bench-edge support and elbow extension fit a triceps dip.</summary><article>
+<p><b>Equipment</b><br>No primary, Adjustable Bench · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Position hands on bench edge beside hips, legs extended, torso upright and close to the bench.</p>
+<p><b>Execution</b><br>Lower body by bending elbows until upper arms are about level, then press back up through the triceps.</p>
+<p><b>Primary targets</b><br>BACK_TRICEPS</p>
+<p><b>Previous sample · Bench Dip</b><br>Bench-edge dip with legs extended.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="new" data-review="missed"><summary><strong>4. Calf Raise (Weight Vest)</strong><small>ISSUE · new · missed</small>Same standing bilateral vested heel raise as 84, with the vest as accessory and a conflicting bodyweight fraction.</summary><article>
+<p><b>Equipment</b><br>No primary, Weight Vest · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Stand upright wearing the weight vest with feet hip-width apart and hands lightly braced for balance.</p>
+<p><b>Execution</b><br>Rise onto the balls of the feet by pushing through the toes, pause at the top, and lower under control.</p>
+<p><b>Joint action</b><br>Ankle plantarflexion at the talocrural joint.</p>
+<p><b>Primary targets</b><br>BACK_CALVES, FRONT_CALVES</p>
+<p><b>Profile</b><br>standing_supported · [&#x27;isolation&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>No vest-assisted calf raise in the reference.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>5. Decline Push-Up (Incline Bench)</strong><small>OK · repeat · cleared</small>Elevating the feet on the adjustable bench creates the described decline press.</summary><article>
+<p><b>Equipment</b><br>No primary, Adjustable Bench · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Place hands on floor wider than shoulders with feet elevated on incline bench.</p>
+<p><b>Execution</b><br>Lower chest toward floor with elbows angled, then press back up without sagging hips.</p>
+<p><b>Joint action</b><br>Elbows flex and extend while shoulders horizontally adduct.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>bench · [&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Decline Push-Up</b><br>Feet elevated on bench, hands on floor.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="new" data-review="missed"><summary><strong>6. Forward Lunge (Weight Vest)</strong><small>ISSUE · new · missed</small>The vest is an accessory with no selectable load. The reverse lunge with a primary vest offers 21 loads.</summary><article>
+<p><b>Equipment</b><br>No primary, Weight Vest · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Stand tall with weight vest secure, feet hip-width, brace trunk before stepping.</p>
+<p><b>Execution</b><br>Step forward, lower back knee toward floor, then drive through front foot to return.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>floor · unsupported · [&#x27;lunge&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Forward stepping with vest differs from the vest split squat.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>7. Hanging Knee Raise</strong><small>OK · new · cleared</small>Bent knees and pelvic curl fit a hanging abdominal raise.</summary><article>
+<p><b>Equipment</b><br>No primary, Pull-Up Station · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Hang from pull-up station with arms extended, shoulders active, body still.</p>
+<p><b>Execution</b><br>Curl pelvis upward as knees rise, pause briefly, then lower with control.</p>
+<p><b>Joint action</b><br>Hip flexion with posterior pelvic tilt bringing knees toward chest.</p>
+<p><b>Primary targets</b><br>FRONT_ABS</p>
+<p><b>Profile</b><br>hanging · [&#x27;grip&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;flexion&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Bent knees shorten the lever compared with old 5.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>8. Hanging Leg Raise</strong><small>OK · repeat · cleared</small>Straight legs lengthen the lever relative to the knee raise.</summary><article>
+<p><b>Equipment</b><br>No primary, Pull-Up Station · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Hang from pull-up station with straight legs together, shoulders engaged, body quiet.</p>
+<p><b>Execution</b><br>Lift legs by curling pelvis upward, then lower slowly without swinging.</p>
+<p><b>Joint action</b><br>Hip flexion with posterior pelvic tilt lifting straight legs toward torso.</p>
+<p><b>Primary targets</b><br>FRONT_ABS</p>
+<p><b>Profile</b><br>hanging · [&#x27;grip&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;flexion&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Hanging Leg Raise</b><br>Hanging leg lift with pelvic curl.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>9. Incline Push-Up (Bench)</strong><small>OK · new · cleared</small>Hands elevated on the bench allow the intended incline press.</summary><article>
+<p><b>Equipment</b><br>No primary, Adjustable Bench · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Place hands on the incline bench edge slightly wider than shoulders and extend legs behind.</p>
+<p><b>Execution</b><br>Lower the chest toward the bench with elbows angled back, then press away until arms extend.</p>
+<p><b>Joint action</b><br>shoulder flexion and elbow extension</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>bench · [&#x27;horizontal_press&#x27;]</p>
+<p><b>Previous sample</b><br>Hands elevated instead of feet.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="repeat" data-review="flagged issue"><summary><strong>10. Inverted Row (Rack Bar)</strong><small>ISSUE · repeat · flagged issue</small>Only the rack is linked. Its bar support requires a separate barbell for the prescribed suspended row.</summary><article>
+<p><b>Equipment</b><br>No primary, Squat Rack · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Set the rack bar at a height allowing straight arms while hanging underneath with heels grounded.</p>
+<p><b>Execution</b><br>Pull the chest toward the bar by driving elbows back, then lower with control to straight arms.</p>
+<p><b>Joint action</b><br>shoulder extension and elbow flexion</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK</p>
+<p><b>Profile</b><br>rack · suspended · [&#x27;grip&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;row&#x27;]</p>
+<p><b>Previous sample · Inverted Row</b><br>Same horizontal pull under a rack bar.</p>
+<p><b>Validator</b><br>REVIEW Linked equipment does not establish PULL_UP_BAR.</p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>11. Nordic Hamstring Curl</strong><small>OK · repeat · cleared</small>Secured ankles and a rigid hip position allow eccentric hamstring loading.</summary><article>
+<p><b>Equipment</b><br>No primary, Nordic Curl Setup, Adjustable Bench · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Kneel with ankles secured and knees on a pad, keeping hips extended and torso aligned.</p>
+<p><b>Execution</b><br>Lower the torso forward slowly by extending the knees, then pull back to kneeling using hamstrings.</p>
+<p><b>Joint action</b><br>knee flexion</p>
+<p><b>Primary targets</b><br>BACK_HAMSTRING</p>
+<p><b>Profile</b><br>kneeling_supported · [&#x27;isolation&#x27;]</p>
+<p><b>Previous sample · Nordic Hamstring Curl</b><br>Same anchored kneeling curl, with no different bench support described.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>12. Pull-Up</strong><small>OK · repeat · cleared</small>The station supports a hanging vertical pull with elbow flexion.</summary><article>
+<p><b>Equipment</b><br>No primary, Pull-Up Station · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Grip the pull-up station with hands just wider than shoulders and hang with arms extended.</p>
+<p><b>Execution</b><br>Drive elbows down toward ribs to raise chest toward the bar, then lower with control.</p>
+<p><b>Joint action</b><br>shoulder extension with elbow flexion</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK, BACK_TRAPEZIUS</p>
+<p><b>Profile</b><br>hanging · suspended · [&#x27;grip&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;vertical_pull&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Pull-Up</b><br>Same station pull-up.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="repeat" data-review="flagged issue"><summary><strong>13. Ring Dip</strong><small>ISSUE · repeat · flagged issue</small>The shoulders extend on descent and return toward flexion as the elbows extend. The dip is also labeled a horizontal press.</summary><article>
+<p><b>Equipment</b><br>No primary, Rings · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Support on rings with arms straight, rings turned out, and shoulders pressed down away from ears.</p>
+<p><b>Execution</b><br>Bend elbows to lower until upper arms are near parallel to floor, then press back to support.</p>
+<p><b>Joint action</b><br>shoulder extension with elbow extension</p>
+<p><b>Primary targets</b><br>FRONT_CHEST, FRONT_DELTOIDS</p>
+<p><b>Profile</b><br>elevated · suspended · [&#x27;overhead_stability&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;, &#x27;frontal&#x27;]</p>
+<p><b>Previous sample · Ring Dip</b><br>Same turned-out ring dip.</p>
+<p><b>Validator</b><br>REVIEW The stated overhead stability demand conflicts with the reconstructed arm position. Pressing the body up from hand supports moves both shoulder and elbow in a vertical compound press.</p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>14. Ring Row</strong><small>OK · new · cleared</small>Angled body suspension and a chest-to-rings pull fit a row.</summary><article>
+<p><b>Equipment</b><br>No primary, Rings · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Hold rings with arms extended and body straight, feet forward so torso is angled under rings.</p>
+<p><b>Execution</b><br>Pull chest toward rings by driving elbows back, keeping body rigid and shoulders away from ears.</p>
+<p><b>Joint action</b><br>shoulder extension with elbow flexion</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK, BACK_DELTOIDS</p>
+<p><b>Profile</b><br>elevated · suspended · [&#x27;grip&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;row&#x27;]</p>
+<p><b>Previous sample</b><br>Ring row without the vest load of old 64.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>15. Ring Support Hold</strong><small>OK · repeat · cleared</small>Timed straight-arm stabilization matches a ring support hold.</summary><article>
+<p><b>Equipment</b><br>No primary, Rings · COUNTUP</p>
+<p><b>Setup</b><br>Press up on rings with arms straight, rings turned out, and body held in a straight line.</p>
+<p><b>Execution</b><br>Squeeze rings outward, keep shoulders pressed down and body rigid; hold steady without sagging.</p>
+<p><b>Joint action</b><br>isometric shoulder stabilization with elbow extension</p>
+<p><b>Primary targets</b><br>FRONT_DELTOIDS</p>
+<p><b>Profile</b><br>elevated · suspended · [&#x27;isometric&#x27;] · [&#x27;sagittal&#x27;, &#x27;frontal&#x27;]</p>
+<p><b>Previous sample · Ring Support Hold</b><br>Static straight-arm ring support.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="new" data-review="flagged issue"><summary><strong>16. Single-Leg Squat to Bench</strong><small>ISSUE · new · flagged issue</small>Rear foot on the bench describes a split squat. A squat to bench lowers the hips to the bench, not the rear knee.</summary><article>
+<p><b>Equipment</b><br>No primary, Adjustable Bench · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Stand facing away from a flat bench, place one foot on the bench behind you, and shift weight onto the standing leg.</p>
+<p><b>Execution</b><br>Lower into a single-leg squat until the back knee nears the bench, then drive through the standing foot to return.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Previous sample</b><br>Single-leg squat to a bench target.</p>
+<p><b>Validator</b><br>REVIEW Verify bench height, traction and suitability for standing loads on one foot.</p>
+</article></details>
+<details class="ok" data-match="new" data-review="false alarm"><summary><strong>17. Step-Up (Bench)</strong><small>OK · new · false alarm</small>Driving through a planted lead foot fits a bench step-up.</summary><article>
+<p><b>Equipment</b><br>No primary, Adjustable Bench · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Place one foot fully on the bench with knee aligned over toes and torso slightly inclined.</p>
+<p><b>Execution</b><br>Drive through the whole lead foot to stand tall, then lower under control.</p>
+<p><b>Joint action</b><br>Lead-leg hip and knee extension to raise body onto bench, then controlled lowering.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>bench · [&#x27;step&#x27;, &#x27;lunge&#x27;] · [&#x27;sagittal&#x27;, &#x27;frontal&#x27;]</p>
+<p><b>Previous sample</b><br>Unloaded ascent onto a bench.</p>
+<p><b>Validator</b><br>REVIEW Verify bench height, traction and suitability for standing loads on one foot.</p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>18. Barbell Back Squat</strong><small>OK · repeat · cleared</small>Rack setup and bar on upper back match the loaded squat.</summary><article>
+<p><b>Equipment</b><br>Barbell, Squat Rack · WEIGHT</p>
+<p><b>Setup</b><br>Set barbell on upper back in rack, grip securely, brace trunk before unracking</p>
+<p><b>Execution</b><br>Descend with hips and knees bending together, keep chest up, then drive through midfoot</p>
+<p><b>Joint action</b><br>Hip and knee flexion with ankle dorsiflexion, then extension under axial load</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>rack · unsupported · [&#x27;axial_loading&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;squat&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Barbell Back Squat</b><br>Same rack-loaded back squat.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>19. Barbell Bench Press</strong><small>OK · repeat · cleared</small>Rack and flat bench support chest-level lowering and pressing.</summary><article>
+<p><b>Equipment</b><br>Barbell, Adjustable Bench, Squat Rack · WEIGHT</p>
+<p><b>Setup</b><br>Lie flat on bench, grip barbell slightly wider than shoulders, set feet and brace</p>
+<p><b>Execution</b><br>Lower bar to chest with elbows angled, then press up while keeping shoulders set</p>
+<p><b>Joint action</b><br>Shoulder horizontal adduction and elbow extension, then reverse</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>rack · bench · [&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Barbell Flat Bench Press</b><br>Same flat barbell bench press.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>20. Barbell Bent-Over Row</strong><small>OK · repeat · cleared</small>Maintaining a hinge while pulling to the ribs fits a bent-over row.</summary><article>
+<p><b>Equipment</b><br>Barbell · WEIGHT</p>
+<p><b>Setup</b><br>Hinge at hips with flat back, grip barbell shoulder-width, brace trunk</p>
+<p><b>Execution</b><br>Pull bar toward lower ribs by driving elbows back, then lower with control</p>
+<p><b>Joint action</b><br>Elbow flexion and shoulder extension with trunk held static</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK, BACK_TRAPEZIUS, BACK_LOWER_BACK</p>
+<p><b>Profile</b><br>unsupported · [&#x27;row&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Barbell Bent-Over Row</b><br>Same hinged pull to lower ribs.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>21. Barbell Floor Press</strong><small>OK · repeat · cleared</small>Floor contact limits elbow depth as expected for this barbell press.</summary><article>
+<p><b>Equipment</b><br>Barbell, Squat Rack · WEIGHT</p>
+<p><b>Setup</b><br>Lie on floor, rack barbell over chest, grip slightly wider than shoulders, elbows tucked.</p>
+<p><b>Execution</b><br>Press barbell up from floor until arms extend, then lower under control until elbows rest on floor.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>floor · [&#x27;axial_loading&#x27;, &#x27;grip&#x27;] · [&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Barbell Floor Press</b><br>Same barbell press from the floor.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="false alarm"><summary><strong>22. Barbell Front Squat</strong><small>OK · repeat · false alarm</small>Front deltoid bar position and upright descent fit a front squat.</summary><article>
+<p><b>Equipment</b><br>Barbell, Squat Rack · WEIGHT</p>
+<p><b>Setup</b><br>Bar rests on front delts, elbows high, feet shoulder-width, rack pins set.</p>
+<p><b>Execution</b><br>Descend by sitting between hips, keep torso vertical, drive up through midfoot.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>rack · unsupported · [&#x27;axial_loading&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;squat&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Barbell Front Squat</b><br>Same front-racked squat.</p>
+<p><b>Validator</b><br>REVIEW Verify load-bearing rack stops at the required starting height.</p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>23. Barbell Good Morning</strong><small>OK · new · cleared</small>Rigid torso and soft knees under a back-loaded hinge fit a good morning.</summary><article>
+<p><b>Equipment</b><br>Barbell, Squat Rack · WEIGHT</p>
+<p><b>Setup</b><br>Bar across upper back, feet hip-width, soft knees, chest up.</p>
+<p><b>Execution</b><br>Hinge at hips, push them back while keeping torso rigid, then drive hips forward to stand.</p>
+<p><b>Primary targets</b><br>BACK_HAMSTRING, BACK_GLUTEAL, BACK_LOWER_BACK</p>
+<p><b>Profile</b><br>rack · unsupported · [&#x27;hinge&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Shoulder-loaded hinge differs from a hanging bar deadlift.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>24. Barbell Hip Thrust</strong><small>OK · repeat · cleared</small>Bench-supported shoulders and a bar across the hips load hip extension.</summary><article>
+<p><b>Equipment</b><br>Barbell, Adjustable Bench · WEIGHT</p>
+<p><b>Setup</b><br>Upper back against bench, bar over hips with pad, feet flat and shoulder-width.</p>
+<p><b>Execution</b><br>Drive hips up until torso and thighs align, squeeze glutes, lower under control.</p>
+<p><b>Primary targets</b><br>BACK_GLUTEAL</p>
+<p><b>Profile</b><br>bench · [&#x27;axial_loading&#x27;] · [&#x27;hinge&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Barbell Hip Thrust</b><br>Same bench-supported barbell hip thrust.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>25. Barbell Overhead Press</strong><small>OK · repeat · cleared</small>Collarbone-to-overhead bar path fits a standing shoulder press.</summary><article>
+<p><b>Equipment</b><br>Barbell, Squat Rack · WEIGHT</p>
+<p><b>Setup</b><br>Bar at collarbone, grip just outside shoulders, elbows slightly forward, feet hip-width.</p>
+<p><b>Execution</b><br>Press the bar vertically overhead while bracing your core, then lower it under control to the collarbone.</p>
+<p><b>Primary targets</b><br>FRONT_DELTOIDS</p>
+<p><b>Profile</b><br>rack · unsupported · [&#x27;axial_loading&#x27;, &#x27;overhead_stability&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;vertical_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Standing Barbell Overhead Press</b><br>Same standing press from collarbone overhead.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="new" data-review="missed"><summary><strong>26. Barbell Pendlay Row</strong><small>ISSUE · new · missed</small>The bar is pulled from the floor to the chest. The horizontal press tag contradicts the row.</summary><article>
+<p><b>Equipment</b><br>Barbell · WEIGHT</p>
+<p><b>Setup</b><br>Set barbell on floor, hinge to grip with flat back, bar over midfoot, feet hip-width.</p>
+<p><b>Execution</b><br>Pull bar explosively to lower chest by driving elbows back, then lower under control to floor.</p>
+<p><b>Joint action</b><br>Scapular retraction and shoulder extension with elbow flexion, trunk held near horizontal.</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK, BACK_TRAPEZIUS, BACK_DELTOIDS</p>
+<p><b>Profile</b><br>unsupported · [&#x27;horizontal_press&#x27;, &#x27;row&#x27;] · [&#x27;sagittal&#x27;, &#x27;transverse&#x27;]</p>
+<p><b>Previous sample</b><br>Explosive row resets on floor each rep.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>27. Barbell Reverse Lunge</strong><small>OK · new · cleared</small>Stepping back into a split stance and returning fits a reverse lunge.</summary><article>
+<p><b>Equipment</b><br>Barbell, Squat Rack · WEIGHT</p>
+<p><b>Setup</b><br>Place barbell across upper back in rack, step back into split stance with feet hip-width.</p>
+<p><b>Execution</b><br>Lower rear knee toward floor while keeping torso upright, then drive through front foot to return.</p>
+<p><b>Joint action</b><br>Hip and knee extension of front leg with controlled knee flexion of rear leg.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>rack · unsupported · [&#x27;lunge&#x27;, &#x27;step&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Alternating backward step differs from the forward placement in old 19.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>28. Barbell Romanian Deadlift</strong><small>OK · repeat · cleared</small>Soft knees and a close bar path load the hamstrings through a hinge.</summary><article>
+<p><b>Equipment</b><br>Barbell · WEIGHT</p>
+<p><b>Setup</b><br>Stand holding barbell at hip level, feet hip-width, knees slightly bent, shoulders pulled back.</p>
+<p><b>Execution</b><br>Push hips back while keeping bar close to legs, lower until hamstrings stretch, then extend hips.</p>
+<p><b>Joint action</b><br>Hip extension and flexion with near-static knee angle and spinal stabilization.</p>
+<p><b>Primary targets</b><br>BACK_HAMSTRING, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>unsupported · [&#x27;hinge&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Barbell Romanian Deadlift</b><br>Same Romanian hinge with barbell.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>29. Barbell Split Squat</strong><small>OK · repeat · cleared</small>Maintaining split stance distinguishes this from the stepping lunge.</summary><article>
+<p><b>Equipment</b><br>Barbell, Squat Rack · WEIGHT</p>
+<p><b>Setup</b><br>Place barbell on upper back in rack, step into split stance with front foot flat and rear heel raised.</p>
+<p><b>Execution</b><br>Lower rear knee toward floor keeping front knee aligned over toes, then drive through front foot.</p>
+<p><b>Joint action</b><br>Front leg hip and knee extension with controlled flexion of both knees.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>rack · unsupported · [&#x27;squat&#x27;, &#x27;lunge&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Barbell Lunge</b><br>Old lunge cues describe a planted split stance and vertical descent.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>30. Barbell Zercher Squat</strong><small>OK · new · cleared</small>Bar cradled in the elbows identifies a Zercher squat.</summary><article>
+<p><b>Equipment</b><br>Barbell, Squat Rack · WEIGHT</p>
+<p><b>Setup</b><br>Cradle barbell in elbows at chest height, feet shoulder-width, elbows tucked, chest up.</p>
+<p><b>Execution</b><br>Squat down keeping torso upright and elbows high, then drive through feet to stand.</p>
+<p><b>Joint action</b><br>Bilateral hip and knee extension with trunk stabilization and elbow flexion to hold bar.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>rack · unsupported · [&#x27;squat&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Elbow-crook load differs from front rack.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>31. Incline Barbell Bench Press</strong><small>OK · repeat · cleared</small>The rack and inclined bench support the upper-chest press path.</summary><article>
+<p><b>Equipment</b><br>Barbell, Adjustable Bench, Squat Rack · WEIGHT</p>
+<p><b>Setup</b><br>Set bench to incline, lie back with feet planted, and grip the bar slightly wider than shoulders.</p>
+<p><b>Execution</b><br>Lower the bar to the upper chest under control, then press it up and slightly back over the shoulders.</p>
+<p><b>Joint action</b><br>shoulder flexion and elbow extension</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>rack · bench · [&#x27;axial_loading&#x27;, &#x27;grip&#x27;] · [&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Incline Barbell Bench Press</b><br>Same inclined barbell press.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>32. Cable Biceps Curl</strong><small>OK · repeat · cleared</small>A handle on the adjustable pulley permits resisted elbow flexion.</summary><article>
+<p><b>Equipment</b><br>Cable · WEIGHT</p>
+<p><b>Setup</b><br>Stand or sit facing cable, elbows near ribs, handle at comfortable height.</p>
+<p><b>Execution</b><br>Curl handle toward shoulders by flexing elbows, keep upper arms still, lower with control.</p>
+<p><b>Joint action</b><br>Elbow flexion with shoulder held steady, forearm supinates or stays neutral.</p>
+<p><b>Primary targets</b><br>FRONT_BICEPS</p>
+<p><b>Profile</b><br>[&#x27;isolation&#x27;, &#x27;flexion&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Cable Biceps Curl</b><br>Same tucked-elbow cable curl with standing option.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="repeat" data-review="flagged issue"><summary><strong>33. Cable Chest Press</strong><small>ISSUE · repeat · flagged issue</small>The setup requires two cable stacks and handles. The inventory supplies one plate-loaded cable with a single handle and rope.</summary><article>
+<p><b>Equipment</b><br>Cable, Adjustable Bench · WEIGHT</p>
+<p><b>Setup</b><br>Set bench between cable stacks, grips at chest height, feet planted stable.</p>
+<p><b>Execution</b><br>Press handles forward until elbows extend, then return with control to chest.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>[&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;, &#x27;transverse&#x27;]</p>
+<p><b>Previous sample · Cable Chest Press</b><br>Same bench-supported chest-height cable press.</p>
+<p><b>Validator</b><br>REVIEW Linked equipment does not establish DUAL_HANDLE_SUPPLY.</p>
+</article></details>
+<details class="uncertain" data-match="repeat" data-review="unresolved"><summary><strong>34. Cable Face Pull</strong><small>UNCERTAIN · repeat · unresolved</small>The rear deltoid and upper back fit. Triceps as the sole secondary is questionable during elbow flexion, though the long head can assist shoulder extension.</summary><article>
+<p><b>Equipment</b><br>Cable · WEIGHT</p>
+<p><b>Setup</b><br>Set pulley high, attach rope, select load, and face the stack with arms extended.</p>
+<p><b>Execution</b><br>Pull rope apart toward face, lead with elbows, squeeze shoulder blades then return.</p>
+<p><b>Primary targets</b><br>BACK_DELTOIDS, BACK_UPPER_BACK, BACK_TRAPEZIUS</p>
+<p><b>Previous sample · Cable Face Pull</b><br>Same rope pull apart toward face.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>35. Cable Pallof Press</strong><small>OK · new · cleared</small>A side-on cable creates rotational torque while the arms press forward.</summary><article>
+<p><b>Equipment</b><br>Cable · WEIGHT</p>
+<p><b>Setup</b><br>Stand side-on to the cable with the handle at chest height, hands together at the sternum, feet shoulder-width.</p>
+<p><b>Execution</b><br>Press the handle straight out from the chest, pause, and return while keeping the torso square and still.</p>
+<p><b>Joint action</b><br>Resist trunk rotation while pressing the handle forward and back.</p>
+<p><b>Primary targets</b><br>FRONT_OBLIQUES, FRONT_ABS</p>
+<p><b>Profile</b><br>[&#x27;anti_rotation&#x27;, &#x27;isometric&#x27;]</p>
+<p><b>Previous sample</b><br>Resists rotation instead of chopping across body.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="uncertain" data-review="missed"><summary><strong>36. Cable Seated Row</strong><small>ISSUE · uncertain · missed</small>The lower back stabilizes the upright seated torso. The prescribed shoulder and elbow pull lists it as a primary mover.</summary><article>
+<p><b>Equipment</b><br>Cable · WEIGHT</p>
+<p><b>Setup</b><br>Sit with feet braced and knees slightly bent, torso upright, and grasp the cable handle with arms extended.</p>
+<p><b>Execution</b><br>Pull the handle toward the lower ribs, driving elbows back and squeezing the shoulder blades together.</p>
+<p><b>Joint action</b><br>Shoulder extension and scapular retraction with elbow flexion.</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK, BACK_LOWER_BACK, BACK_TRAPEZIUS</p>
+<p><b>Profile</b><br>[&#x27;row&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Cable Seated Row</b><br>Same seated pull, but seat unspecified where old 31 requires a bench.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>37. Cable Triceps Pushdown</strong><small>OK · repeat · cleared</small>A high cable with rope permits bilateral extension with tucked elbows.</summary><article>
+<p><b>Equipment</b><br>Cable · WEIGHT</p>
+<p><b>Setup</b><br>Stand facing the cable column with the handle at upper-chest height, elbows tucked to the sides.</p>
+<p><b>Execution</b><br>Extend the elbows to push the handle down until arms are straight, keeping the upper arms still.</p>
+<p><b>Joint action</b><br>Elbow extension at the humeroulnar joint with the upper arm fixed.</p>
+<p><b>Primary targets</b><br>BACK_TRICEPS</p>
+<p><b>Profile</b><br>standing_supported · [&#x27;isolation&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Cable Triceps Pushdown</b><br>Same fixed upper arm cable pushdown.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>38. Single-Arm Cable Row</strong><small>OK · new · cleared</small>The single handle supports the described unilateral standing pull.</summary><article>
+<p><b>Equipment</b><br>Cable · WEIGHT</p>
+<p><b>Setup</b><br>Stand facing cable, feet shoulder-width, slight knee bend, grasp handle with one hand.</p>
+<p><b>Execution</b><br>Pull handle toward torso, driving elbow past ribs, then control return.</p>
+<p><b>Joint action</b><br>Shoulder extension and elbow flexion with scapular retraction.</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK</p>
+<p><b>Profile</b><br>[&#x27;grip&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;row&#x27;]</p>
+<p><b>Previous sample</b><br>Standing single-arm pull differs from bilateral seated row.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>39. Dumbbell Goblet Squat</strong><small>OK · repeat · cleared</small>One vertical dumbbell at the chest fits goblet loading.</summary><article>
+<p><b>Equipment</b><br>Dumbbell · WEIGHT</p>
+<p><b>Setup</b><br>Hold one dumbbell vertically at chest with both hands, elbows tucked, feet shoulder-width</p>
+<p><b>Execution</b><br>Sit hips down between knees, keep chest tall, then drive through whole foot to stand</p>
+<p><b>Joint action</b><br>Hip and knee flexion followed by extension with trunk held upright</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>unsupported · [&#x27;axial_loading&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;squat&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Goblet Squat</b><br>Same single dumbbell held goblet-style.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>40. Dumbbell Overhead Triceps Extension</strong><small>OK · new · cleared</small>Both hands can support one dumbbell during overhead elbow extension.</summary><article>
+<p><b>Equipment</b><br>Dumbbell · WEIGHT</p>
+<p><b>Setup</b><br>Stand or sit tall holding one dumbbell overhead with both hands, elbows pointing forward</p>
+<p><b>Execution</b><br>Lower dumbbell behind head by bending elbows, then extend elbows to return overhead</p>
+<p><b>Joint action</b><br>Elbow extension with shoulder held in flexion</p>
+<p><b>Primary targets</b><br>BACK_TRICEPS</p>
+<p><b>Profile</b><br>unsupported · [&#x27;overhead_stability&#x27;] · [&#x27;isolation&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Overhead dumbbell elbow extension absent previously.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="new" data-review="flagged issue"><summary><strong>41. Dumbbell Plank Renegade Row</strong><small>ISSUE · new · flagged issue</small>Both hands start on dumbbell handles and alternate rows, requiring the pair. The entry selects a single dumbbell and tracks bodyweight for the loaded row.</summary><article>
+<p><b>Equipment</b><br>Dumbbell · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Start in plank with hands on dumbbell handles, feet wide, body in straight line</p>
+<p><b>Execution</b><br>Row one dumbbell toward hip keeping hips square, lower with control, alternate sides</p>
+<p><b>Joint action</b><br>Elbow flexion and shoulder extension while trunk resists rotation</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK, FRONT_ABS</p>
+<p><b>Profile</b><br>floor · [&#x27;grip&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;row&#x27;, &#x27;isometric&#x27;] · [&#x27;transverse&#x27;, &#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Plank support changes trunk demands during the row.</p>
+<p><b>Validator</b><br>REJECT Both hands gripping a single dumbbell cannot alternate rowing one side at a time, and it leaves no free dumbbell to row, so the written alternating row is not physically possible. Independent hand travel cannot share a single load Resolve the conflict between the original instructions and proposed quantity A planted hand and a translating load share one rigid implement. Verify the pivot.</p>
+</article></details>
+<details class="ok" data-match="new" data-review="false alarm"><summary><strong>42. Dumbbell Rear-Foot-Elevated Split Squat</strong><small>OK · new · false alarm</small>A single dumbbell and rear foot on a bench allow the described split squat.</summary><article>
+<p><b>Equipment</b><br>Dumbbell, Adjustable Bench · WEIGHT</p>
+<p><b>Setup</b><br>Rear foot on bench, stance long enough that the front knee tracks over the foot</p>
+<p><b>Execution</b><br>Lower under control until the front thigh is near parallel, then drive through the front foot to rise while keeping the torso upright.</p>
+<p><b>Joint action</b><br>Hip and knee flexion of the front leg with rear hip extension</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>floor · bench · [&#x27;squat&#x27;, &#x27;lunge&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Rear foot elevated with dumbbell load, versus vest in old 59.</p>
+<p><b>Validator</b><br>REVIEW The same phase requires 1 supporting and 2 additional gripping hands.</p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>43. Dumbbell Russian Twist</strong><small>OK · repeat · cleared</small>The dumbbell offers 55 selectable loads including zero in addition to the bodyweight fraction. The seated rotation is feasible.</summary><article>
+<p><b>Equipment</b><br>Dumbbell · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Sit with knees bent and torso leaned back, holding the dumbbell at the chest</p>
+<p><b>Execution</b><br>Rotate the ribcage side to side, keeping the hips and legs steady</p>
+<p><b>Joint action</b><br>Trunk rotation with hip and knee flexion to hold the torso up</p>
+<p><b>Primary targets</b><br>FRONT_OBLIQUES</p>
+<p><b>Profile</b><br>seated · [&#x27;unsupported_trunk&#x27;] · [&#x27;rotation&#x27;] · [&#x27;transverse&#x27;]</p>
+<p><b>Previous sample · Dumbbell Russian Twist</b><br>Seated rotation with one dumbbell at chest.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="repeat" data-review="flagged issue"><summary><strong>44. Single-Arm Dumbbell Bench Press</strong><small>ISSUE · repeat · flagged issue</small>The back rests on the bench despite an unsupported trunk demand. Rack preparation also has no linked rack.</summary><article>
+<p><b>Equipment</b><br>Dumbbell, Adjustable Bench · WEIGHT</p>
+<p><b>Setup</b><br>Lie on flat bench, plant feet, hold dumbbell over chest with one arm.</p>
+<p><b>Execution</b><br>Lower dumbbell to chest with control, then press up without rotating torso.</p>
+<p><b>Joint action</b><br>Shoulder horizontal adduction and elbow extension.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>rack · [&#x27;balance&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;horizontal_press&#x27;]</p>
+<p><b>Previous sample · Single-Dumbbell Bench Press</b><br>Same unilateral flat bench press.</p>
+<p><b>Validator</b><br>REVIEW Linked equipment does not establish RACKED_BAR_SUPPORT. External support under the torso conflicts with the unsupported-trunk demand.</p>
+</article></details>
+<details class="issue" data-match="new" data-review="missed"><summary><strong>45. Single-Arm Dumbbell Floor Press</strong><small>ISSUE · new · missed</small>The floor supports the supine back throughout the press despite the unsupported trunk demand.</summary><article>
+<p><b>Equipment</b><br>Dumbbell · WEIGHT</p>
+<p><b>Setup</b><br>Lie on floor, plant feet, hold dumbbell over chest with one arm.</p>
+<p><b>Execution</b><br>Lower dumbbell until upper arm contacts floor, then press up with control.</p>
+<p><b>Joint action</b><br>Shoulder horizontal adduction and elbow extension.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>floor · floor · [&#x27;balance&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;horizontal_press&#x27;]</p>
+<p><b>Previous sample</b><br>Floor support changes bottom range from old 38.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>46. Single-Arm Dumbbell Overhead Press</strong><small>OK · new · cleared</small>A single dumbbell at shoulder height supports a unilateral vertical press.</summary><article>
+<p><b>Equipment</b><br>Dumbbell · WEIGHT</p>
+<p><b>Setup</b><br>Stand with feet shoulder-width, hold dumbbell at shoulder height with one arm.</p>
+<p><b>Execution</b><br>Press dumbbell overhead until arm is straight, then lower with control.</p>
+<p><b>Joint action</b><br>Shoulder flexion and elbow extension.</p>
+<p><b>Primary targets</b><br>FRONT_DELTOIDS</p>
+<p><b>Profile</b><br>[&#x27;balance&#x27;, &#x27;overhead_stability&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;vertical_press&#x27;]</p>
+<p><b>Previous sample</b><br>Standing rather than bench-seated as in old 40.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="repeat" data-review="flagged issue"><summary><strong>47. Single-Arm Dumbbell Row</strong><small>ISSUE · repeat · flagged issue</small>Preparation specifies a rack while the hand and knee are supported by the bench and only a dumbbell and bench are selected.</summary><article>
+<p><b>Equipment</b><br>Dumbbell, Adjustable Bench · WEIGHT</p>
+<p><b>Setup</b><br>Place one knee and hand on flat bench, hold dumbbell with other hand, back flat.</p>
+<p><b>Execution</b><br>Pull dumbbell toward hip, driving elbow past ribs, then lower with control.</p>
+<p><b>Joint action</b><br>Shoulder extension and elbow flexion with scapular retraction.</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK</p>
+<p><b>Profile</b><br>rack · [&#x27;grip&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;row&#x27;]</p>
+<p><b>Previous sample · Single-Arm Dumbbell Row</b><br>Same hand and knee bench support.</p>
+<p><b>Validator</b><br>REVIEW Linked equipment does not establish RACKED_BAR_SUPPORT.</p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>48. Single-Dumbbell Romanian Deadlift</strong><small>OK · repeat · cleared</small>Contralateral dumbbell loading and a single stance leg fit a unilateral hinge.</summary><article>
+<p><b>Equipment</b><br>Dumbbell · WEIGHT</p>
+<p><b>Setup</b><br>Stand on one leg holding dumbbell in opposite hand, slight knee bend, brace trunk.</p>
+<p><b>Execution</b><br>Push hips back, lower dumbbell along standing leg, return by driving hips forward.</p>
+<p><b>Joint action</b><br>Hip flexion and extension with slight knee flexion, maintaining neutral spine.</p>
+<p><b>Primary targets</b><br>BACK_HAMSTRING, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>[&#x27;balance&#x27;, &#x27;grip&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;hinge&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Single-Dumbbell Romanian Deadlift</b><br>Same single-leg hinge with opposite-hand dumbbell.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>49. Dumbbell Bench Press</strong><small>OK · repeat · cleared</small>Paired dumbbells and a flat bench match the bilateral chest press.</summary><article>
+<p><b>Equipment</b><br>Dumbbell Pair, Adjustable Bench · WEIGHT</p>
+<p><b>Setup</b><br>Lie flat on bench with dumbbells over chest, feet planted, and shoulders set.</p>
+<p><b>Execution</b><br>Lower dumbbells with control to chest level, then press up without clashing.</p>
+<p><b>Joint action</b><br>Elbows flex and extend while shoulders horizontally adduct.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>bench · [&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Dumbbell Bench Press</b><br>Same paired flat bench press.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>50. Dumbbell Floor Press</strong><small>OK · new · cleared</small>The floor limits paired dumbbell press depth as cued.</summary><article>
+<p><b>Equipment</b><br>Dumbbell Pair · WEIGHT</p>
+<p><b>Setup</b><br>Lie on floor with knees bent, dumbbells over chest, and elbows angled.</p>
+<p><b>Execution</b><br>Lower until upper arms touch floor, then press dumbbells up with control.</p>
+<p><b>Joint action</b><br>Elbows flex and extend while shoulders horizontally adduct.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>floor · [&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Paired pressing on floor changes bottom range.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="uncertain" data-match="repeat" data-review="unresolved"><summary><strong>51. Dumbbell Lateral Raise</strong><small>UNCERTAIN · repeat · unresolved</small>The movement targets the lateral deltoid. The inventory does not establish whether the back deltoid region includes its lateral fibers.</summary><article>
+<p><b>Equipment</b><br>Dumbbell Pair · WEIGHT</p>
+<p><b>Setup</b><br>Stand tall holding a dumbbell in each hand at sides, elbows slightly bent</p>
+<p><b>Execution</b><br>Raise arms out to sides leading with elbows, pause at shoulder height, lower with control</p>
+<p><b>Joint action</b><br>Shoulder abduction in the frontal plane</p>
+<p><b>Primary targets</b><br>BACK_DELTOIDS</p>
+<p><b>Profile</b><br>unsupported · [&#x27;isolation&#x27;] · [&#x27;frontal&#x27;]</p>
+<p><b>Previous sample · Dumbbell Lateral Raise</b><br>Same paired lateral arm raise.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>52. Dumbbell Overhead Press</strong><small>OK · repeat · cleared</small>Paired weights travel from shoulder level to overhead with elbow extension.</summary><article>
+<p><b>Equipment</b><br>Dumbbell Pair · WEIGHT</p>
+<p><b>Setup</b><br>Stand with feet hip-width, dumbbells at shoulder height, palms forward, core braced</p>
+<p><b>Execution</b><br>Press weights overhead until arms are straight, keep ribs down, lower to shoulders</p>
+<p><b>Joint action</b><br>Shoulder flexion and elbow extension pressing overhead</p>
+<p><b>Primary targets</b><br>FRONT_DELTOIDS</p>
+<p><b>Profile</b><br>unsupported · [&#x27;overhead_stability&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;vertical_press&#x27;] · [&#x27;sagittal&#x27;, &#x27;frontal&#x27;]</p>
+<p><b>Previous sample · Dumbbell Overhead Press</b><br>Same standing paired overhead press.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="uncertain" data-match="new" data-review="unresolved"><summary><strong>53. Dumbbell Reverse Lunge</strong><small>UNCERTAIN · new · unresolved</small>Lowering the front knee could mean ordinary front knee flexion. It is the rear knee that approaches the floor.</summary><article>
+<p><b>Equipment</b><br>Dumbbell Pair · WEIGHT</p>
+<p><b>Setup</b><br>Stand tall with dumbbells at the sides, feet hip-width</p>
+<p><b>Execution</b><br>Step back into a reverse lunge, lowering the front knee while keeping the torso upright, then drive through the front foot to return.</p>
+<p><b>Joint action</b><br>Hip and knee flexion of the front leg with rear hip extension</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>unsupported · [&#x27;lunge&#x27;, &#x27;step&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Backward step versus forward step in old 46.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>54. Dumbbell Romanian Deadlift</strong><small>OK · repeat · cleared</small>Paired weights track down the thighs in a bilateral hip hinge.</summary><article>
+<p><b>Equipment</b><br>Dumbbell Pair · WEIGHT</p>
+<p><b>Setup</b><br>Dumbbells in front of thighs, feet hip-width, knees slightly soft</p>
+<p><b>Execution</b><br>Push hips back, slide weights down the thighs, then squeeze glutes to rise</p>
+<p><b>Joint action</b><br>Hip extension with knee near-straight and spine neutral</p>
+<p><b>Primary targets</b><br>BACK_HAMSTRING, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>unsupported · [&#x27;hinge&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Dumbbell Romanian Deadlift</b><br>Same paired dumbbell hip hinge.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>55. Incline Dumbbell Bench Press</strong><small>OK · repeat · cleared</small>Inclined support and upper-chest lowering match the paired press.</summary><article>
+<p><b>Equipment</b><br>Dumbbell Pair, Adjustable Bench · WEIGHT</p>
+<p><b>Setup</b><br>Set bench to incline, sit back with feet planted, and hold dumbbells at shoulder width.</p>
+<p><b>Execution</b><br>Lower the dumbbells to the upper chest with control, then press them up and slightly together.</p>
+<p><b>Joint action</b><br>shoulder flexion and elbow extension</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>seated · bench · [&#x27;grip&#x27;] · [&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Incline Dumbbell Bench Press</b><br>Same paired incline press.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="uncertain" data-match="repeat" data-review="unresolved"><summary><strong>56. Heavy-Resistance Spin Bike Climb</strong><small>UNCERTAIN · repeat · unresolved</small>Heavy seated riding overlaps #58, but only #58 specifies slow cadence. The distinction needs clarification.</summary><article>
+<p><b>Equipment</b><br>Spin Bike · COUNTDOWN</p>
+<p><b>Setup</b><br>Adjust saddle and handlebar height, secure feet, then begin with controlled cadence.</p>
+<p><b>Execution</b><br>Drive each pedal through full stroke while keeping torso stable and hips quiet.</p>
+<p><b>Joint action</b><br>Alternating hip and knee extension against heavy pedal resistance.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>seated · machine · [&#x27;balance&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Spin Bike Heavy-Resistance Climb</b><br>Same seated high-resistance climb.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>57. High-Cadence Spin Bike Sprints</strong><small>OK · repeat · cleared</small>Timed rapid pedaling and controlled posture suit high-cadence sprints.</summary><article>
+<p><b>Equipment</b><br>Spin Bike · COUNTDOWN</p>
+<p><b>Setup</b><br>Set bike fit, secure feet, and establish stable posture before accelerating.</p>
+<p><b>Execution</b><br>Pedal quickly with smooth circles while keeping upper body relaxed and centered.</p>
+<p><b>Joint action</b><br>Rapid alternating knee extension and hip flexion at high pedal cadence.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS</p>
+<p><b>Profile</b><br>seated · machine · [&#x27;balance&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Spin Bike Timed Interval Sprint</b><br>Sprint effort matches timed bike sprints, with added cadence emphasis.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>58. Seated Spin Bike Low-Cadence Strength Intervals</strong><small>OK · new · cleared</small>Heavy resistance and explicitly slow seated strokes define strength intervals.</summary><article>
+<p><b>Equipment</b><br>Spin Bike · COUNTDOWN</p>
+<p><b>Setup</b><br>Adjust saddle and handlebars, sit on the spin bike, and place feet on the pedals.</p>
+<p><b>Execution</b><br>Pedal against heavy resistance at a slow, controlled cadence; drive through the full pedal stroke with steady core tension.</p>
+<p><b>Joint action</b><br>hip and knee extension with ankle plantarflexion</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>seated · machine · [&#x27;locomotion&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Explicit slow strength intervals differ from steady heavy climbing.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="uncertain" data-match="new" data-review="unresolved"><summary><strong>59. Single-Leg Spin Bike Pedal Intervals</strong><small>UNCERTAIN · new · unresolved</small>The setup mentions one secured foot, but the execution never clarifies whether the other leg remains inactive.</summary><article>
+<p><b>Equipment</b><br>Spin Bike · COUNTDOWN</p>
+<p><b>Setup</b><br>Seat at hip height, foot secured to pedal, hands light on bars.</p>
+<p><b>Execution</b><br>Pedal smoothly at steady cadence, drive through ball of foot, keep hips level.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS</p>
+<p><b>Previous sample</b><br>Single-leg pedaling differs from alternating two pedals in old 50.</p>
+<p><b>Validator</b><br>REVIEW Verify pedal retention and clearance for the free leg during one-foot cycling. Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS.</p>
+</article></details>
+<details class="issue" data-match="uncertain" data-review="flagged issue"><summary><strong>60. Spin Bike HIIT Intervals</strong><small>ISSUE · uncertain · flagged issue</small>The HIIT instruction describes only smooth seated pedaling with no hard effort or recovery phase.</summary><article>
+<p><b>Equipment</b><br>Spin Bike · COUNTDOWN</p>
+<p><b>Setup</b><br>Adjust saddle and handlebars to hip height; secure feet in pedals and grip handles lightly.</p>
+<p><b>Execution</b><br>Pedal smoothly while seated, driving through the full stroke; resist the flywheel without bouncing.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL, BACK_CALVES</p>
+<p><b>Previous sample · Spin Bike Timed Interval Sprint</b><br>HIIT may use sprint intervals, but effort and recovery are unspecified.</p>
+<p><b>Validator</b><br>REVIEW Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS. Possible duplicate of Heavy-Resistance Spin Bike Climb. Both prescribe adjusting saddle and handlebars, securing feet, and pedaling through the full stroke. Right adds hip-height and light grip details, but no conflicting action, load, or equipment. The heavy-resistance vs HIIT difference is in training purpose/context, not the cue itself.</p>
+</article></details>
+<details class="ok" data-match="new" data-review="false alarm"><summary><strong>61. Spin Bike Pyramid Intervals</strong><small>OK · new · false alarm</small>Increasing then decreasing cadence or resistance defines a pyramid.</summary><article>
+<p><b>Equipment</b><br>Spin Bike · COUNTDOWN</p>
+<p><b>Setup</b><br>Adjust saddle and handlebar height, secure feet on pedals, and sit balanced with relaxed grip.</p>
+<p><b>Execution</b><br>Pedal steadily, increasing resistance or cadence through the pyramid, then ease back down with smooth form.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL, BACK_CALVES</p>
+<p><b>Previous sample</b><br>Resistance or cadence ramps up and down.</p>
+<p><b>Validator</b><br>REVIEW Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS.</p>
+</article></details>
+<details class="ok" data-match="new" data-review="false alarm"><summary><strong>62. Standing Spin Bike Climb</strong><small>OK · new · false alarm</small>Standing over the pedals distinguishes this climb from seated cycling.</summary><article>
+<p><b>Equipment</b><br>Spin Bike · COUNTDOWN</p>
+<p><b>Setup</b><br>Adjust saddle and handlebar height, then stand with hips centered over pedals.</p>
+<p><b>Execution</b><br>Drive pedals down with legs while keeping trunk steady and weight over pedals.</p>
+<p><b>Joint action</b><br>Hip and knee extension with ankle plantarflexion, alternating legs.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL, BACK_CALVES</p>
+<p><b>Profile</b><br>machine · [&#x27;locomotion&#x27;, &#x27;extension&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Out-of-saddle support differs from seated climbing.</p>
+<p><b>Validator</b><br>REVIEW No compatible execution demonstrated</p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>63. Steady-State Spin Bike Ride</strong><small>OK · repeat · cleared</small>Elapsed time and steady seated rhythm match a continuous ride.</summary><article>
+<p><b>Equipment</b><br>Spin Bike · COUNTUP</p>
+<p><b>Setup</b><br>Set saddle height and handlebar reach so seated posture is comfortable and balanced.</p>
+<p><b>Execution</b><br>Pedal smoothly in a steady rhythm while keeping knees tracking forward and trunk relaxed.</p>
+<p><b>Joint action</b><br>Alternating hip and knee extension with ankle plantarflexion in a seated position.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>machine · [&#x27;locomotion&#x27;, &#x27;extension&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Steady-State Spin Bike Ride</b><br>Same continuous steady cadence ride.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="false alarm"><summary><strong>64. Weighted-Vest Spin Bike Ride</strong><small>OK · new · false alarm</small>The vest can be worn during a timed ride. The cue makes no claim that it changes pedal resistance.</summary><article>
+<p><b>Equipment</b><br>Spin Bike, Weight Vest · COUNTUP</p>
+<p><b>Setup</b><br>Adjust bike fit, secure weight vest, feet clipped or strapped to pedals.</p>
+<p><b>Execution</b><br>Pedal smoothly through full stroke, keep trunk steady, avoid rocking.</p>
+<p><b>Joint action</b><br>Alternating hip and knee flexion-extension with ankle plantarflexion</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS</p>
+<p><b>Profile</b><br>machine · [&#x27;locomotion&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Adds vest to seated bike work.</p>
+<p><b>Validator</b><br>REVIEW Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS.</p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>65. Weighted-Vest Spin Bike Sprint Intervals</strong><small>OK · new · cleared</small>Alternating hard and easy efforts fits timed seated intervals with a secured vest.</summary><article>
+<p><b>Equipment</b><br>Spin Bike, Weight Vest · COUNTDOWN</p>
+<p><b>Setup</b><br>Set bike fit, secure weight vest, feet strapped or clipped to pedals.</p>
+<p><b>Execution</b><br>Alternate hard and easy pedaling, stay seated, keep trunk stable.</p>
+<p><b>Joint action</b><br>Alternating hip and knee flexion-extension with ankle plantarflexion</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS</p>
+<p><b>Profile</b><br>machine · [&#x27;locomotion&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Adds vest to bike intervals.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>66. Weight Vest Ab Wheel Rollout</strong><small>OK · repeat · cleared</small>A vest adds trunk loading to the kneeling anti-extension rollout.</summary><article>
+<p><b>Equipment</b><br>Weight Vest, Ab Wheel · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Kneel behind the ab wheel with hands on handles and hips stacked over knees.</p>
+<p><b>Execution</b><br>Roll forward keeping ribs down and pelvis tucked, then pull back with abs.</p>
+<p><b>Joint action</b><br>Shoulder flexion and extension while resisting lumbar extension and maintaining trunk rigidity.</p>
+<p><b>Primary targets</b><br>FRONT_ABS</p>
+<p><b>Profile</b><br>kneeling_supported · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Weighted Ab Wheel Rollout</b><br>Same vest-loaded wheel rollout.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>67. Weight Vest Burpee</strong><small>OK · new · cleared</small>The squat, plank, push-up and return to standing form a feasible vested burpee.</summary><article>
+<p><b>Equipment</b><br>Weight Vest · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Stand with feet hip-width apart and space to drop to the floor and jump.</p>
+<p><b>Execution</b><br>Drop hands to floor, kick feet back, perform push-up, then jump feet in and stand.</p>
+<p><b>Joint action</b><br>Squat, plank, push-up, and jump sequence using hip and knee extension with shoulder flexion.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL, FRONT_CHEST, FRONT_DELTOIDS</p>
+<p><b>Profile</b><br>floor · [&#x27;squat&#x27;, &#x27;horizontal_press&#x27;, &#x27;extension&#x27;, &#x27;locomotion&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Vest-loaded burpee absent previously.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="new" data-review="flagged issue"><summary><strong>68. Weight Vest Chin-Up</strong><small>ISSUE · new · flagged issue</small>Lower back is listed as a primary chin-up mover despite the described shoulder and elbow pull. The grip cue also omits the underhand distinction.</summary><article>
+<p><b>Equipment</b><br>Weight Vest, Pull-Up Station · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Hang from the pull-up station with the weight vest secured and hands slightly wider than shoulders.</p>
+<p><b>Execution</b><br>Pull with the back and elbows until the chin clears the bar, then lower with control.</p>
+<p><b>Joint action</b><br>Shoulder extension and elbow flexion pull the body upward.</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK, BACK_LOWER_BACK</p>
+<p><b>Profile</b><br>suspended · [&#x27;grip&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;vertical_pull&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Chin-up grip differs from old 61 and old 3 lacks vest load.</p>
+<p><b>Validator</b><br>REVIEW Primary lower-back target lacks a stated trunk action in a suspended upper-body pull.</p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>69. Weight Vest Decline Push-Up</strong><small>OK · new · cleared</small>Bench-elevated feet and a secured vest produce the loaded decline push-up.</summary><article>
+<p><b>Equipment</b><br>Weight Vest, Adjustable Bench · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Place feet on an adjustable bench with hands on the floor and the weight vest secured.</p>
+<p><b>Execution</b><br>Lower the chest toward the floor with elbows angled, then press up while keeping the body straight.</p>
+<p><b>Joint action</b><br>Shoulder horizontal adduction and elbow extension press the body away.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>bench · [&#x27;unsupported_trunk&#x27;] · [&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Feet elevated with vest load absent from old 4.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="issue" data-match="repeat" data-review="flagged issue"><summary><strong>70. Weight Vest Dip</strong><small>ISSUE · repeat · flagged issue</small>The upward phase returns the shoulder from extension toward flexion while the elbow extends. The entry says both extend upward.</summary><article>
+<p><b>Equipment</b><br>Weight Vest, Rings · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Support the body on the rings with the weight vest secured and arms extended.</p>
+<p><b>Execution</b><br>Lower until the upper arms are near parallel to the floor, then press back up with control.</p>
+<p><b>Joint action</b><br>Shoulder extension and elbow extension press the body upward.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>suspended · [&#x27;overhead_stability&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;vertical_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Weighted Ring Dip</b><br>Cues specify a weighted dip on rings.</p>
+<p><b>Validator</b><br>REVIEW The stated overhead stability demand conflicts with the reconstructed arm position.</p>
+</article></details>
+<details class="ok" data-match="new" data-review="false alarm"><summary><strong>71. Weight Vest Glute Bridge</strong><small>OK · new · false alarm</small>Floor support and hip extension fit a glute bridge with a vest.</summary><article>
+<p><b>Equipment</b><br>Weight Vest · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Lie on the floor with knees bent, feet flat, and the weight vest secured.</p>
+<p><b>Execution</b><br>Squeeze the glutes to lift the hips until the body forms a straight line, then lower with control.</p>
+<p><b>Joint action</b><br>Hip extension raises the pelvis against gravity.</p>
+<p><b>Primary targets</b><br>BACK_GLUTEAL</p>
+<p><b>Profile</b><br>floor · [&#x27;unsupported_trunk&#x27;] · [&#x27;hinge&#x27;, &#x27;isolation&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Floor bridge with a vest differs from bench-supported barbell thrust.</p>
+<p><b>Validator</b><br>REVIEW External support under the torso conflicts with the unsupported-trunk demand.</p>
+</article></details>
+<details class="issue" data-match="new" data-review="missed"><summary><strong>72. Weight Vest High Knees</strong><small>ISSUE · new · missed</small>The knee bends as the thigh rises in high knees. Knee extension does not drive the knee upward.</summary><article>
+<p><b>Equipment</b><br>Weight Vest · COUNTDOWN</p>
+<p><b>Setup</b><br>Stand tall with the weight vest secured and feet hip-width apart.</p>
+<p><b>Execution</b><br>Drive one knee up at a time while keeping the torso upright and landing softly.</p>
+<p><b>Joint action</b><br>Alternating hip flexion and knee extension drive the knees upward.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS</p>
+<p><b>Profile</b><br>standing_supported · [&#x27;balance&#x27;] · [&#x27;locomotion&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Vest-loaded high knees absent previously.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="uncertain" data-match="new" data-review="unresolved"><summary><strong>73. Weight Vest Hollow Hold</strong><small>UNCERTAIN · new · unresolved</small>The summary combines trunk flexion with a neutral spine. It may refer to different regions, which are unspecified.</summary><article>
+<p><b>Equipment</b><br>Weight Vest · COUNTDOWN</p>
+<p><b>Setup</b><br>lie supine on floor, press lower back down, lift shoulders and legs slightly</p>
+<p><b>Execution</b><br>Brace abs to keep lower back pressed down; hold steady breathing while shoulders and legs stay lifted.</p>
+<p><b>Joint action</b><br>hold supine trunk flexion with neutral spine</p>
+<p><b>Primary targets</b><br>FRONT_ABS</p>
+<p><b>Profile</b><br>floor · [&#x27;unsupported_trunk&#x27;] · [&#x27;isometric&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Supine hollow hold with vest absent previously.</p>
+<p><b>Validator</b><br>REVIEW External support under the torso conflicts with the unsupported-trunk demand.</p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>74. Weight Vest Incline Push-Up</strong><small>OK · new · cleared</small>Bench-elevated hands and a straight body match the vested incline push-up.</summary><article>
+<p><b>Equipment</b><br>Weight Vest, Adjustable Bench · BODY_WEIGHT</p>
+<p><b>Setup</b><br>place hands on incline bench, body straight from head to heels</p>
+<p><b>Execution</b><br>Lower chest to the bench with elbows angled back, then press up while keeping body straight from head to heels.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>bench · [&#x27;unsupported_trunk&#x27;] · [&#x27;horizontal_press&#x27;] · [&#x27;transverse&#x27;, &#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Hands elevated with vest load.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="false alarm"><summary><strong>75. Weight Vest Mountain Climber</strong><small>OK · new · false alarm</small>Alternating knee drives from a stable high plank fit timed climbers.</summary><article>
+<p><b>Equipment</b><br>Weight Vest · COUNTDOWN</p>
+<p><b>Setup</b><br>start in high plank with hands under shoulders and body straight</p>
+<p><b>Execution</b><br>drive one knee toward chest, switch legs while keeping hips level</p>
+<p><b>Joint action</b><br>alternating hip flexion with knee drive</p>
+<p><b>Primary targets</b><br>FRONT_ABS, FRONT_QUADRICEPS</p>
+<p><b>Profile</b><br>floor · [&#x27;unsupported_trunk&#x27;] · [&#x27;locomotion&#x27;, &#x27;flexion&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Vest-loaded alternating knees in plank absent previously.</p>
+<p><b>Validator</b><br>REVIEW Confirm resistance from the wearable through torso motion or bracing Stationary torso load may add stabilization but little direct resistance to moving segments</p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>76. Weight Vest Nordic Hamstring Curl</strong><small>OK · repeat · cleared</small>The Nordic support secures the ankles for a vested hamstring curl.</summary><article>
+<p><b>Equipment</b><br>Weight Vest, Nordic Curl Setup · BODY_WEIGHT</p>
+<p><b>Setup</b><br>kneel on pad with ankles secured, hips extended and torso upright</p>
+<p><b>Execution</b><br>Lower your torso slowly under control, then pull back up using hamstring effort while keeping hips extended.</p>
+<p><b>Joint action</b><br>knee flexion with eccentric hamstring control</p>
+<p><b>Primary targets</b><br>BACK_HAMSTRING</p>
+<p><b>Profile</b><br>[&#x27;isolation&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Weighted Nordic Hamstring Curl</b><br>Same vest-loaded anchored kneeling curl.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>77. Weight Vest Plank</strong><small>OK · new · cleared</small>Timed forearm support with a neutral trunk fits a vested plank.</summary><article>
+<p><b>Equipment</b><br>Weight Vest · COUNTDOWN</p>
+<p><b>Setup</b><br>place forearms on floor under shoulders, extend legs and body straight</p>
+<p><b>Execution</b><br>brace abs and squeeze glutes to keep hips level and spine neutral</p>
+<p><b>Joint action</b><br>hold neutral trunk against gravity in prone support</p>
+<p><b>Primary targets</b><br>FRONT_ABS</p>
+<p><b>Profile</b><br>floor · [&#x27;unsupported_trunk&#x27;] · [&#x27;isometric&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Static vest plank absent previously.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>78. Weight Vest Pull-Up</strong><small>OK · repeat · cleared</small>A secured vest and hanging pull with elbows driven down fit a weighted pull-up.</summary><article>
+<p><b>Equipment</b><br>Weight Vest, Pull-Up Station · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Hang from the station with a firm grip, weight vest secure and body long before pulling.</p>
+<p><b>Execution</b><br>Initiate by driving elbows down and back, keeping ribs stacked and legs quiet through the pull.</p>
+<p><b>Joint action</b><br>Shoulder adduction with elbow flexion, lifting the body toward the hands.</p>
+<p><b>Primary targets</b><br>BACK_UPPER_BACK, BACK_TRAPEZIUS</p>
+<p><b>Profile</b><br>hanging · suspended · [&#x27;grip&#x27;, &#x27;overhead_stability&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;vertical_pull&#x27;] · [&#x27;sagittal&#x27;, &#x27;frontal&#x27;]</p>
+<p><b>Previous sample · Weighted Pull-Up</b><br>Same weighted station pull-up.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>79. Weight Vest Push-Up</strong><small>OK · new · cleared</small>Floor pressing with a secured vest fits the described bodyweight exercise.</summary><article>
+<p><b>Equipment</b><br>Weight Vest · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Set hands under or slightly outside shoulders with a straight line from head to heels and vest snug.</p>
+<p><b>Execution</b><br>Lower chest toward the floor under control, then press up while keeping the body in a straight line and the vest snug.</p>
+<p><b>Joint action</b><br>Elbow extension with shoulder flexion and adduction, pressing the chest away from the floor.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>floor · floor · [&#x27;unsupported_trunk&#x27;] · [&#x27;horizontal_press&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Floor push-up differs from unstable rings in old 63.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>80. Weight Vest Reverse Lunge</strong><small>OK · new · cleared</small>A backward step and front-leg drive fit the weighted reverse lunge.</summary><article>
+<p><b>Equipment</b><br>Weight Vest · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Stand tall with the vest snug; feet hip-width, chest up and core braced.</p>
+<p><b>Execution</b><br>Step one foot back, lower both knees with the front foot flat, then drive through the front heel to stand.</p>
+<p><b>Joint action</b><br>Hip and knee extension of the front leg with controlled hip and knee flexion as the rear leg steps back.</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>floor · standing_supported · [&#x27;balance&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;lunge&#x27;, &#x27;step&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Reverse step with vest differs from rear-foot elevation in old 59.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="false alarm"><summary><strong>81. Weight Vest Ring Push-Up</strong><small>OK · repeat · false alarm</small>Ring stabilization during a prone press adds a distinct demand to the vested push-up.</summary><article>
+<p><b>Equipment</b><br>Weight Vest, Rings · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Grip the rings with hands under shoulders, rings turned out, and body braced in a straight line.</p>
+<p><b>Execution</b><br>Keep body rigid and rings turned out; lower until chest nears the rings, then press away smoothly without sagging or flaring elbows.</p>
+<p><b>Joint action</b><br>Elbow extension with shoulder flexion and adduction, pressing the chest away while the hands stabilize on rings.</p>
+<p><b>Primary targets</b><br>FRONT_CHEST</p>
+<p><b>Profile</b><br>floor · suspended · [&#x27;balance&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;horizontal_press&#x27;]</p>
+<p><b>Previous sample · Weighted Ring Push-Up</b><br>Same vest-loaded push-up on rings.</p>
+<p><b>Validator</b><br>REVIEW Pressing the body up from hand supports moves both shoulder and elbow in a vertical compound press.</p>
+</article></details>
+<details class="issue" data-match="new" data-review="flagged issue"><summary><strong>82. Weight Vest Ring Support Hold</strong><small>ISSUE · new · flagged issue</small>Hanging preparation and overhead stability conflict with support above the rings with shoulders stacked over the hands.</summary><article>
+<p><b>Equipment</b><br>Weight Vest, Rings · COUNTDOWN</p>
+<p><b>Setup</b><br>Press into the rings to lock elbows, turn rings out, and stack shoulders over hands before holding.</p>
+<p><b>Execution</b><br>Squeeze the rings and keep ribs down and legs long, maintaining a still, braced position.</p>
+<p><b>Joint action</b><br>Isometric shoulder stabilization with elbow extension, holding the body supported on the rings.</p>
+<p><b>Primary targets</b><br>FRONT_DELTOIDS, FRONT_TRICEPS</p>
+<p><b>Profile</b><br>hanging · suspended · [&#x27;balance&#x27;, &#x27;overhead_stability&#x27;, &#x27;unsupported_trunk&#x27;] · [&#x27;isometric&#x27;] · [&#x27;frontal&#x27;]</p>
+<p><b>Previous sample</b><br>Adds vest to static ring support.</p>
+<p><b>Validator</b><br>REVIEW The stated overhead stability demand conflicts with the reconstructed arm position.</p>
+</article></details>
+<details class="ok" data-match="repeat" data-review="cleared"><summary><strong>83. Weight Vest Squat</strong><small>OK · repeat · cleared</small>A secured vest and bilateral squat match the selected primary equipment.</summary><article>
+<p><b>Equipment</b><br>Weight Vest · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Stand with feet shoulder-width apart, toes slightly out, weight vest snug.</p>
+<p><b>Execution</b><br>Sit hips back and down, keep chest tall, drive through whole foot to stand.</p>
+<p><b>Joint action</b><br>Hip and knee flexion then extension with ankle dorsiflexion</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>floor · [&#x27;axial_loading&#x27;, &#x27;balance&#x27;] · [&#x27;squat&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample · Vest Squat</b><br>Same bilateral squat with vest as tracked load.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="cleared"><summary><strong>84. Weight Vest Standing Calf Raise</strong><small>OK · new · cleared</small>An upright bilateral heel raise with the vest selected as load fits calf training.</summary><article>
+<p><b>Equipment</b><br>Weight Vest · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Stand upright with weight vest secured, feet hip-width, toes forward.</p>
+<p><b>Execution</b><br>Press through balls of feet, lift heels high, lower slowly under control.</p>
+<p><b>Joint action</b><br>Ankle plantarflexion then dorsiflexion</p>
+<p><b>Primary targets</b><br>FRONT_CALVES, BACK_CALVES</p>
+<p><b>Profile</b><br>floor · [&#x27;balance&#x27;] · [&#x27;isolation&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Vest-loaded standing ankle plantarflexion absent previously.</p>
+<p><b>Validator</b><br>PASS </p>
+</article></details>
+<details class="ok" data-match="new" data-review="false alarm"><summary><strong>85. Weight Vest Step-Up</strong><small>OK · new · false alarm</small>A whole-foot ascent onto the bench with a secured vest fits the step-up.</summary><article>
+<p><b>Equipment</b><br>Weight Vest, Adjustable Bench · BODY_WEIGHT</p>
+<p><b>Setup</b><br>Face a flat bench, place whole lead foot on surface, vest snug.</p>
+<p><b>Execution</b><br>Drive through lead foot to stand tall on bench, lower with control.</p>
+<p><b>Joint action</b><br>Lead hip and knee extension to rise, then controlled flexion to lower</p>
+<p><b>Primary targets</b><br>FRONT_QUADRICEPS, BACK_GLUTEAL</p>
+<p><b>Profile</b><br>elevated · bench · [&#x27;balance&#x27;] · [&#x27;step&#x27;] · [&#x27;sagittal&#x27;]</p>
+<p><b>Previous sample</b><br>Vest-loaded step onto bench absent previously.</p>
+<p><b>Validator</b><br>REVIEW Verify bench height, traction and suitability for standing loads on one foot. Linked equipment does not establish STANDING_RATED_PLATFORM or IMPACT_RATED_PLATFORM. Hip in the first phase: cues imply flex, but the joint description says extend. Hip in the return phase: cues imply extend, but the joint description says flex. Knee in the first phase: cues imply flex, but the joint description says extend. Knee in the return phase: cues imply extend, but the joint description says flex.</p>
+</article></details>
+<script>const get=id=>document.getElementById(id);document.addEventListener('input',()=>{let n=0;for(const d of document.querySelectorAll('details')){d.hidden=!(d.textContent.toLowerCase().includes(get('q').value.toLowerCase())&&['v','m','f'].every((id,i)=>!get(id).value||get(id).value===[d.className,d.dataset.match,d.dataset.review][i]));if(!d.hidden)n++}get('count').value=n})</script></html>

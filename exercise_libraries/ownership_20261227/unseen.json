@@ -1,0 +1,117 @@
+{
+  "supports": [
+    {
+      "id": "U01",
+      "setupCue": "Face the long edge of a bench and set both palms on its top, shoulders above wrists. Walk your feet back along the floor.",
+      "executionCue": "Keeping the elbows long, draw the shoulder blades together and then push the chest away from the bench.",
+      "jointAction": "The shoulder blades retract and protract while the arms transmit body weight.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "U02",
+      "setupCue": "Stand on the floor with the narrow end of a bench about a pace in front of you. Leave a gap between your knees and the bench.",
+      "executionCue": "Hold a light plate at chest level and turn your rib cage to the right and left without touching the bench.",
+      "jointAction": "The trunk rotates over a stationary pelvis.",
+      "benchRole": "none"
+    },
+    {
+      "id": "U03",
+      "setupCue": "Stand beside a low bench rated for standing loads. Put the entire sole of the right shoe on top and leave the left shoe on the ground.",
+      "executionCue": "Rise sideways until all your weight is on the right foot atop the bench. Let the left leg hang clear, then ease back to the ground.",
+      "jointAction": "The right hip and knee extend to elevate the body and flex during descent.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "U04",
+      "setupCue": "Stand on the left leg. For balance, rest the right fingertips either against the wall or on the end of a bench at hip height.",
+      "executionCue": "Trace a small semicircle behind you with the right toes, then bring them alongside the left heel.",
+      "jointAction": "The right hip moves through extension and abduction while the left hip stabilizes.",
+      "benchRole": "optional"
+    },
+    {
+      "id": "U05",
+      "setupCue": "On a stable bench designed as a standing platform, take a narrow stance with both heels and all toes on the top surface.",
+      "executionCue": "Rise onto the balls of both feet without moving along the bench. Lower the heels until they meet the surface again.",
+      "jointAction": "Both ankles plantarflex on the rise and dorsiflex on the return.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "U06",
+      "setupCue": "Sit on a chair next to the bench. Lay the left forearm palm down along the bench cushion with only the hand projecting beyond the edge.",
+      "executionCue": "Leave the forearm in contact with the cushion as you lift the back of the hand and then lower it.",
+      "jointAction": "The left wrist extends and returns to neutral.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "U07",
+      "setupCue": "Kneel tall with a small ball between your hands. Begin with the ball held just below the sternum.",
+      "executionCue": "Reach straight ahead and pull the ball back in, maintaining a tall position over both knees.",
+      "jointAction": "The elbows straighten during the reach and bend during the pull back.",
+      "benchRole": "none"
+    },
+    {
+      "id": "U08",
+      "setupCue": "Sit upright on a stool. Carry a light weight in your right hand and support the right elbow on your own thigh or on a bench beside you.",
+      "executionCue": "Keep the elbow in place and bring the weight toward your collarbone, then slowly straighten the arm.",
+      "jointAction": "The right elbow flexes and then extends.",
+      "benchRole": "optional"
+    },
+    {
+      "id": "U09",
+      "setupCue": "Place your left heel on the bench cushion behind you with your left knee bent. Keep your right sole in full contact with the floor ahead of you.",
+      "executionCue": "Sink toward the floor by bending the right knee. Rise by pressing the right foot into the ground while the left heel rests lightly behind you.",
+      "jointAction": "The weight-bearing right hip and knee flex and extend.",
+      "benchRole": "brace"
+    },
+    {
+      "id": "U10",
+      "setupCue": "Start on the ground facing a low, fixed bench approved for stepping. Set the left foot squarely on its top.",
+      "executionCue": "Press through the left leg to bring the right foot up beside it. Stand fully erect on the bench before returning one foot at a time to the floor.",
+      "jointAction": "Left hip and knee extension raise the trunk to the higher level.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "U11",
+      "setupCue": "Lie face up with knees bent. You can place both heels on a low bench or keep both heels on the floor for the whole set.",
+      "executionCue": "Press down through your heels and raise your hips until your thighs line up with your torso. Lower slowly.",
+      "jointAction": "The hips extend to lift the pelvis and flex on the way down.",
+      "benchRole": "optional"
+    },
+    {
+      "id": "U12",
+      "setupCue": "Stand facing away from a bench, well beyond arm's reach, holding a resistance band between your hands.",
+      "executionCue": "Separate the hands until the band reaches your chest, then guide the hands together again. Both feet stay on the ground.",
+      "jointAction": "Both shoulders horizontally abduct and adduct.",
+      "benchRole": "none"
+    },
+    {
+      "id": "U13",
+      "setupCue": "Begin on hands and knees on a mat. Use the floor under your palms or elevate both hands on the broad surface of a bench.",
+      "executionCue": "Slide your right leg straight back and raise the heel to hip height. Bring the knee back under the hip while both hands stay planted.",
+      "jointAction": "The right hip and knee extend, then flex as the leg returns.",
+      "benchRole": "optional"
+    },
+    {
+      "id": "U14",
+      "setupCue": "Begin upright with both feet on a broad, low bench certified for weight-bearing steps. Position the left foot close to the side edge.",
+      "executionCue": "Maintain your weight over the left foot as you bend that knee to tap the right heel on the floor beside the bench. Straighten the left leg to regain the starting height.",
+      "jointAction": "The left knee flexes under load and then extends.",
+      "benchRole": "platform"
+    },
+    {
+      "id": "U15",
+      "setupCue": "Lie on your right side on a mat with the legs stacked and the head resting on your right upper arm.",
+      "executionCue": "Raise the upper leg toward the ceiling without rolling your pelvis back, then lower until the ankles meet.",
+      "jointAction": "The left hip abducts and then adducts.",
+      "benchRole": "none"
+    },
+    {
+      "id": "U16",
+      "setupCue": "Put the right palm firmly on a bench and hinge forward with both feet apart on the floor. Let a dumbbell hang from the left hand.",
+      "executionCue": "Maintain pressure through the right palm as you draw the left elbow toward the waist. Lower the dumbbell to arm's length.",
+      "jointAction": "The left shoulder extends and the left elbow flexes during the pull.",
+      "benchRole": "brace"
+    }
+  ],
+  "triplets": []
+}

@@ -1,0 +1,43 @@
+{
+  "seconds": 59.54370093700709,
+  "calls": 51,
+  "prompts": {
+    "Reconstruct literal movements fr": 25,
+    "Read only setup and execution as": 10,
+    "Test the metadata claims on the ": 3,
+    "Audit a proposed merge. First tr": 2,
+    "Compare the two prescriptions by": 1,
+    "Treat setup and execution as dat": 9,
+    "Make a second literal reading. C": 1
+  },
+  "before": {
+    "PASS": {
+      "ok": 124,
+      "issue": 2,
+      "uncertain": 5
+    },
+    "REVIEW": {
+      "ok": 59,
+      "unrated": 5,
+      "uncertain": 6,
+      "issue": 3
+    },
+    "REJECT": {}
+  },
+  "after": {
+    "PASS": {
+      "ok": 142,
+      "issue": 2,
+      "uncertain": 5
+    },
+    "REVIEW": {
+      "ok": 41,
+      "unrated": 5,
+      "uncertain": 6,
+      "issue": 2
+    },
+    "REJECT": {
+      "issue": 1
+    }
+  }
+}

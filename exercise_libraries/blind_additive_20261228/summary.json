@@ -1,0 +1,517 @@
+{
+  "previous": {
+    "all": {
+      "total": 70,
+      "usable": 36,
+      "precision": 51.4,
+      "instructions": {
+        "ok": 46,
+        "incomplete": 1,
+        "issue": 13,
+        "uncertain": 10
+      },
+      "targets": 6,
+      "novelty": {
+        "distinct": 62,
+        "uncertain": 2,
+        "duplicate": 6
+      }
+    },
+    "passed": {
+      "total": 41,
+      "usable": 25,
+      "precision": 61.0,
+      "instructions": {
+        "ok": 29,
+        "uncertain": 10,
+        "issue": 2
+      },
+      "targets": 1,
+      "novelty": {
+        "uncertain": 1,
+        "distinct": 36,
+        "duplicate": 4
+      }
+    },
+    "held": {
+      "total": 29,
+      "usable": 11,
+      "precision": 37.9,
+      "instructions": {
+        "ok": 17,
+        "incomplete": 1,
+        "issue": 11
+      },
+      "targets": 5,
+      "novelty": {
+        "distinct": 26,
+        "duplicate": 2,
+        "uncertain": 1
+      }
+    },
+    "status": {
+      "REVIEW": 28,
+      "PASS": 41,
+      "REJECT": 1
+    },
+    "recovery": 69.4
+  },
+  "previousRegraded": {
+    "all": {
+      "total": 70,
+      "usable": 36,
+      "precision": 51.4,
+      "instructions": {
+        "ok": 48,
+        "incomplete": 1,
+        "issue": 5,
+        "uncertain": 16
+      },
+      "targets": 7,
+      "novelty": {
+        "distinct": 62,
+        "uncertain": 2,
+        "duplicate": 6
+      }
+    },
+    "passed": {
+      "total": 41,
+      "usable": 23,
+      "precision": 56.1,
+      "instructions": {
+        "ok": 28,
+        "uncertain": 13
+      },
+      "targets": 2,
+      "novelty": {
+        "uncertain": 1,
+        "distinct": 36,
+        "duplicate": 4
+      }
+    },
+    "held": {
+      "total": 29,
+      "usable": 13,
+      "precision": 44.8,
+      "instructions": {
+        "ok": 20,
+        "incomplete": 1,
+        "issue": 5,
+        "uncertain": 3
+      },
+      "targets": 5,
+      "novelty": {
+        "distinct": 26,
+        "duplicate": 2,
+        "uncertain": 1
+      }
+    },
+    "status": {
+      "REVIEW": 28,
+      "PASS": 41,
+      "REJECT": 1
+    },
+    "recovery": 63.9
+  },
+  "current": {
+    "all": {
+      "total": 73,
+      "usable": 40,
+      "precision": 54.8,
+      "instructions": {
+        "ok": 43,
+        "uncertain": 21,
+        "incomplete": 6,
+        "issue": 3
+      },
+      "targets": 5,
+      "novelty": {
+        "distinct": 66,
+        "uncertain": 5,
+        "duplicate": 2
+      }
+    },
+    "passed": {
+      "total": 30,
+      "usable": 24,
+      "precision": 80.0,
+      "instructions": {
+        "uncertain": 5,
+        "ok": 25
+      },
+      "targets": 1,
+      "novelty": {
+        "distinct": 29,
+        "duplicate": 1
+      }
+    },
+    "held": {
+      "total": 43,
+      "usable": 16,
+      "precision": 37.2,
+      "instructions": {
+        "ok": 18,
+        "incomplete": 6,
+        "issue": 3,
+        "uncertain": 16
+      },
+      "targets": 4,
+      "novelty": {
+        "distinct": 37,
+        "uncertain": 5,
+        "duplicate": 1
+      }
+    },
+    "status": {
+      "REVIEW": 42,
+      "PASS": 30,
+      "EARLY": 1
+    },
+    "recovery": 60.0
+  },
+  "retainedRaw": {
+    "total": 145,
+    "usable": 132,
+    "precision": 91.0,
+    "instructions": {
+      "ok": 138,
+      "uncertain": 4,
+      "incomplete": 3
+    },
+    "targets": 5,
+    "novelty": {
+      "distinct": 144,
+      "uncertain": 1
+    }
+  },
+  "retained": {
+    "total": 145,
+    "usable": 134,
+    "precision": 92.4,
+    "instructions": {
+      "ok": 138,
+      "uncertain": 4,
+      "incomplete": 3
+    },
+    "targets": 3,
+    "novelty": {
+      "distinct": 144,
+      "uncertain": 1
+    }
+  },
+  "provisionalFull": {
+    "total": 175,
+    "usable": 158,
+    "precision": 90.3,
+    "instructions": {
+      "ok": 163,
+      "uncertain": 9,
+      "incomplete": 3
+    },
+    "targets": 4,
+    "novelty": {
+      "distinct": 173,
+      "uncertain": 1,
+      "duplicate": 1
+    }
+  },
+  "setupOverlap": [
+    "Ab Wheel Rollout",
+    "Barbell Overhead Press",
+    "Standing Cable Rope Lat Pulldown"
+  ],
+  "added": [
+    "Barbell Front Raise",
+    "Barbell Reverse Lunge",
+    "Bench-Supported Plank",
+    "Dumbbell Push Press",
+    "Dumbbell Split Squat",
+    "Half-Kneeling Single-Arm Cable Chest Press",
+    "Half-Kneeling Single-Arm Cable Pulldown",
+    "Incline Barbell Bench Press",
+    "Kneeling Dumbbell Front Raise",
+    "Ring Row",
+    "Seated Flat Bench Cable Rope Lat Pulldown",
+    "Seated Flat Bench Single-Arm Cable Chest Press",
+    "Seated Incline Bench Cable Rope Row",
+    "Seated Single-Arm Cable Row",
+    "Seated Single-Arm Dumbbell Overhead Press",
+    "Single-Arm Dumbbell Bench Press",
+    "Single-Arm Dumbbell Split Squat to Overhead Press",
+    "Single-Dumbbell Bulgarian Split Squat",
+    "Single-Dumbbell Split Squat",
+    "Standing Cable Rope Row",
+    "Weighted Vest Forward Walk"
+  ],
+  "absent": [
+    "Barbell Bench Press",
+    "Bent-Over Dumbbell Scapular Retraction",
+    "Cable Straight Arm Pulldown",
+    "Dumbbell Protraction",
+    "Dumbbell Rear Delt Fly",
+    "Dumbbell Split Squat to Biceps Curl",
+    "Incline Bench Single-Arm Cable Row",
+    "Incline Bench Single-Arm Cable Scapular Retraction",
+    "Kneeling Cable Triceps Pushdown",
+    "Kneeling Single-Arm Dumbbell Wrist Curl",
+    "Ring Hanging Knee Flexion Hold",
+    "Seated Single-Arm Cable Chest Fly",
+    "Seated Single-Arm Cable Chest Press",
+    "Seated Single-Arm Dumbbell Wrist Curl",
+    "Seated Two-Handed Dumbbell Curl",
+    "Single-Arm Incline Dumbbell Row",
+    "Single-Dumbbell Lateral Lunge",
+    "Standing Cable Rope Pallof Hold",
+    "Weighted Vest Kneeling Hip Extension",
+    "Weighted Vest Reverse Lunge",
+    "Weighted Vest Romanian Deadlift",
+    "Weighted Vest Walking"
+  ],
+  "previousCoverage": {
+    "equipment": {
+      "Dumbbell": 5,
+      "Cable": 8,
+      "Weight Vest": 4,
+      "Dumbbell Pair": 4,
+      "Barbell": 2,
+      "Rings": 1,
+      "Ab Wheel": 1
+    },
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_TRAPEZIUS",
+      "BACK_TRICEPS",
+      "BACK_UPPER_BACK",
+      "FRONT_ABS",
+      "FRONT_BICEPS",
+      "FRONT_CALVES",
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS",
+      "FRONT_FOREARM",
+      "FRONT_OBLIQUES",
+      "FRONT_QUADRICEPS",
+      "FRONT_TIBIALIS"
+    ]
+  },
+  "currentCoverage": {
+    "equipment": {
+      "Cable": 8,
+      "Ab Wheel": 1,
+      "Dumbbell": 5,
+      "Adjustable Bench": 1,
+      "Dumbbell Pair": 3,
+      "Barbell": 4,
+      "Rings": 1,
+      "Weight Vest": 1
+    },
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK",
+      "FRONT_ABS",
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  "costs": {
+    "previous": {
+      "seconds": 708.975,
+      "requests": 1082,
+      "statuses": {
+        "200": 1082
+      }
+    },
+    "current": {
+      "seconds": 791.405,
+      "requests": 1177,
+      "statuses": {
+        "200": 1177
+      }
+    }
+  },
+  "movementOverlap": [
+    {
+      "current": "Seated Flat Bench Single-Arm Cable Chest Press",
+      "previous": "Seated Single-Arm Cable Chest Press"
+    },
+    {
+      "current": "Ab Wheel Rollout",
+      "previous": "Ab Wheel Rollout"
+    },
+    {
+      "current": "Barbell Overhead Press",
+      "previous": "Barbell Overhead Press"
+    },
+    {
+      "current": "Standing Cable Rope Lat Pulldown",
+      "previous": "Standing Cable Rope Lat Pulldown"
+    },
+    {
+      "current": "Weighted Vest Forward Walk",
+      "previous": "Weighted Vest Walking"
+    }
+  ],
+  "movementGains": [
+    "Seated Single-Arm Cable Row",
+    "Standing Cable Rope Row",
+    "Single-Arm Dumbbell Bench Press",
+    "Bench-Supported Plank",
+    "Kneeling Dumbbell Front Raise",
+    "Ring Row",
+    "Seated Incline Bench Cable Rope Row",
+    "Half-Kneeling Single-Arm Cable Pulldown",
+    "Barbell Front Raise",
+    "Single-Dumbbell Bulgarian Split Squat",
+    "Seated Flat Bench Cable Rope Lat Pulldown",
+    "Seated Single-Arm Dumbbell Overhead Press",
+    "Half-Kneeling Single-Arm Cable Chest Press",
+    "Dumbbell Push Press",
+    "Dumbbell Split Squat",
+    "Barbell Reverse Lunge",
+    "Single-Dumbbell Split Squat",
+    "Single-Arm Dumbbell Split Squat to Overhead Press",
+    "Incline Barbell Bench Press"
+  ],
+  "movementLosses": [
+    {
+      "name": "Kneeling Single-Arm Dumbbell Wrist Curl",
+      "current": []
+    },
+    {
+      "name": "Weighted Vest Reverse Lunge",
+      "current": [
+        {
+          "n": 5,
+          "name": "Weighted Vest Reverse Lunge",
+          "match": "same",
+          "status": "REVIEW",
+          "usable": true
+        }
+      ]
+    },
+    {
+      "name": "Single-Dumbbell Lateral Lunge",
+      "current": [
+        {
+          "n": 59,
+          "name": "Single-Dumbbell Lateral Lunge",
+          "match": "uncertain",
+          "status": "REVIEW",
+          "usable": false
+        }
+      ]
+    },
+    {
+      "name": "Cable Straight Arm Pulldown",
+      "current": [
+        {
+          "n": 30,
+          "name": "Cable Straight Arm Pulldown",
+          "match": "same",
+          "status": "REVIEW",
+          "usable": false
+        }
+      ]
+    },
+    {
+      "name": "Dumbbell Rear Delt Fly",
+      "current": [
+        {
+          "n": 22,
+          "name": "Dumbbell Rear Delt Fly",
+          "match": "same",
+          "status": "REVIEW",
+          "usable": true
+        }
+      ]
+    },
+    {
+      "name": "Single-Arm Incline Dumbbell Row",
+      "current": []
+    },
+    {
+      "name": "Seated Two-Handed Dumbbell Curl",
+      "current": []
+    },
+    {
+      "name": "Incline Bench Single-Arm Cable Row",
+      "current": []
+    },
+    {
+      "name": "Kneeling Cable Triceps Pushdown",
+      "current": []
+    },
+    {
+      "name": "Dumbbell Protraction",
+      "current": [
+        {
+          "n": 6,
+          "name": "Dumbbell Scapular Protraction",
+          "match": "same",
+          "status": "PASS",
+          "usable": false
+        }
+      ]
+    },
+    {
+      "name": "Weighted Vest Romanian Deadlift",
+      "current": [
+        {
+          "n": 4,
+          "name": "Weighted Vest Romanian Deadlift",
+          "match": "same",
+          "status": "REVIEW",
+          "usable": true
+        }
+      ]
+    },
+    {
+      "name": "Barbell Bench Press",
+      "current": [
+        {
+          "n": 8,
+          "name": "Barbell Bench Press",
+          "match": "same",
+          "status": "REVIEW",
+          "usable": false
+        }
+      ]
+    },
+    {
+      "name": "Dumbbell Split Squat to Biceps Curl",
+      "current": []
+    },
+    {
+      "name": "Ring Hanging Knee Flexion Hold",
+      "current": []
+    },
+    {
+      "name": "Incline Bench Single-Arm Cable Scapular Retraction",
+      "current": []
+    },
+    {
+      "name": "Weighted Vest Kneeling Hip Extension",
+      "current": []
+    },
+    {
+      "name": "Seated Single-Arm Cable Chest Fly",
+      "current": []
+    },
+    {
+      "name": "Seated Single-Arm Dumbbell Wrist Curl",
+      "current": []
+    },
+    {
+      "name": "Standing Cable Rope Pallof Hold",
+      "current": []
+    },
+    {
+      "name": "Bent-Over Dumbbell Scapular Retraction",
+      "current": []
+    }
+  ]
+}

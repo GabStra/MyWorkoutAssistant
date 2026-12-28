@@ -3,6 +3,9 @@ from .constraint_space import UPPER, links
 from .physical_frame import LoadFrame, OPPOSITE, components
 
 
+PULLEY_ENDPOINTS = {'up': 'HIGH_PULLEY', 'down': 'LOW_PULLEY'}
+
+
 def _stage(action, single):
     return dict(joint=action.joint, motion=action.motion, plane=action.plane, target=action.target,
                 pattern=action.pattern, travel=action.direction, laterality='unilateral' if single else 'bilateral')
@@ -52,7 +55,9 @@ def variants(plan, primary):
     if (line and plan['position'] in ('standing', 'kneeling') and plan['anchor'] in ('forward', 'back')
             and plan['pattern'] in ('row', 'horizontal_press') and plan['contact'] == 'handle'
             and 'ADJUSTABLE_PULLEY' in primary.get('capabilities', [])):
-        for vertical in ('up', 'down'):
+        for vertical, endpoint in PULLEY_ENDPOINTS.items():
+            if endpoint not in primary['capabilities']:
+                continue
             yield dict(kind='diagonal', anchor=[plan['anchor'], vertical],
                        travel=[plan['travel'], OPPOSITE[vertical]])
     if (single and plan['laterality'] == 'unilateral' and plan['position'] == 'standing'

@@ -21,8 +21,8 @@ def model(messages):
     slots = json.loads(messages[1]['content'])['slots']
     if prompt == review.movement_trace._READ:
         assert all(set(slot) == {'setupCue', 'executionCue'} for slot in slots.values())
-        answer = dict(position='standing', elbows='bent', contacts=[], phases=[
-            dict(position='standing', elbows='straight', action='extend', drivers=['triceps'], braces=[])])
+        answer = dict(actor='elbow', owner='unknown', position='standing', elbows='bent', contacts=[], phases=[
+            dict(path='extends', owner='unknown', position='standing', elbows='straight', action='extend', drivers=['triceps'], braces=[])])
     elif prompt == review._MATCH:
         assert 'Title' not in str(slots)
         answer = dict(matches=['C0', 'C99'])

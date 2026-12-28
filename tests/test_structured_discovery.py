@@ -20,6 +20,8 @@ def proposal(**changes):
 
 def test_load_direction_and_interface_belong_to_scoped_implement():
     primary = gear('line', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT', 'ADJUSTABLE_PULLEY')
+    assert not any(p['anchor'] in ('up', 'down') for p in enumerate_plans(primary, {}))
+    primary['capabilities'].append('HIGH_PULLEY')
     choices = _vocabulary(primary)
     assert choices['interface'] == ['handle_1']
     for anchor, travel in [('up', 'down'), ('left', 'right'), ('back', 'forward')]:
@@ -46,7 +48,7 @@ def test_invalid_proposals_never_render():
             validate_plan(dict(plan, **change), primary, {})
 
 
-def test_production_plan_binding_review_and_replay(tmp_path):
+def test_production_plan_binding_review_and_replay(tmp_path, monkeypatch):
     equipment = dict(equipments=[gear('weight', 'DUMBBELL')], accessoryEquipments=[])
     cache = InventoryCache(tmp_path, 'offline')
     stages = []
@@ -63,6 +65,9 @@ def test_production_plan_binding_review_and_replay(tmp_path):
             return json.dumps(dict(selected=[key]))
         entry = data['slots']['P0']
         if 'terms' in data:
+            if messages[0]['content'].startswith('Extract physical claims'):
+                stages.append('claims')
+                return json.dumps(dict(P0={'conflict': None}))  # incomplete evidence needs full reconstruction
             stages.append('reconstruct')
             assert entry == {k: description[k] for k in ('setupCue', 'executionCue')}
             assert set(data) == {'terms', 'roles', 'slots'}
@@ -86,6 +91,9 @@ def test_production_plan_binding_review_and_replay(tmp_path):
 
     def planning(client, messages, *args, **kwargs):
         data = json.loads(messages[-1]['content'])
+        if 'slots' in data:
+            from test_catalogue_discovery import closed_trace
+            return closed_trace(data)
         if 'requiredCues' in data:
             stages.append('cue-review')
             for row in data['movements'].values():
@@ -107,7 +115,15 @@ def test_production_plan_binding_review_and_replay(tmp_path):
         assert report['physicalPlans'][row['id']]['plan']['gripHands'] == 1
         assert row['planningProfile']['inferred']['setupCue'] == description['setupCue']
         assert report['cueReviews'][row['id']]['setupCue'] == 'ok'
-    assert stages == ['select', 'render', 'reconstruct', 'check', 'cue-review']
+    assert stages == ['select', 'render', 'claims', 'reconstruct', 'check', 'cue-review']
+    monkeypatch.setattr('exercise_library_generator_pkg.discovery.discover', lambda _: ([], []))
+    replay = {}
+    reused = generate(equipment, lambda *a, **kw: '{"exercises":[]}', movement_inventory=library,
+                      inventory_archives=[('checked', report)], audit_passes=0,
+                      coverage_report=replay, planning_calls=(planning, planning))
+    restored, = reused['exerciseDefinitions']
+    assert replay['movementPlans'][restored['id']]['source'] == 'solver'
+    assert restored['planningProfile']['inferred']['setupCue'] == description['setupCue']
 
 
 def observation():
@@ -410,3 +426,94 @@ def test_support_recovery_uses_setup_only_and_preserves_conflicts():
         assert recover_support(text, other) is other
     for setup in ('Sit on a flat bench or stand.', 'Do not sit on a flat bench.', 'Stand alongside a flat bench.'):
         assert recover_support(dict(setupCue=setup), reading) is reading
+
+
+def test_interchangeable_options_fill_patterns_then_actions():
+    from exercise_library_generator_pkg.structured_discovery import _cover
+    def plan(pattern, joint):
+        return dict(pattern=pattern, joint=joint, motion='extend', plane='sagittal')
+    a, b, c = plan('isolation', 'knee'), plan('isolation', 'hip'), plan('hinge', 'hip')
+    options = {k: (v, {}) for k, v in zip('abcd', (a, a, b, c))}
+    assert _cover(options, [], 3) == ['a', 'd', 'c']
+    assert _cover(options, [a], 1) == ['d']
+
+
+def test_refill_only_attempts_eligible_alternates_once_after_failed_names():
+    equipment = dict(equipments=[gear('x', 'DUMBBELL')], accessoryEquipments=[])
+    receipt = {'rejected': []}
+    attempts = []
+
+    def invoke(messages):
+        data = json.loads(messages[-1]['content'])
+        if 'options' in data:
+            return json.dumps(dict(selected=['C0','C1'], alternates=['C2','C3','C4']))
+        attempts.append(list(data['slots']))
+        return json.dumps(dict.fromkeys(data['slots']))
+
+    assert discover_scope(equipment, {'x'}, '', '', [], invoke, receipt) == []
+    assert attempts == [['P0', 'P1'], ['P2']]
+    groups = receipt['mechanicalCoverage'][0]['attempts']
+    assert len(set(groups[0] + groups[1])) == 3
+    assert receipt['rejected'] == ['Rendering: Missing name'] * 3
+
+
+def test_final_solver_check_rebuilds_the_source_even_when_cached_copies_agree():
+    from exercise_library_generator_pkg.structured_discovery import missing_evidence, resources
+
+    gear_set = dict(equipments=[gear('pair', 'DUMBBELLS')],
+                    accessoryEquipments=[gear('surface', 'ACCESSORY', 'FLAT_BENCH')])
+    load, supports = resources(gear_set, ['pair'])
+    plans = enumerate_plans(load, supports)
+    sequence = next(p for p in plans if p.get('extension', {}).get('kind') == 'sequence')
+    supported = next(p for p in plans if p['supports'])
+    for plan in (sequence, supported):
+        cues = compile_cues(plan, load, supports)
+        targets = [plan['target']]
+        if plan == sequence:
+            targets.append(plan['extension']['following']['target'])
+        profile = dict(inferred=cues, derived=dict(muscles=dict(primary=targets)))
+        row = dict(validate_plan(plan, load, supports), name='Movement', planningProfile=profile)
+        record = dict(plan=plan, cues=cues)
+        assert not missing_evidence(row, record, gear_set)
+        if plan == sequence:
+            cues['executionCue'] = 'Reverse immediately before the second effort.'
+            assert 'executionCue' in missing_evidence(row, record, gear_set)
+            record['plan'] = dict(plan, travel='down')
+            assert missing_evidence(row, record, gear_set)
+        else:
+            row['requiredAccessoryEquipmentIds'] = []
+            assert 'support binding' in missing_evidence(row, record, gear_set)
+
+
+def test_solver_plan_needs_only_a_cue_verdict_and_keeps_mixed_batch_ownership():
+    from exercise_library_generator_pkg.plan_metadata import project_plan
+    from exercise_library_generator_pkg.planning_profiles import _classify
+
+    plan = _expand(proposal(), _vocabulary(gear('load', 'DUMBBELL')))
+    cues = dict(setupCue='Lie on the floor.', executionCue='Lift and lower the weight.',
+                jointAction='Elbow extension and shoulder adduction.')
+    physical = dict(plan=plan, cues=cues)
+    facts = dict(muscles=dict(primary=['chest'], secondary=[]), accessories=[], implement='Weight')
+    solved = dict(facts, physicalPlan=physical)
+    calls = []
+
+    def respond(client, messages, *args, **kwargs):
+        data = json.loads(messages[-1]['content'])
+        key, = data['movements']
+        calls.append(key)
+        if 'requiredCues' in data:
+            assert key == 'M7'
+            return json.dumps(dict.fromkeys(cues, 'ok'))
+        assert key == 'M2'
+        if 'proposals' in data:
+            return '{"accepted":["family"]}'
+        return '{"family":"Press"}'
+
+    expected = dict(project_plan(physical), **cues)
+    values, _ = _classify(None, (respond, respond), {'M7': solved})
+    assert calls == ['M7']
+    assert values == {'M7': expected}
+    calls.clear()
+    values, _ = _classify(None, (respond, respond), {'M7': solved, 'M2': facts})
+    assert sorted(calls) == ['M2', 'M2', 'M7']
+    assert values == {'M7': expected, 'M2': {'family': 'Press'}}

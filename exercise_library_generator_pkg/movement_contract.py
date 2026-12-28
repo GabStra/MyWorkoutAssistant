@@ -7,7 +7,7 @@ from .mechanics import equipment_facts
 from .evidence_gaps import Gap
 
 
-def _read(records, call, prompt, schema, workers, size, validate):
+def _read(records, call, prompt, schema, workers, size, validate, *, final_validate=None):
     found = _ask(records, call, prompt, schema, workers, size, validate)
     missing = [entry for entry in records if entry[0] not in found]
     if missing:
@@ -17,7 +17,7 @@ def _read(records, call, prompt, schema, workers, size, validate):
         unresolved = [entry for entry in missing if entry[0] not in found]
         if unresolved:
             found.update(_ask(unresolved, call, prompt + '\nUse the exact JSON shape {"M0":{...}}.',
-                              schema, workers, 1, validate))
+                              schema, workers, 1, final_validate or validate))
     return found
 
 REQUIREMENTS = {
@@ -80,12 +80,31 @@ def _critique(value):
             and (value['issue'] == 'none' or 0 < len(value['reason'].strip()) <= 500))
 
 
+def motion_cues(facts):
+    return {k: facts[k] for k in ('setupCue', 'executionCue', 'jointAction') if facts.get(k)}
+
+
+def collect_motion(rows, call, workers, prompt, fields, retry):
+    """Read only supplied cues. Retry missing observations individually."""
+    requests = [(row['id'], dict(name=row['name'], **cues))
+                for row in rows if (cues := motion_cues(_facts(row)))]
+
+    def valid(value):
+        return _valid(value, fields)
+
+    found = _read(requests, call, prompt, fields, workers, 6, valid)
+    missing = [entry for entry in requests if entry[0] not in found]
+    if missing:
+        found.update(_read(missing, call, prompt + '\n' + retry, fields, workers, 1, valid))
+    return found
+
+
 def collect(rows, call, workers):
     motions, records = [], []
     for row in rows:
         key = row['id']
-        source = (row.get('planningProfile') or {}).get('inferred') or {}
-        motion = {k: source[k] for k in ('setupCue', 'executionCue', 'jointAction') if source.get(k)}
+        source = _facts(row)
+        motion = motion_cues(source)
         motions.append((key, dict(name=row['name'], **motion)))
         records.append((key, dict(name=row['name'], tracking=row['exerciseType'],
                                   primary=row['muscleGroups'], description=source)))
@@ -222,7 +241,7 @@ def _bar_role(cues: str, coupling: str) -> Literal['support', 'load', 'attachmen
             r'bar(?:bell)? (?:over|across|against) (?:the |your )?(?:upper )?(?:back|hips|midfoot|shoulders|chest))\b', cues):
         return 'load'
     if coupling == 'line' and re.search(
-            r'\b(?:straight bar|(?:grip|grasp|attach|hold|curl|press) (?:the |a )?(?:cable )?bar)\b', cues):
+            r'\b(?:straight bar|(?:grip|grasp|attach|hold|curl|press|pull|draw) (?:the |a )?(?:cable )?bar)\b', cues):
         if not re.search(r'\b(?:bar or (?:a |the )?(?:rope|handle)|(?:rope|handle) or (?:a |the )?(?:straight )?bar)\b', cues):
             return 'attachment'
     return 'unknown'
@@ -299,13 +318,54 @@ def support_conflicts(row, items, result):
             yield _missing_capability(need)
 
 
-def equipment_checks(row, items, reading=None, confirmation=None):
-    """Check declared interfaces even before optional, inventory-blind review."""
-    facts = _facts(row)
+def pulley_endpoints(cues):
+    """Match the origin of tension, never the height of the hands or target."""
+    for height in ('high', 'low'):
+        if re.search(rf'\b(?:{height} (?:pulley|cable|anchor)|(?:pulley|cable|anchor) '
+                     rf'(?:(?:set|fixed|attached|anchored|positioned) )?(?:at (?:the )?)?{height}(?:est)?|'
+                     rf'(?:rope|handle) (?:attached|anchored|fixed) {height})\b', cues):
+            yield height.upper() + '_PULLEY'
+
+
+def _affirmative_cues(facts):
     instructions = ' '.join(facts.get(k) or '' for k in ('setupCue', 'executionCue'))
     # A prohibition is not a request for the forbidden attachment.
     affirmative = re.sub(r'\b(?:without|avoid|do not use|no need for)\b[^.,;]*', '', instructions.casefold())
-    cues = re.sub('[^a-z0-9]+', ' ', affirmative)
+    return re.sub('[^a-z0-9]+', ' ', affirmative)
+
+
+def cable_requirements(row):
+    """Recover only explicit device requirements from a plan or its published cues."""
+    from .plan_extensions import PULLEY_ENDPOINTS
+    from .structured_discovery import ATTACHMENTS
+
+    cues = _affirmative_cues(_facts(row))
+    required = set(pulley_endpoints(cues))
+    plan = (row.get('planningProfile') or {}).get('movementPlan') or {}
+    if plan.get('contact') in ATTACHMENTS:
+        required.add(ATTACHMENTS[plan['contact']])
+        if plan.get('anchor') not in (None, 'none'):
+            required.add(PULLEY_ENDPOINTS.get(plan['anchor'], 'ADJUSTABLE_PULLEY'))
+    if not required.intersection(PULLEY_ENDPOINTS.values()) and re.search(
+            r'\b(?:pulley|cable) (?:set )?(?:at |to )?(?:(?:chest|elbow|shoulder|waist) (?:level|height)|behind|in front|to your)\b', cues):
+        required.add('ADJUSTABLE_PULLEY')
+    if re.search(r'\b(?:rope|handle|bar) or (?:a |the )?(?:rope|handle|bar)\b', cues):
+        return required
+    if re.search(r'\bankle (?:strap|cuff)s?\b', cues):
+        required.add(ATTACHMENTS['cuff'])
+    elif re.search(r'\brope\b', cues):
+        required.add(ATTACHMENTS['rope'])
+    elif _bar_role(cues, 'line') == 'attachment':
+        required.add(ATTACHMENTS['bar'])
+    elif re.search(r'\bhandle\b', cues):
+        required.add(ATTACHMENTS['handle'])
+    return required
+
+
+def equipment_checks(row, items, reading=None, confirmation=None, *, pending=None):
+    """Check declared interfaces even before optional, inventory-blind review."""
+    facts = _facts(row)
+    cues = _affirmative_cues(facts)
     text = cues
     if reading:
         text += ' ' + re.sub('[^a-z0-9]+', ' ', (row['name'] + ' ' + (facts.get('jointAction') or '')).casefold())
@@ -319,11 +379,36 @@ def equipment_checks(row, items, reading=None, confirmation=None):
     if re.search(r'\bparallel (?:bars|handles)\b', text) and re.search(r'suspend|support|bodyweight', text):
         required.add('parallel_support')
     reasons = []
+    gaps = reasons if pending is None else pending
+    if (gear['coupling'] in ('none', 'torso_mount')
+            and re.search(r'\b(?:unrack\w*|racked bar(?:bell)?)\b', cues)
+            and not any(items.get(k, {}).get('type') == 'BARBELL' for k in row.get('requiredAccessoryEquipmentIds', []))):
+        reasons.append('Unracking a free load requires a linked implement, not only a support.')
+    intent = (row.get('planningProfile') or {}).get('movementPlan') or {}
+    if (intent.get('contact') in ('body', 'torso') and intent.get('pattern') == 'horizontal_press'
+            and intent.get('position') == 'supine' and intent.get('bearing', '').startswith(('floor', 'bench_'))):
+        reasons.append('A face-up supported torso cannot load a forward press through its own weight.')
+    # An attached surface does not supply a separate portable accessory.
+    linked = [items.get(k, {}) for k in row.get('requiredAccessoryEquipmentIds', [])]
+    loose = r'\b(?:with|using|over|onto) (?:a |an |the )?(?:barbell |bar |foam )?(pad|block|mat|towel)\b'
+    for prop in dict.fromkeys(re.findall(loose, cues)):
+        if not any(prop in re.findall('[a-z]+', item.get('name', '').lower()) for item in linked):
+            reasons.append(f'Setup requires a separate {prop} absent from the linked accessories.')
+    if (intent.get('bearing') == 'none' and gear['coupling'] == 'none'
+            and any('RACKED_BAR_SUPPORT' in caps for caps in gear['supports'])):
+        reasons.append('A required rack has neither a linked bar nor a supporting contact.')
+    if gear['coupling'] == 'line':
+        needs = cable_requirements(row)
+        for need in sorted(needs - set(gear['capabilities']) - {'STRAIGHT_BAR_ATTACHMENT', 'ANKLE_STRAP_ATTACHMENT'}):
+            gaps.append(f'Linked cable does not establish {need}.')
+        if 'SINGLE_HANDLE_ATTACHMENT' in needs and re.search(
+                r'\b(?:both|two) hands\b.{0,30}\bhandle\b|\b(?:handle|grip|grasp|hold) (?:in|with|using) (?:both|two) hands\b', cues):
+            gaps.append('A two-hand grip requires a confirmed shared attachment. A single handle establishes one grip only.')
     # Two handles can share a line. A second station needs separate path evidence.
     if (gear['coupling'] == 'line' and 'two_lines' not in required
             and re.search(r'\b(?:two|both|separate|independent) (?:cable )?handles\b', cues)
             and 'DUAL_HANDLE_SUPPLY' not in gear['capabilities']):
-        reasons.append('Linked equipment does not establish DUAL_HANDLE_SUPPLY.')
+        gaps.append('Linked equipment does not establish DUAL_HANDLE_SUPPLY.')
     if not required:
         return reasons
     checks = dict(supports=sorted(required.intersection(CAPABILITIES)), connections=[],
@@ -332,9 +417,9 @@ def equipment_checks(row, items, reading=None, confirmation=None):
         if need in CONTACTS and not re.search(CONTACTS[need], text):
             continue
         if need in ('single', 'pair'):
-            reasons.append(f'Check hand-held load count against the linked implement ({need}).')
+            gaps.append(f'Check hand-held load count against the linked implement ({need}).')
         else:
-            reasons.append(_missing_capability(need))
+            gaps.append(_missing_capability(need))
     return reasons
 
 

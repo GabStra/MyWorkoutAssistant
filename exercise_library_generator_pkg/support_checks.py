@@ -3,19 +3,43 @@ import re
 from typing import Literal
 
 
+# Normalize the surface independently of which body part bears weight on it.
+_BENCH = r'(?:(?:the|a|an|low|high|flat|stable|steady|padded|adjustable|stepping|exercise|weight) ){0,4}bench\b'
+_ON = r'on (?:top of |(?:the )?(?:end|edge) of )?' + _BENCH
+
+
+def optional_bench(cues):
+    """Only an explicit alternative to the sole bench reference can remove a requirement."""
+    if len(re.findall(r'\bbench\b', cues)) != 1:
+        return False
+    free = r'(?:thigh|knee|floor|ground|wall)'
+    either = r' or (?:on )?(?:the )?(?:(?:edge|end) of )?'
+    return bool(re.search(rf'\b(?:{free}{either}{_BENCH}|bench{either}(?:your |the )?{free})\b', cues))
+
+
 def _bench_role(text, profile) -> Literal['platform', 'brace', 'uncertain', 'none']:
-    """The working foot can drive from the floor while the other foot rests on a bench."""
-    if re.search(r'\b(?:step(?:s|ping)? (?:back )?(?:up|down|onto)|stand(?:ing)? (?:tall )?on(?:to)? (?:the |a )?bench)\b', text):
+    """Distinguish stepping onto a platform from steadying a limb."""
+    if re.search(r'\bstep(?:s|ping)? (?:back )?(?:up|down|onto)\b|\bstand(?:ing)? (?:tall )?' + _ON, text):
         return 'platform'
-    foot = r'(?:foot|feet) (?:fully )?on (?:the |a )?bench\b'
+    foot = r'(?:foot|feet|instep|leg) (?:fully |flat |resting (?:lightly )?)?' + _ON
     if not re.search(r'\b' + foot, text):
+        # Indirect references can hide a loaded step. Ask about the rating
+        # without asserting that an ambiguous contact is a standing platform.
+        if re.search(r'\b(?:hands?|palms?|forearms?) ' + _ON, text):
+            return 'brace'
+        if (re.search(r'\bbench\b', text) and re.search(r'\b(?:foot|feet|legs?|soles?|heels?|stance)\b', text)
+                and re.search(r'\b(?:platform|stepping|steps|standing loads?)\b|\b(?:onto|atop|on top of) ' + _BENCH, text)):
+            return 'uncertain'
         return 'none'
     if (re.search(r'\b(?:rear|back|trailing) ' + foot, text)
-            and re.search(r'\b(?:front|lead) foot (?:planted|grounded)|\bthrough (?:the |your )?(?:front|lead) foot\b', text)):
+            and re.search(r'\b(?:front|lead) foot (?:planted|grounded|flat(?! on )|flat on (?:the )?(?:floor|ground))\b'
+                          r'|\bthrough (?:the |your )?(?:front|lead) foot\b', text)):
         return 'brace'
     if (re.search(r'\b(?:hands|palms|forearms) on (?:the )?(?:floor|ground)\b', text)
             or (profile.get('position') in ('prone', 'quadruped') and 'hands' in profile.get('contacts', []))):
         return 'brace'
+    if re.search(r'\b(?:stand|standing|balanced?|stepping|step|climb|ascend)\b', text):
+        return 'platform'
     return 'uncertain'
 
 
@@ -33,6 +57,20 @@ def _inversion(name, cues, profile) -> bool:
                  and re.search(r'\b(?:beneath|underneath|under)\b', cues)
                  and re.search(r'\b(?:chest|sternum|torso) (?:to|towards?)\b', cues))
     return not (grounded or suspended)
+
+
+def unverified_interfaces(row, items, reasons):
+    """Missing specifications on a linked surface differ from a missing surface."""
+    from .movement_contract import _missing_capability
+
+    caps = items.get(row.get('equipmentId'), {}).get('capabilities') or ()
+    supports = [items.get(key, {}).get('capabilities') or ()
+                for key in row.get('requiredAccessoryEquipmentIds') or ()]
+    if 'CARDIO_STATIONARY' in caps and _missing_capability('foot_fixture') in reasons:
+        yield _missing_capability('foot_fixture')
+    if (any(cap.endswith('BENCH') for group in supports for cap in group)
+            and _missing_capability('platform') in reasons):
+        yield _missing_capability('platform')
 
 
 def questions(row, items, profile=None):

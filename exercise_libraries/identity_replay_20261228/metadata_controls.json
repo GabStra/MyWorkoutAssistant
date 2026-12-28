@@ -1,0 +1,14 @@
+{
+  "overlapping muscle roles": {
+    "eligible": 321,
+    "flagged": 321
+  },
+  "laterality": {
+    "eligible": 291,
+    "flagged": 291
+  },
+  "bench": {
+    "eligible": 75,
+    "flagged": 75
+  }
+}

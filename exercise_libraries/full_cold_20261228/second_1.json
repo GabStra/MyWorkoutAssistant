@@ -1,0 +1,626 @@
+[
+  {
+    "n": 42,
+    "verdict": "issue",
+    "reason": "Catch lacks a partial squat above parallel and recovery to standing, which distinguish the power clean.",
+    "target": ""
+  },
+  {
+    "n": 69,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Calves and tibialis alone omit the loaded carry’s primary grip and upper-trap demands."
+  },
+  {
+    "n": 252,
+    "verdict": "issue",
+    "reason": "One-handed hold never places the dumbbell at the side in suitcase position.",
+    "target": ""
+  },
+  {
+    "n": 185,
+    "verdict": "uncertain",
+    "reason": "Unclear whether the bar is unracked and clear of the hooks before pressing.",
+    "target": ""
+  },
+  {
+    "n": 187,
+    "verdict": "issue",
+    "reason": "Stops at the pull without lowering to the hanging start.",
+    "target": ""
+  },
+  {
+    "n": 229,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 109,
+    "verdict": "uncertain",
+    "reason": "No starting arm position or upper limit specifies the intended raising range.",
+    "target": ""
+  },
+  {
+    "n": 37,
+    "verdict": "uncertain",
+    "reason": "Plank setup suggests straight arms but the first action is a press. Starting depth is unclear.",
+    "target": ""
+  },
+  {
+    "n": 222,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 320,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 191,
+    "verdict": "issue",
+    "reason": "Stops at peak curl without lowering the dumbbells.",
+    "target": ""
+  },
+  {
+    "n": 89,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Lat pulldown targets the back, not thigh adductors."
+  },
+  {
+    "n": 47,
+    "verdict": "issue",
+    "reason": "No partial squat catch above parallel or recovery to standing.",
+    "target": ""
+  },
+  {
+    "n": 219,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 330,
+    "verdict": "uncertain",
+    "reason": "A slight hinge may leave the torso too upright for gravity to resist horizontal abduction effectively.",
+    "target": ""
+  },
+  {
+    "n": 156,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 65,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 60,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 177,
+    "verdict": "uncertain",
+    "reason": "Starting elbow bend and where the bar lowers relative to the head are unspecified.",
+    "target": ""
+  },
+  {
+    "n": 307,
+    "verdict": "uncertain",
+    "reason": "Racks the bar and then lowers it without clarifying the lifter position or unrack.",
+    "target": ""
+  },
+  {
+    "n": 56,
+    "verdict": "issue",
+    "reason": "Shoulder-width stance without a lateral step leaves too little width for a lateral lunge with a straight trailing leg.",
+    "target": ""
+  },
+  {
+    "n": 257,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 151,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 36,
+    "verdict": "issue",
+    "reason": "Ends overhead without returning the dumbbells to the shoulders.",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 254,
+    "verdict": "issue",
+    "reason": "Starts in a split stance under a racked bar and descends without unracking or clearing the hooks.",
+    "target": ""
+  },
+  {
+    "n": 93,
+    "verdict": "uncertain",
+    "reason": "Pulling toward the station leaves the upper endpoint unspecified.",
+    "target": ""
+  },
+  {
+    "n": 271,
+    "verdict": "issue",
+    "reason": "Never constrains knee bend to distinguish a stiff-legged deadlift.",
+    "target": ""
+  },
+  {
+    "n": 154,
+    "verdict": "issue",
+    "reason": "Pressing the rings apart on ascent directs the hands outward instead of supporting the body beneath the shoulders.",
+    "target": ""
+  },
+  {
+    "n": 142,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 54,
+    "verdict": "issue",
+    "reason": "Ends overhead without returning the dumbbells to the shoulders.",
+    "target": ""
+  },
+  {
+    "n": 215,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 357,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 127,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 258,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 163,
+    "verdict": "issue",
+    "reason": "Drawing the upper arms toward the torso omits the shoulder-blade depression that lifts the body in a straight-arm hang.",
+    "target": ""
+  },
+  {
+    "n": 62,
+    "verdict": "uncertain",
+    "reason": "No clear way into the raised bar position from the floor without a rack.",
+    "target": ""
+  },
+  {
+    "n": 281,
+    "verdict": "issue",
+    "reason": "No descent back to the hang.",
+    "target": ""
+  },
+  {
+    "n": 211,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 369,
+    "verdict": "issue",
+    "reason": "No lowering to the straight-arm start.",
+    "target": ""
+  },
+  {
+    "n": 366,
+    "verdict": "uncertain",
+    "reason": "Starting over the chest could mean the arm is already extended before the first press.",
+    "target": ""
+  },
+  {
+    "n": 200,
+    "verdict": "uncertain",
+    "reason": "Reaching forward is ambiguous between hanging below the shoulders and reaching along the inclined bench.",
+    "target": ""
+  },
+  {
+    "n": 3,
+    "verdict": "uncertain",
+    "reason": "Forward reach leaves the arm direction and dumbbell clearance beneath a flat bench unclear.",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 279,
+    "verdict": "issue",
+    "reason": "Setup never puts on the defining weight vest.",
+    "target": ""
+  },
+  {
+    "n": 365,
+    "verdict": "issue",
+    "reason": "No controlled return of the bar to the floor.",
+    "target": ""
+  },
+  {
+    "n": 147,
+    "verdict": "uncertain",
+    "reason": "Top-down slight-knee hinge reads as a Romanian deadlift. Bottom depth is unclear.",
+    "target": ""
+  },
+  {
+    "n": 108,
+    "verdict": "issue",
+    "reason": "Drawing the upper arms toward the torso omits the shoulder-blade depression that lifts the body in a straight-arm hang.",
+    "target": ""
+  },
+  {
+    "n": 283,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 337,
+    "verdict": "uncertain",
+    "reason": "Top-down slight-knee hinge reads as a Romanian deadlift. Bottom depth is unclear.",
+    "target": ""
+  },
+  {
+    "n": 98,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Supine serratus punch primarily trains serratus anterior, not obliques."
+  },
+  {
+    "n": 351,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 133,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 249,
+    "verdict": "uncertain",
+    "reason": "Forward reach may put the weights ahead of the shoulders instead of hanging underneath for loaded retraction.",
+    "target": ""
+  },
+  {
+    "n": 247,
+    "verdict": "issue",
+    "reason": "A hang below the rings cannot start the downward phase of a dip. Straight-arm support above the rings is required.",
+    "target": ""
+  },
+  {
+    "n": 266,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 280,
+    "verdict": "uncertain",
+    "reason": "Initial arm spread and floor endpoint are unclear for the fly.",
+    "target": ""
+  },
+  {
+    "n": 104,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 105,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 341,
+    "verdict": "issue",
+    "reason": "Overhand grip with no rotation describes a pull-up instead of a chin-up.",
+    "target": ""
+  },
+  {
+    "n": 256,
+    "verdict": "issue",
+    "reason": "Directs the front knee toward the floor instead of the rear knee.",
+    "target": ""
+  },
+  {
+    "n": 72,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 121,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Lat pulldown targets the back, not thigh adductors."
+  },
+  {
+    "n": 241,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 81,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 210,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 135,
+    "verdict": "uncertain",
+    "reason": "Forward reach leaves the pull direction and available dumbbell clearance under a flat bench unclear.",
+    "target": ""
+  },
+  {
+    "n": 208,
+    "verdict": "uncertain",
+    "reason": "Unclear whether the bar is off the hooks and there is room to step back.",
+    "target": ""
+  },
+  {
+    "n": 289,
+    "verdict": "issue",
+    "reason": "Skips the transition from forearm to supporting hand before the bridge and leg sweep.",
+    "target": ""
+  },
+  {
+    "n": 91,
+    "verdict": "uncertain",
+    "reason": "Starting bar position behind the head is unclear before elbow extension.",
+    "target": ""
+  },
+  {
+    "n": 343,
+    "verdict": "uncertain",
+    "reason": "Hinge without a bottom position or clear knee action may instead describe a Romanian deadlift.",
+    "target": ""
+  },
+  {
+    "n": 304,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 245,
+    "verdict": "uncertain",
+    "reason": "Forward reach leaves the hanging start and line of pull unclear.",
+    "target": ""
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 140,
+    "verdict": "uncertain",
+    "reason": "A slight hinge with the weights beside the thighs may make this primarily a lateral raise.",
+    "target": ""
+  },
+  {
+    "n": 82,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 107,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 253,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 282,
+    "verdict": "issue",
+    "reason": "High pulley and downward rope extension describe a pushdown with no overhead arm position.",
+    "target": ""
+  },
+  {
+    "n": 295,
+    "verdict": "issue",
+    "reason": "No controlled return of the dumbbell to the floor.",
+    "target": ""
+  },
+  {
+    "n": 333,
+    "verdict": "issue",
+    "reason": "Only one dumbbell is positioned despite the specified pair.",
+    "target": ""
+  },
+  {
+    "n": 353,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 43,
+    "verdict": "uncertain",
+    "reason": "Switching legs could mean returning to the same spot. Forward progression is unclear.",
+    "target": ""
+  },
+  {
+    "n": 214,
+    "verdict": "issue",
+    "reason": "Starts with elbows nearly straight over the chest and presses first, leaving only a partial first press before lowering to a different position.",
+    "target": ""
+  },
+  {
+    "n": 234,
+    "verdict": "uncertain",
+    "reason": "No open-arm starting position or bottom range for the fly.",
+    "target": ""
+  },
+  {
+    "n": 78,
+    "verdict": "uncertain",
+    "reason": "Forward reach may put the bar ahead of the shoulders instead of hanging underneath for loaded retraction.",
+    "target": ""
+  },
+  {
+    "n": 293,
+    "verdict": "issue",
+    "reason": "Raised thighs alone permit a tuck. Straight legs extended horizontally are essential to the L.",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "verdict": "uncertain",
+    "reason": "Bar remains described on the rack without a clear unrack before descent.",
+    "target": ""
+  },
+  {
+    "n": 184,
+    "verdict": "uncertain",
+    "reason": "Arm starting position and upper endpoint are unspecified.",
+    "target": ""
+  },
+  {
+    "n": 64,
+    "verdict": "issue",
+    "reason": "Only one dumbbell is positioned despite the specified pair.",
+    "target": ""
+  },
+  {
+    "n": 309,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 51,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 145,
+    "verdict": "uncertain",
+    "reason": "Forward reach leaves the pull direction and available dumbbell clearance under a flat bench unclear.",
+    "target": ""
+  },
+  {
+    "n": 350,
+    "verdict": "uncertain",
+    "reason": "Foot support could mean the floor or an unlisted elevated prop.",
+    "target": ""
+  },
+  {
+    "n": 55,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 115,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 192,
+    "verdict": "issue",
+    "reason": "Drawing the upper arms toward the torso omits the shoulder-blade depression that lifts the body in a straight-arm hang.",
+    "target": ""
+  },
+  {
+    "n": 294,
+    "verdict": "issue",
+    "reason": "Omits the defining bar position behind the legs.",
+    "target": ""
+  },
+  {
+    "n": 134,
+    "verdict": "issue",
+    "reason": "Stops at the thighs without a controlled return overhead.",
+    "target": ""
+  },
+  {
+    "n": 224,
+    "verdict": "issue",
+    "reason": "Omits the underhand grip or rotation into supination distinguishing a chin-up.",
+    "target": ""
+  },
+  {
+    "n": 323,
+    "verdict": "uncertain",
+    "reason": "Forward reach may put the weights ahead of the shoulders instead of hanging underneath for loaded retraction.",
+    "target": ""
+  },
+  {
+    "n": 297,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 240,
+    "verdict": "uncertain",
+    "reason": "Unrack is unclear and setup already descends before execution instructs another descent.",
+    "target": ""
+  }
+]

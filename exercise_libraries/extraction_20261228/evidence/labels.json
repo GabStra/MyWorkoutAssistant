@@ -1,0 +1,172 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "A single dumbbell starts at the shoulder and returns there after the overhead press."
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "reason": "A hinged torso and two elbows pulling back describe a paired dumbbell row."
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "reason": "The high pulley allows a single overhead hand to pull down as the elbow approaches the side."
+  },
+  {
+    "n": 4,
+    "verdict": "ok",
+    "reason": "Both elbows flex against the barbell while the upper arms stay still."
+  },
+  {
+    "n": 5,
+    "verdict": "ok",
+    "reason": "Alternating pedal strokes follow directly from the seated spin bike setup."
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "reason": "Both dumbbells begin at shoulder level for the overhead press and return."
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "Straight elbows isolate scapular retraction while the hinged torso allows the dumbbells to rise."
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "The vest supplies resistance and the wheel supports a static kneeling hold."
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "The heels and low rings support the vested body throughout the pull and controlled descent."
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "reason": "One loaded shoulder elevates and lowers with the single dumbbell."
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "The ankle restraint stabilizes the kneeling hinge and the vest loads the return to upright."
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "Both elbows flex to lift the pair of dumbbells with the upper arms still."
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "The standing two-handed shoulder-level setup leads into the barbell press."
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "reason": "One arm lifts the single dumbbell forward and returns."
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "The vest loads the descent and rise through hip and knee flexion and extension."
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "The bent elbow extends downward against a high cable with the upper arm stationary."
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "reason": "Both arms raise the shared barbell forward against gravity."
+  },
+  {
+    "n": 18,
+    "verdict": "issue",
+    "reason": "Drawing the shoulder blades toward the spine under load is retraction. The name specifies protraction, which moves them apart."
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "A single dumbbell moves laterally with a soft elbow."
+  },
+  {
+    "n": 20,
+    "verdict": "ok",
+    "reason": "Both arms lift the dumbbell pair laterally and lower under control."
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "The bar supports the vested hang and pulling the elbows down raises the body before lowering."
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "A front pulley resists straight-arm shoulder blade movement toward the spine."
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "reason": "The rear cable resists a forward press combining elbow extension and upper arm movement across the chest."
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "reason": "Level pronated forearms allow wrist extension to lift both dumbbells against gravity."
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "The rear pulley resists the forward reach produced by moving the shoulder blade away from the spine."
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "reason": "The single loaded arm rows back toward the ribs from a hip hinge."
+  },
+  {
+    "n": 27,
+    "verdict": "uncertain",
+    "reason": "The outward sweep fits a reverse fly, but the setup leaves the starting arm position relative to the chest unspecified."
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "reason": "Both arms lift the paired dumbbells forward and return."
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "reason": "Both shoulders elevate and lower the dumbbell pair."
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "The reaching hand pulls back against a front pulley as the elbow moves toward the ribs."
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "The hip hinge lets both elbows draw back as the bar rises."
+  },
+  {
+    "n": 32,
+    "verdict": "uncertain",
+    "reason": "The inward sweep fits a fly, but the setup does not establish an open starting arm position for the return."
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "reason": "The single loaded elbow flexes while the upper arm remains stationary."
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "reason": "Both shoulders elevate and lower a two-handed barbell."
+  }
+]

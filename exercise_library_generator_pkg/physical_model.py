@@ -3,9 +3,9 @@ import re
 
 from .mechanics import equipment_facts
 
-from .movement_contract import _facts, _read, _valid
+from .movement_contract import _facts, _valid, collect_motion, motion_cues
 from .evidence_gaps import Gap
-from .physical_evidence import PAD
+from .physical_evidence import PAD, add_conflicts
 
 FIELDS = {
     'segment': 'hand forearm upper_arm trunk thigh shin foot whole_body unknown',
@@ -38,22 +38,7 @@ Use unknown when unresolved. Do not invent extra objects, pivots or releases."""
 
 
 def collect(rows, call, workers):
-    requests = []
-    for row in rows:
-        facts = _facts(row)
-        cues = {k: facts[k] for k in ('setupCue', 'executionCue', 'jointAction') if facts.get(k)}
-        if cues:
-            requests.append((row['id'], dict(name=row['name'], **cues)))
-
-    def valid(value):
-        return _valid(value, FIELDS)
-
-    observed = _read(requests, call, PROMPT, FIELDS, workers, 6, valid)
-    missing = [entry for entry in requests if entry[0] not in observed]
-    if missing:
-        observed.update(_read(missing, call, PROMPT + '\nUse unknown for uncertain fields.',
-                              FIELDS, workers, 1, valid))
-    return observed
+    return collect_motion(rows, call, workers, PROMPT, FIELDS, 'Use unknown for uncertain fields.')
 
 
 def _requirements(row, facts, gear):
@@ -156,13 +141,9 @@ def apply(rows, items, results, observations):
         if _valid(reading, FIELDS):
             phase = _phase(reading, gear, original.get('profile') or {}, facts)
         reasons = conflicts(phase, required, facts, row['name'])
-        if not phase and any(facts.get(k) for k in ('setupCue', 'executionCue', 'jointAction')):
+        if not phase and motion_cues(facts):
             reasons.append(Gap.PHYSICAL.value)
         updated = dict(original, physicalModel=dict(observation=reading, phase=phase, requirements=required))
-        if reasons:
-            updated['physicalConflicts'] = reasons
-            updated['reasons'] = list(dict.fromkeys(original['reasons'] + reasons))
-            if original['status'] == 'PASS':
-                updated['status'] = 'REVIEW'
+        add_conflicts(updated, 'physicalConflicts', reasons)
         output.append(updated)
     return output

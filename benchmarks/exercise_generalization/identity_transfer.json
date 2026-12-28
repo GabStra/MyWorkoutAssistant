@@ -1,0 +1,114 @@
+[
+  {
+    "same": true,
+    "kind": "DUMBBELLS",
+    "left": {"setupCue": "Lie on your back on the floor, palms facing one another, one dumbbell above each shoulder.", "executionCue": "Bend both elbows until the backs of your upper arms touch the floor. Press both weights straight back up."},
+    "right": {"setupCue": "Start face up on the ground with arms extended vertically and a separate weight in each hand. Keep a neutral grip.", "executionCue": "Lower the pair together until the floor stops your upper arms, then drive the dumbbells toward the ceiling to straighten your elbows."},
+    "reason": "Both use a simultaneous neutral-grip press with the floor limiting the descent."
+  },
+  {
+    "same": false,
+    "kind": "BARBELL",
+    "left": {"setupCue": "Stand with a bar across the front of the shoulders, elbows high and feet shoulder width apart.", "executionCue": "Sit down between the heels until the thighs reach parallel, then stand with the bar still in front."},
+    "right": {"setupCue": "Set the bar across your upper back behind the neck and stand with feet at shoulder width.", "executionCue": "Flex the knees and hips until the thighs are horizontal. Drive through both feet to rise, keeping the bar on the upper back."},
+    "reason": "The same squat depth uses different load placement on the front and back of the torso."
+  },
+  {
+    "same": false,
+    "kind": "DUMBBELL",
+    "left": {"setupCue": "Hinge forward with the left palm resting on a flat bench and the right hand holding a dumbbell below the shoulder.", "executionCue": "Keep your weight on the left palm as you pull the right elbow toward your waist and let the arm straighten again."},
+    "right": {"setupCue": "Stand beside a flat bench. Incline the torso forward, place the left hand on your own waist and hang one weight from the right arm.", "executionCue": "Hold the torso still without touching the bench. Draw the weight to your side and lower it beneath the shoulder."},
+    "reason": "The first row relies on bench support while the second holds the torso without external support."
+  },
+  {
+    "same": true,
+    "kind": "PLATELOADEDCABLE",
+    "left": {"setupCue": "Sit facing a low pulley with legs slightly bent. Hold a short straight bar with palms down and hands shoulder width apart.", "executionCue": "Stay upright as you pull the bar to the lower ribs and reach forward again to straight arms."},
+    "right": {"setupCue": "From a seated position facing the floor-level cable, soften both knees and take a shoulder-width overhand grip on the straight attachment.", "executionCue": "Without rocking, draw both elbows back until the handle reaches your lower rib cage. Let the bar travel toward the pulley until the elbows extend."},
+    "reason": "The grip, cable origin, seated posture and bilateral rowing path agree."
+  },
+  {
+    "same": true,
+    "kind": "BARBELL",
+    "left": {"setupCue": "Stand with a bar hanging against the thighs, hands just outside your legs and palms toward you. Keep a slight bend in the knees.", "executionCue": "Send the hips backward with the knee angle unchanged, sliding the bar to mid-shin. Extend the hips to stand tall."},
+    "right": {"setupCue": "Begin upright with soft knees and an overhand grip on the bar immediately outside the thighs.", "executionCue": "Fold at the hip without bending the knees further. Guide the weight close to the legs halfway down the shins, then bring the pelvis forward to regain standing."},
+    "reason": "Both describe a hip hinge starting at the thighs with fixed soft knees and a mid-shin endpoint."
+  },
+  {
+    "same": false,
+    "kind": "DUMBBELLS",
+    "left": {"setupCue": "Sit on a flat bench with a weight beside each hip, palms facing forward and elbows against the ribs.", "executionCue": "Curl both weights toward the shoulders together, then lower both until the elbows are straight."},
+    "right": {"setupCue": "Sit upright on a level bench holding two dumbbells at your sides with palms forward and upper arms tucked in.", "executionCue": "Bend and straighten the right elbow while the left weight stays down. Repeat on the left while the right arm rests, alternating sides."},
+    "reason": "The loads move simultaneously in one version and in alternating complete strokes in the other."
+  },
+  {
+    "same": true,
+    "kind": "DUMBBELL",
+    "left": {"setupCue": "Stand with one dumbbell upright at your chest, both hands supporting the top end. Space your feet a little wider than your hips.", "executionCue": "Keep the weight at the sternum as you squat until your thighs are parallel to the floor. Push the floor away to stand."},
+    "right": {"setupCue": "Cup the upper head of a single vertical weight in two palms against the breastbone. Take a stance just outside hip width.", "executionCue": "Bend your hips and knees together to bring the thighs level with the ground, then rise fully without shifting the weight away from the chest."},
+    "reason": "One shared chest load, the same stance and the same squat range define both descriptions."
+  },
+  {
+    "same": false,
+    "kind": "PLATELOADEDCABLE",
+    "left": {"setupCue": "Stand facing a high pulley holding a single handle in the right hand. Tuck the upper arm at your side with the elbow bent.", "executionCue": "Straighten the elbow to drive the grip down to the thigh, then let it rise to the starting height."},
+    "right": {"setupCue": "Face the low pulley standing upright. Hold a single handle at the right thigh with the elbow straight and upper arm close to the torso.", "executionCue": "Bend the elbow to bring the grip up to your chest, then lower it to the thigh."},
+    "reason": "The same vertical corridor has opposite resistance directions and opposed elbow actions during the loaded stroke."
+  },
+  {
+    "same": false,
+    "kind": "DUMBBELLS",
+    "left": {"setupCue": "Lie face up on a horizontal bench holding two dumbbells above your chest with palms forward.", "executionCue": "Bend the elbows to lower the weights beside the chest and press them vertically back to the start."},
+    "right": {"setupCue": "Rest your back against a bench raised to 45 degrees. Hold a dumbbell in each hand directly above your upper chest, palms forward.", "executionCue": "Lower the pair beside your upper chest by bending both arms, then push them toward the ceiling to straighten the elbows."},
+    "reason": "A flat and a 45-degree inclined torso produce different pressing angles relative to the shoulders."
+  },
+  {
+    "same": true,
+    "kind": "DUMBBELL",
+    "left": {"setupCue": "Sit with the right forearm resting palm up on your thigh. Let the wrist project past the knee with one dumbbell in hand.", "executionCue": "Keep the forearm down. Curl the palm up toward you at the wrist and lower back to the starting angle."},
+    "right": {"setupCue": "Seated, support the underside of your right forearm on the same-side thigh, palm facing the ceiling. Hold a weight just beyond the kneecap.", "executionCue": "Move only the wrist, bringing the palm toward the forearm before returning the hand to its original position."},
+    "reason": "Both isolate right wrist flexion with a supinated grip and forearm support on the thigh."
+  },
+  {
+    "same": false,
+    "kind": "BARBELL",
+    "left": {"setupCue": "Lie on a flat bench beneath a bar held above your chest with a palms-forward grip one hand span wider than each shoulder.", "executionCue": "Lower the bar to the chest and press it back to full elbow extension."},
+    "right": {"setupCue": "Settle face up on a horizontal bench with the bar above the chest. Take an overhand grip with the hands directly over the shoulders.", "executionCue": "Bend both elbows until the bar reaches your chest, then push it back up to straight arms."},
+    "reason": "A deliberately wide grip and a shoulder-width grip change the arm geometry despite the shared bar path."
+  },
+  {
+    "same": true,
+    "kind": "PLATELOADEDCABLE",
+    "left": {"setupCue": "Stand side-on to a low pulley on your left with an ankle cuff fastened to your right leg. Balance on the left foot.", "executionCue": "Sweep the straight right leg out to the right, keeping the pelvis level. Bring the foot back beside the left."},
+    "right": {"setupCue": "Place your left side next to the floor-level cable. Strap the line around the far ankle and put your body weight on the near leg.", "executionCue": "Without tilting your hips, move the extended right leg sideways away from the pulley. Retrace the arc until the feet meet."},
+    "reason": "Both use a left-side low anchor with a cuff on the free right leg for hip abduction."
+  },
+  {
+    "same": false,
+    "kind": "DUMBBELL",
+    "left": {"setupCue": "Stand with one dumbbell held horizontally by its ends in both hands just in front of the thighs.", "executionCue": "Keeping both elbows nearly straight, raise the weight in front to shoulder level, then lower it to your thighs."},
+    "right": {"setupCue": "Stand holding a single dumbbell in your right hand in front of the right thigh. Rest the left hand on the hip.", "executionCue": "Lift the weight forward with a soft right elbow until it reaches shoulder height, then lower it along the same path."},
+    "reason": "The first movement shares one load between two hands, while the second moves it with one arm."
+  },
+  {
+    "same": true,
+    "kind": "DUMBBELLS",
+    "left": {"setupCue": "Stand tall on both feet with a dumbbell hanging in each hand, arms straight and palms toward the thighs.", "executionCue": "Raise both heels together as high as possible, keeping knees straight. Lower both heels back to the floor."},
+    "right": {"setupCue": "On level ground carry two weights at your sides with a neutral grip. Keep your legs extended.", "executionCue": "Press through the balls of both feet to rise onto your toes, then descend until the heels touch down together."},
+    "reason": "Both describe simultaneous ankle plantarflexion from a level surface with two side loads and extended knees."
+  },
+  {
+    "same": true,
+    "kind": "BARBELL",
+    "left": {"setupCue": "Stand upright grasping a bar in front of your thighs with palms facing away and hands at shoulder width.", "executionCue": "Pin the upper arms beside your torso, bend both elbows to lift the bar toward the shoulders, then lower until the arms straighten."},
+    "right": {"setupCue": "Take a shoulder-width underhand grip on the bar and let it hang in front of you while standing.", "executionCue": "Keep the elbows by the ribs. Curl the weight up toward the shoulders and guide it back down to thigh level without swinging."},
+    "reason": "Both use a standing bilateral elbow curl with a shoulder-width supinated grip and fixed upper arms."
+  },
+  {
+    "same": false,
+    "kind": "PLATELOADEDCABLE",
+    "left": {"setupCue": "Stand facing a high pulley holding a straight cable bar in both hands at shoulder height, elbows almost straight.", "executionCue": "Keep the elbow angle fixed. Sweep the bar down to the thighs from the shoulders and return the arms to shoulder height."},
+    "right": {"setupCue": "Face the high cable station standing with a two-handed grip on the straight attachment at shoulder height and arms nearly extended.", "executionCue": "Pull the bar into the upper chest by bending the elbows and drawing them back, then reach forward to the starting position."},
+    "reason": "A fixed-elbow shoulder sweep differs from a pull to the chest driven by both shoulder motion and elbow flexion."
+  }
+]

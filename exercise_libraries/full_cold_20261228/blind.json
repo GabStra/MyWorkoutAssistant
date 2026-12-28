@@ -1,0 +1,5097 @@
+[
+  {
+    "n": 1,
+    "name": "Dumbbell Incline Curl",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit back against an inclined bench with a dumbbell in each hand, arms hanging with palms forward and shoulders relaxed back.",
+    "execution": "Curl the dumbbells by bending the elbows while keeping the upper arms still, then lower under control to the hanging start.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 2,
+    "name": "Barbell Shrug",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a barbell in front of the thighs with a shoulder-width grip; brace the trunk and keep the arms relaxed.",
+    "execution": "Elevate the shoulders toward the ears, pause briefly at the top, then lower under control; keep the elbows mostly straight throughout.",
+    "primary": [
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 3,
+    "name": "Prone Single-Dumbbell Scapular Retraction",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on a flat bench holding one dumbbell with one hand with arm reaching forward.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 4,
+    "name": "Incline Bench Single-Arm Cable Pulldown",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 5,
+    "name": "Seated Incline Bench Single-Arm Cable Fly",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand and the pulley behind you.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the load forward, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 6,
+    "name": "Standing Overhead Dumbbell Triceps Extension",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands with elbows bent overhead.",
+    "execution": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRICEPS",
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 7,
+    "name": "Standing Single-Arm High-to-Low Cable Chest Press",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand at chest level and the high pulley behind you.",
+    "execution": "Press the load forward and down from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 8,
+    "name": "Nordic Hamstring Curl",
+    "equipment": [
+      "Nordic Curl Setup"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Kneel with ankles restrained and body aligned from knees to head; keep hips extended throughout.",
+    "execution": "Lower the torso forward under control, then pull back to kneeling using hamstring tension while keeping hips extended.",
+    "primary": [
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 9,
+    "name": "Incline Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on an incline bench with a dumbbell in each hand, feet planted, and wrists stacked over elbows.",
+    "execution": "Press both dumbbells upward until arms extend, then lower with control to chest level, keeping wrists stacked over elbows.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 10,
+    "name": "Weighted Vest Push-Up",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Start in a plank with hands under shoulders and body straight; wear the weight vest snugly so it stays close to the torso.",
+    "execution": "Lower chest toward floor with elbows tracking back, keeping body rigid, then press up fully.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 11,
+    "name": "Bulgarian Split Squat",
+    "equipment": [
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand facing away from bench; place rear foot on bench, front foot forward, torso tall with hands free.",
+    "execution": "Lower by bending both knees until front thigh near parallel, then drive through front foot to stand.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 12,
+    "name": "Half-Kneeling Single-Arm Dumbbell Overhead Press",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel on your left knee with your right foot forward holding one dumbbell in your right hand at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 13,
+    "name": "Incline Dumbbell Overhead Triceps Extension",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands with elbows bent overhead.",
+    "execution": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 14,
+    "name": "Weighted Vest Good Morning",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand wearing a weight vest.",
+    "execution": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 15,
+    "name": "Seated Barbell Wrist Curl",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one barbell with both hands with forearms level and palms up.",
+    "execution": "Curl your palms toward your forearms, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_FOREARM"
+    ]
+  },
+  {
+    "n": 16,
+    "name": "Ab Wheel Rollout",
+    "equipment": [
+      "Ab Wheel"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Kneel on the floor and grip the ab wheel handles with both hands beneath the shoulders.",
+    "execution": "Roll the wheel forward under control, then pull it back toward the knees while keeping the trunk braced.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 17,
+    "name": "Dumbbell Skull Crusher",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench, holding a dumbbell in each hand over the shoulders with palms facing inward.",
+    "execution": "Bend the elbows to lower the dumbbells toward the head, then extend the elbows to return to the start.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 18,
+    "name": "Ring Pull-Up",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from the rings with a bilateral grip and arms extended, shoulders active and feet clear of the floor.",
+    "execution": "Pull the rings toward the upper chest by driving the elbows down, then lower with control to a full hang without losing shoulder tension.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 19,
+    "name": "Single-Arm Dumbbell Farmer's Carry",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall holding one dumbbell in one hand at your side. Keep your path clear.",
+    "execution": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 20,
+    "name": "Weighted Vest Walk",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall wearing a secured weight vest with a clear path ahead.",
+    "execution": "Walk forward with steady alternating steps while keeping your trunk upright.",
+    "primary": [
+      "BACK_CALVES",
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 21,
+    "name": "Cable Face Pull",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing the cable stack, feet planted, and hold one end of the rope in each hand with the attachment at chest-to-face height.",
+    "execution": "Pull the rope apart toward your face, leading with the elbows and rotating the hands outward; return under control to the start.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 22,
+    "name": "Cable Face Pull",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing the cable with feet set and hold the rope with two hands, arms extended toward the attachment at upper-chest height.",
+    "execution": "Pull the rope toward the face by driving elbows out and back, separate the hands near the face, then return the rope with control.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 23,
+    "name": "Single-Arm Dumbbell Shrug",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand.",
+    "execution": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 24,
+    "name": "Barbell Front Squat",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set the bar on a rack at upper-chest height, step under it, and rest it across the front of the shoulders with the elbows high.",
+    "execution": "Brace the trunk, hinge and bend the knees to descend under control, then drive through the whole foot to stand.",
+    "primary": [
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 25,
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at shoulder height.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "primary": [
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 26,
+    "name": "Dumbbell Incline Curl",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on inclined bench, hold one dumbbell in each hand with arms hanging, shoulders back.",
+    "execution": "Curl both dumbbells by bending elbows, keep upper arms still, lower with control.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 27,
+    "name": "Ipsilateral Dumbbell Split Squat",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot holding one dumbbell on the same side as your front foot.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise under control without letting your torso twist.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 28,
+    "name": "Single-Arm Incline Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on an incline bench with the working arm holding one dumbbell over the chest and the free hand steadying your torso on the bench.",
+    "execution": "Lower the dumbbell under control through a comfortable arc, then press it back up until the arm is extended; reset each repetition.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 29,
+    "name": "Standing Single-Arm Cable Reverse Fly",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward at chest height and the pulley in front.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ]
+  },
+  {
+    "n": 30,
+    "name": "Single-Dumbbell Front Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell in front of the thighs with a single grip; brace the trunk.",
+    "execution": "Raise the dumbbell forward and upward by flexing the shoulders, keeping a soft elbow, then lower with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 31,
+    "name": "Single-Arm Dumbbell Scapular Retraction",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding one dumbbell with one hand with arm reaching forward.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load up, then reverse without swinging your arm.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 32,
+    "name": "Ring-Assisted Split Squat",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot with one hand lightly on rings.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 33,
+    "name": "Incline Dumbbell Shoulder Press",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 34,
+    "name": "Dumbbell Incline Row",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set the bench to an incline and lie chest-down with the dumbbells hanging at arm's length, palms facing each other or back.",
+    "execution": "Pull the dumbbells toward the ribs by driving the elbows back while squeezing the shoulder blades together, then lower under control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 35,
+    "name": "Barbell Bent-Over Row",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge at hips with flat back, feet planted. Grip the barbell with both hands just outside the knees, arms extended.",
+    "execution": "Draw the bar toward the lower ribs by pulling the elbows back while keeping the torso angle fixed, then lower with control to full arm extension.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 36,
+    "name": "Dumbbell Push Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet shoulder-width apart, hold dumbbells at shoulder height with elbows under wrists, and brace the trunk.",
+    "execution": "Dip slightly by bending knees and hips, then drive upward through legs while pressing dumbbells overhead to full elbow extension.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 37,
+    "name": "Ring Push-Up",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Set rings at fixed height, grip each ring with one hand, brace plank before push.",
+    "execution": "Press through rings to full elbow extension; lower under control with elbows tracking back.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 38,
+    "name": "Single-Arm Dumbbell Flat Bench Fly",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on a flat bench holding one dumbbell with one hand.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 39,
+    "name": "Weighted Vest Push-Up",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Put on the weight vest and assume a prone plank with hands under shoulders and body straight from head to heels.",
+    "execution": "Lower chest toward floor with elbows tracking back, then press up fully while keeping body straight.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 40,
+    "name": "Single-Arm Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie flat on the bench with feet planted. Hold one dumbbell in one hand over the chest, free arm braced or extended for stability.",
+    "execution": "Lower the dumbbell under control to chest level, then press it up until the arm is extended; keep shoulder blade set against the bench.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 41,
+    "name": "Cable Rope Pushdown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing the cable, feet shoulder-width apart. Grasp both rope ends with an overhand grip, elbows tucked at your sides.",
+    "execution": "Keep elbows close to your sides and extend them fully by spreading the rope ends. Return under control to the starting position without letting shoulders move.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 42,
+    "name": "Barbell Power Clean",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, bar over midfoot, grip just outside knees. Hinge to grip with flat back and shoulders over bar.",
+    "execution": "Drive through midfoot, extend hips and knees together, shrug and pull bar close to body, catch on shoulders with elbows forward.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 43,
+    "name": "Dumbbell Walking Lunge",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a dumbbell in each hand at your sides, feet hip-width, gaze forward.",
+    "execution": "Step forward into a lunge, lowering until both knees bend, then drive through the front foot to stand and switch legs.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 44,
+    "name": "Standing Single-Arm Cable Trunk Rotation",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with torso neutral and pulley at chest height to your left. Hold the handle in your left hand at arm's length straight ahead with the cable taut.",
+    "execution": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 45,
+    "name": "Single-Leg Dumbbell Calf Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand on one leg holding one dumbbell with both hands.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "FRONT_CALVES"
+    ]
+  },
+  {
+    "n": 46,
+    "name": "Dumbbell Split Squat",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with one foot forward and the other back, holding a dumbbell in each hand at your sides. Keep the torso upright.",
+    "execution": "Lower until the rear knee nears the floor, then drive through the front foot to extend the hip and knee and rise back to the split stance.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 47,
+    "name": "Barbell Power Clean",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, bar over midfoot, hinge and grip outside knees with flat back.",
+    "execution": "Drive hips and knees to extend, shrug tall, then pull elbows under to catch bar on shoulders.",
+    "primary": [
+      "BACK_CALVES",
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 48,
+    "name": "Ring Push-Up",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Grip one ring in each hand and assume a prone plank with straight arms, body aligned and feet supported.",
+    "execution": "Lower chest between the rings by bending elbows, then press up by extending elbows and protracting shoulder blades.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 49,
+    "name": "Dumbbell Bulgarian Split Squat",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing away from a flat bench, rear foot elevated on the bench with toes down; hold a dumbbell in each hand at the sides.",
+    "execution": "",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 50,
+    "name": "Standing Single-Arm Cable Chest Fly",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand and the pulley behind you.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the load forward, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 51,
+    "name": "Single-Arm Dumbbell Curl to Overhead Press",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand at thigh level.",
+    "execution": "Curl the load to shoulder height, then press overhead. Lower under control to the start.",
+    "primary": [
+      "FRONT_BICEPS",
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 52,
+    "name": "Dumbbell Split Squat",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a staggered stance holding a dumbbell in each hand at your sides. Keep your torso upright and brace your trunk.",
+    "execution": "Lower your back knee toward the floor, then drive through the front foot to extend the hip and knee and return to standing. Keep the torso upright throughout.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 53,
+    "name": "Weighted Vest Standing Calf Raise",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand wearing a weight vest.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES"
+    ]
+  },
+  {
+    "n": 54,
+    "name": "Dumbbell Push Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with feet hip-width, hold one dumbbell in each hand at shoulder height with palms forward and elbows slightly in front of the body.",
+    "execution": "Dip at hips and knees, drive up through legs, and press both dumbbells overhead to full elbow extension.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 55,
+    "name": "Barbell Curl",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding the barbell with both hands using an underhand grip, arms extended down in front of the thighs.",
+    "execution": "Keep the upper arms still and curl the barbell upward by bending the elbows, then lower it under control to the starting position.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 56,
+    "name": "Dumbbell Lateral Lunge",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding a dumbbell in each hand at your sides, feet parallel and shoulder-width apart.",
+    "execution": "Shift hips sideways into a lunge, keeping the loaded foot flat and the other leg straight; push through the loaded leg to return upright.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 57,
+    "name": "Dumbbell Reverse Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a dumbbell in each hand with an overhand grip, arms extended by your sides.",
+    "execution": "Curl the dumbbells toward your shoulders by bending your elbows while keeping your upper arms still, then lower under control.",
+    "primary": [
+      "FRONT_FOREARM"
+    ]
+  },
+  {
+    "n": 58,
+    "name": "Weighted Vest Hip Hinge",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand wearing a weight vest.",
+    "execution": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 59,
+    "name": "Weighted Vest Pull-Up",
+    "equipment": [
+      "Weight Vest",
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Wear the weight vest securely and grip the pull-up station with an overhand grip, hands slightly wider than shoulders; hang with arms extended.",
+    "execution": "Pull the torso upward toward the bar by driving elbows down and back, then lower with control to a full hang.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 60,
+    "name": "Goblet Squat",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet about shoulder-width apart, hold the dumbbell at the chest with both hands, and brace the trunk.",
+    "execution": "Lower by flexing the hips and knees while keeping the dumbbell at the chest, then drive through the feet to return.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 61,
+    "name": "Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet about hip-width apart, holding one dumbbell in each hand at your sides. Soften your knees and brace your trunk.",
+    "execution": "Hinge at the hips with a flat back, lowering the dumbbells along your legs until you feel a hamstring stretch, then drive hips forward to stand.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 62,
+    "name": "Barbell Floor Press",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on the floor with knees bent, feet planted, and grip the barbell slightly wider than shoulder width.",
+    "execution": "Lower the bar under control until the upper arms contact the floor, then press upward to extend the elbows without lifting the shoulders.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 63,
+    "name": "Barbell Squat to Shrug",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one barbell with both hands at thigh level.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS",
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 64,
+    "name": "Dumbbell Hip Thrust",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit with upper back against the flat bench, feet flat and planted, dumbbell secured across the hips with both hands.",
+    "execution": "Drive hips upward by extending the hips until the torso and thighs align, squeeze the glutes, then lower under control.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ]
+  },
+  {
+    "n": 65,
+    "name": "Incline Bench Dumbbell Shrug",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands.",
+    "execution": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 66,
+    "name": "Dumbbell Incline Fly",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set the adjustable bench to an incline, lie back, and hold a dumbbell in each hand over your upper chest with palms facing each other and elbows softly bent.",
+    "execution": "With elbows softly bent, arc the dumbbells outward until the chest stretches, then squeeze them back together over the upper chest.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 67,
+    "name": "Weighted Vest Kneeling Good Morning",
+    "equipment": [
+      "Weight Vest",
+      "Nordic Curl Setup"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Kneel with ankles secured under the ankle restraint wearing a weight vest.",
+    "execution": "Hinge at the hips, then extend them to return upright under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 68,
+    "name": "Barbell Sumo Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet wide, toes out; grip bar inside legs with both hands at shoulder width; brace trunk and set back flat.",
+    "execution": "Drive through feet, extend hips and knees together, keep bar close and trunk stable; lower under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK"
+    ]
+  },
+  {
+    "n": 69,
+    "name": "Dumbbell Farmer's Walk",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall holding two dumbbells, one in each hand at your sides. Keep your path clear.",
+    "execution": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+    "primary": [
+      "BACK_CALVES",
+      "FRONT_CALVES",
+      "FRONT_TIBIALIS"
+    ]
+  },
+  {
+    "n": 70,
+    "name": "Dumbbell Lateral Raise",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a dumbbell in each hand at your sides, palms facing the thighs, with a soft elbow bend.",
+    "execution": "Raise the dumbbells out to the sides until the upper arms are near shoulder height, then lower with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 71,
+    "name": "Single-Arm Dumbbell Shrug",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand.",
+    "execution": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 72,
+    "name": "Half-Kneeling Right-Arm Cable Straight-Arm Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand overhead and the pulley high.",
+    "execution": "Draw your straight arm toward your side, moving the handle down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 73,
+    "name": "Cable Pallof Press",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand side-on to an adjustable cable with the attachment at chest height and hold the handle with one hand. Step out until the cable is taut.",
+    "execution": "Press the handle straight out from the chest with one arm. Keep the torso square to resist rotation, then return the handle to the chest under control.",
+    "primary": [
+      "FRONT_ABS",
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 74,
+    "name": "Cable Single Arm Scapular Protraction",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load forward, then reverse without swinging your arm.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 75,
+    "name": "Barbell Sumo Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Take a wide stance over the bar with toes turned out slightly; grip inside the legs, hips back, chest tall, and arms straight.",
+    "execution": "Push the floor away while driving the hips forward to stand tall, then hinge the hips back and lower the bar to the floor under control.",
+    "primary": [
+      "BACK_ADDUCTORS",
+      "BACK_GLUTEAL"
+    ]
+  },
+  {
+    "n": 76,
+    "name": "Single-Arm Dumbbell Farmer's Carry",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall holding one dumbbell in one hand at your side. Keep your path clear.",
+    "execution": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+    "primary": [
+      "BACK_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 77,
+    "name": "Dumbbell Squat to Shrug",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands at thigh level.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS",
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 78,
+    "name": "Bent-Over Barbell Scapular Retraction",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding one barbell with both hands with arms reaching forward.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 79,
+    "name": "Seated Incline Dumbbell Overhead Triceps Extension",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands with elbows bent overhead.",
+    "execution": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 80,
+    "name": "Standing Single-Arm Cable Reverse Fly",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand and the pulley in front.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ]
+  },
+  {
+    "n": 81,
+    "name": "Dumbbell Shrug",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a dumbbell in each hand at your sides, arms relaxed and palms facing your thighs.",
+    "execution": "Elevate both shoulders toward your ears, pause briefly, then lower with control; keep elbows soft and arms still.",
+    "primary": [
+      "BACK_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 82,
+    "name": "Single-Arm Seated Cable Lat Pulldown",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the load down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 83,
+    "name": "Bench Dip",
+    "equipment": [
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Sit at the edge of a flat bench with both hands beside the hips gripping the edge; extend the legs and slide the hips forward clear of the bench.",
+    "execution": "Lower hips by bending elbows until upper arms near parallel to floor, then press back up to full elbow extension.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 84,
+    "name": "Single-Dumbbell Split Squat",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell; place feet in a split stance.",
+    "execution": "Lower with control into a lunge, then drive through the front foot to rise.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 85,
+    "name": "Dumbbell Split Squat to Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at thigh level.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_BICEPS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 86,
+    "name": "Barbell Glute Bridge",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine with knees bent and feet flat. Place the barbell across the hips with the shoulders and feet on the floor.",
+    "execution": "Drive the hips up by extending the hips until the glutes are engaged, then lower the hips under control to the floor.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ]
+  },
+  {
+    "n": 87,
+    "name": "Seated Incline Bench Single-Arm Cable Fly",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 88,
+    "name": "Standing Single-Arm High-to-Low Cable Row",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward and the high pulley in front.",
+    "execution": "Draw your elbow toward your ribs, moving the handle back and down. Reverse the diagonal path under control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 89,
+    "name": "Standing Single-Arm Cable Lat Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the load down, then return with control.",
+    "primary": [
+      "BACK_ADDUCTORS"
+    ]
+  },
+  {
+    "n": 90,
+    "name": "Incline Dumbbell Serratus Punch",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on an inclined bench holding one dumbbell with one hand with arm extended in front of your chest.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load up, then reverse without swinging your arm.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 91,
+    "name": "Barbell Overhead Triceps Extension",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding the barbell with a shoulder-width grip; brace the torso and keep elbows tucked near the head.",
+    "execution": "Extend elbows to press the barbell overhead, then lower under control without flaring the upper arms.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 92,
+    "name": "Dumbbell Romanian Deadlift to Shrug",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands at thigh level.",
+    "execution": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 93,
+    "name": "Pull-Up",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from the pull-up station with a grip that lets the shoulders stay controlled and the torso long.",
+    "execution": "Pull the body toward the station by driving the elbows down and back, then lower with control to a full hang.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 94,
+    "name": "Dumbbell Side Bend",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with feet hip-width apart, hold one dumbbell at the side with a neutral spine and the opposite hand resting on the hip or behind the head.",
+    "execution": "Bend sideways toward the loaded side under control, feel the oblique work, then return to upright before repeating; keep the hips and knees still.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 95,
+    "name": "Single-Arm Dumbbell Curl",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with the working arm hanging at the side, palm forward and upper arm close to the torso.",
+    "execution": "Bend the elbow to bring the dumbbell toward the shoulder while keeping the upper arm still, then lower under control to full elbow extension before repeating.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 96,
+    "name": "Single-Arm Dumbbell Hammer Curl",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell with a neutral grip, palm facing inward and arm extended by your side.",
+    "execution": "Bend the elbow to curl the dumbbell upward while keeping the wrist neutral, then lower under control to the start.",
+    "primary": [
+      "BACK_FOREARM",
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 97,
+    "name": "Dumbbell Reverse Lunge",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a dumbbell in each hand at your sides; brace the trunk and set the feet hip-width apart.",
+    "execution": "Step one foot back and lower the rear knee toward the floor, keeping the front shin vertical; drive through the front foot to return and alternate sides.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 98,
+    "name": "Single-Arm Dumbbell Serratus Punch",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on a flat bench holding one dumbbell with one hand with arm extended in front of your chest.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load up, then reverse without swinging your arm.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 99,
+    "name": "Single-Arm Dumbbell Curl",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell in one hand, arm hanging by your side, palm facing forward, free arm relaxed.",
+    "execution": "Keep your upper arm still against your side and curl the dumbbell up until the forearm is near the upper arm, then lower under control.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 100,
+    "name": "Barbell Reverse Curl",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding the barbell with a pronated grip, hands about shoulder width, arms straight at your sides.",
+    "execution": "Bend the elbows to lift the bar without swinging the torso, then lower it under control to full elbow extension.",
+    "primary": [
+      "BACK_FOREARM",
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 101,
+    "name": "Dumbbell Romanian Deadlift to Biceps Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands at thigh level.",
+    "execution": "Hinge with soft knees to lower the load, then extend your hips to stand. Curl to shoulder height, then straighten your elbows while standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 102,
+    "name": "Dumbbell Overhead Triceps Extension",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding one dumbbell with both hands, arms extended overhead.",
+    "execution": "Bend elbows to lower the dumbbell behind the head, then extend elbows to raise it, keeping upper arms still.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 103,
+    "name": "Single-Dumbbell Lateral Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright with dumbbell held in one hand, arm relaxed at side; brace core before raising.",
+    "execution": "Abduct the working shoulder to raise the dumbbell out to the side, then lower with control. Reset each repetition.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 104,
+    "name": "Single-Arm Cable Scapular Protraction",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load forward, then reverse without swinging your arm.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 105,
+    "name": "Nordic Hamstring Curl",
+    "equipment": [
+      "Nordic Curl Setup"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Kneel on a pad with ankles securely restrained by the Nordic setup and hips extended.",
+    "execution": "Lower the torso forward slowly by controlling knee extension, then pull back with the hamstrings to return to kneeling.",
+    "primary": [
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 106,
+    "name": "Dumbbell Pullover",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench holding one dumbbell with both hands at a single grip, arms extended over the chest.",
+    "execution": "Keeping a slight elbow bend, lower the dumbbell behind the head until you feel a stretch, then pull it back over the chest.",
+    "primary": [
+      "BACK_UPPER_BACK",
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 107,
+    "name": "Standing Single-Arm Cable Chest Fly",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 108,
+    "name": "Weighted Vest Straight-Arm Pull-Up",
+    "equipment": [
+      "Weight Vest",
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from the pull-up bar with both hands wearing a weight vest.",
+    "execution": "With straight arms, draw your upper arms toward your torso to lift your body, then lower yourself with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 109,
+    "name": "Barbell Front Raise",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one barbell with both hands.",
+    "execution": "Raise your arms in front of you, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 110,
+    "name": "Kneeling Cable Rotation to the Right",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel tall with torso neutral and pulley at chest height to your left. Hold a rope end in each hand at arm's length straight ahead with the cable taut.",
+    "execution": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 111,
+    "name": "Ring Row",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 112,
+    "name": "Weighted Vest Squat",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand with feet shoulder-width apart, toes slightly turned out, and wear the weight vest snug against the torso.",
+    "execution": "Brace the trunk, sit the hips back and down, then drive through the feet to stand tall.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 113,
+    "name": "Barbell Clean",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 114,
+    "name": "Dumbbell Calf Raise",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding a dumbbell in each hand at the sides, feet hip-width apart, with the ankles free to move through plantarflexion and dorsiflexion.",
+    "execution": "Press through the forefeet to raise the heels, pause briefly at the top, then lower under control to the starting position.",
+    "primary": [
+      "BACK_CALVES"
+    ]
+  },
+  {
+    "n": 115,
+    "name": "Single-Arm Bent-Over Dumbbell Reverse Fly",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding one dumbbell with one hand.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ]
+  },
+  {
+    "n": 116,
+    "name": "Dumbbell Side Bend",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width apart, holding a dumbbell in one hand at your side. Keep your chest tall and core braced.",
+    "execution": "Bend sideways toward the dumbbell, lowering it along your leg, then return to standing tall using your obliques.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 117,
+    "name": "Barbell Reverse Curl",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding the barbell with a pronated grip, hands shoulder-width, arms extended and wrists neutral.",
+    "execution": "Curl the barbell toward the shoulders by bending the elbows, keeping the wrists neutral, then lower under control.",
+    "primary": [
+      "FRONT_BICEPS",
+      "FRONT_FOREARM"
+    ]
+  },
+  {
+    "n": 118,
+    "name": "Dumbbell Front Squat",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet shoulder-width apart, holding a dumbbell at each shoulder with elbows pointing forward.",
+    "execution": "Lower the hips and knees together while keeping the chest tall, then drive through the feet to stand.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 119,
+    "name": "Seated Single-Arm Dumbbell Lateral Raise",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one dumbbell with one hand.",
+    "execution": "Raise your arm out to the side with a soft elbow, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 120,
+    "name": "Weighted Vest Nordic Hamstring Curl",
+    "equipment": [
+      "Weight Vest",
+      "Nordic Curl Setup"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Kneel with ankles secured under the ankle restraint wearing a weight vest.",
+    "execution": "Lean forward from the knees with hips straight, then flex the knees to pull yourself upright under control.",
+    "primary": [
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 121,
+    "name": "Standing Single-Arm Cable Lat Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+    "primary": [
+      "BACK_ADDUCTORS"
+    ]
+  },
+  {
+    "n": 122,
+    "name": "Weighted Vest Squat",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand with feet roughly shoulder-width and toes slightly out. Wear the weight vest snug against the torso.",
+    "execution": "Sit hips down and back, keep the torso braced, then drive through the whole foot to stand tall.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 123,
+    "name": "Barbell Front Squat",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Place a barbell across the front of the shoulders while standing inside a squat rack. Brace the trunk and position the feet to support the descent.",
+    "execution": "Squat down under control, then drive through the feet to stand, keeping the bar racked on the front of the shoulders and the trunk braced.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 124,
+    "name": "Dumbbell Shrug",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a dumbbell in each hand at your sides, arms straight, feet flat and body braced.",
+    "execution": "Lift the shoulders toward the ears, pause briefly, then lower under control to the starting position. Repeat.",
+    "primary": [
+      "BACK_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 125,
+    "name": "Cable Wood Chop",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with torso neutral and pulley at chest height to your left. Hold the handle in your left hand at arm's length straight ahead with the cable taut.",
+    "execution": "",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 126,
+    "name": "Weighted Vest Standing Calf Raise",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand wearing a weight vest.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "FRONT_CALVES"
+    ]
+  },
+  {
+    "n": 127,
+    "name": "Dumbbell Front Raise",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall, hold one dumbbell in each hand with an overhand grip, arms extended in front of the thighs, elbows slightly soft.",
+    "execution": "Raise both dumbbells forward to shoulder height with soft elbows, then lower under control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 128,
+    "name": "Single-Dumbbell Hip Thrust",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on the floor with the upper back against the flat bench, knees bent, and a dumbbell held against the hips with both hands.",
+    "execution": "Drive through the heels to extend the hips until the torso and thighs align, then lower under control and repeat.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ]
+  },
+  {
+    "n": 129,
+    "name": "Barbell Pendlay Row",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set feet hip-width, hinge until torso is near parallel, grip the barbell with hands just outside the knees, arms straight, shoulders over the bar.",
+    "execution": "Pull the bar explosively toward the lower chest while keeping the torso fixed; return it to the floor and reset the hinge before each repetition.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 130,
+    "name": "Barbell Glute Bridge",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine with shoulders on floor, bar over hips, knees bent and feet planted.",
+    "execution": "Drive hips up through glutes to full extension, squeezing at top, then lower with control.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ]
+  },
+  {
+    "n": 131,
+    "name": "Dumbbell Floor Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie on the floor with knees bent, holding a dumbbell in each hand above the chest with palms facing the feet and elbows bent.",
+    "execution": "Lower dumbbells until upper arms touch floor, press up to full extension without bouncing elbows.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 132,
+    "name": "Ab Wheel Rollout",
+    "equipment": [
+      "Ab Wheel"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Kneel with the ab wheel under shoulders, grip it with both hands, and set a neutral spine before moving.",
+    "execution": "Roll the wheel forward slowly while keeping the spine neutral, then pull back to the kneeling start with controlled trunk and shoulder effort.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 133,
+    "name": "Standing Barbell Reverse Wrist Curl",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one barbell with both hands with forearms level and palms down.",
+    "execution": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+    "primary": [
+      "BACK_FOREARM"
+    ]
+  },
+  {
+    "n": 134,
+    "name": "Cable Straight Arm Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing high pulley, grip rope with both hands, wrists neutral, elbows softly bent.",
+    "execution": "Keep arms straight, pull rope down to thighs using shoulder extension and scapula depression.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 135,
+    "name": "Dumbbell Prone Bench Row",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on a flat bench holding two dumbbells with both hands with arms reaching forward.",
+    "execution": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 136,
+    "name": "Dumbbell Lateral Raise",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with feet planted, arms at sides, and a dumbbell in each hand with a neutral grip.",
+    "execution": "Keeping a slight elbow bend, abduct the arms out to the sides until the dumbbells reach shoulder height, then lower with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 137,
+    "name": "Weighted Vest Incline Plank",
+    "equipment": [
+      "Weight Vest",
+      "Adjustable Bench"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Start in a plank with both hands on a flat bench and toes on the floor wearing a weight vest.",
+    "execution": "Brace your trunk and keep your spine neutral without moving. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 138,
+    "name": "Incline Bench Dumbbell Lateral Raise",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands.",
+    "execution": "Raise your arms out to the sides with soft elbows, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 139,
+    "name": "Dumbbell Front Raise",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet planted, hold a dumbbell in each hand at your sides, palms facing inward or backward, and brace your torso.",
+    "execution": "Raise the dumbbells forward and upward with controlled shoulder flexion, then lower them back to your sides.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 140,
+    "name": "Dumbbell Rear Delt Fly",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet shoulder-width, hinge slightly at hips, hold a dumbbell in each hand with palms facing each other and arms hanging just outside thighs.",
+    "execution": "Raise dumbbells out and slightly back by moving upper arms away from torso, keeping elbows slightly bent; pause, then lower under control.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ]
+  },
+  {
+    "n": 141,
+    "name": "Incline Bench Single-Arm Cable Pulldown",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the load down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 142,
+    "name": "Single-Arm Seated Cable Lat Pulldown",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 143,
+    "name": "Ab Wheel Plank",
+    "equipment": [
+      "Ab Wheel"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Kneel with both hands on the ab wheel on the floor ahead and your trunk extended.",
+    "execution": "Brace your trunk and keep your spine neutral without moving. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 144,
+    "name": "Hanging Leg Raise",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Grip the pull-up station handles and hang with arms straight, shoulders set down, and body still.",
+    "execution": "Curl the pelvis and lift the legs under control, then lower with control until the body is straight again.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 145,
+    "name": "Prone Dumbbell Row",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on a flat bench holding two dumbbells with both hands with arms reaching forward.",
+    "execution": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 146,
+    "name": "Ring Dip",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Support on rings with arms straight, shoulders depressed, rings turned out; keep body steady.",
+    "execution": "Lower with controlled elbow bend until upper arms near parallel, then press up by extending elbows and flexing shoulders.",
+    "primary": [
+      "FRONT_CHEST",
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 147,
+    "name": "Dumbbell Deadlift",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding a dumbbell in each hand, palms facing you, feet about hip width.",
+    "execution": "Hinge at the hips with a slight knee bend, lower the dumbbells along your legs, then drive hips forward to stand tall.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 148,
+    "name": "Incline Push-Up",
+    "equipment": [
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Place hands on the inclined bench, body straight in plank, feet on the floor.",
+    "execution": "Lower the chest toward the bench, then press back up to the start.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 149,
+    "name": "Dumbbell Split Squat to Shrug",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at thigh level.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then lift your shoulders toward your ears. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS",
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 150,
+    "name": "Single-Arm Cable Straight-Arm Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your straight arm toward your side, moving the load down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 151,
+    "name": "Kneeling Cable Pallof Hold",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Kneel tall with torso neutral and pulley at chest height to your left. Hold a rope end in each hand at arm's length straight ahead with the cable taut.",
+    "execution": "Hold the load still at chest height. Keep hips and shoulders square as the cable pulls sideways.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 152,
+    "name": "Barbell Romanian Deadlift to Shrug",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one barbell with both hands at thigh level.",
+    "execution": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 153,
+    "name": "Dumbbell Incline Fly",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie back on the incline bench holding a dumbbell in each hand above the chest with palms facing inward and elbows slightly bent.",
+    "execution": "Lower dumbbells out to the sides with slight elbow bend until chest stretches, then squeeze back together above the chest.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 154,
+    "name": "Weighted Vest Ring Push-Up",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Wear vest, grip one ring in each hand, set prone with arms extended and body braced.",
+    "execution": "Lower chest between rings with elbows tracking back, then press rings apart to full extension while keeping trunk rigid.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 155,
+    "name": "Cable Single-Arm Lat Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 156,
+    "name": "Barbell Overhead Triceps Extension",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with the barbell gripped at shoulder width and raised overhead; keep elbows pointing forward and upper arms close to the head.",
+    "execution": "Allow the elbows to bend so the bar lowers behind the head, then extend the elbows to return the bar overhead without moving the upper arms.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 157,
+    "name": "Seated Spin Bike Cycling",
+    "equipment": [
+      "Spin Bike"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Sit with both feet on the machine pedals.",
+    "execution": "Alternate legs through smooth pedal strokes.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 158,
+    "name": "Seated Dumbbell Shoulder Press",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding two dumbbells with both hands at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 159,
+    "name": "Single-Leg Romanian Deadlift with Ring Support",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand on one leg with one hand lightly on rings.",
+    "execution": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 160,
+    "name": "Dumbbell Curl to Overhead Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands at thigh level.",
+    "execution": "Curl the load to shoulder height, then press overhead. Lower under control to the start.",
+    "primary": [
+      "FRONT_BICEPS",
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 161,
+    "name": "Single-Leg Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand on one leg holding two dumbbells with both hands.",
+    "execution": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 162,
+    "name": "Single-Leg Dumbbell Calf Raise",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand on one leg holding two dumbbells with both hands.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES"
+    ]
+  },
+  {
+    "n": 163,
+    "name": "Weighted Vest Ring Straight-Arm Pull-Up",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from rings with both hands wearing a weight vest.",
+    "execution": "With straight arms, draw your upper arms toward your torso to lift your body, then lower yourself with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 164,
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing away from a flat bench, grip one dumbbell, and place the top of your rear foot on the bench with your front foot far enough forward.",
+    "execution": "Descend by flexing the front knee and hip, then extend both to drive through the front foot; keep the torso stable and the front knee tracking with the toes.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 165,
+    "name": "Weighted Vest Ab Wheel Plank",
+    "equipment": [
+      "Weight Vest",
+      "Ab Wheel"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Kneel with both hands on the ab wheel on the floor ahead and your trunk extended wearing a weight vest.",
+    "execution": "Brace your trunk and keep your spine neutral without moving. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 166,
+    "name": "Cable Single Arm Reverse Fly",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward at chest height and the pulley in front.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ]
+  },
+  {
+    "n": 167,
+    "name": "Barbell Overhead Press",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width apart, bar resting on the front of the shoulders with a full grip, elbows slightly ahead of the bar.",
+    "execution": "Brace the trunk and press the bar overhead by flexing the shoulders and extending the elbows, then lower under control to the shoulders.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 168,
+    "name": "Seated Incline Bench Cable Rope Scapular Retraction",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load back, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 169,
+    "name": "Barbell Bench Press",
+    "equipment": [
+      "Barbell",
+      "Squat Rack",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench with feet planted. Grip the barbell slightly wider than shoulder width, unrack, and lower it toward the chest with control.",
+    "execution": "Press the barbell upward by driving through the chest and extending the elbows, keeping the shoulders retracted and the bar path steady.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 170,
+    "name": "Barbell Standing Calf Raise",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand after unracking the bar with the barbell across your upper back.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES"
+    ]
+  },
+  {
+    "n": 171,
+    "name": "Barbell Shrug",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding a barbell with both hands at shoulder width, arms extended, torso upright.",
+    "execution": "Elevate the shoulder blades toward the ears, pause briefly, then lower under control until arms are extended; repeat.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 172,
+    "name": "Barbell Close-Grip Bench Press",
+    "equipment": [
+      "Barbell",
+      "Squat Rack",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench under a racked barbell. Grip the bar narrowly with both hands, then unrack it over the chest.",
+    "execution": "Lower the bar with both hands to the lower chest, elbows tucked, then press up until arms extend.",
+    "primary": [
+      "FRONT_CHEST",
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 173,
+    "name": "Ring-Assisted Squat",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand with one hand lightly on rings.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 174,
+    "name": "Barbell Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width under the bar, grip just outside legs, brace trunk, and set hips and chest before lifting.",
+    "execution": "Drive through floor, extend hips and knees together, keep bar close and back neutral, return by hinging.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 175,
+    "name": "Barbell Hip Thrust",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on the floor with the flat bench behind you, shoulders against its edge, and a barbell across your hips.",
+    "execution": "Drive your hips upward by extending them until your torso and thighs align, then lower with control.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ]
+  },
+  {
+    "n": 176,
+    "name": "Barbell Clean",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, bar over midfoot, grip just outside knees, chest up, back flat.",
+    "execution": "Drive through legs, extend hips and knees, shrug and pull bar close, catch on shoulders in partial squat, stand.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_TRAPEZIUS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 177,
+    "name": "Barbell Skull Crusher",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat adjustable bench, grip the barbell with both hands, and position the upper arms so the elbows point upward.",
+    "execution": "Keep the upper arms still and extend the elbows to raise the bar, then lower under control without letting the elbows drift.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 178,
+    "name": "Barbell Back Squat",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set the bar across your upper back in the rack, grip it evenly, and step back with feet about shoulder-width apart.",
+    "execution": "Lower the hips and knees together, then drive through the feet to stand tall, keeping the trunk braced and the bar balanced over the feet.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 179,
+    "name": "Seated Two-Handed Dumbbell Front Raise",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one dumbbell with both hands.",
+    "execution": "Raise your arms in front of you, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 180,
+    "name": "Single-Dumbbell Lateral Lunge",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell at your chest with both hands or at your side with one hand; feet together.",
+    "execution": "Step laterally into a lunge, sit the hips back and keep the trailing leg straight; push off the bent leg to return and alternate sides.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_ADDUCTORS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 181,
+    "name": "Standing Dumbbell Calf Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with both hands.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES"
+    ]
+  },
+  {
+    "n": 182,
+    "name": "Single-Dumbbell Reverse Lunge",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell. Grip it securely; feet alone bear the body.",
+    "execution": "Step one foot back and lower under control, then drive through the front foot to return. Reset before repeating; alternate legs.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 183,
+    "name": "Weighted Vest Ring Push-Up",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Wear the vest, grip one ring in each hand, and extend into a rigid plank with rings under the shoulders.",
+    "execution": "Lower the chest between the rings with elbows tracking back, then press by driving the rings together while keeping the body rigid.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 184,
+    "name": "Incline Bench Dumbbell Front Raise",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench holding two dumbbells with both hands.",
+    "execution": "Raise your arms in front of you, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 185,
+    "name": "Barbell Overhead Press",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in the rack with bar at shoulder height, grip slightly wider than shoulders, and brace the trunk.",
+    "execution": "Brace the trunk, press the bar overhead until elbows lock, then lower it under control to the shoulders.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 186,
+    "name": "Standing Single-Arm Cable Chest Press",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand at chest level and the pulley behind you.",
+    "execution": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 187,
+    "name": "Dumbbell Incline Row",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie chest on incline bench, a dumbbell in each hand hanging below shoulders.",
+    "execution": "Pull both dumbbells toward hips, driving elbows back and squeezing shoulder blades together.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 188,
+    "name": "Single-Arm Dumbbell Bent-Over Row",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding one dumbbell with one hand with arm reaching forward.",
+    "execution": "Draw your elbow back toward your ribs, moving the load up, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 189,
+    "name": "Single-Arm Cable Straight-Arm Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your straight arm toward your side, moving the handle down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 190,
+    "name": "Dumbbell Skull Crusher",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie flat on a bench, hold a dumbbell in each hand over the chest with palms facing each other, and angle the upper arms slightly back.",
+    "execution": "Keep the upper arms still, lower the dumbbells toward the forehead by bending the elbows, then extend the elbows to return to the start.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 191,
+    "name": "Dumbbell Hammer Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding a dumbbell in each hand, arms at the sides, palms facing each other.",
+    "execution": "Curl both dumbbells with elbows fixed, keeping palms facing each other and squeezing at the top.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 192,
+    "name": "Straight-Arm Pull-Up",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from the pull-up bar with both hands.",
+    "execution": "With straight arms, draw your upper arms toward your torso to lift your body, then lower yourself with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 193,
+    "name": "Dumbbell Calf Raise",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding a dumbbell in each hand with arms at your sides and feet hip-width apart.",
+    "execution": "Raise both heels by plantarflexing the ankles, then lower under control. Repeat for the prescribed repetitions.",
+    "primary": [
+      "FRONT_CALVES"
+    ]
+  },
+  {
+    "n": 194,
+    "name": "Seated Single-Arm Dumbbell Reverse Wrist Curl",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one dumbbell with one hand with forearm level and palm down.",
+    "execution": "Lift the back of your hand toward your forearm, moving the load up, then return with control.",
+    "primary": [
+      "BACK_FOREARM"
+    ]
+  },
+  {
+    "n": 195,
+    "name": "Single-Arm Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand.",
+    "execution": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 196,
+    "name": "Dumbbell Turkish Get-Up",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine with one dumbbell held straight above the shoulder; bend the same-side knee, keep the other leg flat and arm angled out for support.",
+    "execution": "Roll to the forearm then hand, bridge the hips, sweep the straight leg under, rise to stand, then reverse each phase with control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_ABS",
+      "FRONT_OBLIQUES",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 197,
+    "name": "Weighted Vest Reverse Lunge",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand tall with the weighted vest snug; step one foot backward into a split stance with torso upright.",
+    "execution": "Lower by bending both knees until the rear knee nears the floor, then drive through the front foot to stand; alternate legs.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 198,
+    "name": "Single-Arm Dumbbell Reverse Wrist Curl",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand with forearm level and palm down.",
+    "execution": "Lift the back of your hand toward your forearm, moving the load up, then return with control.",
+    "primary": [
+      "BACK_FOREARM"
+    ]
+  },
+  {
+    "n": 199,
+    "name": "Pull-Up",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Grip the bar with both hands, hang at full arm extension, brace core and set shoulders.",
+    "execution": "Pull elbows down toward ribs to raise body until chin clears bar, then lower with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 200,
+    "name": "Prone Dumbbell Scapular Retraction",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on an inclined bench holding two dumbbells with both hands with arms reaching forward.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 201,
+    "name": "Single-Arm Cable Diagonal Chest Press",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand at chest level and the high pulley behind you.",
+    "execution": "Press the load forward and down from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 202,
+    "name": "Hanging Knee Raise",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from the pull-up station with arms extended and shoulders set, body still before each rep.",
+    "execution": "Raise the knees by flexing hips and curling the pelvis, then lower with control to the starting hang.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 203,
+    "name": "Weighted Vest Reverse Lunge",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Wear vest snugly; stand tall with feet hip-width and brace torso.",
+    "execution": "Step back, lower both knees, then drive through front foot to return; alternate legs.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 204,
+    "name": "Barbell Pendlay Row",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width and bar over midfoot. Hinge at hips until torso is near parallel, grip the bar outside the knees with both hands, and brace.",
+    "execution": "Drive both feet down, pull bar explosively to lower chest with elbows back, then lower under control to floor while keeping torso bent.",
+    "primary": [
+      "BACK_LOWER_BACK",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 205,
+    "name": "Barbell Curl",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding the barbell with both hands at shoulder width, arms extended downward, elbows close to the sides.",
+    "execution": "Curl the bar upward by bending the elbows while keeping the upper arms stationary, then lower under control to the start.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 206,
+    "name": "Dumbbell Front Squat",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding a dumbbell pair at the front of the shoulders with elbows pointing down, feet stable, and trunk braced.",
+    "execution": "Squat down under control, knees tracking over toes, then drive through the feet to stand tall while keeping the dumbbells braced at the shoulders.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 207,
+    "name": "Seated Single-Arm Dumbbell Palms-Up Wrist Curl",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one dumbbell with one hand with forearm level and palm up.",
+    "execution": "Curl your palm toward your forearm, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_FOREARM"
+    ]
+  },
+  {
+    "n": 208,
+    "name": "Barbell Reverse Lunge",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with the barbell across the shoulders in a squat rack, brace the trunk, and set the feet hip-width apart.",
+    "execution": "Step one leg back, lower until both knees bend comfortably, then drive through the front foot to return to standing; alternate sides.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 209,
+    "name": "Elevated Ring Row",
+    "equipment": [
+      "Rings",
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Set rings at chest height, grip with palms neutral, and elevate heels on the bench so the body angles back with arms straight.",
+    "execution": "Squeeze shoulder blades, pull the chest to the rings by driving elbows back, pause, then lower with control to full arm extension.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 210,
+    "name": "Cable Rope Scapular Retraction",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load back, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 211,
+    "name": "Single-Dumbbell Hip Thrust",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on the floor with upper back on the flat bench and feet planted. Place the dumbbell securely across the hips with hands gripping it.",
+    "execution": "Drive through heels and squeeze glutes to lift hips until torso and thighs align, then lower with control while gripping.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ]
+  },
+  {
+    "n": 212,
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing away from a flat bench, place the rear foot on it, and hold one dumbbell at the chest with one hand.",
+    "execution": "Lower the rear knee toward the floor by bending both knees, then drive through the front foot to stand and reset each rep.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 213,
+    "name": "Hanging Knee Raise",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Grip the pull-up station overhead with both hands and hang with the body extended.",
+    "execution": "Brace the trunk, flex the hips and trunk to raise the knees, then lower under control for each repetition.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 214,
+    "name": "Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench with feet planted, retract and depress the scapulae, and hold a dumbbell in each hand over the chest with elbows slightly bent.",
+    "execution": "Press both dumbbells upward over the chest while keeping wrists neutral and shoulder blades retracted and depressed, then lower under control to chest level.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 215,
+    "name": "Single-Arm Cable Triceps Pushdown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with elbow bent and the pulley high.",
+    "execution": "Straighten your elbow without moving your upper arm, moving the load down, then return with control.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 216,
+    "name": "Standing Calf Raise with One-Hand Ring Support",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand with one hand lightly on rings.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES"
+    ]
+  },
+  {
+    "n": 217,
+    "name": "Single-Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell with one hand; brace trunk and soften knees.",
+    "execution": "Hinge at hips, lower dumbbell along leg, then extend hips to stand tall.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 218,
+    "name": "Goblet Squat",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet shoulder-width apart, toes slightly out. Hold a dumbbell vertically against your chest with both hands, elbows tucked.",
+    "execution": "Sit hips down and back, let knees track over toes, and drive through the whole foot to stand tall. Keep chest up and dumbbell close.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 219,
+    "name": "Dumbbell Lateral Lunge",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a dumbbell in each hand at your sides, feet hip-width apart and toes forward.",
+    "execution": "Step laterally into a lunge, lowering hips as the trailing leg stays extended, then push back to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 220,
+    "name": "Single-Arm Cable Triceps Pushdown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with elbow bent and the pulley high.",
+    "execution": "Straighten your elbow without moving your upper arm, moving the handle down, then return with control.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 221,
+    "name": "Seated Incline Bench Single-Arm Cable Serratus Punch",
+    "equipment": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand with arm extended in front of your chest and the pulley behind you.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load forward, then reverse without swinging your arm.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 222,
+    "name": "Standing Barbell Calf Raise",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one barbell with both hands.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES",
+      "FRONT_CALVES"
+    ]
+  },
+  {
+    "n": 223,
+    "name": "Cable Single Arm Scapular Retraction",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load back, then reverse without swinging your arm.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 224,
+    "name": "Ring Chin-Up",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from both rings with a two-hand grip, arms extended, shoulders engaged down.",
+    "execution": "Pull chest toward rings using shoulder extension and elbow flexion, then lower with control.",
+    "primary": [
+      "BACK_LOWER_BACK",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 225,
+    "name": "Ring-Assisted Single-Leg Romanian Deadlift",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand on one leg with one hand lightly on rings.",
+    "execution": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 226,
+    "name": "Single-Arm Dumbbell Split Squat",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot holding one dumbbell with one hand.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 227,
+    "name": "Seated Barbell Reverse Wrist Curl",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one barbell with both hands with forearms level and palms down.",
+    "execution": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+    "primary": [
+      "BACK_FOREARM"
+    ]
+  },
+  {
+    "n": 228,
+    "name": "Dumbbell Pullover",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench with both hands on one dumbbell, arms extended over the chest and feet planted.",
+    "execution": "Keeping elbows softly bent, lower the dumbbell behind the head as far as comfortable, then return it over the chest.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 229,
+    "name": "Dumbbell Reverse Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding a dumbbell in each hand with palms facing down and elbows close to the torso.",
+    "execution": "Curl the dumbbells upward by bending the elbows while keeping the upper arms still; lower under control to the start.",
+    "primary": [
+      "FRONT_BICEPS",
+      "FRONT_FOREARM"
+    ]
+  },
+  {
+    "n": 230,
+    "name": "Ring Dip",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 231,
+    "name": "Hanging Knee Hold",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Hang from rings with both hands with your thighs raised in front.",
+    "execution": "Keep your hips flexed and your legs still. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 232,
+    "name": "Cable Rope Pushdown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing the cable stack, feet planted, grasp the rope with both hands at chest height, elbows tucked.",
+    "execution": "Extend elbows to push the rope down until arms straight, then return under control without flaring elbows.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 233,
+    "name": "Incline Bench Dumbbell Rear Delt Fly",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on an inclined bench holding two dumbbells with both hands.",
+    "execution": "Keep a slight bend in your elbows fixed. Sweep your upper arms outward and back at chest height, then reverse under control.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ]
+  },
+  {
+    "n": 234,
+    "name": "Single-Arm Incline Dumbbell Fly",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on an inclined bench holding one dumbbell with one hand.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 235,
+    "name": "Standing Cable Trunk Rotation",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with torso neutral and pulley at chest height to your left. Hold a rope end in each hand at arm's length straight ahead with the cable taut.",
+    "execution": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 236,
+    "name": "Cable Single-Arm Row",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Draw your elbow back toward your ribs, moving the handle back, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 237,
+    "name": "Ring-Assisted Single-Leg Calf Raise",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand on one leg with one hand lightly on rings.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES"
+    ]
+  },
+  {
+    "n": 238,
+    "name": "Dumbbell Bent-Over Row",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, hinge at the hips until torso is angled, knees softly bent, hold a dumbbell in each hand with arms straight and palms facing in.",
+    "execution": "",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 239,
+    "name": "Dumbbell Wrist Extension",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel holding two dumbbells with both hands with forearms level and palms down.",
+    "execution": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+    "primary": [
+      "BACK_FOREARM"
+    ]
+  },
+  {
+    "n": 240,
+    "name": "Barbell Split Squat",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set a barbell across the upper back in a rack, take a split stance, and lower into a split squat.",
+    "execution": "Descend under control, keep the front foot planted, then drive through the front leg to rise and reset each rep.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 241,
+    "name": "Single-Dumbbell Front Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall and grip one dumbbell with both hands in front of thighs.",
+    "execution": "Raise the dumbbell in front to shoulder height, then lower under control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 242,
+    "name": "Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet under the hips and hold a dumbbell in each hand at the sides. Brace the trunk and set a slight knee bend.",
+    "execution": "Push the hips back while the dumbbells travel close to the legs, then drive the hips forward to return to standing tall.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 243,
+    "name": "Two-Handed Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on a flat bench holding one dumbbell with both hands at chest level.",
+    "execution": "Press the load up from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 244,
+    "name": "Cable Straight Arm Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand facing the high pulley, hold the rope with both hands, and set the elbows nearly straight before starting the pull.",
+    "execution": "Keep elbows nearly straight, pull the rope down toward the hips by driving the shoulders into extension, then return the rope along the same path with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 245,
+    "name": "Two-Handed Bent-Over Dumbbell Row",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding one dumbbell with both hands with arms reaching forward.",
+    "execution": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 246,
+    "name": "Weighted Vest Walk",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall wearing a secured weight vest with a clear path ahead.",
+    "execution": "Walk forward with steady alternating steps while keeping your trunk upright.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_CALVES",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 247,
+    "name": "Weighted Vest Ring Dip",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from rings with a neutral grip while wearing the weighted vest; set shoulders down and keep elbows slightly turned out.",
+    "execution": "Lower under control until the upper arms are near parallel, then press through the rings to extend the elbows and return to the start.",
+    "primary": [
+      "FRONT_CHEST",
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 248,
+    "name": "Half-Kneeling Right-Arm Cable Straight-Arm Pulldown",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand overhead and the pulley high.",
+    "execution": "Draw your straight arm toward your side, moving the load down, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 249,
+    "name": "Bent-Over Dumbbell Scapular Retraction",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding two dumbbells with both hands with arms reaching forward.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 250,
+    "name": "Single-Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, hold one dumbbell at thigh with both hands, soft knees, neutral spine.",
+    "execution": "Push hips back while lowering dumbbell along legs; stop when hamstrings stretch, then drive hips forward.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 251,
+    "name": "Dumbbell Reverse Lunge",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell in each hand at your sides, feet hip-width apart.",
+    "execution": "Step back into a lunge, lower until both knees bend, then drive through the front foot to return.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 252,
+    "name": "Dumbbell Suitcase Squat",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 253,
+    "name": "Barbell Bent-Over Row",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet planted, hinge at the hips to lean the torso forward, and grip the barbell with both hands.",
+    "execution": "Pull the barbell toward the torso by driving the elbows back, then lower it under control to the start each repetition.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 254,
+    "name": "Barbell Split Squat",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in split stance under racked bar, bar across shoulders; rear heel lifted.",
+    "execution": "Lower rear knee toward floor, then drive through front foot to extend hip and knee.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 255,
+    "name": "Single-Arm Cable Scapular Retraction",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade toward your spine to move the load back, then reverse without swinging your arm.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 256,
+    "name": "Barbell Reverse Lunge",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall under bar in rack, bar across shoulders, feet hip-width; grip with both hands.",
+    "execution": "Step back, lower front knee toward floor, then drive through front foot to stand; alternate legs.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 257,
+    "name": "Single-Arm Dumbbell Row",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward with soft knees and support one side of the torso on the flat bench; hold one dumbbell with one hand, arm hanging toward the floor.",
+    "execution": "Draw the elbow back along the torso while the shoulder blade retracts, return the dumbbell to the hanging position, and keep the trunk braced throughout.",
+    "primary": [
+      "BACK_LOWER_BACK",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 258,
+    "name": "Supine Dumbbell Scapular Protraction",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on the floor holding two dumbbells with both hands with arms extended in front of your chest.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades away from your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 259,
+    "name": "Dumbbell Squat to Biceps Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands at thigh level.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_BICEPS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 260,
+    "name": "Single-Leg Single-Dumbbell Calf Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand on one leg holding one dumbbell with one hand.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES"
+    ]
+  },
+  {
+    "n": 261,
+    "name": "Single-Leg Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand on one leg holding a dumbbell in the opposite hand, with a soft knee and neutral spine.",
+    "execution": "Hinge at the hip, letting the free leg extend behind as the dumbbell lowers, then drive the hip forward to stand.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 262,
+    "name": "Dumbbell Overhead Triceps Extension",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell overhead with both hands, elbows bent and close to the head.",
+    "execution": "Extend both elbows to raise the dumbbell overhead, then lower under control to the start.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 263,
+    "name": "Seated Single-Arm Dumbbell Front Raise",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one dumbbell with one hand.",
+    "execution": "Raise your arm in front of you, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 264,
+    "name": "Barbell Z Press",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit tall on the floor with legs extended, holding one barbell with both hands at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 265,
+    "name": "Standing Single-Arm Cable Row",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 266,
+    "name": "Dumbbell Biceps Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding a dumbbell in each hand with arms extended downward, palms facing forward.",
+    "execution": "Curl the dumbbells by bending the elbows while keeping the upper arms still; lower under control to full elbow extension.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 267,
+    "name": "Hanging Leg Raise",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Grip the pull-up station handles and hang with arms extended, shoulders set down, and legs together without swinging.",
+    "execution": "Curl the pelvis upward and lift the legs through trunk and hip flexion; lower under control to a full hang for each repetition.",
+    "primary": [
+      "FRONT_ABS",
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 268,
+    "name": "Single-Dumbbell Shrug",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with both hands.",
+    "execution": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 269,
+    "name": "Standing Dumbbell Overhead Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 270,
+    "name": "Barbell Bench Press",
+    "equipment": [
+      "Barbell",
+      "Squat Rack",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench under the racked barbell. Grip the bar slightly wider than shoulder width and place feet on the floor.",
+    "execution": "Unrack the bar, lower it with control to the chest, then press it upward until arms are extended. Reset at the top for each repetition.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 271,
+    "name": "Barbell Stiff-Legged Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width apart, barbell over midfoot, grip the bar with hands outside the legs, and brace the trunk.",
+    "execution": "Hinge at the hips, lower the bar along the legs with a neutral spine, then drive hips forward to stand.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 272,
+    "name": "Barbell Good Morning",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set the bar across the upper back in a rack, step out, and stand with feet hip-width and knees softly bent.",
+    "execution": "Hinge at the hips, keeping the bar on the shoulders and the trunk braced, then drive the hips forward to return upright.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 273,
+    "name": "Single-Arm Dumbbell Reverse Fly",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding one dumbbell with one hand.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 274,
+    "name": "Incline Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set the bench to an incline and sit with your back supported. Hold a dumbbell in each hand at chest level with palms facing forward.",
+    "execution": "Press both dumbbells upward and slightly inward until your arms are extended, then lower them under control to chest level.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 275,
+    "name": "Dumbbell Floor Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on the floor holding a dumbbell in each hand over the chest with elbows bent and wrists neutral.",
+    "execution": "Press the dumbbells upward over the chest until the arms are straight, then lower with control until the upper arms lightly contact the floor.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 276,
+    "name": "Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench holding a dumbbell in each hand at chest level, palms facing forward and feet planted.",
+    "execution": "Press both dumbbells upward over the chest until the arms are extended, then lower them under control to chest level. Repeat for the intended repetitions.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 277,
+    "name": "Single-Dumbbell Split Squat",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance holding one dumbbell at one hand; brace trunk and set feet hip-width apart.",
+    "execution": "",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 278,
+    "name": "Single-Arm Dumbbell Floor Fly",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on the floor holding one dumbbell with one hand.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 279,
+    "name": "Weighted Vest Ring Dip",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Support on rings with arms straight and feet off the floor.",
+    "execution": "Lower with elbows bending until chest is near ring height, then press back to straight arms.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 280,
+    "name": "Dumbbell Floor Fly",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on the floor holding two dumbbells with both hands.",
+    "execution": "Bring your arms together over your chest with soft elbows, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 281,
+    "name": "Ring Pull-Up",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from the rings with a neutral grip, arms extended, and shoulders set down away from the ears.",
+    "execution": "Pull chest toward the rings by driving elbows down, keeping the body controlled and shoulders set away from the ears.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 282,
+    "name": "Kneeling Cable Rope Overhead Triceps Extension",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel gripping the cable rope with both hands with elbows bent and the pulley high.",
+    "execution": "Straighten your elbows without moving your upper arms, moving the rope down, then return with control.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 283,
+    "name": "Chin-Up",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Grip the pull-up bar with palms facing you and hang with arms extended, shoulders active.",
+    "execution": "Pull until the chin clears the bar, then lower under control to a full hang.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 284,
+    "name": "Single-Dumbbell Lateral Raise",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell at your side with a neutral or slight elbow bend; brace your trunk.",
+    "execution": "Raise the dumbbell out to the side to shoulder height, keeping a slight elbow bend and controlled tempo, then lower slowly.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 285,
+    "name": "Stationary Bike Pedaling",
+    "equipment": [
+      "Spin Bike"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Sit with both feet on the machine pedals.",
+    "execution": "Alternate legs through smooth pedal strokes.",
+    "primary": [
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 286,
+    "name": "Weighted Vest Single-Leg Romanian Deadlift",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand on one leg wearing a weight vest.",
+    "execution": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 287,
+    "name": "Cable Crunch",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel facing the cable stack, hold the rope with two hands beside your head, and keep the hips fixed.",
+    "execution": "Curl the trunk down by drawing the ribs toward the pelvis, pause, then return under control without letting the hips shift.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 288,
+    "name": "Single-Dumbbell Reverse Lunge",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell at your side with a firm grip, feet hip-width apart, and brace your core before stepping back.",
+    "execution": "Step one foot back, lower the rear knee toward the floor under control, then drive through the front foot to return to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 289,
+    "name": "Dumbbell Turkish Get-Up",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine with one dumbbell pressed overhead in one hand, same-side knee bent and foot flat, other arm relaxed at side.",
+    "execution": "Roll onto the opposite forearm, lift hips into a bridge, sweep the straight leg back into half-kneeling, rise to standing, then reverse each step under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_ABS",
+      "FRONT_OBLIQUES",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 290,
+    "name": "Single-Arm Dumbbell Floor Press",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on the floor with knees bent and feet flat. Hold one dumbbell over your chest with one hand, elbow extended and wrist neutral.",
+    "execution": "Lower the dumbbell under control until your upper arm touches the floor, then press it back over your chest. Keep your torso steady and repeat.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 291,
+    "name": "Dumbbell Shoulder Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 292,
+    "name": "Single-Arm Dumbbell Floor Press",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine with knees bent and feet flat. Hold one dumbbell over the chest with a neutral grip; brace the trunk and set the shoulder blade down.",
+    "execution": "Lower the dumbbell under control until the upper arm contacts the floor, then press it back over the chest. Complete each repetition before switching sides.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 293,
+    "name": "Hanging L-Sit",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Hang from the pull-up bar with both hands with your thighs raised in front.",
+    "execution": "Keep your hips flexed and your legs still. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 294,
+    "name": "Barbell Hack Squat",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one barbell with both hands.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise under control.",
+    "primary": [
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 295,
+    "name": "Single-Dumbbell Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet about hip-width apart and a dumbbell on the floor between your feet. Hinge at the hips and bend the knees to grip the dumbbell with both hands.",
+    "execution": "Drive through your feet to stand tall, keeping the dumbbell close to your legs and your trunk braced throughout.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 296,
+    "name": "Hanging Leg Curl Hold on Rings",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Hang from rings with both hands with your heels drawn back.",
+    "execution": "Keep your knees bent and your thighs still. Keep your torso steady.",
+    "primary": [
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 297,
+    "name": "Standing Dumbbell Palms-Up Wrist Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands with forearms level and palms up.",
+    "execution": "Curl your palms toward your forearms, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_FOREARM"
+    ]
+  },
+  {
+    "n": 298,
+    "name": "Weighted Vest Split Squat",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot wearing a weight vest.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 299,
+    "name": "Single-Arm Dumbbell Romanian Deadlift to Shrug",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand at thigh level.",
+    "execution": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 300,
+    "name": "Weighted Vest Ring Row",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand facing the rings, grip each ring with one hand, and lean back to load the weight vest.",
+    "execution": "Pull your chest toward the rings, retract your shoulder blades, then extend your arms to lower under control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 301,
+    "name": "Chin-Up",
+    "equipment": [
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from the pull-up station with an underhand grip, hands shoulder-width apart, body straight and core braced.",
+    "execution": "Pull the chest toward the bar by driving elbows down and back, then lower with control to a full hang without swinging.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 302,
+    "name": "Dumbbell Walking Lunge",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a dumbbell in each hand at your sides, feet hip-width apart.",
+    "execution": "Step forward and lower under control, then drive through front foot; alternate legs each step.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 303,
+    "name": "Dumbbell Bent-Over Row",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a hip hinge holding a dumbbell in each hand with arms hanging, torso braced and neck neutral.",
+    "execution": "Pull both dumbbells toward the hips, drive elbows back, squeeze shoulder blades, then lower with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 304,
+    "name": "Weighted Vest Single-Leg Hip Hinge",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand on one leg wearing a weight vest.",
+    "execution": "Push your hips back with soft knees, then extend your hips to stand under control.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 305,
+    "name": "Prone Incline Dumbbell Reverse Fly",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face down on an inclined bench holding one dumbbell with one hand.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+    "primary": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 306,
+    "name": "Kneeling Barbell Overhead Press",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel holding one barbell with both hands at shoulder level.",
+    "execution": "Press overhead, moving the load up, then return with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 307,
+    "name": "Incline Barbell Bench Press",
+    "equipment": [
+      "Barbell",
+      "Squat Rack",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set the adjustable bench to an incline, rack the bar, and grip it slightly wider than shoulder width with wrists stacked over elbows.",
+    "execution": "Lower the bar under control to the upper chest, keep shoulder blades retracted, then press back up along a slight arc to lockout.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 308,
+    "name": "Single-Arm Dumbbell Overhead Press",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall, feet hip-width, hold dumbbell at shoulder with neutral grip, brace trunk.",
+    "execution": "Press dumbbell overhead until arm extended, keep ribs down, lower under control to shoulder.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 309,
+    "name": "Single-Arm Dumbbell Triceps Kickback",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge at hips with torso inclined, brace core, grip one dumbbell and keep elbow tucked near torso.",
+    "execution": "Extend elbow fully to raise dumbbell, pause at top, then lower with control to starting position.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 310,
+    "name": "Single-Arm Cable Pallof Hold",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Stand tall with torso neutral and pulley at chest height to your left. Hold the handle in your left hand at arm's length straight ahead with the cable taut.",
+    "execution": "Hold the load still at chest height. Keep hips and shoulders square as the cable pulls sideways.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 311,
+    "name": "Incline Push-Up",
+    "equipment": [
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Place hands on the incline bench slightly wider than shoulders, body straight from head to heels, feet on floor.",
+    "execution": "Lower chest toward bench with elbows tracking back, then press up by extending arms and protracting shoulder blades.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 312,
+    "name": "Weighted Vest High Plank with Feet in Rings",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Start in a plank on your hands on the floor with both feet suspended in rings wearing a weight vest.",
+    "execution": "Brace your trunk and keep your spine neutral without moving. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 313,
+    "name": "Single-Arm Dumbbell Scapular Protraction",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on the floor holding one dumbbell with one hand with arm extended in front of your chest.",
+    "execution": "Keep your elbow straight. Glide your shoulder blade away from your spine to move the load up, then reverse without swinging your arm.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 314,
+    "name": "Barbell Skull Crusher",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on flat bench, grip barbell with two hands shoulder-width, arms vertical over shoulders.",
+    "execution": "Keep upper arms still, bend elbows to lower bar toward forehead, then extend elbows to press back up.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 315,
+    "name": "Single-Dumbbell Lateral Lunge",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding one dumbbell close to your chest. Take a wide sideways step, keeping the dumbbell secure.",
+    "execution": "Shift your hips back while bending the lunging knee, keeping the other leg straight. Drive through the lunging foot to return to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 316,
+    "name": "Elevated Ring Row",
+    "equipment": [
+      "Rings",
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hold a ring in each hand, place the heels on an adjustable bench with the body straight, and begin with arms extended.",
+    "execution": "Pull the chest toward the rings by driving the elbows back and squeezing the shoulder blades, then lower with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 317,
+    "name": "Weighted Vest Single-Leg Calf Raise",
+    "equipment": [
+      "Weight Vest"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand on one leg wearing a weight vest.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "BACK_CALVES",
+      "FRONT_CALVES"
+    ]
+  },
+  {
+    "n": 318,
+    "name": "Dumbbell Biceps Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall holding a dumbbell in each hand, arms extended at your sides with palms facing forward and elbows close to your torso.",
+    "execution": "Flex both elbows to curl the dumbbells upward while keeping your upper arms still, then lower them under control to the start.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 319,
+    "name": "Dumbbell Hammer Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand upright holding a dumbbell in each hand at your sides with palms facing inward and wrists neutral.",
+    "execution": "Keeping upper arms near your sides, curl the dumbbells toward your shoulders by bending only the elbows; lower with control.",
+    "primary": [
+      "FRONT_BICEPS",
+      "FRONT_FOREARM"
+    ]
+  },
+  {
+    "n": 320,
+    "name": "Dumbbell Thruster",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands at shoulder height.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 321,
+    "name": "Single-Arm Incline Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on an incline bench, feet planted, holding a dumbbell in one hand over the chest; keep the opposite hand steady.",
+    "execution": "Lower the dumbbell under control toward the side of the chest, then press it back up along the same path without letting the shoulder roll forward.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 322,
+    "name": "Seated Barbell Overhead Press",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "",
+    "execution": "",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 323,
+    "name": "Dumbbell Scapular Retraction",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Hinge forward from standing holding two dumbbells with both hands with arms reaching forward.",
+    "execution": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 324,
+    "name": "Single-Leg Standing Calf Raise with Ring Support",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand on one leg with one hand lightly on rings.",
+    "execution": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "primary": [
+      "FRONT_CALVES"
+    ]
+  },
+  {
+    "n": 325,
+    "name": "Weighted Vest Ring Pull-Up",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from rings with both hands wearing a weight vest.",
+    "execution": "Draw your elbows down toward your sides, then lower yourself with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 326,
+    "name": "Dumbbell Farmer's Walk",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "COUNTUP",
+    "setup": "Stand tall holding two dumbbells, one in each hand at your sides. Keep your path clear.",
+    "execution": "Walk forward with steady alternating steps. Keep your grip firm, shoulders level and torso upright without leaning or swinging the load.",
+    "primary": [
+      "BACK_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 327,
+    "name": "Barbell Romanian Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width, grip the bar at mid-thigh, brace the trunk, and keep the bar close to the body.",
+    "execution": "Push the hips back while lowering the bar along the thighs, then drive the hips forward to stand tall with the bar close.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 328,
+    "name": "Barbell Stiff-Legged Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding barbell in front of thighs, feet hip-width. Set back neutral and engage core; hinge hips back with slight knee bend.",
+    "execution": "Keeping back neutral and bar close, push hips back until hamstrings stretch, then squeeze glutes to return to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 329,
+    "name": "Ring Plank",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "COUNTDOWN",
+    "setup": "Start in a plank on your hands on the floor with both feet suspended in rings.",
+    "execution": "Brace your trunk and keep your spine neutral without moving. Keep your torso steady.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 330,
+    "name": "Dumbbell Rear Delt Fly",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding a dumbbell in each hand with a neutral grip, hinge slightly forward, and keep arms nearly straight.",
+    "execution": "Raise the dumbbells out to the sides by moving the shoulders horizontally, squeezing the upper back, then lower with control.",
+    "primary": [
+      "BACK_DELTOIDS"
+    ]
+  },
+  {
+    "n": 331,
+    "name": "Standing Single-Arm Dumbbell Overhead Triceps Extension",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand with elbow bent overhead.",
+    "execution": "Straighten your elbow without moving your upper arm, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 332,
+    "name": "Barbell Hip Thrust",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on the floor with upper back against a flat bench, barbell across hips, feet planted shoulder-width.",
+    "execution": "Drive through heels to extend hips until shoulders, hips, and knees align, then return with control.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ]
+  },
+  {
+    "n": 333,
+    "name": "Dumbbell Hip Thrust",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on floor with upper back against bench, dumbbell across hips; plant feet and brace before lifting.",
+    "execution": "Drive through feet to extend hips, squeeze glutes at top, then lower under control without arching.",
+    "primary": [
+      "BACK_GLUTEAL"
+    ]
+  },
+  {
+    "n": 334,
+    "name": "Incline Barbell Bench Press",
+    "equipment": [
+      "Barbell",
+      "Squat Rack",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set bench to incline. Lie supine with shoulders on bench, grip bar with two hands, and unrack from squat rack over shoulders.",
+    "execution": "Lower bar to chest with control, keeping shoulders stable on bench. Press bar up until elbows extend. Repeat for prescribed repetitions.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 335,
+    "name": "Single-Arm Dumbbell Row",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand hinged with one hand braced flat on the bench and the other gripping the dumbbell, arm hanging beneath the shoulder.",
+    "execution": "Pull the dumbbell toward the hip with the elbow close to the body, then lower under control until the arm is straight.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 336,
+    "name": "Dumbbell Fly",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on the flat bench, lie back with feet planted, and hold a dumbbell in each hand above the chest with palms facing in and elbows softly bent.",
+    "execution": "Open both arms out to the sides until the chest stretches, then bring the dumbbells back together over the chest with the elbows held at the same angle.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 337,
+    "name": "Dumbbell Deadlift",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with feet hip-width, dumbbells held at sides, palms facing thighs, spine neutral.",
+    "execution": "Push hips back, lower dumbbells along legs with slight knee bend, then drive hips forward to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 338,
+    "name": "Standing Overhead Dumbbell Triceps Extension",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands with elbows bent overhead.",
+    "execution": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 339,
+    "name": "Weighted Vest Ring Row",
+    "equipment": [
+      "Weight Vest",
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand holding the rings with a neutral grip, arms extended, and lean back with the vest loading the torso.",
+    "execution": "Pull the rings toward the lower ribs by retracting the scapulae and bending the elbows, then lower with control.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 340,
+    "name": "Barbell Back Squat",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet flat, barbell across upper back, and brace your trunk before descending.",
+    "execution": "Squat until thighs reach depth, then drive through both feet to stand tall while keeping the bar stable across your upper back.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 341,
+    "name": "Ring Chin-Up",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hang from rings with a shoulder-width overhand grip, arms extended, body braced in a straight line.",
+    "execution": "Pull the chest toward the rings by driving elbows down and back, then lower with control to full extension.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 342,
+    "name": "Single-Arm Dumbbell Overhead Press",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding the dumbbell with one hand at shoulder height, elbow bent, core braced.",
+    "execution": "Press the dumbbell overhead with one hand until the elbow extends, then lower with control.",
+    "primary": [
+      "FRONT_DELTOIDS"
+    ]
+  },
+  {
+    "n": 343,
+    "name": "Single-Dumbbell Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet shoulder-width, hold one dumbbell with both hands in front of thighs, brace trunk and soften knees.",
+    "execution": "Push hips back to lower the dumbbell, then drive hips forward to stand tall, keeping the weight close and spine neutral.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 344,
+    "name": "Single-Arm Dumbbell Thruster",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand at shoulder height.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 345,
+    "name": "Standing Single-Arm Cable Row",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Draw your elbow back toward your ribs, moving the handle back, then return with control.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 346,
+    "name": "Cable Crunch",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Kneel facing the cable stack, hold a rope attachment on each side of the head, and brace the trunk with the hips fixed.",
+    "execution": "Curl the rib cage toward the pelvis using abdominal flexion, then return under control to the starting position.",
+    "primary": [
+      "FRONT_ABS"
+    ]
+  },
+  {
+    "n": 347,
+    "name": "Cable Single Arm Chest Fly",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 348,
+    "name": "Barbell Good Morning",
+    "equipment": [
+      "Barbell",
+      "Squat Rack"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Set a barbell across the upper back at shoulder height, feet hip-width apart, knees slightly bent.",
+    "execution": "Brace the trunk, push hips back to hinge forward, then extend hips to return upright.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 349,
+    "name": "Standing Dumbbell Wrist Extension",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands with forearms level and palms down.",
+    "execution": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+    "primary": [
+      "BACK_FOREARM"
+    ]
+  },
+  {
+    "n": 350,
+    "name": "Ring Row",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hold a ring in each hand, set the feet on a support, and lie back with arms extended and body straight.",
+    "execution": "Pull the rings toward the lower chest by driving the elbows back, then lower with control to full arm extension.",
+    "primary": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 351,
+    "name": "Seated Barbell Wrist Extension",
+    "equipment": [
+      "Barbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Sit on a flat bench holding one barbell with both hands with forearms level and palms down.",
+    "execution": "Lift the backs of your hands toward your forearms, moving the load up, then return with control.",
+    "primary": [
+      "BACK_FOREARM"
+    ]
+  },
+  {
+    "n": 352,
+    "name": "Cable Pallof Press",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand side-on to an adjustable cable column using a rope with two hands. Set the column at chest height and step out so the rope pulls across the body.",
+    "execution": "Hold the rope at the chest, then press both hands straight forward while keeping the trunk square. Pause, return the rope slowly to the chest, and repeat.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  {
+    "n": 353,
+    "name": "Single-Leg Single-Dumbbell Romanian Deadlift",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand on one leg, holding one dumbbell by its handle with the opposite hand at your side.",
+    "execution": "Hinge at the hip, lowering the dumbbell while keeping the torso long, then squeeze the glute to return upright.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 354,
+    "name": "Barbell Floor Press",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie on the floor with feet planted, grip the barbell slightly wider than shoulder width, and position elbows at roughly forty-five degrees to the torso.",
+    "execution": "Press the bar upward until arms are extended, then lower with control until the upper arms contact the floor; keep wrists stacked over elbows.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 355,
+    "name": "Dumbbell Split Squat to Shoulder Press",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at shoulder height.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_DELTOIDS",
+      "FRONT_QUADRICEPS",
+      "FRONT_TRAPEZIUS"
+    ]
+  },
+  {
+    "n": 356,
+    "name": "Single-Arm Dumbbell Triceps Kickback",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand and hinge forward at the hips with a flat back. Hold one dumbbell in one hand, elbow bent and upper arm parallel to the torso.",
+    "execution": "Extend the elbow to straighten the arm without moving the upper arm. Pause, then lower the dumbbell under control to the starting bend.",
+    "primary": [
+      "BACK_TRICEPS"
+    ]
+  },
+  {
+    "n": 357,
+    "name": "Bench Dip",
+    "equipment": [
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Sit on the flat bench edge with hands beside hips, fingers forward; slide hips off the bench with legs extended or knees bent.",
+    "execution": "Bend elbows to lower hips until upper arms reach bench level, then press through palms to extend elbows and return.",
+    "primary": [
+      "FRONT_TRICEPS"
+    ]
+  },
+  {
+    "n": 358,
+    "name": "Dumbbell Squat to Curl",
+    "equipment": [
+      "Dumbbell Pair"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding two dumbbells with both hands at thigh level.",
+    "execution": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_BICEPS",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 359,
+    "name": "Barbell Close-Grip Bench Press",
+    "equipment": [
+      "Barbell",
+      "Squat Rack",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench with feet planted, grip the barbell close—about shoulder width—and unrack to a stable start position.",
+    "execution": "Lower the bar under control to the lower chest, keep elbows tucked, then press upward until arms are extended without losing shoulder stability.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 360,
+    "name": "Single-Arm Dumbbell Romanian Deadlift to Curl",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding one dumbbell with one hand at thigh level.",
+    "execution": "Hinge with soft knees to lower the load, then extend your hips to stand. Curl to shoulder height, then straighten your elbows while standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 361,
+    "name": "Single-Arm Dumbbell Hammer Curl",
+    "equipment": [
+      "Dumbbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand holding a dumbbell in one hand with a neutral grip and arm extended at your side.",
+    "execution": "Curl the dumbbell by bending your elbow while keeping your upper arm still; lower with control. Repeat on the same arm or alternate.",
+    "primary": [
+      "FRONT_BICEPS"
+    ]
+  },
+  {
+    "n": 362,
+    "name": "Dumbbell Bulgarian Split Squat",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Grip one dumbbell in each hand, rest rear foot on bench, and position front foot for a stable split stance.",
+    "execution": "Lower under control, then drive through the front foot to extend hips and knees, keeping the torso steady.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 363,
+    "name": "Dumbbell Fly",
+    "equipment": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie supine on a flat bench, feet planted, holding a dumbbell in each hand with a neutral grip above the chest and elbows slightly bent.",
+    "execution": "Keeping the elbow angle fixed, open the arms out to the sides until the chest stretches, then bring the dumbbells back together over the chest.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 364,
+    "name": "Weighted Vest Pull-Up",
+    "equipment": [
+      "Weight Vest",
+      "Pull-Up Station"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Wear the weighted vest, grip the pull-up station with both hands, and hang with arms extended and torso steady.",
+    "execution": "Pull upward until chest nears the bar, then lower with control to a full hang.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 365,
+    "name": "Barbell Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet under the bar and grip the bar with both hands.",
+    "execution": "Drive feet into the ground, extend hips and knees, and keep the trunk stable.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK"
+    ]
+  },
+  {
+    "n": 366,
+    "name": "Single-Arm Dumbbell Bench Press",
+    "equipment": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Lie face up on a flat bench holding one dumbbell in a single hand, with both feet planted and the free arm braced. Start with the dumbbell over the chest.",
+    "execution": "Press the dumbbell upward over the chest with one arm, then lower it under control to the start; keep the free arm braced.",
+    "primary": [
+      "FRONT_CHEST"
+    ]
+  },
+  {
+    "n": 367,
+    "name": "Barbell Romanian Deadlift",
+    "equipment": [
+      "Barbell"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand with feet hip-width and grip the barbell with both hands at thigh level; brace the trunk and keep the bar close.",
+    "execution": "Push the hips back, lowering the bar along the legs with a neutral spine, then drive the hips forward to return to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ]
+  },
+  {
+    "n": 368,
+    "name": "Bulgarian Split Squat",
+    "equipment": [
+      "Adjustable Bench"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Stand facing away from the bench; place the top of the rear foot on it. Set the front foot forward and brace the trunk.",
+    "execution": "Lower the rear knee toward the floor by flexing the front hip and knee, then drive through the front foot to extend the hip and knee back to standing.",
+    "primary": [
+      "BACK_GLUTEAL",
+      "FRONT_QUADRICEPS"
+    ]
+  },
+  {
+    "n": 369,
+    "name": "Ring Row",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hold one ring in each hand and lean back with arms extended.",
+    "execution": "Pull chest toward the rings by flexing elbows and retracting shoulder blades.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  },
+  {
+    "n": 370,
+    "name": "Cable Wood Chop",
+    "equipment": [
+      "Cable"
+    ],
+    "tracking": "WEIGHT",
+    "setup": "Stand tall with torso neutral and pulley at chest height to your left. Hold the handle in your left hand at arm's length straight ahead with the cable taut.",
+    "execution": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+    "primary": [
+      "FRONT_OBLIQUES"
+    ]
+  }
+]

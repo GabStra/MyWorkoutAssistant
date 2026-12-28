@@ -1,0 +1,1774 @@
+{
+  "library": {
+    "equipments": [
+      {
+        "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "type": "BARBELL",
+        "name": "Barbell",
+        "availablePlates": [
+          {
+            "thickness": 20.0,
+            "weight": 2.5
+          },
+          {
+            "thickness": 20.0,
+            "weight": 1.25
+          },
+          {
+            "thickness": 16.0,
+            "weight": 1.0
+          },
+          {
+            "thickness": 25.0,
+            "weight": 5.0
+          },
+          {
+            "thickness": 25.0,
+            "weight": 5.0
+          },
+          {
+            "thickness": 25.0,
+            "weight": 5.0
+          },
+          {
+            "thickness": 33.0,
+            "weight": 10.0
+          },
+          {
+            "thickness": 42.0,
+            "weight": 20.0
+          },
+          {
+            "thickness": 10.0,
+            "weight": 0.25
+          },
+          {
+            "thickness": 15.0,
+            "weight": 0.5
+          }
+        ],
+        "barWeight": 10.0,
+        "sleeveLength": 270,
+        "capabilities": [
+          "LOADABLE_BAR",
+          "LOADABLE_PLATES"
+        ]
+      },
+      {
+        "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "type": "DUMBBELLS",
+        "name": "Dumbbell Pair",
+        "maxExtraWeightsPerLoadingPoint": 1,
+        "extraWeights": [
+          {
+            "weight": 0.25
+          },
+          {
+            "weight": 0.5
+          },
+          {
+            "weight": 1.0
+          }
+        ],
+        "dumbbells": [
+          {
+            "weight": 2.5
+          },
+          {
+            "weight": 3.5
+          },
+          {
+            "weight": 4.5
+          },
+          {
+            "weight": 5.5
+          },
+          {
+            "weight": 6.5
+          },
+          {
+            "weight": 8.0
+          },
+          {
+            "weight": 9.0
+          },
+          {
+            "weight": 10.0
+          },
+          {
+            "weight": 11.5
+          },
+          {
+            "weight": 13.5
+          },
+          {
+            "weight": 16.0
+          },
+          {
+            "weight": 18.0
+          },
+          {
+            "weight": 20.5
+          },
+          {
+            "weight": 22.5
+          },
+          {
+            "weight": 24.0
+          }
+        ]
+      },
+      {
+        "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "type": "WEIGHTVEST",
+        "name": "Weight Vest",
+        "availableWeights": [
+          {
+            "weight": 1.0
+          },
+          {
+            "weight": 2.0
+          },
+          {
+            "weight": 3.0
+          },
+          {
+            "weight": 4.0
+          },
+          {
+            "weight": 5.0
+          },
+          {
+            "weight": 6.0
+          },
+          {
+            "weight": 7.0
+          },
+          {
+            "weight": 8.0
+          },
+          {
+            "weight": 9.0
+          },
+          {
+            "weight": 10.0
+          },
+          {
+            "weight": 11.0
+          },
+          {
+            "weight": 12.0
+          },
+          {
+            "weight": 13.0
+          },
+          {
+            "weight": 14.0
+          },
+          {
+            "weight": 15.0
+          },
+          {
+            "weight": 16.0
+          },
+          {
+            "weight": 17.0
+          },
+          {
+            "weight": 18.0
+          },
+          {
+            "weight": 19.0
+          },
+          {
+            "weight": 20.0
+          }
+        ]
+      },
+      {
+        "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "type": "PLATELOADEDCABLE",
+        "name": "Cable",
+        "availablePlates": [
+          {
+            "thickness": 20.0,
+            "weight": 2.5
+          },
+          {
+            "thickness": 20.0,
+            "weight": 1.25
+          },
+          {
+            "thickness": 16.0,
+            "weight": 1.0
+          },
+          {
+            "thickness": 25.0,
+            "weight": 5.0
+          },
+          {
+            "thickness": 25.0,
+            "weight": 5.0
+          },
+          {
+            "thickness": 25.0,
+            "weight": 5.0
+          },
+          {
+            "thickness": 33.0,
+            "weight": 10.0
+          },
+          {
+            "thickness": 42.0,
+            "weight": 20.0
+          },
+          {
+            "thickness": 10.0,
+            "weight": 0.25
+          },
+          {
+            "thickness": 15.0,
+            "weight": 0.5
+          },
+          {
+            "thickness": 25.0,
+            "weight": 5.0
+          },
+          {
+            "thickness": 25.0,
+            "weight": 5.0
+          },
+          {
+            "thickness": 25.0,
+            "weight": 5.0
+          },
+          {
+            "thickness": 10.0,
+            "weight": 0.25
+          },
+          {
+            "thickness": 15.0,
+            "weight": 0.5
+          },
+          {
+            "thickness": 16.0,
+            "weight": 1.0
+          },
+          {
+            "thickness": 20.0,
+            "weight": 1.25
+          },
+          {
+            "thickness": 20.0,
+            "weight": 2.5
+          }
+        ],
+        "sleeveLength": 170,
+        "capabilities": [
+          "LOADABLE_PLATES",
+          "ADJUSTABLE_PULLEY",
+          "HIGH_PULLEY",
+          "ROPE_ATTACHMENT",
+          "SINGLE_HANDLE_ATTACHMENT"
+        ]
+      },
+      {
+        "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "type": "DUMBBELL",
+        "name": "Dumbbell",
+        "maxExtraWeightsPerLoadingPoint": 1,
+        "extraWeights": [
+          {
+            "weight": 0.25
+          },
+          {
+            "weight": 0.5
+          },
+          {
+            "weight": 1.0
+          }
+        ],
+        "dumbbells": [
+          {
+            "weight": 2.5
+          },
+          {
+            "weight": 3.5
+          },
+          {
+            "weight": 4.5
+          },
+          {
+            "weight": 5.5
+          },
+          {
+            "weight": 6.5
+          },
+          {
+            "weight": 8.0
+          },
+          {
+            "weight": 9.0
+          },
+          {
+            "weight": 10.0
+          },
+          {
+            "weight": 11.5
+          },
+          {
+            "weight": 13.5
+          },
+          {
+            "weight": 16.0
+          },
+          {
+            "weight": 18.0
+          },
+          {
+            "weight": 20.5
+          },
+          {
+            "weight": 22.5
+          },
+          {
+            "weight": 24.0
+          }
+        ]
+      },
+      {
+        "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "type": "CARDIO_MACHINE",
+        "name": "Spin Bike",
+        "capabilities": [
+          "CARDIO_STATIONARY"
+        ]
+      }
+    ],
+    "accessoryEquipments": [
+      {
+        "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+        "type": "ACCESSORY",
+        "name": "Nordic Curl Setup",
+        "capabilities": [
+          "NORDIC_CURL_SUPPORT"
+        ]
+      },
+      {
+        "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+        "type": "ACCESSORY",
+        "name": "Ab Wheel",
+        "capabilities": [
+          "CORE_ROLLER"
+        ]
+      },
+      {
+        "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+        "type": "ACCESSORY",
+        "name": "Pull-Up Station",
+        "capabilities": [
+          "PULL_UP_BAR"
+        ]
+      },
+      {
+        "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+        "type": "ACCESSORY",
+        "name": "Rings",
+        "capabilities": [
+          "GYMNASTIC_RINGS"
+        ]
+      },
+      {
+        "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "type": "ACCESSORY",
+        "name": "Adjustable Bench",
+        "capabilities": [
+          "ADJUSTABLE_BENCH",
+          "BENCH",
+          "INCLINE_BENCH",
+          "FLAT_BENCH"
+        ]
+      },
+      {
+        "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+        "type": "ACCESSORY",
+        "name": "Squat Rack",
+        "capabilities": [
+          "RACKED_BAR_SUPPORT"
+        ]
+      }
+    ],
+    "exerciseDefinitions": [
+      {
+        "name": "Half-Kneeling Right-Arm Cable Straight-Arm Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_TRICEPS"
+        ],
+        "exerciseCategory": "ISOLATION",
+        "id": "c02de53b-b400-5b49-8828-c1a9ccaacd46",
+        "planningProfile": {
+          "version": 1,
+          "binding": "d2d8e847975cab54e9a7f0331414ab7b88c2d4707cf3377375a8ea420c7fda0f",
+          "derived": {
+            "name": "Half-Kneeling Right-Arm Cable Straight-Arm Pulldown",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "back"
+              ],
+              "secondary": [
+                "shoulders",
+                "triceps"
+              ]
+            },
+            "implement": "Cable",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 0.25,
+              "maxKg": 47.5,
+              "selectableCount": 181,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "patterns": [
+              "straight_arm_pull"
+            ],
+            "planes": [
+              "sagittal"
+            ],
+            "focus": [
+              "back"
+            ],
+            "laterality": "unilateral",
+            "support": "unsupported",
+            "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand overhead and the pulley high.",
+            "executionCue": "Draw your straight arm toward your side, moving the handle down, then return with control.",
+            "jointAction": "Shoulder extension.",
+            "family": "straight arm pull",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "demands": [
+              "grip",
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "commonMistake",
+            "preparation",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      },
+      {
+        "name": "Incline Bench Single-Arm Cable Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_TRAPEZIUS",
+          "FRONT_BICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "id": "0c7a41b4-874e-5da2-b94f-5fe926123eb6",
+        "planningProfile": {
+          "version": 1,
+          "binding": "ae98edcd711c560986bf079934c1648ba1eecadc58904414f01be317fad6a233",
+          "derived": {
+            "name": "Incline Bench Single-Arm Cable Pulldown",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "back"
+              ],
+              "secondary": [
+                "biceps",
+                "shoulders",
+                "traps"
+              ]
+            },
+            "implement": "Cable",
+            "accessories": [
+              "Adjustable Bench"
+            ],
+            "selectableLoad": {
+              "minKg": 0.25,
+              "maxKg": 47.5,
+              "selectableCount": 181,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "patterns": [
+              "vertical_pull"
+            ],
+            "planes": [
+              "sagittal"
+            ],
+            "focus": [
+              "back"
+            ],
+            "laterality": "unilateral",
+            "support": "bench",
+            "bench": "incline",
+            "preparation": "seated",
+            "setupCue": "Sit on an inclined bench gripping the cable handle with one hand overhead and the pulley high.",
+            "executionCue": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+            "jointAction": "Shoulder extension and elbow flexion.",
+            "family": "vertical pull",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "demands": [
+              "grip"
+            ]
+          },
+          "unresolved": [
+            "commonMistake",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      },
+      {
+        "name": "Seated Incline Bench Single-Arm Cable Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_CHEST"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "exerciseCategory": "ISOLATION",
+        "id": "c4592f5b-252d-5322-9e3a-c58784216e0b",
+        "planningProfile": {
+          "version": 1,
+          "binding": "463e2d1bc3437e8f97fe7020d73d1531b7169d04561ec9ac9b600da51f7ff1d8",
+          "derived": {
+            "name": "Seated Incline Bench Single-Arm Cable Fly",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "chest"
+              ],
+              "secondary": [
+                "shoulders"
+              ]
+            },
+            "implement": "Cable",
+            "accessories": [
+              "Adjustable Bench"
+            ],
+            "selectableLoad": {
+              "minKg": 0.25,
+              "maxKg": 47.5,
+              "selectableCount": 181,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "patterns": [
+              "isolation"
+            ],
+            "planes": [
+              "transverse"
+            ],
+            "focus": [
+              "chest"
+            ],
+            "laterality": "unilateral",
+            "support": "bench",
+            "bench": "incline",
+            "preparation": "seated",
+            "setupCue": "Sit on an inclined bench gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+            "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control.",
+            "jointAction": "Shoulder horizontal adduction.",
+            "family": "shoulder adduct transverse",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "demands": [
+              "grip"
+            ]
+          },
+          "unresolved": [
+            "commonMistake",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      },
+      {
+        "name": "Single-Arm Cable Straight-Arm Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_TRICEPS"
+        ],
+        "exerciseCategory": "ISOLATION",
+        "id": "2b2b4846-1577-5c24-91db-57ea6f7d955e",
+        "planningProfile": {
+          "version": 1,
+          "binding": "4ac381edcc80e12e5b9917da99aa559da7120d51ddc09519f9128d5ca9ec70d7",
+          "derived": {
+            "name": "Single-Arm Cable Straight-Arm Pulldown",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "back"
+              ],
+              "secondary": [
+                "shoulders",
+                "triceps"
+              ]
+            },
+            "implement": "Cable",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 0.25,
+              "maxKg": 47.5,
+              "selectableCount": 181,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "patterns": [
+              "straight_arm_pull"
+            ],
+            "planes": [
+              "sagittal"
+            ],
+            "focus": [
+              "back"
+            ],
+            "laterality": "unilateral",
+            "support": "unsupported",
+            "setupCue": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+            "executionCue": "Draw your straight arm toward your side, moving the handle down, then return with control.",
+            "jointAction": "Shoulder extension.",
+            "family": "straight arm pull",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "demands": [
+              "grip",
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "commonMistake",
+            "preparation",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      },
+      {
+        "name": "Single-Arm Cable Triceps Pushdown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_TRICEPS"
+        ],
+        "secondaryMuscleGroups": [],
+        "exerciseCategory": "ISOLATION",
+        "id": "37e37309-5f47-5fb0-897e-9b3740bd9d00",
+        "planningProfile": {
+          "version": 1,
+          "binding": "1dc95b1c98311e6bae3602d8810f321c569f2a753d0af32499b3a8541fc12df0",
+          "derived": {
+            "name": "Single-Arm Cable Triceps Pushdown",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "triceps"
+              ],
+              "secondary": []
+            },
+            "implement": "Cable",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 0.25,
+              "maxKg": 47.5,
+              "selectableCount": 181,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "patterns": [
+              "isolation"
+            ],
+            "planes": [
+              "sagittal"
+            ],
+            "focus": [
+              "triceps"
+            ],
+            "laterality": "unilateral",
+            "support": "unsupported",
+            "setupCue": "Stand gripping the cable handle with one hand with elbow bent and the pulley high.",
+            "executionCue": "Straighten your elbow without moving your upper arm, moving the handle down, then return with control.",
+            "jointAction": "Elbow extension.",
+            "family": "elbow extend sagittal",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "demands": [
+              "grip",
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "commonMistake",
+            "preparation",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      },
+      {
+        "name": "Single-Arm Seated Cable Lat Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_BICEPS",
+          "BACK_DELTOIDS",
+          "BACK_TRAPEZIUS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "id": "7f45be32-a80a-582e-8e48-99010980be0f",
+        "planningProfile": {
+          "version": 1,
+          "binding": "e6334aab9fe3b5e864b7b6681c6d1e7f3a6d8e8f35557bbff3d50ddd672012fd",
+          "derived": {
+            "name": "Single-Arm Seated Cable Lat Pulldown",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "back"
+              ],
+              "secondary": [
+                "biceps",
+                "shoulders",
+                "traps"
+              ]
+            },
+            "implement": "Cable",
+            "accessories": [
+              "Adjustable Bench"
+            ],
+            "selectableLoad": {
+              "minKg": 0.25,
+              "maxKg": 47.5,
+              "selectableCount": 181,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "patterns": [
+              "vertical_pull"
+            ],
+            "planes": [
+              "sagittal"
+            ],
+            "focus": [
+              "back"
+            ],
+            "laterality": "unilateral",
+            "support": "bench",
+            "bench": "flat",
+            "preparation": "seated",
+            "setupCue": "Sit on a flat bench gripping the cable handle with one hand overhead and the pulley high.",
+            "executionCue": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+            "jointAction": "Shoulder extension and elbow flexion.",
+            "family": "vertical pull",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "demands": [
+              "grip"
+            ]
+          },
+          "unresolved": [
+            "commonMistake",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      },
+      {
+        "name": "Standing Single-Arm Cable Chest Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_CHEST"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "exerciseCategory": "ISOLATION",
+        "id": "ffa2bf56-5049-54fb-b1c7-75b362aa7ea1",
+        "planningProfile": {
+          "version": 1,
+          "binding": "45c987d27a361eb867a968a9af5150d2a5d5c221e9f821a8d2cbcd691362fe30",
+          "derived": {
+            "name": "Standing Single-Arm Cable Chest Fly",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "chest"
+              ],
+              "secondary": [
+                "shoulders"
+              ]
+            },
+            "implement": "Cable",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 0.25,
+              "maxKg": 47.5,
+              "selectableCount": 181,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "patterns": [
+              "isolation"
+            ],
+            "planes": [
+              "transverse"
+            ],
+            "focus": [
+              "chest"
+            ],
+            "laterality": "unilateral",
+            "support": "unsupported",
+            "setupCue": "Stand gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+            "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control.",
+            "jointAction": "Shoulder horizontal adduction.",
+            "family": "shoulder adduct transverse",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "demands": [
+              "grip",
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "commonMistake",
+            "preparation",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      },
+      {
+        "name": "Standing Single-Arm Cable Lat Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_ADDUCTORS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_UPPER_BACK",
+          "BACK_DELTOIDS",
+          "FRONT_BICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "id": "b16cf39e-af5d-5bae-8713-433e9421a9d3",
+        "planningProfile": {
+          "version": 1,
+          "binding": "fecd7e85161b78fcf182fa68fad12aac5610898c07997a77f5e590a731429682",
+          "derived": {
+            "name": "Standing Single-Arm Cable Lat Pulldown",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "adductors"
+              ],
+              "secondary": [
+                "back",
+                "biceps",
+                "shoulders"
+              ]
+            },
+            "implement": "Cable",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 0.25,
+              "maxKg": 47.5,
+              "selectableCount": 181,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "patterns": [
+              "vertical_pull"
+            ],
+            "planes": [
+              "sagittal"
+            ],
+            "laterality": "unilateral",
+            "support": "unsupported",
+            "setupCue": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+            "executionCue": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+            "jointAction": "Shoulder extension and elbow flexion.",
+            "family": "vertical pull",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "demands": [
+              "grip",
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "commonMistake",
+            "focus",
+            "preparation",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      },
+      {
+        "name": "Standing Single-Arm Cable Reverse Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_UPPER_BACK",
+          "BACK_TRAPEZIUS"
+        ],
+        "exerciseCategory": "ISOLATION",
+        "id": "72d03cfb-73e0-5e2c-af43-e4bd42409d09",
+        "planningProfile": {
+          "version": 1,
+          "binding": "e4ddfdbd23c72bf33d61044f41d152e02e2dbd6df77dfad294ba35043805d50f",
+          "derived": {
+            "name": "Standing Single-Arm Cable Reverse Fly",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "shoulders"
+              ],
+              "secondary": [
+                "back",
+                "traps"
+              ]
+            },
+            "implement": "Cable",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 0.25,
+              "maxKg": 47.5,
+              "selectableCount": 181,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "patterns": [
+              "isolation"
+            ],
+            "planes": [
+              "transverse"
+            ],
+            "focus": [
+              "shoulders"
+            ],
+            "laterality": "unilateral",
+            "support": "unsupported",
+            "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward at chest height and the pulley in front.",
+            "executionCue": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+            "jointAction": "Shoulder horizontal abduction.",
+            "family": "shoulder abduct transverse",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "demands": [
+              "grip",
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "commonMistake",
+            "preparation",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      },
+      {
+        "name": "Standing Single-Arm Cable Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_TRAPEZIUS",
+          "FRONT_BICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "id": "90f54e69-612a-5ff2-a767-5a5679cced84",
+        "planningProfile": {
+          "version": 1,
+          "binding": "3f71eb19139df334f7d02338ea6c61fa9d5285fbbc5f4612720c01f2576100e1",
+          "derived": {
+            "name": "Standing Single-Arm Cable Row",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "back"
+              ],
+              "secondary": [
+                "biceps",
+                "shoulders",
+                "traps"
+              ]
+            },
+            "implement": "Cable",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 0.25,
+              "maxKg": 47.5,
+              "selectableCount": 181,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "patterns": [
+              "row"
+            ],
+            "planes": [
+              "sagittal"
+            ],
+            "focus": [
+              "back"
+            ],
+            "laterality": "unilateral",
+            "support": "unsupported",
+            "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+            "executionCue": "Draw your elbow back toward your ribs, moving the handle back, then return with control.",
+            "jointAction": "Shoulder extension and elbow flexion.",
+            "family": "row",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "demands": [
+              "grip",
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "commonMistake",
+            "preparation",
+            "stabilizers"
+          ],
+          "review": "independent_pass"
+        }
+      }
+    ],
+    "planningReview": {
+      "version": 1,
+      "conflicts": []
+    }
+  },
+  "physicalPlans": {
+    "c02de53b-b400-5b49-8828-c1a9ccaacd46": {
+      "candidate": {
+        "name": "Half-Kneeling Right-Arm Cable Straight-Arm Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "half-kneeling right-arm cable straight-arm pulldown",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "HIGH_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "kneeling",
+        "pattern": "straight_arm_pull",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "down",
+        "extension": {
+          "kind": "base",
+          "support": "half_kneeling",
+          "loadSide": "same"
+        }
+      },
+      "cues": {
+        "setupCue": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand overhead and the pulley high.",
+        "executionCue": "Draw your straight arm toward your side, moving the handle down, then return with control.",
+        "jointAction": "Shoulder extension."
+      }
+    },
+    "0c7a41b4-874e-5da2-b94f-5fe926123eb6": {
+      "candidate": {
+        "name": "Incline Bench Single-Arm Cable Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "incline bench single-arm cable pulldown",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "HIGH_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_pull",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "down"
+      },
+      "cues": {
+        "setupCue": "Sit on an inclined bench gripping the cable handle with one hand overhead and the pulley high.",
+        "executionCue": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      }
+    },
+    "c4592f5b-252d-5322-9e3a-c58784216e0b": {
+      "candidate": {
+        "name": "Seated Incline Bench Single-Arm Cable Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "seated incline bench single-arm cable fly",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "INCLINE_BENCH",
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "seated",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "adduct",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {
+          "S4": "bench_incline"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward"
+      },
+      "cues": {
+        "setupCue": "Sit on an inclined bench gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+        "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control.",
+        "jointAction": "Shoulder horizontal adduction."
+      }
+    },
+    "2b2b4846-1577-5c24-91db-57ea6f7d955e": {
+      "candidate": {
+        "name": "Single-Arm Cable Straight-Arm Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "single-arm cable straight-arm pulldown",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "HIGH_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "straight_arm_pull",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "down"
+      },
+      "cues": {
+        "setupCue": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+        "executionCue": "Draw your straight arm toward your side, moving the handle down, then return with control.",
+        "jointAction": "Shoulder extension."
+      }
+    },
+    "37e37309-5f47-5fb0-897e-9b3740bd9d00": {
+      "candidate": {
+        "name": "Single-Arm Cable Triceps Pushdown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "single-arm cable triceps pushdown",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "HIGH_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "triceps",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "elbow",
+        "motion": "extend",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "down"
+      },
+      "cues": {
+        "setupCue": "Stand gripping the cable handle with one hand with elbow bent and the pulley high.",
+        "executionCue": "Straighten your elbow without moving your upper arm, moving the handle down, then return with control.",
+        "jointAction": "Elbow extension."
+      }
+    },
+    "7f45be32-a80a-582e-8e48-99010980be0f": {
+      "candidate": {
+        "name": "Single-Arm Seated Cable Lat Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "single-arm seated cable lat pulldown",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "FLAT_BENCH",
+          "HIGH_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "seated",
+        "pattern": "vertical_pull",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {
+          "S4": "bench_flat"
+        },
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "down"
+      },
+      "cues": {
+        "setupCue": "Sit on a flat bench gripping the cable handle with one hand overhead and the pulley high.",
+        "executionCue": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      }
+    },
+    "ffa2bf56-5049-54fb-b1c7-75b362aa7ea1": {
+      "candidate": {
+        "name": "Standing Single-Arm Cable Chest Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "standing single-arm cable chest fly",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "chest",
+        "plane": "transverse",
+        "position": "standing",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "adduct",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "back",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "forward"
+      },
+      "cues": {
+        "setupCue": "Stand gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+        "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control.",
+        "jointAction": "Shoulder horizontal adduction."
+      }
+    },
+    "b16cf39e-af5d-5bae-8713-433e9421a9d3": {
+      "candidate": {
+        "name": "Standing Single-Arm Cable Lat Pulldown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "standing single-arm cable lat pulldown",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "HIGH_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "vertical_pull",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "up",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "down"
+      },
+      "cues": {
+        "setupCue": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+        "executionCue": "Draw your elbow down toward your side, moving the handle down, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      }
+    },
+    "72d03cfb-73e0-5e2c-af43-e4bd42409d09": {
+      "candidate": {
+        "name": "Standing Single-Arm Cable Reverse Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "standing single-arm cable reverse fly",
+        "exerciseCategory": "ISOLATION",
+        "requiredCapabilities": [
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "SINGLE_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE"
+      },
+      "plan": {
+        "target": "shoulders",
+        "plane": "transverse",
+        "position": "standing",
+        "pattern": "isolation",
+        "laterality": "unilateral",
+        "joint": "shoulder",
+        "motion": "abduct",
+        "axis": "vertical",
+        "mode": "effort",
+        "anchor": "forward",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "MODERATE",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "back"
+      },
+      "cues": {
+        "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward at chest height and the pulley in front.",
+        "executionCue": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+        "jointAction": "Shoulder horizontal abduction."
+      }
+    },
+    "90f54e69-612a-5ff2-a767-5a5679cced84": {
+      "candidate": {
+        "name": "Standing Single-Arm Cable Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "standing single-arm cable row",
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "requiredCapabilities": [
+          "ADJUSTABLE_PULLEY",
+          "SINGLE_HANDLE_ATTACHMENT",
+          "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "HIGH",
+        "warmupDemand": "HIGH"
+      },
+      "plan": {
+        "target": "back",
+        "plane": "sagittal",
+        "position": "standing",
+        "pattern": "row",
+        "laterality": "unilateral",
+        "joint": "multiple",
+        "motion": "compound",
+        "axis": "horizontal",
+        "mode": "effort",
+        "anchor": "forward",
+        "lever": "offset",
+        "torso": "braced",
+        "demand": "HIGH",
+        "supports": {},
+        "supportHands": 0,
+        "percentage": null,
+        "contact": "handle",
+        "gripHands": 1,
+        "travel": "back"
+      },
+      "cues": {
+        "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+        "executionCue": "Draw your elbow back toward your ribs, moving the handle back, then return with control.",
+        "jointAction": "Shoulder extension and elbow flexion."
+      }
+    }
+  },
+  "verdicts": {
+    "37e37309-5f47-5fb0-897e-9b3740bd9d00": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    },
+    "ffa2bf56-5049-54fb-b1c7-75b362aa7ea1": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    },
+    "72d03cfb-73e0-5e2c-af43-e4bd42409d09": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    },
+    "0c7a41b4-874e-5da2-b94f-5fe926123eb6": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    },
+    "c4592f5b-252d-5322-9e3a-c58784216e0b": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    },
+    "90f54e69-612a-5ff2-a767-5a5679cced84": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    },
+    "c02de53b-b400-5b49-8828-c1a9ccaacd46": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    },
+    "7f45be32-a80a-582e-8e48-99010980be0f": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    },
+    "b16cf39e-af5d-5bae-8713-433e9421a9d3": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    },
+    "2b2b4846-1577-5c24-91db-57ea6f7d955e": {
+      "setupCue": "ok",
+      "executionCue": "ok",
+      "jointAction": "ok"
+    }
+  },
+  "calls": 10,
+  "seconds": 1.949933705967851
+}

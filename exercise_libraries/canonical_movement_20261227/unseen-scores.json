@@ -1,0 +1,2002 @@
+[
+  [
+    0.963,
+    "Spin Bike Low-Cadence Climbing Effort",
+    "Spin Bike High-Cadence Effort"
+  ],
+  [
+    0.9555,
+    "Nordic Hamstring Curl",
+    "Assisted Nordic Hamstring Curl Eccentric"
+  ],
+  [
+    0.9542,
+    "Weighted Single-Leg Glute Bridge",
+    "Weighted Glute Bridge"
+  ],
+  [
+    0.9519,
+    "Spin Bike Warm-Up Ride",
+    "Spin Bike Cool-Down Ride"
+  ],
+  [
+    0.9373,
+    "Standing Ab Wheel Rollout",
+    "Ab Wheel Rollout"
+  ],
+  [
+    0.9358,
+    "Spin Bike Timed Sprint Effort",
+    "Spin Bike Timed Over-Under Effort"
+  ],
+  [
+    0.9328,
+    "Spin Bike Standing Climb",
+    "Spin Bike Low-Cadence Climbing Effort"
+  ],
+  [
+    0.9323,
+    "Weighted Reverse Lunge",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.9299,
+    "Spin Bike Warm-Up Ride",
+    "Spin Bike Tempo Interval Ride"
+  ],
+  [
+    0.9277,
+    "Weighted Glute Bridge",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.9273,
+    "Barbell Romanian Deadlift",
+    "Barbell Deadlift"
+  ],
+  [
+    0.9262,
+    "Hanging Leg Raise",
+    "Hanging Knee Raise"
+  ],
+  [
+    0.926,
+    "Barbell Front Squat",
+    "Barbell Back Squat"
+  ],
+  [
+    0.9217,
+    "Spin Bike Recovery Ride",
+    "Spin Bike Cool-Down Ride"
+  ],
+  [
+    0.9209,
+    "Spin Bike Tempo Interval Ride",
+    "Spin Bike Low-Cadence Climbing Effort"
+  ],
+  [
+    0.9204,
+    "Spin Bike Warm-Up Ride",
+    "Spin Bike Recovery Ride"
+  ],
+  [
+    0.917,
+    "Spin Bike Tempo Interval Ride",
+    "Spin Bike High-Cadence Effort"
+  ],
+  [
+    0.9168,
+    "Spin Bike Tempo Interval Ride",
+    "Spin Bike Cool-Down Ride"
+  ],
+  [
+    0.9146,
+    "Spin Bike Low-Cadence Climbing Effort",
+    "Spin Bike Cool-Down Ride"
+  ],
+  [
+    0.9139,
+    "Spin Bike Warm-Up Ride",
+    "Spin Bike Standing Climb"
+  ],
+  [
+    0.9132,
+    "Steady-State Spin Bike Ride",
+    "Spin Bike Cool-Down Ride"
+  ],
+  [
+    0.9104,
+    "Steady-State Spin Bike Ride",
+    "Spin Bike Warm-Up Ride"
+  ],
+  [
+    0.9104,
+    "Spin Bike Warm-Up Ride",
+    "Spin Bike High-Cadence Effort"
+  ],
+  [
+    0.904,
+    "Spin Bike Warm-Up Ride",
+    "Spin Bike Low-Cadence Climbing Effort"
+  ],
+  [
+    0.9033,
+    "Spin Bike Standing Climb",
+    "Spin Bike High-Cadence Effort"
+  ],
+  [
+    0.9017,
+    "Spin Bike High-Cadence Effort",
+    "Spin Bike Cool-Down Ride"
+  ],
+  [
+    0.9002,
+    "Steady-State Spin Bike Ride",
+    "Spin Bike High-Cadence Effort"
+  ],
+  [
+    0.8997,
+    "Spin Bike Standing Climb",
+    "Spin Bike Cool-Down Ride"
+  ],
+  [
+    0.8962,
+    "Incline Dumbbell Bench Press",
+    "Dumbbell Bench Press"
+  ],
+  [
+    0.8955,
+    "Spin Bike Standing Climb",
+    "Spin Bike Recovery Ride"
+  ],
+  [
+    0.894,
+    "Spin Bike Tempo Interval Ride",
+    "Spin Bike Standing Climb"
+  ],
+  [
+    0.8927,
+    "Single Arm Dumbbell Overhead Press",
+    "Single Arm Dumbbell Floor Press"
+  ],
+  [
+    0.8922,
+    "Steady-State Spin Bike Ride",
+    "Spin Bike Low-Cadence Climbing Effort"
+  ],
+  [
+    0.8905,
+    "Steady-State Spin Bike Ride",
+    "Spin Bike Standing Climb"
+  ],
+  [
+    0.8897,
+    "Spin Bike Tempo Interval Ride",
+    "Spin Bike Recovery Ride"
+  ],
+  [
+    0.8896,
+    "Weighted Single-Leg Glute Bridge",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.8871,
+    "Steady-State Spin Bike Ride",
+    "Spin Bike Tempo Interval Ride"
+  ],
+  [
+    0.8863,
+    "Steady-State Spin Bike Ride",
+    "Spin Bike Recovery Ride"
+  ],
+  [
+    0.8863,
+    "Standing Ab Wheel Rollout",
+    "Kneeling Ab Wheel Rollout"
+  ],
+  [
+    0.886,
+    "Weighted Push-Up",
+    "Weighted Pike Push-Up"
+  ],
+  [
+    0.8849,
+    "Weighted Cossack Squat",
+    "Weight Vest Squat"
+  ],
+  [
+    0.8847,
+    "Weighted Split Squat",
+    "Weighted Jump Squat"
+  ],
+  [
+    0.8813,
+    "Spin Bike Recovery Ride",
+    "Spin Bike Low-Cadence Climbing Effort"
+  ],
+  [
+    0.8797,
+    "Spin Bike Recovery Ride",
+    "Spin Bike High-Cadence Effort"
+  ],
+  [
+    0.8796,
+    "Weighted Jump Squat",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.8795,
+    "Weighted Jump Squat",
+    "Weight Vest Squat"
+  ],
+  [
+    0.8788,
+    "Incline Push-Up",
+    "Decline Push-Up"
+  ],
+  [
+    0.877,
+    "Weighted Split Squat",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.8713,
+    "Weighted Split Squat",
+    "Weight Vest Squat"
+  ],
+  [
+    0.8634,
+    "Single-Dumbbell Bent-Over Row",
+    "Single Arm Dumbbell Row"
+  ],
+  [
+    0.8602,
+    "Weighted Push-Up",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.8561,
+    "Dumbbell Lateral Raise",
+    "Dumbbell Front Raise"
+  ],
+  [
+    0.8548,
+    "Single Arm Dumbbell Row",
+    "Single Arm Dumbbell Floor Press"
+  ],
+  [
+    0.8508,
+    "Kneeling Ab Wheel Rollout",
+    "Ab Wheel Rollout"
+  ],
+  [
+    0.8469,
+    "Weighted Pull-Up",
+    "Weighted Chin-Up"
+  ],
+  [
+    0.8466,
+    "Weight Vest Standard Push-Up",
+    "Weight Vest Squat"
+  ],
+  [
+    0.8443,
+    "Weighted Bench Step-Up",
+    "Weighted Bench Dip"
+  ],
+  [
+    0.8393,
+    "Weighted Ring Row",
+    "Weighted Ring Dip"
+  ],
+  [
+    0.8373,
+    "Weight Vest Standard Push-Up",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.836,
+    "Single Arm Dumbbell Row",
+    "Single Arm Dumbbell Overhead Press"
+  ],
+  [
+    0.832,
+    "Weighted Standing Calf Raise",
+    "Weighted Push-Up"
+  ],
+  [
+    0.828,
+    "Weighted Standing Calf Raise",
+    "Weighted Glute Bridge"
+  ],
+  [
+    0.8265,
+    "Weight Vest Squat",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.8256,
+    "Weighted Push-Up",
+    "Weighted Hip Thrust"
+  ],
+  [
+    0.8227,
+    "Dumbbell Front Raise",
+    "Dumbbell Curl"
+  ],
+  [
+    0.8218,
+    "Weighted Hip Thrust",
+    "Weighted Glute Bridge"
+  ],
+  [
+    0.8218,
+    "Dumbbell Gorilla Row",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.8175,
+    "Weighted Ring Row",
+    "Weight Vest Push-Up on Rings"
+  ],
+  [
+    0.8165,
+    "Dumbbell Front Raise",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.8158,
+    "Weighted Standing Calf Raise",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.8148,
+    "Dumbbell Floor Press",
+    "Dumbbell Curl"
+  ],
+  [
+    0.8135,
+    "Weighted Standing Calf Raise",
+    "Weighted Single-Leg Glute Bridge"
+  ],
+  [
+    0.8118,
+    "Dumbbell Gorilla Row",
+    "Dumbbell Curl"
+  ],
+  [
+    0.8108,
+    "Weighted Push-Up",
+    "Weight Vest Squat"
+  ],
+  [
+    0.8099,
+    "Single-Dumbbell Lateral Raise",
+    "Single Arm Dumbbell Row"
+  ],
+  [
+    0.8095,
+    "Barbell Step-Up",
+    "Barbell Hip Thrust"
+  ],
+  [
+    0.8078,
+    "Weighted Pike Push-Up",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.8069,
+    "Single-Dumbbell Overhead Triceps Extension",
+    "Single Arm Dumbbell Overhead Press"
+  ],
+  [
+    0.8068,
+    "Weighted Push-Up",
+    "Weighted Glute Bridge"
+  ],
+  [
+    0.8053,
+    "Weighted Push-Up",
+    "Weighted Jump Squat"
+  ],
+  [
+    0.8052,
+    "Bench V-Up",
+    "Bench Step-Up"
+  ],
+  [
+    0.8026,
+    "Weighted Push-Up",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.8017,
+    "Weighted Standing Calf Raise",
+    "Weight Vest Squat"
+  ],
+  [
+    0.7984,
+    "Weighted Standing Calf Raise",
+    "Weighted Reverse Lunge"
+  ],
+  [
+    0.798,
+    "Cable Glute Kickback (Single Handle)",
+    "Cable Biceps Curl (Single Handle)"
+  ],
+  [
+    0.7979,
+    "Weighted Reverse Lunge",
+    "Weighted Push-Up"
+  ],
+  [
+    0.7971,
+    "Dumbbell Curl",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.7967,
+    "Weighted Standing Calf Raise",
+    "Weighted Hip Thrust"
+  ],
+  [
+    0.7965,
+    "Weighted Standing Calf Raise",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.7961,
+    "Weighted Standing Calf Raise",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.7951,
+    "Dumbbell Lateral Raise",
+    "Dumbbell Curl"
+  ],
+  [
+    0.7947,
+    "Weighted Jump Squat",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.7939,
+    "Weighted Pull-Up",
+    "Weighted Parallel Bar Dip"
+  ],
+  [
+    0.7936,
+    "Cable Triceps Pushdown (Rope)",
+    "Cable Biceps Curl (Single Handle)"
+  ],
+  [
+    0.7925,
+    "Cable Lateral Raise (Single Handle)",
+    "Cable Lat Pulldown (Wide Grip)"
+  ],
+  [
+    0.7921,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Lateral Raise"
+  ],
+  [
+    0.7918,
+    "Weighted Standing Calf Raise",
+    "Weighted Jump Squat"
+  ],
+  [
+    0.7905,
+    "Weighted Jump Squat",
+    "Weighted Hip Thrust"
+  ],
+  [
+    0.7905,
+    "Weighted Glute Bridge",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.7904,
+    "Weighted Reverse Lunge",
+    "Weighted Glute Bridge"
+  ],
+  [
+    0.7902,
+    "Weighted Jump Squat",
+    "Weighted Glute Bridge"
+  ],
+  [
+    0.7902,
+    "Single-Dumbbell Reverse Lunge",
+    "Single-Dumbbell Lateral Raise"
+  ],
+  [
+    0.7899,
+    "Weighted Box Squat",
+    "Weighted Bench Dip"
+  ],
+  [
+    0.7893,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.7891,
+    "Single-Dumbbell Lateral Raise",
+    "Single Arm Dumbbell Floor Press"
+  ],
+  [
+    0.7888,
+    "Weighted Single-Leg Glute Bridge",
+    "Weighted Hip Thrust"
+  ],
+  [
+    0.7877,
+    "Single-Dumbbell Bent-Over Row",
+    "Single Arm Dumbbell Overhead Press"
+  ],
+  [
+    0.7877,
+    "Dumbbell Lateral Raise",
+    "Dumbbell Gorilla Row"
+  ],
+  [
+    0.7872,
+    "Single-Dumbbell Romanian Deadlift",
+    "Single Arm Dumbbell Floor Press"
+  ],
+  [
+    0.7871,
+    "Weighted Push-Up",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.787,
+    "Weighted Pike Push-Up",
+    "Weight Vest Squat"
+  ],
+  [
+    0.7868,
+    "Cable Pull-Through",
+    "Cable Lat Pulldown (Wide Grip)"
+  ],
+  [
+    0.7863,
+    "Cable Lateral Raise (Single Handle)",
+    "Cable Glute Kickback (Single Handle)"
+  ],
+  [
+    0.7858,
+    "Cable Seated Row (Single Handle)",
+    "Cable Lateral Raise (Single Handle)"
+  ],
+  [
+    0.7852,
+    "Dumbbell Standing Calf Raise",
+    "Dumbbell Front Raise"
+  ],
+  [
+    0.7849,
+    "Weighted Split Squat",
+    "Weighted Push-Up"
+  ],
+  [
+    0.7847,
+    "Weighted Standing Calf Raise",
+    "Weighted Split Squat"
+  ],
+  [
+    0.7846,
+    "Ring Row",
+    "Ring Dip"
+  ],
+  [
+    0.7841,
+    "Barbell Overhead Press",
+    "Barbell Front Squat"
+  ],
+  [
+    0.7837,
+    "Dumbbell Lateral Raise",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.7836,
+    "Single-Dumbbell Romanian Deadlift",
+    "Single-Dumbbell Lateral Raise"
+  ],
+  [
+    0.7826,
+    "Weighted Glute Bridge",
+    "Weighted Back Extension"
+  ],
+  [
+    0.7822,
+    "Dumbbell Standing Calf Raise",
+    "Dumbbell Lateral Raise"
+  ],
+  [
+    0.7813,
+    "Single-Dumbbell Lateral Raise",
+    "Single Arm Dumbbell Overhead Press"
+  ],
+  [
+    0.7811,
+    "Weighted Pike Push-Up",
+    "Weighted Hip Thrust"
+  ],
+  [
+    0.7806,
+    "Weighted Glute Bridge",
+    "Weight Vest Squat"
+  ],
+  [
+    0.7791,
+    "Weighted Hip Thrust",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.779,
+    "Cable Lateral Raise (Single Handle)",
+    "Cable Biceps Curl (Single Handle)"
+  ],
+  [
+    0.7787,
+    "Dumbbell Bulgarian Split Squat",
+    "Dumbbell Bench Press"
+  ],
+  [
+    0.7786,
+    "Weighted Hip Thrust",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.778,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Lateral Raise"
+  ],
+  [
+    0.7779,
+    "Weighted Hip Thrust",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.7774,
+    "Weighted Push-Up",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.7771,
+    "Cable Seated Row (Single Handle)",
+    "Cable Biceps Curl (Single Handle)"
+  ],
+  [
+    0.7763,
+    "Weighted Single-Leg Glute Bridge",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.776,
+    "Weighted Split Squat",
+    "Weighted Glute Bridge"
+  ],
+  [
+    0.7758,
+    "Weighted Standing Calf Raise",
+    "Weighted Pike Push-Up"
+  ],
+  [
+    0.7756,
+    "Single Arm Dumbbell Row",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7753,
+    "Dumbbell Gorilla Row",
+    "Dumbbell Front Raise"
+  ],
+  [
+    0.7751,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Curl"
+  ],
+  [
+    0.774,
+    "Weighted Forward Lunge",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.7739,
+    "Weighted Push-Up",
+    "Weighted Back Extension"
+  ],
+  [
+    0.7734,
+    "Weighted Reverse Lunge",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.7732,
+    "Weighted Reverse Lunge",
+    "Weighted Jump Squat"
+  ],
+  [
+    0.7729,
+    "Weighted Single-Leg Glute Bridge",
+    "Weighted Push-Up"
+  ],
+  [
+    0.7728,
+    "Weighted Single-Leg Glute Bridge",
+    "Weighted Reverse Lunge"
+  ],
+  [
+    0.7724,
+    "Weighted Hip Thrust",
+    "Weight Vest Squat"
+  ],
+  [
+    0.7723,
+    "Cable Pull-Through",
+    "Cable Face Pull"
+  ],
+  [
+    0.7716,
+    "Weighted Glute Bridge",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.7705,
+    "Cable Triceps Pushdown (Rope)",
+    "Cable Lat Pulldown (Wide Grip)"
+  ],
+  [
+    0.7701,
+    "Weighted Single-Leg Glute Bridge",
+    "Weighted Jump Squat"
+  ],
+  [
+    0.7692,
+    "Single-Dumbbell Romanian Deadlift",
+    "Single Arm Dumbbell Row"
+  ],
+  [
+    0.7687,
+    "Barbell Overhead Press",
+    "Barbell Back Squat"
+  ],
+  [
+    0.7684,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Gorilla Row"
+  ],
+  [
+    0.7682,
+    "Weighted Reverse Lunge",
+    "Weighted Hip Thrust"
+  ],
+  [
+    0.7678,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Front Raise"
+  ],
+  [
+    0.7668,
+    "Weighted Pike Push-Up",
+    "Weighted Jump Squat"
+  ],
+  [
+    0.7668,
+    "Dumbbell Standing Shoulder Press",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.7657,
+    "Weighted Pike Push-Up",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.7653,
+    "Weighted Hip Thrust",
+    "Weighted Back Extension"
+  ],
+  [
+    0.7651,
+    "Weighted Split Squat",
+    "Weighted Hip Thrust"
+  ],
+  [
+    0.7643,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.764,
+    "Single Arm Dumbbell Overhead Press",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7637,
+    "Weighted Single-Leg Glute Bridge",
+    "Weight Vest Squat"
+  ],
+  [
+    0.7635,
+    "Weighted Pike Push-Up",
+    "Weighted Glute Bridge"
+  ],
+  [
+    0.7635,
+    "Rack Inverted Row",
+    "Rack Dip"
+  ],
+  [
+    0.7633,
+    "Dumbbell Gorilla Row",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.7624,
+    "Weighted Standing Calf Raise",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.7619,
+    "Weighted Reverse Lunge",
+    "Weight Vest Squat"
+  ],
+  [
+    0.7618,
+    "Single-Dumbbell Overhead Triceps Extension",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7616,
+    "Weighted Forward Lunge",
+    "Weight Vest Squat"
+  ],
+  [
+    0.7614,
+    "Single Arm Dumbbell Floor Press",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.76,
+    "Single Arm Dumbbell Bench Press",
+    "Dumbbell Pullover"
+  ],
+  [
+    0.7598,
+    "Weighted Back Extension",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.7596,
+    "Weighted Split Squat",
+    "Weighted Single-Leg Glute Bridge"
+  ],
+  [
+    0.7596,
+    "Dumbbell Overhead Triceps Extension",
+    "Dumbbell Curl"
+  ],
+  [
+    0.7586,
+    "Dumbbell Overhead Triceps Extension",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.7586,
+    "Dumbbell Front Raise",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.7577,
+    "Dumbbell Overhead Triceps Extension",
+    "Dumbbell Front Raise"
+  ],
+  [
+    0.7564,
+    "Dumbbell Lateral Raise",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.7562,
+    "Weighted Box Squat",
+    "Weighted Bench Step-Up"
+  ],
+  [
+    0.7559,
+    "Single-Dumbbell Lateral Raise",
+    "Single-Dumbbell Bent-Over Row"
+  ],
+  [
+    0.7558,
+    "Cable Seated Row (Single Handle)",
+    "Cable Glute Kickback (Single Handle)"
+  ],
+  [
+    0.7547,
+    "Weighted Split Squat",
+    "Weighted Reverse Lunge"
+  ],
+  [
+    0.7544,
+    "Weighted Hip Thrust",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.7542,
+    "Weighted Split Squat",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.7527,
+    "Weighted Standing Calf Raise",
+    "Weighted Back Extension"
+  ],
+  [
+    0.7523,
+    "Weighted Pike Push-Up",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.752,
+    "Single-Dumbbell Overhead Triceps Extension",
+    "Single-Dumbbell Bent-Over Row"
+  ],
+  [
+    0.7508,
+    "Weighted Split Squat",
+    "Weighted Pike Push-Up"
+  ],
+  [
+    0.7508,
+    "Weighted Single-Leg Glute Bridge",
+    "Weighted Back Extension"
+  ],
+  [
+    0.7505,
+    "Weighted Ring Dip",
+    "Weight Vest Push-Up on Rings"
+  ],
+  [
+    0.7496,
+    "Weighted Parallel Bar Dip",
+    "Weighted Chin-Up"
+  ],
+  [
+    0.7483,
+    "Weighted Side Plank",
+    "Weighted Hollow Body Hold"
+  ],
+  [
+    0.7482,
+    "Weighted Cossack Squat",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.7482,
+    "Single-Dumbbell Romanian Deadlift",
+    "Single Arm Dumbbell Overhead Press"
+  ],
+  [
+    0.7479,
+    "Weighted Single-Leg Glute Bridge",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.7475,
+    "Single-Dumbbell Bent-Over Row",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7473,
+    "Weighted Pike Push-Up",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.7463,
+    "Ring Row",
+    "Ring Push-Up"
+  ],
+  [
+    0.7459,
+    "Weighted Reverse Lunge",
+    "Weighted Pike Push-Up"
+  ],
+  [
+    0.7454,
+    "Cable Pull-Through",
+    "Cable Lateral Raise (Single Handle)"
+  ],
+  [
+    0.7452,
+    "Single-Dumbbell Bulgarian Split Squat",
+    "Single Arm Dumbbell Bench Press"
+  ],
+  [
+    0.7448,
+    "Weighted Cossack Squat",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.7442,
+    "Weighted Forward Lunge",
+    "Weighted Back Extension"
+  ],
+  [
+    0.7441,
+    "Cable Triceps Pushdown (Rope)",
+    "Cable Seated Row (Single Handle)"
+  ],
+  [
+    0.7439,
+    "Single-Dumbbell Overhead Triceps Extension",
+    "Single Arm Dumbbell Row"
+  ],
+  [
+    0.7436,
+    "Weighted Reverse Lunge",
+    "Weighted Back Extension"
+  ],
+  [
+    0.7432,
+    "Bench V-Up",
+    "Bench Dip"
+  ],
+  [
+    0.7429,
+    "Single-Dumbbell Reverse Lunge",
+    "Single Arm Dumbbell Row"
+  ],
+  [
+    0.7417,
+    "Weighted Reverse Lunge",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.7417,
+    "Single-Dumbbell Romanian Deadlift",
+    "Single-Dumbbell Reverse Lunge"
+  ],
+  [
+    0.7417,
+    "Cable Lat Pulldown (Wide Grip)",
+    "Cable Face Pull"
+  ],
+  [
+    0.7415,
+    "Dumbbell Floor Press",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.7409,
+    "Dumbbell Overhead Triceps Extension",
+    "Dumbbell Lateral Raise"
+  ],
+  [
+    0.7376,
+    "Dumbbell Standing Calf Raise",
+    "Dumbbell Curl"
+  ],
+  [
+    0.7375,
+    "Weighted Split Squat",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.7375,
+    "Cable Triceps Pushdown (Rope)",
+    "Cable Pull-Through"
+  ],
+  [
+    0.7372,
+    "Cable Triceps Pushdown (Rope)",
+    "Cable Lateral Raise (Single Handle)"
+  ],
+  [
+    0.7365,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Curl"
+  ],
+  [
+    0.7364,
+    "Dumbbell Rear-Delt Fly",
+    "Dumbbell Bench Press"
+  ],
+  [
+    0.7363,
+    "Barbell Deadlift",
+    "Barbell Bent-Over Row"
+  ],
+  [
+    0.736,
+    "Weighted Jump Squat",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.7352,
+    "Dumbbell Standing Calf Raise",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.7346,
+    "Cable Triceps Pushdown (Rope)",
+    "Cable Glute Kickback (Single Handle)"
+  ],
+  [
+    0.7337,
+    "Dumbbell Standing Calf Raise",
+    "Dumbbell Romanian Deadlift"
+  ],
+  [
+    0.7336,
+    "Single-Dumbbell Bent-Over Row",
+    "Single Arm Dumbbell Floor Press"
+  ],
+  [
+    0.7328,
+    "Weighted Step-Up",
+    "Weighted Push-Up"
+  ],
+  [
+    0.7325,
+    "Single-Dumbbell Lateral Raise",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7322,
+    "Weighted Forward Lunge",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.7322,
+    "Dumbbell Overhead Triceps Extension",
+    "Dumbbell Gorilla Row"
+  ],
+  [
+    0.7318,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Curl"
+  ],
+  [
+    0.7314,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Romanian Deadlift"
+  ],
+  [
+    0.731,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Reverse Lunge"
+  ],
+  [
+    0.7293,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Front Raise"
+  ],
+  [
+    0.7286,
+    "Incline Push-Up",
+    "Bench Step-Up"
+  ],
+  [
+    0.7285,
+    "Bench Step-Up",
+    "Bench Dip"
+  ],
+  [
+    0.728,
+    "Weighted Split Squat",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.7279,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Gorilla Row"
+  ],
+  [
+    0.7271,
+    "Weighted Single-Leg Glute Bridge",
+    "Weighted Pike Push-Up"
+  ],
+  [
+    0.7267,
+    "Weighted Glute Bridge",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.7263,
+    "Single-Dumbbell Reverse Lunge",
+    "Single Arm Dumbbell Floor Press"
+  ],
+  [
+    0.7233,
+    "Weighted Step-Up",
+    "Weighted Standing Calf Raise"
+  ],
+  [
+    0.7227,
+    "Dumbbell Standing Shoulder Press",
+    "Dumbbell Front Raise"
+  ],
+  [
+    0.7223,
+    "Single-Dumbbell Reverse Lunge",
+    "Single-Dumbbell Bent-Over Row"
+  ],
+  [
+    0.7216,
+    "Weighted Pike Push-Up",
+    "Weighted Back Extension"
+  ],
+  [
+    0.7208,
+    "Weighted Jump Squat",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.719,
+    "Cable Woodchop (High-to-Low)",
+    "Cable Lateral Raise (Single Handle)"
+  ],
+  [
+    0.7187,
+    "Single-Dumbbell Overhead Triceps Extension",
+    "Single-Dumbbell Lateral Raise"
+  ],
+  [
+    0.718,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Lateral Raise"
+  ],
+  [
+    0.7164,
+    "Incline Dumbbell Bench Press",
+    "Dumbbell Bulgarian Split Squat"
+  ],
+  [
+    0.7153,
+    "Single-Dumbbell Overhead Triceps Extension",
+    "Single Arm Dumbbell Floor Press"
+  ],
+  [
+    0.715,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.7143,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.712,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Gorilla Row"
+  ],
+  [
+    0.7111,
+    "Single-Dumbbell Romanian Deadlift",
+    "Single-Dumbbell Bent-Over Row"
+  ],
+  [
+    0.7105,
+    "Cable Triceps Pushdown (Rope)",
+    "Cable Face Pull"
+  ],
+  [
+    0.7094,
+    "Weighted Cossack Squat",
+    "Weighted Back Extension"
+  ],
+  [
+    0.7092,
+    "Weighted Back Extension",
+    "Weight Vest Squat"
+  ],
+  [
+    0.7088,
+    "Cable Woodchop (High-to-Low)",
+    "Cable Lat Pulldown (Wide Grip)"
+  ],
+  [
+    0.7087,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.7081,
+    "Cable Seated Row (Single Handle)",
+    "Cable Lat Pulldown (Wide Grip)"
+  ],
+  [
+    0.7073,
+    "Single-Dumbbell Romanian Deadlift",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.707,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.7064,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Front Raise"
+  ],
+  [
+    0.7046,
+    "Dumbbell Overhead Triceps Extension",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.7046,
+    "Cable Lateral Raise (Single Handle)",
+    "Cable Face Pull"
+  ],
+  [
+    0.7044,
+    "Weighted Reverse Lunge",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.7033,
+    "Weighted Split Squat",
+    "Weighted Back Extension"
+  ],
+  [
+    0.7025,
+    "Barbell Romanian Deadlift",
+    "Barbell Bent-Over Row"
+  ],
+  [
+    0.7018,
+    "Dumbbell Standing Shoulder Press",
+    "Dumbbell Curl"
+  ],
+  [
+    0.7017,
+    "Dumbbell Standing Shoulder Press",
+    "Dumbbell Lateral Raise"
+  ],
+  [
+    0.6979,
+    "Weighted Forward Lunge",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.6974,
+    "Cable Woodchop (High-to-Low)",
+    "Cable Pull-Through"
+  ],
+  [
+    0.696,
+    "Single-Dumbbell Reverse Lunge",
+    "Single Arm Dumbbell Overhead Press"
+  ],
+  [
+    0.6943,
+    "Weighted Single-Leg Glute Bridge",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.6941,
+    "Weighted Back Extension",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.6939,
+    "Ring Push-Up",
+    "Ring Dip"
+  ],
+  [
+    0.6938,
+    "Inverted Row on Bench",
+    "Bench Step-Up"
+  ],
+  [
+    0.6935,
+    "Dumbbell Standing Calf Raise",
+    "Dumbbell Reverse Lunge"
+  ],
+  [
+    0.693,
+    "Single Arm Dumbbell Floor Press",
+    "Dumbbell Thruster"
+  ],
+  [
+    0.6923,
+    "Dumbbell Thruster",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.6923,
+    "Dumbbell Standing Calf Raise",
+    "Dumbbell Gorilla Row"
+  ],
+  [
+    0.6919,
+    "Decline Push-Up",
+    "Bench Bulgarian Split Squat"
+  ],
+  [
+    0.6914,
+    "Incline Dumbbell Bench Press",
+    "Dumbbell Rear-Delt Fly"
+  ],
+  [
+    0.6908,
+    "Dumbbell Standing Shoulder Press",
+    "Dumbbell Standing Calf Raise"
+  ],
+  [
+    0.6901,
+    "Weighted Jump Squat",
+    "Weighted Back Extension"
+  ],
+  [
+    0.6892,
+    "Weighted Hollow Body Hold",
+    "Weighted Bear Crawl"
+  ],
+  [
+    0.6881,
+    "Single Arm Dumbbell Row",
+    "Dumbbell Thruster"
+  ],
+  [
+    0.6881,
+    "Decline Push-Up",
+    "Bench Step-Up"
+  ],
+  [
+    0.6876,
+    "Cable Lat Pulldown (Wide Grip)",
+    "Cable Glute Kickback (Single Handle)"
+  ],
+  [
+    0.6846,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Reverse Lunge"
+  ],
+  [
+    0.684,
+    "Incline Push-Up",
+    "Bench V-Up"
+  ],
+  [
+    0.6838,
+    "Cable Woodchop (High-to-Low)",
+    "Cable Seated Row (Single Handle)"
+  ],
+  [
+    0.6823,
+    "Inverted Row on Bench",
+    "Bench V-Up"
+  ],
+  [
+    0.6823,
+    "Dumbbell Standing Shoulder Press",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.6821,
+    "Single-Dumbbell Romanian Deadlift",
+    "Single-Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.6813,
+    "Single-Dumbbell Lateral Raise",
+    "Dumbbell Thruster"
+  ],
+  [
+    0.6812,
+    "Cable Woodchop (High-to-Low)",
+    "Cable Pallof Press"
+  ],
+  [
+    0.6801,
+    "Cable Woodchop (High-to-Low)",
+    "Cable Triceps Pushdown (Rope)"
+  ],
+  [
+    0.6797,
+    "Inverted Row on Bench",
+    "Bench Dip"
+  ],
+  [
+    0.6796,
+    "Cable Pull-Through",
+    "Cable Glute Kickback (Single Handle)"
+  ],
+  [
+    0.6783,
+    "Single-Dumbbell Romanian Deadlift",
+    "Dumbbell Thruster"
+  ],
+  [
+    0.6757,
+    "Cable Pallof Press",
+    "Cable Lateral Raise (Single Handle)"
+  ],
+  [
+    0.6756,
+    "Cable Seated Row (Single Handle)",
+    "Cable Pull-Through"
+  ],
+  [
+    0.6737,
+    "Dumbbell Standing Calf Raise",
+    "Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.6727,
+    "Single Arm Dumbbell Overhead Press",
+    "Dumbbell Thruster"
+  ],
+  [
+    0.6726,
+    "Weighted Step-Up",
+    "Weighted Back Extension"
+  ],
+  [
+    0.6722,
+    "Dumbbell Standing Shoulder Press",
+    "Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.6715,
+    "Single-Dumbbell Overhead Triceps Extension",
+    "Dumbbell Thruster"
+  ],
+  [
+    0.6709,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.67,
+    "Weighted Step-Up",
+    "Weighted Hip Thrust"
+  ],
+  [
+    0.6692,
+    "Weighted Step-Up",
+    "Weighted Jump Squat"
+  ],
+  [
+    0.669,
+    "Cable Seated Row (Single Handle)",
+    "Cable Face Pull"
+  ],
+  [
+    0.6681,
+    "Incline Push-Up",
+    "Bench Bulgarian Split Squat"
+  ],
+  [
+    0.6673,
+    "Bench Dip",
+    "Bench Bulgarian Split Squat"
+  ],
+  [
+    0.6667,
+    "Dumbbell Standing Shoulder Press",
+    "Dumbbell Gorilla Row"
+  ],
+  [
+    0.6666,
+    "Cable Woodchop (High-to-Low)",
+    "Cable Glute Kickback (Single Handle)"
+  ],
+  [
+    0.6661,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Standing Calf Raise"
+  ],
+  [
+    0.6635,
+    "Weighted Side Plank",
+    "Weighted Bear Crawl"
+  ],
+  [
+    0.6628,
+    "Single-Dumbbell Bulgarian Split Squat",
+    "Dumbbell Pullover"
+  ],
+  [
+    0.6627,
+    "Single-Dumbbell Reverse Lunge",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.6614,
+    "Cable Glute Kickback (Single Handle)",
+    "Cable Face Pull"
+  ],
+  [
+    0.6597,
+    "Cable Face Pull",
+    "Cable Biceps Curl (Single Handle)"
+  ],
+  [
+    0.6596,
+    "Decline Push-Up",
+    "Bench V-Up"
+  ],
+  [
+    0.6593,
+    "Bench Step-Up",
+    "Bench Bulgarian Split Squat"
+  ],
+  [
+    0.6573,
+    "Decline Push-Up",
+    "Bench Dip"
+  ],
+  [
+    0.6566,
+    "Dumbbell Standing Calf Raise",
+    "Dumbbell Bent-Over Row"
+  ],
+  [
+    0.6565,
+    "Cable Lat Pulldown (Wide Grip)",
+    "Cable Biceps Curl (Single Handle)"
+  ],
+  [
+    0.656,
+    "Weighted Step-Up",
+    "Weighted Good Morning"
+  ],
+  [
+    0.6556,
+    "Weighted Step-Up",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.6552,
+    "Weighted Step-Up",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.6539,
+    "Cable Pull-Through",
+    "Cable Pallof Press"
+  ],
+  [
+    0.6516,
+    "Weighted Step-Up",
+    "Weighted Pike Push-Up"
+  ],
+  [
+    0.6509,
+    "Weighted Step-Up",
+    "Weighted Glute Bridge"
+  ],
+  [
+    0.6501,
+    "Cable Pallof Press",
+    "Cable Face Pull"
+  ],
+  [
+    0.6495,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.6492,
+    "Pull-Up",
+    "Hanging Leg Raise"
+  ],
+  [
+    0.6484,
+    "Cable Woodchop (High-to-Low)",
+    "Cable Face Pull"
+  ],
+  [
+    0.6459,
+    "Weighted Step-Up",
+    "Weighted Single-Leg Glute Bridge"
+  ],
+  [
+    0.6451,
+    "Weighted Step-Up",
+    "Weighted Reverse Lunge"
+  ],
+  [
+    0.6444,
+    "Weighted Step-Up",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.6442,
+    "Single Arm Dumbbell Floor Press",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.6415,
+    "Bench V-Up",
+    "Bench Bulgarian Split Squat"
+  ],
+  [
+    0.6413,
+    "Dumbbell Rear-Delt Fly",
+    "Dumbbell Bulgarian Split Squat"
+  ],
+  [
+    0.6401,
+    "Weighted Step-Up",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.6393,
+    "Dumbbell Standing Shoulder Press",
+    "Dumbbell Romanian Deadlift"
+  ],
+  [
+    0.6385,
+    "Inverted Row on Bench",
+    "Incline Push-Up"
+  ],
+  [
+    0.6374,
+    "Incline Push-Up",
+    "Bench Dip"
+  ],
+  [
+    0.6364,
+    "Weighted Step-Up",
+    "Weighted Split Squat"
+  ],
+  [
+    0.6362,
+    "Weighted Step-Up",
+    "Weight Vest Squat"
+  ],
+  [
+    0.635,
+    "Cable Pallof Press",
+    "Cable Lat Pulldown (Wide Grip)"
+  ],
+  [
+    0.6341,
+    "Cable Pull-Through",
+    "Cable Biceps Curl (Single Handle)"
+  ],
+  [
+    0.6339,
+    "Pull-Up",
+    "Hanging Knee Raise"
+  ],
+  [
+    0.6316,
+    "Weighted Push-Up",
+    "Weighted Good Morning"
+  ],
+  [
+    0.631,
+    "Single-Dumbbell Reverse Lunge",
+    "Dumbbell Thruster"
+  ],
+  [
+    0.6297,
+    "Single-Dumbbell Romanian Deadlift",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.6289,
+    "Hanging Knee Raise",
+    "Chin-Up"
+  ],
+  [
+    0.6288,
+    "Hanging Leg Raise",
+    "Chin-Up"
+  ],
+  [
+    0.6272,
+    "Cable Woodchop (High-to-Low)",
+    "Cable Biceps Curl (Single Handle)"
+  ],
+  [
+    0.6251,
+    "Weighted Standing Calf Raise",
+    "Weighted Good Morning"
+  ],
+  [
+    0.6237,
+    "Single-Dumbbell Bent-Over Row",
+    "Dumbbell Thruster"
+  ],
+  [
+    0.6232,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.6223,
+    "Single-Dumbbell Lateral Raise",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.6202,
+    "Cable Seated Row (Single Handle)",
+    "Cable Pallof Press"
+  ],
+  [
+    0.619,
+    "Dumbbell Thruster",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.6185,
+    "Pull-Up",
+    "Chin-Up"
+  ],
+  [
+    0.6185,
+    "Dumbbell Zercher Squat",
+    "Dumbbell Standing Shoulder Press"
+  ],
+  [
+    0.6159,
+    "Single-Dumbbell Reverse Lunge",
+    "Single-Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.6076,
+    "Single-Dumbbell Reverse Lunge",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.6072,
+    "Inverted Row on Bench",
+    "Bench Bulgarian Split Squat"
+  ],
+  [
+    0.6059,
+    "Dumbbell Standing Shoulder Press",
+    "Dumbbell Reverse Lunge"
+  ],
+  [
+    0.6046,
+    "Single Arm Dumbbell Row",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.5999,
+    "Cable Triceps Pushdown (Rope)",
+    "Cable Pallof Press"
+  ],
+  [
+    0.599,
+    "Single Arm Dumbbell Overhead Press",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.598,
+    "Dumbbell Goblet Squat",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.5913,
+    "Single-Dumbbell Bent-Over Row",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.5891,
+    "Cable Pallof Press",
+    "Cable Glute Kickback (Single Handle)"
+  ],
+  [
+    0.5888,
+    "Inverted Row on Bench",
+    "Decline Push-Up"
+  ],
+  [
+    0.5875,
+    "Weighted Pull-Up",
+    "Weighted Inverted Row"
+  ],
+  [
+    0.5852,
+    "Landmine Rotation",
+    "Barbell Romanian Deadlift"
+  ],
+  [
+    0.579,
+    "Weighted Inverted Row",
+    "Weighted Chin-Up"
+  ],
+  [
+    0.5777,
+    "Weighted Good Morning",
+    "Weighted Cossack Squat"
+  ],
+  [
+    0.5761,
+    "Weighted Reverse Lunge",
+    "Weighted Good Morning"
+  ],
+  [
+    0.5746,
+    "Weighted Parallel Bar Dip",
+    "Weighted Inverted Row"
+  ],
+  [
+    0.5739,
+    "Landmine Rotation",
+    "Barbell Deadlift"
+  ],
+  [
+    0.5718,
+    "Cable Pallof Press",
+    "Cable Biceps Curl (Single Handle)"
+  ],
+  [
+    0.5713,
+    "Weighted Good Morning",
+    "Weight Vest Squat"
+  ],
+  [
+    0.568,
+    "Weighted Good Morning",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.5643,
+    "Weighted Good Morning",
+    "Weighted Forward Lunge"
+  ],
+  [
+    0.5613,
+    "Weighted Good Morning",
+    "Weighted Back Extension"
+  ],
+  [
+    0.5585,
+    "Weighted Pike Push-Up",
+    "Weighted Good Morning"
+  ],
+  [
+    0.553,
+    "Weighted Split Squat",
+    "Weighted Good Morning"
+  ],
+  [
+    0.5512,
+    "Weighted Hip Thrust",
+    "Weighted Good Morning"
+  ],
+  [
+    0.5508,
+    "Weighted Single-Leg Glute Bridge",
+    "Weighted Good Morning"
+  ],
+  [
+    0.5508,
+    "Weighted Good Morning",
+    "Weighted Glute Bridge"
+  ],
+  [
+    0.5496,
+    "Weighted Good Morning",
+    "Weight Vest Standard Push-Up"
+  ],
+  [
+    0.5382,
+    "Single-Dumbbell Overhead Triceps Extension",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.5364,
+    "Weighted Jump Squat",
+    "Weighted Good Morning"
+  ],
+  [
+    0.4551,
+    "Landmine Rotation",
+    "Barbell Bent-Over Row"
+  ]
+]

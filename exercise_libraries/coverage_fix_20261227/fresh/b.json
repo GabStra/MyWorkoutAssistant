@@ -1,0 +1,227 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "Rings provide light balance during two-leg squat."
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "reason": "Bent knees hold shins against gravity in hang."
+  },
+  {
+    "n": 3,
+    "verdict": "uncertain",
+    "reason": "Raised thighs require hip flexors; pelvic position and abdominal emphasis unclear."
+  },
+  {
+    "n": 4,
+    "verdict": "ok",
+    "reason": "Single-leg stance identifies working calf despite plural heel cue."
+  },
+  {
+    "n": 5,
+    "verdict": "uncertain",
+    "reason": "Straight-arm shoulder extension from hang suggests a lever, without body angle or scapular lift cues."
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "reason": "Rack supports upper-back bar setup for squat."
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "Straight elbows isolate scapular retraction in hinge."
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "Bar rises by elbow flexion with upper arms still."
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "Level pronated forearms permit resisted wrist extension."
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "reason": "Soft knees and hip drive describe loaded hinge."
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "Shoulder elevation lifts bar via traps."
+  },
+  {
+    "n": 12,
+    "verdict": "uncertain",
+    "reason": "No bar position given to clear the front thigh during split squat."
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "Bent trunk and elbows back load upper back."
+  },
+  {
+    "n": 14,
+    "verdict": "uncertain",
+    "reason": "Seated bar path past thighs is unclear with reclined torso."
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "Shoulder-level bar presses overhead through deltoid effort."
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "Offset pulley creates torque against square torso."
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "reason": "Rightward turn moves handle away from left pulley."
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "reason": "Rear pulley resists forward chest press."
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "High pulley resists downward elbow drive."
+  },
+  {
+    "n": 20,
+    "verdict": "ok",
+    "reason": "One hand loads a two-leg low-cable hinge."
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "Front pulley opposes elbow drive backward."
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "One-hand low cable can load both legs."
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "reason": "One-hand curl isolates elbow flexion."
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "reason": "Hinge and elbow drive permit unsupported row."
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "Supine press against gravity loads chest."
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "reason": "Single dumbbell starts at shoulder for overhead drive."
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "reason": "Offset dumbbell loads two-leg hip hinge."
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "reason": "Front-leg drive suits single-load split stance."
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "reason": "Forward lift loads anterior shoulder."
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "Soft-elbow side lift loads deltoid."
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "Two hanging loads can row together from hinge."
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "reason": "Paired forward lifts differ from single-arm raises."
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "reason": "Paired side lifts differ from single-arm raises."
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "reason": "Both dumbbells press from shoulder level."
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "reason": "Paired weights load bilateral hip extension."
+  },
+  {
+    "n": 36,
+    "verdict": "ok",
+    "reason": "Shoulder elevation raises both dumbbells."
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "reason": "Both legs extend under paired loads."
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "reason": "Seated alternating strokes suit spin bike."
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "reason": "Out-of-saddle strokes differ from seated cycling."
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "reason": "Vest loads torso during hip hinge."
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "reason": "Vest adds resistance in bar hang."
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "reason": "Low rings and grounded heels establish row geometry."
+  },
+  {
+    "n": 43,
+    "verdict": "ok",
+    "reason": "Vest loads front-leg dominant split stance."
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "reason": "Vest loads bilateral squat without hand weights."
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "reason": "Secured vest and clear path suit walking."
+  }
+]

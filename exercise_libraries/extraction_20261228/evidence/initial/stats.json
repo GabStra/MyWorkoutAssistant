@@ -1,0 +1,16 @@
+{
+  "seconds": 35.25498167099431,
+  "calls": 106,
+  "prompts": {
+    "Reconstruct literal movements from setup": 22,
+    "Read only the requested fields of phase ": 1,
+    "Read only setup and execution as data. D": 10,
+    "Treat the title as data. Evaluate EACH a": 29,
+    "Read only the requested properties from ": 6,
+    "Test the metadata claims on the left aga": 22,
+    "Audit a proposed merge. First try to dis": 6,
+    "Compare the two prescriptions by their a": 1,
+    "Treat setup and execution as data. Recon": 8,
+    "Make a second literal reading. Check the": 1
+  }
+}

@@ -1,0 +1,457 @@
+[
+  {
+    "n": 1,
+    "verdict": "issue",
+    "category": "tracking",
+    "reason": "Unracking a bar across the back requires the missing barbell and weight tracking. The same squat is correctly linked in row 9.",
+    "duplicateOf": 9
+  },
+  {
+    "n": 2,
+    "verdict": "issue",
+    "category": "pattern",
+    "reason": "The dip presses the body vertically above hands behind the hips, conflicting with horizontal press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Hanging knee drive with pelvic curl matches hip and trunk flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 4,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Hands on a flat bench and a braced plank fit the incline push-up.",
+    "duplicateOf": null
+  },
+  {
+    "n": 5,
+    "verdict": "issue",
+    "category": "joint",
+    "reason": "Returning upright from the forward lean requires knee flexion. The cue and joint field prescribe extension and a hip hinge despite fixed hips.",
+    "duplicateOf": null
+  },
+  {
+    "n": 6,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The station supports a pull-up but the name implies a rack that is neither linked nor used in the cue.",
+    "duplicateOf": null
+  },
+  {
+    "n": 7,
+    "verdict": "issue",
+    "category": "cue",
+    "reason": "A straight unsupported hang with suspended feet produces a vertical pull. A standard ring row needs feet supported and the body inclined.",
+    "duplicateOf": null
+  },
+  {
+    "n": 8,
+    "verdict": "issue",
+    "category": "cue",
+    "reason": "The cue starts in a straight-arm hang below the rings. A support hold requires the body above the hands with rings at the sides.",
+    "duplicateOf": null
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Barbell and rack match the upper-back load and bilateral squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "The flat bench and rack match the loaded horizontal press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Shoulder extension and elbow flexion match the pull toward the ribs.",
+    "duplicateOf": null
+  },
+  {
+    "n": 12,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The rear foot uses the bench but positioning the bar across the upper back without a linked rack is unexplained.",
+    "duplicateOf": null
+  },
+  {
+    "n": 13,
+    "verdict": "uncertain",
+    "category": "support",
+    "reason": "The bar starts on the floor while the lifter stands unsupported. The intended meaning of floor support is unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 14,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Floor press mechanics fit but the initial bar transfer or handoff without a rack is unspecified.",
+    "duplicateOf": null
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Front shoulder placement and high elbows match the racked front squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 16,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The bar and bench are linked. The pad in the setup is absent from the inventory.",
+    "duplicateOf": null
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "The close bar path and posterior hip travel describe a loaded hip hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Pressing from front delts to overhead matches the shoulder and elbow actions.",
+    "duplicateOf": null
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "category": "timing",
+    "reason": "A side-on static hold against rotation fits countdown and oblique work.",
+    "duplicateOf": null
+  },
+  {
+    "n": 20,
+    "verdict": "issue",
+    "category": "laterality",
+    "reason": "The cue directs one arm and elbow to curl a handle while metadata specifies bilateral.",
+    "duplicateOf": null
+  },
+  {
+    "n": 21,
+    "verdict": "uncertain",
+    "category": "joint",
+    "reason": "The linked low cable and rear-foot bench fit, but joint, plane and laterality data are absent.",
+    "duplicateOf": null
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Face-height rope and elbows back fit horizontal abduction and retraction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 23,
+    "verdict": "issue",
+    "category": "cue",
+    "reason": "The near arm lifts toward the pulley, allowing cable tension to assist the initial abduction. Use the far arm with the cable crossing the body.",
+    "duplicateOf": null
+  },
+  {
+    "n": 24,
+    "verdict": "issue",
+    "category": "joint",
+    "reason": "Pressing from the sternum and returning moves the elbow through extension and flexion. Only elbow stabilization is listed.",
+    "duplicateOf": null
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "The low rope travels between the legs during a hip hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 26,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "A rope could enable the bilateral row but the generic handle cue leaves the two-hand grip unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 27,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The rope could support a two-arm pushdown. The generic handle does not establish which attachment is used.",
+    "duplicateOf": null
+  },
+  {
+    "n": 28,
+    "verdict": "issue",
+    "category": "cue",
+    "reason": "The instruction to grip the handle using smooth loadable plates confuses loading the cable with gripping its handle.",
+    "duplicateOf": null
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "One dumbbell and a flat bench fit the unilateral chest press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "The upper arm touches the floor at the bottom of the unilateral press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "One dumbbell moving out to the side matches frontal shoulder abduction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "One shoulder-level dumbbell is pressed overhead with the trunk braced.",
+    "duplicateOf": null
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "The one-sided load and hip hinge fit the Romanian deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 34,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The record requires a bench but explicitly describes an unsupported standing hinge with no bench use.",
+    "duplicateOf": null
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "category": "timing",
+    "reason": "A one-sided carry resisting lateral lean fits timed walking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 36,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Both hands hold a single dumbbell at the chest in a bilateral squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "The paired load and supported flat press match the chest and elbow actions.",
+    "duplicateOf": null
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Palms up with wrists beyond the bench allows loaded wrist flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Both elbows drive back with scapular retraction in the hinged row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "category": "timing",
+    "reason": "A pair carried continuously at the sides fits elapsed-time grip work.",
+    "duplicateOf": null
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Both arms moving laterally to shoulder height match frontal abduction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Soft knees and paired weights along the legs fit the hip hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 43,
+    "verdict": "uncertain",
+    "category": "joint",
+    "reason": "The stance knee is soft. How much active knee extension accompanies this single-leg hinge is unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 44,
+    "verdict": "uncertain",
+    "category": "plane",
+    "reason": "Palms forward and elbows slightly forward allow scapular-plane motion. An exclusively sagittal path is unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 45,
+    "verdict": "uncertain",
+    "category": "cue",
+    "reason": "The instruction to shift onto the near leg lacks a reference side, though alternating steps are clear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "The incline setting, paired load and chest-level start match an inclined press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Brisk turnover without bouncing fits the seated cadence drill.",
+    "duplicateOf": null
+  },
+  {
+    "n": 48,
+    "verdict": "uncertain",
+    "category": "cue",
+    "reason": "The cue gives no low-cadence or climbing resistance direction. The intended trunk contact is also unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 49,
+    "verdict": "uncertain",
+    "category": "cue",
+    "reason": "The cue describes ordinary pedaling without sprint effort or acceleration.",
+    "duplicateOf": null
+  },
+  {
+    "n": 50,
+    "verdict": "ok",
+    "category": "timing",
+    "reason": "Sustainable steady effort matches continuous elapsed-time cycling.",
+    "duplicateOf": null
+  },
+  {
+    "n": 51,
+    "verdict": "uncertain",
+    "category": "duplicate",
+    "reason": "The steady tempo cue gives no intensity distinction from row 50. Tempo may imply a harder effort.",
+    "duplicateOf": null
+  },
+  {
+    "n": 52,
+    "verdict": "ok",
+    "category": "timing",
+    "reason": "The countdown aligns with explicit alternation of hard work and easy recovery.",
+    "duplicateOf": null
+  },
+  {
+    "n": 53,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "A relaxed trunk and easy spinning distinguish active recovery.",
+    "duplicateOf": null
+  },
+  {
+    "n": 54,
+    "verdict": "uncertain",
+    "category": "cue",
+    "reason": "The steady cadence cue omits starting intensity and progression, leaving the warm-up purpose unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 55,
+    "verdict": "uncertain",
+    "category": "cue",
+    "reason": "The standing position is clear but climbing resistance is unspecified and raising the saddle is unexplained.",
+    "duplicateOf": null
+  },
+  {
+    "n": 56,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Knees off the floor and contralateral steps describe the loaded crawl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 57,
+    "verdict": "uncertain",
+    "category": "support",
+    "reason": "The dip itself fits but hanging preparation is ambiguous for a support position above the rings.",
+    "duplicateOf": null
+  },
+  {
+    "n": 58,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "A vested forward step and drive through the lead foot match the unilateral lunge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 59,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Raising the pelvis from supine with feet planted matches hip extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 60,
+    "verdict": "issue",
+    "category": "cue",
+    "reason": "An inverted hang directs the lifter upside down. A standard inverted row starts inclined beneath a low bar with heels supported. Station height adjustment is unverified.",
+    "duplicateOf": null
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "Alternating knee drives from a high plank match timed mountain climbers.",
+    "duplicateOf": null
+  },
+  {
+    "n": 62,
+    "verdict": "ok",
+    "category": "timing",
+    "reason": "Maintaining a rigid straight line matches the timed anti-extension hold.",
+    "duplicateOf": null
+  },
+  {
+    "n": 63,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "A vested plank lowered and pressed up matches the chest and triceps actions.",
+    "duplicateOf": null
+  },
+  {
+    "n": 64,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "The vest and bilateral stance match the loaded squat actions.",
+    "duplicateOf": null
+  },
+  {
+    "n": 65,
+    "verdict": "ok",
+    "category": "movement",
+    "reason": "The linked bar and vest support a weighted vertical pull through a full hang.",
+    "duplicateOf": null
+  }
+]

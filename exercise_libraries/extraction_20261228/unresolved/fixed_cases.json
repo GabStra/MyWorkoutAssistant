@@ -1,0 +1,6263 @@
+[
+  {
+    "n": 1,
+    "inputOrdinal": 1,
+    "name": "Ab Wheel Rollout",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Knees anchor the braced rollout and controlled pullback.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 2,
+    "inputOrdinal": 2,
+    "name": "Ab Wheel Standing Rollout",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Standing with the wheel in hand omits the hinge to floor contact and the rise after rolling back.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 3,
+    "inputOrdinal": 46,
+    "name": "Bench Reverse Crunch",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bench grip anchors the torso during pelvic curl and descent.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 4,
+    "inputOrdinal": 47,
+    "name": "Bodyweight Squat",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "The cue explicitly excludes the required rings from the free squat.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Cues explicitly exclude the linked GYMNASTIC_RINGS support"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 5,
+    "inputOrdinal": 48,
+    "name": "Box Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bench touch sets squat depth before leg drive.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Cues explicitly exclude the linked BENCH support"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 6,
+    "inputOrdinal": 49,
+    "name": "Bulgarian Split Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Elevated rear foot biases the front hip and knee.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 7,
+    "inputOrdinal": 58,
+    "name": "Chin-Up",
+    "verdict": "uncertain",
+    "category": "identity",
+    "auditReason": "The name suggests supination but the instructions do not distinguish this grip from #19.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 8,
+    "inputOrdinal": 59,
+    "name": "Decline Push-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bench elevation of feet changes the floor press angle.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 9,
+    "inputOrdinal": 112,
+    "name": "Elevated Plank Hold",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Flat bench supports the forearms during the timed brace.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 10,
+    "inputOrdinal": 118,
+    "name": "Hanging Knee Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Knee lift includes trunk curling and a hanging reset.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 11,
+    "inputOrdinal": 119,
+    "name": "Hanging Leg Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Suspended leg lifting and controlled lowering recruit the abdomen.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 12,
+    "inputOrdinal": 120,
+    "name": "Hanging Scapular Pull-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Straight elbows isolate scapular depression during the small lift.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 13,
+    "inputOrdinal": 125,
+    "name": "Incline Bench Plank Hold",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Inclined forearm support distinguishes this hold from the flat bench plank.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 14,
+    "inputOrdinal": 129,
+    "name": "Incline Push-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Elevated hands support the stated chest descent and press.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 15,
+    "inputOrdinal": 134,
+    "name": "Kneeling Ab Wheel Hold",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Kneeling beneath a floor wheel reverses the intended hand and knee setup.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 16,
+    "inputOrdinal": 140,
+    "name": "Kneeling Hip Extension",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Secured ankles permit a glute-driven kneeling hinge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 17,
+    "inputOrdinal": 143,
+    "name": "Nordic Hamstring Curl",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "The torso pivots at the knees with hips fixed, contradicting the hinge classification.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Planned moving joints held fixed: hip",
+      "Hip hinge declared with fixed hips"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 18,
+    "inputOrdinal": 144,
+    "name": "Nordic Hamstring Curl Hold",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Forward lean creates a sustained hamstring demand against knee extension.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 19,
+    "inputOrdinal": 146,
+    "name": "Pull-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bar pull returns to full extension under control.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "4dcadaea-0016-5471-b631-24ac0ac68c1f"
+    ]
+  },
+  {
+    "n": 20,
+    "inputOrdinal": 147,
+    "name": "Pull-Up Bar Hanging Hold",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Time measures the sustained grip supporting the hanging body.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 21,
+    "inputOrdinal": 148,
+    "name": "Ring Chin-Up",
+    "verdict": "uncertain",
+    "category": "identity",
+    "auditReason": "Confirm underhand orientation or ring rotation to distinguish the chin-up from the other ring pull.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 22,
+    "inputOrdinal": 149,
+    "name": "Ring Hanging Knee Raise",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The hanging knee curl ends at the chest without a lowering phase.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 23,
+    "inputOrdinal": 150,
+    "name": "Ring Knee Tuck",
+    "verdict": "uncertain",
+    "category": "identity",
+    "auditReason": "Clarify whether arms press down in top support or hang overhead, which would repeat the hanging knee raise.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 24,
+    "inputOrdinal": 151,
+    "name": "Ring Plank",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Floor-supported feet and ring grips allow a sustained plank.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 25,
+    "inputOrdinal": 152,
+    "name": "Ring Push-Up",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "Both hands occupy the rings yet both feet must simultaneously suspend from those same rings.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Both hands grip suspension handles while both feet are in suspension handles"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 26,
+    "inputOrdinal": 153,
+    "name": "Ring Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Rings assist balance through the bilateral squat.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Planned moving joints held fixed: ankle"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 27,
+    "inputOrdinal": 154,
+    "name": "Ring-Assisted Single-Leg Calf Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Light ring contact allows unilateral ankle work.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 28,
+    "inputOrdinal": 155,
+    "name": "Ring-Assisted Split Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A fixed split stance and light hand support enable front-leg drive.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed position transition: split to standing"
+    ],
+    "phaseReview": [
+      "Unclosed position transition: split to standing"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 29,
+    "inputOrdinal": 156,
+    "name": "Ring-Supported Standing Calf Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Both heels rise together with balance-only ring contact.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 30,
+    "inputOrdinal": 157,
+    "name": "Seated Bench Leg Raise",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "Drawing knees to chest describes a seated knee tuck instead of raising extended legs.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Incomplete field consistency review. Left names a seated bench leg raise with hip and trunk flexion, frontal-ab focus and flexion pattern; right has the same seat, support and hip/trunk flexion but includes knee curling and a knee-tuck motion. Whether the right execution still counts as the prescribed leg raise is not resolvable from the quoted text alone."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 31,
+    "inputOrdinal": 201,
+    "name": "Single-Leg Bench Glute Bridge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Shoulder support on the bench allows unilateral hip extension.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "External support under the torso conflicts with the unsupported-trunk demand.",
+      "A pad supports the trunk despite the unsupported-trunk demand."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 32,
+    "inputOrdinal": 211,
+    "name": "Standing Calf Raise",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Same bilateral floor heel raises using both rings and pausing at the top.",
+    "duplicateOf": 29,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Ring-Supported Standing Calf Raise. Both prescribe standing ankle plantarflexion with rings held only for balance, not loaded; left's dorsiflexion lower is the controlled return and both use the same contraction and purpose.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "3d3f9c5e-b202-5875-83e8-e04a07708a9d"
+    ]
+  },
+  {
+    "n": 33,
+    "inputOrdinal": 217,
+    "name": "Weight Vest Plank",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Vest resistance and elapsed time fit the forearm plank.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 34,
+    "inputOrdinal": 3,
+    "name": "Barbell Back Rack Lunge",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "The same upper-back bar, backward step, lowered knee and front-leg drive as #64.",
+    "duplicateOf": 64,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed position transition: standing to split",
+      "laterality: observed bilateral, declared unilateral"
+    ],
+    "phaseReview": [
+      "Unclosed position transition: standing to split"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 35,
+    "inputOrdinal": 4,
+    "name": "Barbell Back Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Rack supplies the bar for the shoulder-loaded squat.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 36,
+    "inputOrdinal": 5,
+    "name": "Barbell Behind-the-Back Deadlift",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Hinging hips backward without knee clearance obstructs the bar behind the thighs and omits the stated knee drive.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary muscles described only as stabilizers: quads",
+      "Planned moving joints held fixed: knee"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 37,
+    "inputOrdinal": 6,
+    "name": "Barbell Bench Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Rack and flat bench allow chest lowering and full pressing.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 38,
+    "inputOrdinal": 7,
+    "name": "Barbell Bent-Over Row",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Lower back holds the fixed hinge while upper back drives the row, yet both are primary.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary muscles described only as stabilizers: lowerBack"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 39,
+    "inputOrdinal": 8,
+    "name": "Barbell Bulgarian Split Squat",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The cue places the rear foot on the bench before taking the loaded bar from the rack.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed position transition: standing to split"
+    ],
+    "phaseReview": [
+      "Unclosed position transition: standing to split"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 40,
+    "inputOrdinal": 9,
+    "name": "Barbell Close-Grip Bench Press",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Racking the bar above the chest leaves it supported when the descent should begin.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Planned moving joints held fixed: scapula"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 41,
+    "inputOrdinal": 10,
+    "name": "Barbell Cossack Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A lateral weight shift loads the bent leg and adductors.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 42,
+    "inputOrdinal": 11,
+    "name": "Barbell Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Fixed elbows and an underhand grip support biceps work.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 43,
+    "inputOrdinal": 12,
+    "name": "Barbell Deadlift",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Close bar travel and coordinated hip and knee extension fit a deadlift.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 44,
+    "inputOrdinal": 13,
+    "name": "Barbell Floor Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Upper-arm contact limits the bar press on the floor.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 45,
+    "inputOrdinal": 14,
+    "name": "Barbell French Press",
+    "verdict": "uncertain",
+    "category": "identity",
+    "auditReason": "The endpoint or upper-arm angle might distinguish this from #69. Neither is specified.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 46,
+    "inputOrdinal": 15,
+    "name": "Barbell Front Rack Carry",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The front-rack walk is coherent. Steps can be counted as repetitions with load.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 47,
+    "inputOrdinal": 16,
+    "name": "Barbell Front Rack Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Front shoulder loading distinguishes this stepping lunge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 48,
+    "inputOrdinal": 17,
+    "name": "Barbell Front Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Straight-arm forward lift loads shoulder flexion.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 49,
+    "inputOrdinal": 18,
+    "name": "Barbell Front Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "High elbows maintain the front rack through squat and rise.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 50,
+    "inputOrdinal": 19,
+    "name": "Barbell Glute Bridge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Floor-backed bridge lifts the hip load to thigh alignment.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 51,
+    "inputOrdinal": 20,
+    "name": "Barbell Good Morning",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Upper-back load resists the braced hip hinge.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 52,
+    "inputOrdinal": 21,
+    "name": "Barbell Hip Thrust",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bench elevates the shoulders during loaded hip extension.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 53,
+    "inputOrdinal": 22,
+    "name": "Barbell Incline Front Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Inclined back support changes shoulder flexion relative to standing.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 54,
+    "inputOrdinal": 23,
+    "name": "Barbell Jefferson Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Deliberate segmental spinal curl distinguishes this loaded hinge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 55,
+    "inputOrdinal": 24,
+    "name": "Barbell Overhead Carry",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A countdown directly tracks walking under a locked-out overhead bar.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 56,
+    "inputOrdinal": 25,
+    "name": "Barbell Overhead Lunge",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "The bar stays on the upper back throughout an allegedly overhead lunge.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "The requested movement names an overhead barbell position, while the execution places the barbell across the upper back, so the load location and defining overhead position do not match.",
+      "Possible duplicate of Barbell Reverse Lunge. Both use a barbell racked across the upper back, step into a lunge, and drive through the front foot; no cue states a grip, direction, or action that differs materially.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "04ef9614-6cde-53cf-b777-08143d664579"
+    ]
+  },
+  {
+    "n": 57,
+    "inputOrdinal": 26,
+    "name": "Barbell Overhead Press",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Press finishes at lockout without returning to the collarbone for another rep.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 58,
+    "inputOrdinal": 27,
+    "name": "Barbell Overhead Triceps Extension",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Floor sitting permits the overhead bar to descend behind the head.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 59,
+    "inputOrdinal": 28,
+    "name": "Barbell Pendlay Row",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "The back stays flat throughout the explosive row, making lumbar muscles stabilizers despite primary ranking.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary muscles described only as stabilizers: lowerBack"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 60,
+    "inputOrdinal": 29,
+    "name": "Barbell Pistol Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Free leg extension and one planted foot identify the pistol.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 61,
+    "inputOrdinal": 30,
+    "name": "Barbell Prone Incline Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Inclined chest support permits a hanging elbow curl.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 62,
+    "inputOrdinal": 31,
+    "name": "Barbell Reverse Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Overhand grip changes forearm contribution to the curl.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "bee658cf-bfbd-5e54-982f-df4b21d4ca1d"
+    ]
+  },
+  {
+    "n": 63,
+    "inputOrdinal": 32,
+    "name": "Barbell Reverse Grip Row",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "The underhand pull fixes the torso yet lists lumbar stabilizers as primary row movers.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary muscles described only as stabilizers: lowerBack"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 64,
+    "inputOrdinal": 33,
+    "name": "Barbell Reverse Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Alternating legs differentiates this reverse lunge from the unilateral back-rack sets.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 65,
+    "inputOrdinal": 34,
+    "name": "Barbell Reverse Wrist Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Thigh support and pronation permit wrist extension from a bent-knee seat.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 66,
+    "inputOrdinal": 35,
+    "name": "Barbell Romanian Deadlift",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Near-vertical shins and hip travel emphasize hamstrings.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "24dfc3a2-cf61-58fa-ad68-fecafe68b961"
+    ]
+  },
+  {
+    "n": 67,
+    "inputOrdinal": 36,
+    "name": "Barbell Scapular Retraction",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Upright retraction draws shoulders backward while the hanging bar resists upward elevation.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The working stroke rotates about a vertical axis or moves the load at constant height"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 68,
+    "inputOrdinal": 37,
+    "name": "Barbell Shrug",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Straight-arm shoulder elevation lifts the bar against gravity.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The working stroke rotates about a vertical axis or moves the load at constant height"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 69,
+    "inputOrdinal": 38,
+    "name": "Barbell Skull Crusher",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Forehead descent distinguishes the elbow path from behind-head extensions.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 70,
+    "inputOrdinal": 39,
+    "name": "Barbell Snatch-Grip Deadlift",
+    "verdict": "uncertain",
+    "category": "identity",
+    "auditReason": "Hands outside the knees do not establish snatch width. Clarify grip span.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Unclosed position transition: standing to hinged",
+      "Primary muscles described only as stabilizers: back",
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "phaseReview": [
+      "Unclosed position transition: standing to hinged"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 71,
+    "inputOrdinal": 40,
+    "name": "Barbell Standing Calf Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A shoulder-held bar loads bilateral heel rises without requiring a step.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Incomplete source profile"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 72,
+    "inputOrdinal": 41,
+    "name": "Barbell Stiff-Legged Deadlift",
+    "verdict": "uncertain",
+    "category": "identity",
+    "auditReason": "Knee position and depth do not establish the distinction from the barbell hinge in #66.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Resistance has no component along the reported path",
+      "Possible duplicate of Barbell Romanian Deadlift. Both use a barbell with overhand grip and hip-hinging motion. Setup, grip position, bar path, and hip drive are materially interchangeable despite naming and minor cue wording differences.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": [
+      "cd1ef8e4-4f67-5279-aba3-52cbf0c44cb6"
+    ]
+  },
+  {
+    "n": 73,
+    "inputOrdinal": 42,
+    "name": "Barbell Suitcase Carry",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The single-sided walk resists trunk bending. Steps can be counted as loaded repetitions.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Gravity supplies no moment about the vertical multiple axis. Verify the resistance path."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 74,
+    "inputOrdinal": 43,
+    "name": "Barbell Wrist Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Supinated grip and thigh support isolate wrist flexion.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 75,
+    "inputOrdinal": 44,
+    "name": "Barbell Zercher Good Morning",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Horizontal upper arms place the elbow creases forward of the torso despite requiring the bar against it.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path",
+      "Hands grip the same rigid object resting in the elbow folds"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 76,
+    "inputOrdinal": 45,
+    "name": "Barbell Zercher Squat",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Putting both hands under the bar while it rests in both elbow creases conflicts with the bent-arm cradle.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Hands grip the same rigid object resting in the elbow folds"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 77,
+    "inputOrdinal": 121,
+    "name": "Incline Barbell Bench Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Inclined bench and rack enable the upper-chest bar path.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 78,
+    "inputOrdinal": 135,
+    "name": "Kneeling Barbell Front Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Upright kneeling removes leg drive from shoulder flexion.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 79,
+    "inputOrdinal": 136,
+    "name": "Kneeling Barbell Reverse Wrist Curl",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "The forearm support requires an unlinked bench.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "A wall or external hand brace is required beyond floor and held load",
+      "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH.",
+      "The same phase requires 1 supporting and 2 additional gripping hands."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 80,
+    "inputOrdinal": 50,
+    "name": "Cable Face Pull",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Rope separation permits elbow drive and external rotation.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 81,
+    "inputOrdinal": 51,
+    "name": "Cable Horizontal Adduction",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The far hand sweeps toward the pulley so cable tension assists horizontal adduction.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 82,
+    "inputOrdinal": 52,
+    "name": "Cable Incline Single-Arm Pulldown",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "High handle and inclined seat permit unilateral downward elbow drive.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 83,
+    "inputOrdinal": 53,
+    "name": "Cable One-Arm Scapular Retraction",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Chest-height forward tension resists a small straight-arm retraction.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 84,
+    "inputOrdinal": 54,
+    "name": "Cable Rope Lat Pulldown",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Floor sitting under the high rope permits bilateral pulldowns.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 85,
+    "inputOrdinal": 55,
+    "name": "Cable Rope Pushdown",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "The same triceps muscle group appears as both primary and secondary in isolated elbow extension.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary and secondary share anatomical roles: triceps"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 86,
+    "inputOrdinal": 56,
+    "name": "Cable Standing Single-Arm Reverse Fly",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A cross-body reach allows outward movement against the high cable.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "A wall or external hand brace is required beyond floor and held load"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 87,
+    "inputOrdinal": 57,
+    "name": "Cable Straight Arm Pulldown",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "High rope tension resists the straight-arm sweep toward the thighs.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 88,
+    "inputOrdinal": 114,
+    "name": "Half-Kneeling Single-Arm Cable Chest Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Rear cable tension opposes the half-kneeling left-arm press.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 89,
+    "inputOrdinal": 115,
+    "name": "Half-Kneeling Single-Arm Cable Fly",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "The elbow straightens in a chest press instead of maintaining the fly arc.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 90,
+    "inputOrdinal": 116,
+    "name": "Half-Kneeling Single-Arm Cable High Pulldown",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "The lumbar muscles brace during the one-arm pull yet share primary status with the upper back.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 91,
+    "inputOrdinal": 117,
+    "name": "Half-Kneeling Single-Arm Cable Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Front cable tension opposes the half-kneeling elbow pull.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 92,
+    "inputOrdinal": 126,
+    "name": "Incline Bench Single-Arm Cable Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Incline seat and one handle permit unilateral rowing.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 93,
+    "inputOrdinal": 127,
+    "name": "Incline Cable Rope Chest Press",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Check rope length and clearance around the inclined backrest and torso through bilateral lockout.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Independent paths require a second cable and separate handles"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 94,
+    "inputOrdinal": 130,
+    "name": "Incline Seated Cable Rope Pulldown",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "High pulley supports pulling both rope ends down from overhead.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 95,
+    "inputOrdinal": 131,
+    "name": "Incline Seated Cable Rope Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Incline seating and paired rope ends distinguish this row.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 96,
+    "inputOrdinal": 132,
+    "name": "Incline Seated Cable Rope Scapular Protraction",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Chest alone misidentifies the straight-arm scapular reach. The primary action is serratus-driven protraction, which lacks a dedicated tag.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 97,
+    "inputOrdinal": 133,
+    "name": "Incline Seated Single-Arm Cable Chest Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One cable can pass beside the inclined backrest for a supported press.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 98,
+    "inputOrdinal": 137,
+    "name": "Kneeling Cable Rope Chest Press",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Confirm rope span permits both hands ahead of the kneeling torso with the junction behind.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 99,
+    "inputOrdinal": 138,
+    "name": "Kneeling Cable Rope Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Kneeling while facing the rope allows bilateral elbow drive.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Missing movement phase assessment."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 100,
+    "inputOrdinal": 141,
+    "name": "Kneeling Single-Arm Cable High-to-Low Chest Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The rear high pulley resists a downward and forward press.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 101,
+    "inputOrdinal": 142,
+    "name": "Kneeling Single-Arm Cable High-to-Low Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The forward high pulley opposes the kneeling diagonal pull.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: straight to bent"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: straight to bent"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 102,
+    "inputOrdinal": 158,
+    "name": "Seated Cable Rope Chest Press",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Verify usable rope length around the seated torso through full forward extension.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 103,
+    "inputOrdinal": 159,
+    "name": "Seated Cable Rope Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Flat bench supports a seated two-handed rope row.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 104,
+    "inputOrdinal": 160,
+    "name": "Seated Cable Scapular Retraction",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Straight elbows isolate scapular retraction on the flat seat.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 105,
+    "inputOrdinal": 163,
+    "name": "Seated Floor Single-Arm Cable Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One handle in front allows a floor-seated pull to the ribs.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 106,
+    "inputOrdinal": 165,
+    "name": "Seated Single-Arm Cable Rear Delt Fly",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The forward cable resists a seated outward arm arc.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 107,
+    "inputOrdinal": 166,
+    "name": "Single-Arm Cable Chest Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A staggered stance supports pressing across the body against lateral tension.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 108,
+    "inputOrdinal": 167,
+    "name": "Single-Arm Cable Lat Pulldown",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Floor seating with bent knees permits foot contact during a high single-handle pull.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 109,
+    "inputOrdinal": 168,
+    "name": "Single-Arm Cable Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A fixed standing stance permits a one-arm row without trunk rotation.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 110,
+    "inputOrdinal": 169,
+    "name": "Single-Arm Cable Scapular Protraction",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Chest alone misidentifies the straight-arm scapular reach. The primary action is serratus-driven protraction, which lacks a dedicated tag.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 111,
+    "inputOrdinal": 208,
+    "name": "Standing Cable Rope Chest Press",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "The rope must span the torso from behind through bilateral lockout. Its usable length is unspecified.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 112,
+    "inputOrdinal": 209,
+    "name": "Standing Cable Rope Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Front tension resists standing two-handed rowing.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 113,
+    "inputOrdinal": 210,
+    "name": "Standing Cable Rope Scapular Retraction",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Standing rope pull uses shoulder-blade motion with elbows fixed.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 114,
+    "inputOrdinal": 212,
+    "name": "Standing Single-Arm High Cable Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "High cable tension opposes the standing downward row.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 115,
+    "inputOrdinal": 62,
+    "name": "Dumbbell Bench-Supported Calf Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One knee load resists seated unilateral heel elevation.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 116,
+    "inputOrdinal": 63,
+    "name": "Dumbbell Bench-Supported Clamshell",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Top hand stabilizes the knee load during side-lying hip rotation.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 117,
+    "inputOrdinal": 96,
+    "name": "Dumbbell Seated Bench-Supported Overhead Triceps Extension",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "A flat bench cannot also support the back of an upright seated lifter.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The seated upright back rests against a support on a flat bench"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 118,
+    "inputOrdinal": 100,
+    "name": "Dumbbell Side Bend",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Unilateral load resists the return from lateral flexion.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The driven contact travels in the same direction as the external pull during active effort"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 119,
+    "inputOrdinal": 113,
+    "name": "Goblet Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Both hands hold a single chest load throughout the squat.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 120,
+    "inputOrdinal": 162,
+    "name": "Seated Dumbbell Shrug",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "A dumbbell at each side requires two weights but only one is linked.",
+    "duplicateOf": null,
+    "decision": "REJECT",
+    "before": "REJECT",
+    "held": [
+      "Grip ownership disagrees with 1 tracked implement(s)"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 121,
+    "inputOrdinal": 164,
+    "name": "Seated Incline Bench Two-Hand Dumbbell Front Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Both hands share one weight during the inclined front raise.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 122,
+    "inputOrdinal": 170,
+    "name": "Single-Arm Dumbbell Chest Fly",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The floor limits the one-arm fly before horizontal adduction.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 123,
+    "inputOrdinal": 171,
+    "name": "Single-Arm Dumbbell Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The supinated option distinguishes this elbow curl from the mandatory hammer grip.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 124,
+    "inputOrdinal": 172,
+    "name": "Single-Arm Dumbbell Curl to Overhead Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One weight moves from thigh through curl to overhead press and back.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 125,
+    "inputOrdinal": 173,
+    "name": "Single-Arm Dumbbell Farmer Carry",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Elapsed time tracks walking with a unilateral grip demand.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Gravity supplies no moment about the vertical multiple axis. Verify the resistance path."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 126,
+    "inputOrdinal": 174,
+    "name": "Single-Arm Dumbbell Floor Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Upper-arm contact defines the bottom of the unilateral floor press.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 127,
+    "inputOrdinal": 175,
+    "name": "Single-Arm Dumbbell Half-Kneeling Overhead Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One knee down and a forward foot support the overhead rep.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 128,
+    "inputOrdinal": 176,
+    "name": "Single-Arm Dumbbell Hammer Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Fixed neutral grip identifies the hammer curl.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "8de092d3-b561-5728-9d0f-08dabb7a2717"
+    ]
+  },
+  {
+    "n": 129,
+    "inputOrdinal": 177,
+    "name": "Single-Arm Dumbbell Hollow-Body Floor Press",
+    "verdict": "uncertain",
+    "category": "identity",
+    "auditReason": "Clarify whether the legs and shoulders hover to distinguish the hollow hold from the ordinary floor press.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 130,
+    "inputOrdinal": 178,
+    "name": "Single-Arm Dumbbell Lying External Rotation",
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "auditReason": "Outward rotation lifts the load only over part of the arc in this position. Specify the start and end of the forearm path.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Unconfirmed: Phase 1 resistance assists the stated effort (down)",
+      "Gravity supplies no moment about the vertical shoulder axis. Verify the resistance path."
+    ],
+    "phaseReview": [
+      "Unconfirmed: Phase 1 resistance assists the stated effort (down)"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 131,
+    "inputOrdinal": 179,
+    "name": "Single-Arm Dumbbell Lying Reverse Fly",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Prone incline support allows a unilateral rear shoulder sweep.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Incomplete source profile"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 132,
+    "inputOrdinal": 180,
+    "name": "Single-Arm Dumbbell Overhead Press",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The standing press stops overhead without lowering to shoulder height.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 133,
+    "inputOrdinal": 181,
+    "name": "Single-Arm Dumbbell Rear Delt Fly",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Unsupported hinge permits an outward lift against gravity.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 134,
+    "inputOrdinal": 182,
+    "name": "Single-Arm Dumbbell Reverse Wrist Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Pronated forearm on a thigh permits wrist extension beyond the knee.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 135,
+    "inputOrdinal": 183,
+    "name": "Single-Arm Dumbbell Row",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Full chest support removes the lumbar demand implied by primary lower-back ranking.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Primary muscles described only as stabilizers: lowerBack",
+      "Primary target lower back only stabilizes the reconstructed movement."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 136,
+    "inputOrdinal": 184,
+    "name": "Single-Arm Dumbbell Scapular Retraction",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "A weight hanging vertically at the side barely resists horizontal scapular retraction.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace",
+      "The working stroke rotates about a vertical axis or moves the load at constant height"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 137,
+    "inputOrdinal": 185,
+    "name": "Single-Arm Dumbbell Seated Floor Overhead Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Floor seating distinguishes this shoulder press and return.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 138,
+    "inputOrdinal": 186,
+    "name": "Single-Arm Dumbbell Seated Overhead Triceps Extension",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bench seating and one fixed upper arm permit unilateral extension.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "bench: observed upright, declared flat"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 139,
+    "inputOrdinal": 187,
+    "name": "Single-Arm Dumbbell Shrug",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Elevating one shoulder lifts the hanging weight vertically.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The working stroke rotates about a vertical axis or moves the load at constant height"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 140,
+    "inputOrdinal": 188,
+    "name": "Single-Arm Dumbbell Supine Scapular Protraction",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Chest alone misidentifies the straight-arm scapular reach. The primary action is serratus-driven protraction, which lacks a dedicated tag.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "A straight-arm supine dumbbell lift vertically overhead cannot be produced by scapular protraction alone, because the protraction plane is roughly horizontal and the arm's length cannot lift a free weight vertically without shoulder flexion or elbow bend."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 141,
+    "inputOrdinal": 189,
+    "name": "Single-Arm Dumbbell Triceps Kickback",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Hinged torso and fixed upper arm allow loaded elbow extension.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path",
+      "The driven contact travels in the same direction as the external pull during active effort"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 142,
+    "inputOrdinal": 190,
+    "name": "Single-Arm Incline Dumbbell Bench Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Incline support and a neutral grip permit one-sided pressing.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 143,
+    "inputOrdinal": 191,
+    "name": "Single-Arm Standing Dumbbell Calf Raise",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "The free hand requires external support despite no linked support and an unsupported label.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "A wall or external hand brace is required beyond floor and held load"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 144,
+    "inputOrdinal": 192,
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Rear foot on the bench and opposite-hand loading bias the front leg.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 145,
+    "inputOrdinal": 193,
+    "name": "Single-Dumbbell Deadlift",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The lift ends standing without lowering the weight back to the floor.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 146,
+    "inputOrdinal": 194,
+    "name": "Single-Dumbbell Front Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One neutral-grip weight rises forward to shoulder height.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 147,
+    "inputOrdinal": 195,
+    "name": "Single-Dumbbell Hip Thrust",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Upper back rests on a bench while support is marked floor.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "No secure hand control for each free load",
+      "Verify external load retention without a secure grip or mounting"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 148,
+    "inputOrdinal": 196,
+    "name": "Single-Dumbbell Lateral Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Sideways shoulder abduction lifts a single weight against gravity.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 149,
+    "inputOrdinal": 197,
+    "name": "Single-Dumbbell Reverse Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Backward step and front-foot return fit an offset reverse lunge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 150,
+    "inputOrdinal": 198,
+    "name": "Single-Dumbbell Romanian Deadlift",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Two-foot stance and mid-shin descent define a bilateral loaded hinge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 151,
+    "inputOrdinal": 199,
+    "name": "Single-Dumbbell Single-Leg Hip Thrust",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One planted foot and a load at the working hip define unilateral thrusts.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "External support under the torso conflicts with the unsupported-trunk demand.",
+      "A pad supports the trunk despite the unsupported-trunk demand."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 152,
+    "inputOrdinal": 200,
+    "name": "Single-Dumbbell Split Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A fixed staggered stance distinguishes this from stepping lunges.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 153,
+    "inputOrdinal": 203,
+    "name": "Single-Leg Dumbbell Romanian Deadlift",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Opposite-hand loading and a trailing free leg require single-leg balance.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 154,
+    "inputOrdinal": 214,
+    "name": "Two-Hand Dumbbell Incline Prone Scapular Retraction",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Check clearance beyond the incline pad for both hands to meet on one weight with straight arms.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary muscles described only as stabilizers: traps"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 155,
+    "inputOrdinal": 215,
+    "name": "Two-Hand Incline Dumbbell Row",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Check whether the shared centerline weight clears the incline pad during the pull to the ribs.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 156,
+    "inputOrdinal": 216,
+    "name": "Two-Hand Incline Dumbbell Scapular Protraction",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Chest alone misidentifies the straight-arm scapular reach. The primary action is serratus-driven protraction, which lacks a dedicated tag.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 157,
+    "inputOrdinal": 60,
+    "name": "Dumbbell Bench Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Flat bench allows both weights to descend beside the chest before pressing.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 158,
+    "inputOrdinal": 61,
+    "name": "Dumbbell Bench Scapular Protraction",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Chest alone misidentifies the straight-arm scapular reach. The primary action is serratus-driven protraction, which lacks a dedicated tag.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 159,
+    "inputOrdinal": 64,
+    "name": "Dumbbell Bent-Over Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Hinged rowing assigns lumbar support a secondary role.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 160,
+    "inputOrdinal": 65,
+    "name": "Dumbbell Biceps Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Palms forward distinguish bilateral supinated curls.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 161,
+    "inputOrdinal": 66,
+    "name": "Dumbbell Biceps Curl to Shoulder Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Both weights pass through a curl and press before returning.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 162,
+    "inputOrdinal": 67,
+    "name": "Dumbbell Bulgarian Split Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Two side loads combine with elevated rear-foot support.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed position transition: split to standing"
+    ],
+    "phaseReview": [
+      "Unclosed position transition: split to standing"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 163,
+    "inputOrdinal": 68,
+    "name": "Dumbbell Calf Raise",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Both calf labels map to the same group, so it occupies both primary and secondary roles.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary and secondary share anatomical roles: calves"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 164,
+    "inputOrdinal": 69,
+    "name": "Dumbbell Close-Grip Floor Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Maintaining weight contact adds an inward squeeze to floor pressing.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 165,
+    "inputOrdinal": 70,
+    "name": "Dumbbell Curtsy Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Diagonal crossover behind the stance leg defines the curtsy.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 166,
+    "inputOrdinal": 71,
+    "name": "Dumbbell Deadlift",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Same standing start, paired side loads, soft knees and hip-driven return as the Romanian deadlift.",
+    "duplicateOf": 188,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 167,
+    "inputOrdinal": 72,
+    "name": "Dumbbell Farmer's Carry",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A countdown measures the two-weight walk with sustained grip.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 168,
+    "inputOrdinal": 73,
+    "name": "Dumbbell Floor Fly",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Floor proximity limits the arc of both weights.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 169,
+    "inputOrdinal": 74,
+    "name": "Dumbbell Fly",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Flat bench allows opening both arms to chest level.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "The same phase requires 2 supporting and 2 additional gripping hands."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 170,
+    "inputOrdinal": 75,
+    "name": "Dumbbell Front Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Both overhand weights rise forward through shoulder flexion.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 171,
+    "inputOrdinal": 76,
+    "name": "Dumbbell Front Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Shoulder-level loads remain fixed through bilateral squat and rise.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 172,
+    "inputOrdinal": 77,
+    "name": "Dumbbell Good Morning",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "The side-hanging option produces a deadlift hinge instead of a torso-loaded good morning.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Resistance has no component along the reported path",
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "The same phase requires 2 supporting and 2 additional gripping hands."
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 173,
+    "inputOrdinal": 78,
+    "name": "Dumbbell Hammer Curl",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The neutral-grip curl omits lowering both weights to the start.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases",
+      "Primary and secondary share anatomical roles: forearms"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 174,
+    "inputOrdinal": 79,
+    "name": "Dumbbell Hip Thrust",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bench support and two secured hip loads permit bilateral thrusts.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unconfirmed: Phase 1 requires more than two hands for grip and support",
+      "Unconfirmed: Phase 2 requires more than two hands for grip and support"
+    ],
+    "phaseReview": [
+      "Unconfirmed: Phase 1 requires more than two hands for grip and support",
+      "Unconfirmed: Phase 2 requires more than two hands for grip and support"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 175,
+    "inputOrdinal": 80,
+    "name": "Dumbbell Incline Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Inclined back support places hanging arms behind the torso for curling.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 176,
+    "inputOrdinal": 81,
+    "name": "Dumbbell Incline Fly",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Inclined support changes the two-arm fly angle.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 177,
+    "inputOrdinal": 82,
+    "name": "Dumbbell Incline Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Separate weights clear either side of the inclined chest support.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The feet or legs are secured, hooked or restrained against lifting"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 178,
+    "inputOrdinal": 83,
+    "name": "Dumbbell Kickback",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A forward hinge and fixed upper arms load both elbow extensions.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path",
+      "The driven contact travels in the same direction as the external pull during active effort"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 179,
+    "inputOrdinal": 84,
+    "name": "Dumbbell Lateral Lunge",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The cue ends in the lateral descent without pushing back to standing.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 180,
+    "inputOrdinal": 85,
+    "name": "Dumbbell Lateral Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Paired shoulder abduction stops near shoulder height before descent.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary and secondary share anatomical roles: shoulders"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 181,
+    "inputOrdinal": 86,
+    "name": "Dumbbell Overhead Carry",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Countdown captures bilateral overhead stabilization while walking.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 182,
+    "inputOrdinal": 87,
+    "name": "Dumbbell Prone Incline Scapular Retraction",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Inclined prone support makes retraction lift both hanging weights.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 183,
+    "inputOrdinal": 88,
+    "name": "Dumbbell Push Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The leg drive leads to lockout and a shoulder reset. Both shoulder display tags also represent lateral deltoid.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Check the receiving phase between the leg drive and standing overhead lockout."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 184,
+    "inputOrdinal": 89,
+    "name": "Dumbbell Rear Delt Fly",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Forward hinge loads the rear deltoids through outward sweeps.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace",
+      "The working stroke rotates about a vertical axis or moves the load at constant height"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 185,
+    "inputOrdinal": 90,
+    "name": "Dumbbell Reverse Curl",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "Palms facing the thighs at the sides indicate a neutral hammer grip instead of pronation.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Dumbbell Hammer Curl. Both cue a neutral/hammer grip with dumbbells, elbows at sides, upper arms still, and curling to shoulders. \"Palms facing thighs\" and \"palms facing inward\" describe the same neutral grip; names differ but the prescribed action is interchangeable.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "50717a52-360b-58f5-928f-a6aef5ba992a"
+    ]
+  },
+  {
+    "n": 186,
+    "inputOrdinal": 91,
+    "name": "Dumbbell Reverse Fly on Incline Bench",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Chest support allows loaded outward arm arcs without torso swing.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 187,
+    "inputOrdinal": 92,
+    "name": "Dumbbell Reverse Wrist Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Forearms rest on thighs for paired pronated wrist extensions.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "A wall or external hand brace is required beyond floor and held load",
+      "Primary and secondary share anatomical roles: forearms",
+      "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 188,
+    "inputOrdinal": 93,
+    "name": "Dumbbell Romanian Deadlift",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Standing soft-knee hinge and close paired loads fit a Romanian deadlift.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Dumbbell Deadlift. Same standing setup, lateral path, held contact and lower then extend sequence under the same load.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "3550971f-fca3-5792-ad6c-6aa5613b6880"
+    ]
+  },
+  {
+    "n": 189,
+    "inputOrdinal": 94,
+    "name": "Dumbbell Romanian Deadlift to Biceps Curl",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The hinge and curl finish with bent elbows and omit returning the weights to the thighs.",
+    "duplicateOf": null,
+    "decision": "REJECT",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: straight to bent"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 190,
+    "inputOrdinal": 95,
+    "name": "Dumbbell Romanian Deadlift to Shrug",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The shoulder elevation ends the sequence without lowering to reset the shrug.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Planned moving joints held fixed: trunk"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 191,
+    "inputOrdinal": 97,
+    "name": "Dumbbell Seated Calf Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One stabilized weight per knee loads both seated heel raises.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 192,
+    "inputOrdinal": 98,
+    "name": "Dumbbell Shoulder Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Standing overhead press with full return. The paired display tags can represent anterior and lateral deltoid.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 193,
+    "inputOrdinal": 99,
+    "name": "Dumbbell Shrug",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Straight arms transfer shoulder elevation to two side loads.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary and secondary share anatomical roles: traps"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 194,
+    "inputOrdinal": 101,
+    "name": "Dumbbell Single-Leg Romanian Deadlift",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The trailing leg counterbalances both weights during the single-leg hinge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 195,
+    "inputOrdinal": 102,
+    "name": "Dumbbell Skull Crusher",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Inward-facing hands cannot press the handles together through the dumbbell heads.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 196,
+    "inputOrdinal": 103,
+    "name": "Dumbbell Split Squat",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Setup already lowers the rear knee while instructing tall standing before a second descent.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Proposed hand support conflicts with the original contacts"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 197,
+    "inputOrdinal": 104,
+    "name": "Dumbbell Split Squat and Shrug",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "No shoulder descent follows the shrug after rising from the split squat.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 198,
+    "inputOrdinal": 105,
+    "name": "Dumbbell Split Squat to Biceps Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Both weights lower after the split squat and curl sequence.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "laterality: observed bilateral, declared unilateral"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 199,
+    "inputOrdinal": 106,
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Shoulder loads press during the split-stance rise and reset before repeating.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 200,
+    "inputOrdinal": 107,
+    "name": "Dumbbell Squat to Shrug",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bilateral squat precedes a complete shoulder elevation and lowering.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 201,
+    "inputOrdinal": 108,
+    "name": "Dumbbell Standing Triceps Extension",
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "auditReason": "Confirm the elbows start bent. Weights already overhead may leave little room for the first extension.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 202,
+    "inputOrdinal": 109,
+    "name": "Dumbbell Thruster",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "After the squat and overhead drive the weights never return to the shoulders.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 203,
+    "inputOrdinal": 110,
+    "name": "Dumbbell Walking Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Alternating forward steps progress through loaded lunges.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 204,
+    "inputOrdinal": 111,
+    "name": "Dumbbell Wrist Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A forward lean astride the bench permits palms-up support beyond the edge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 205,
+    "inputOrdinal": 122,
+    "name": "Incline Bench Dumbbell Front Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Back-supported paired raises differ from the shared single weight.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 206,
+    "inputOrdinal": 123,
+    "name": "Incline Bench Dumbbell Overhead Triceps Extension",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Setup includes the behind-head descent and execution restores extension.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 207,
+    "inputOrdinal": 124,
+    "name": "Incline Bench Dumbbell Wrist Curl",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "With palms inward, lifting vertically uses radial deviation rather than wrist flexion.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Incomplete field consistency review. The records do not resolve which wrist orientation is intended for the incline bench curl. Palms inward and wrist flexion are not automatically incompatible, and the literal execution does not specify enough joint geometry to establish a conflict."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 208,
+    "inputOrdinal": 128,
+    "name": "Incline Dumbbell Bench Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Incline pressing moves paired weights over the upper chest and back.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 209,
+    "inputOrdinal": 139,
+    "name": "Kneeling Dumbbell Overhead Triceps Extension",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Tall kneeling permits elbow-only lowering behind the head and re-extension.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 210,
+    "inputOrdinal": 145,
+    "name": "Prone Flat-Bench Dumbbell Scapular Retraction",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Check bench height against arm length and weight radius for a straight-arm hang clear of the floor.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 211,
+    "inputOrdinal": 161,
+    "name": "Seated Dumbbell Overhead Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Upright seated pressing includes the shoulder-height reset.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary and secondary share anatomical roles: shoulders"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 212,
+    "inputOrdinal": 202,
+    "name": "Single-Leg Dumbbell Calf Raise",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "The same calf group is ranked both primary and secondary during unilateral plantarflexion.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary and secondary share anatomical roles: calves"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 213,
+    "inputOrdinal": 204,
+    "name": "Spin Bike Interval Ride",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Timed fast pedaling followed by recovery defines an interval.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 214,
+    "inputOrdinal": 205,
+    "name": "Spin Bike Seated Climb",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Heavy resistance at slow cadence distinguishes seated climbing.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 215,
+    "inputOrdinal": 206,
+    "name": "Spin Bike Steady-State Ride",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Continuous easy pedaling matches elapsed-time tracking.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 216,
+    "inputOrdinal": 207,
+    "name": "Spin Bike Weighted Vest Ride",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The linked vest adds torso load during a moderate timed ride.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 217,
+    "inputOrdinal": 213,
+    "name": "Stationary Bike Timed Sprint",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Sustained high cadence throughout the countdown distinguishes a sprint from intervals.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Spin Bike Interval Ride. Both prescribe spin-bike saddle/handlebar setup, hands on bars, feet secured on pedals, and a steady trunk during fast-cadence pedaling; no cue establishes a difference in grip, load, stance, or action.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "3ad63708-df84-55d4-801f-341a15607ab6"
+    ]
+  },
+  {
+    "n": 218,
+    "inputOrdinal": 218,
+    "name": "Weighted Vest Ab Wheel Hold",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Knees and wheel handles support a timed vest-loaded brace.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 219,
+    "inputOrdinal": 219,
+    "name": "Weighted Vest Ab Wheel Rollout",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Vest load and repetitions capture the kneeling rollout and pullback.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 220,
+    "inputOrdinal": 220,
+    "name": "Weighted Vest Bench Dip",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bench edge behind the body supports repeated weighted elbow extensions.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 221,
+    "inputOrdinal": 221,
+    "name": "Weighted Vest Bench Sit-Up",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "Secured feet require an anchor absent from the flat bench capabilities.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The feet or legs are secured, hooked or restrained against lifting"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 222,
+    "inputOrdinal": 222,
+    "name": "Weighted Vest Bench Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The bench gives the vest squat a repeatable touch depth.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 223,
+    "inputOrdinal": 223,
+    "name": "Weighted Vest Bulgarian Split Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Rear-foot elevation shifts the vest load toward the working leg.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 224,
+    "inputOrdinal": 224,
+    "name": "Weighted Vest Burpee",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Plank drop, push-up and foot jump return the body to standing.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 225,
+    "inputOrdinal": 225,
+    "name": "Weighted Vest Decline Push-Up",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Setup explicitly inclines the foot support while the bench setting says flat.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Unclosed elbows transition: bent to straight",
+      "bench: observed incline, declared flat",
+      "Left specifies a flat bench, while right requires setting the bench at an incline; the support surface orientation is directly incompatible, regardless of the decline feet-elevated setup."
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 226,
+    "inputOrdinal": 226,
+    "name": "Weighted Vest Forward Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Alternating forward steps include a front-foot push back.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 227,
+    "inputOrdinal": 227,
+    "name": "Weighted Vest Hanging Knee Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Hanging from the bar allows trunk curling and controlled knee descent.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "The hang is a genuine tension-bearing support and hip/trunk flexion against the vest-loaded torso raises the knees while the chest-stays-stationary cue contradicts the requested trunk curl.",
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 228,
+    "inputOrdinal": 228,
+    "name": "Weighted Vest Hip Hinge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The vest loads a standing hip hinge with softened knees.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 229,
+    "inputOrdinal": 229,
+    "name": "Weighted Vest Incline Plank",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Incline forearms and planted feet permit a timed weighted brace.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 230,
+    "inputOrdinal": 230,
+    "name": "Weighted Vest Incline Push-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Elevated hands support the weighted chest descent and press.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 231,
+    "inputOrdinal": 231,
+    "name": "Weighted Vest Jump Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Controlled landing completes the vest-loaded squat jump.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 232,
+    "inputOrdinal": 232,
+    "name": "Weighted Vest Jumping Jack",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The outward hop and overhead arm sweep reverse together.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 233,
+    "inputOrdinal": 233,
+    "name": "Weighted Vest Kneeling Hip Hinge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The Nordic restraint anchors a kneeling hip hinge with vest load.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 234,
+    "inputOrdinal": 234,
+    "name": "Weighted Vest Lateral Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Side step, lateral descent and push back load the bent leg.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Resistance has no component along the reported path",
+      "The prescription requires hip adduction, but shifting the hips laterally toward the stepping foot while bending that knee and keeping the other leg straight produces a lateral hip-abduction/flexion pattern toward the stepped side, reversing the specified frontal-plane direction."
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 235,
+    "inputOrdinal": 235,
+    "name": "Weighted Vest Mountain Climber",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Alternating knee drives and returns fit timed plank intervals.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "A torso-mounted load does not directly oppose the recorded limb motion"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 236,
+    "inputOrdinal": 236,
+    "name": "Weighted Vest Nordic Hamstring Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Restrained ankles and fixed hips put the forward lean under hamstring control.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 237,
+    "inputOrdinal": 237,
+    "name": "Weighted Vest Pull-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Suspended vest and body rise toward the bar and return to full hang.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 238,
+    "inputOrdinal": 238,
+    "name": "Weighted Vest Push-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A rigid torso carries the vest through a floor push-up.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 239,
+    "inputOrdinal": 239,
+    "name": "Weighted Vest Reverse Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Backward step and front-foot drive restore standing under vest load.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed position transition: standing to split"
+    ],
+    "phaseReview": [
+      "Unclosed position transition: standing to split"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 240,
+    "inputOrdinal": 240,
+    "name": "Weighted Vest Ring Dip",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Top support allows a suspended elbow bend and ring press.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 241,
+    "inputOrdinal": 241,
+    "name": "Weighted Vest Ring Face Pull",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Standing tall without leaning back leaves no bodyweight counterforce for pulling the rings to the face.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 242,
+    "inputOrdinal": 242,
+    "name": "Weighted Vest Ring Hang",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Both hands grip rings before the vest must be strapped on, leaving no hand free.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Both hands remain occupied while the person fastens equipment"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 243,
+    "inputOrdinal": 243,
+    "name": "Weighted Vest Ring Plank",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Feet occupy the rings while forearms bear floor contact for the hold.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 244,
+    "inputOrdinal": 244,
+    "name": "Weighted Vest Ring Pull-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A full hanging return resets the loaded bilateral ring pull.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 245,
+    "inputOrdinal": 245,
+    "name": "Weighted Vest Ring Push-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Hands on rings permit a braced plank descent and press.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 246,
+    "inputOrdinal": 246,
+    "name": "Weighted Vest Ring Row",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Lower back only braces the angled trunk yet shares primary ranking with the rowing muscles.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary muscles described only as stabilizers: lowerBack"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 247,
+    "inputOrdinal": 247,
+    "name": "Weighted Vest Ring Row with Feet Elevated",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bench-supported feet increase the body angle demand during the ring pull.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Both hands grip suspension handles while both feet are in suspension handles",
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments",
+      "No linked impact-rated platform",
+      "Verify bench height, traction and suitability for standing loads on one foot.",
+      "Possible duplicate of Weighted Vest Ring Row. Both describe a vest-and-ring row with feet supported/elevated, body extended/angled and strict straight-line hold, and the same elbow bend plus shoulder-blade squeeze and controlled lowering. The bench is only the foot support; no material difference in grip, stance, direction, range, or sequence.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "c8459607-afb1-570a-b6b1-382ee739359f"
+    ]
+  },
+  {
+    "n": 248,
+    "inputOrdinal": 248,
+    "name": "Weighted Vest Side Plank",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Side forearm support loads the obliques for the timed hold.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 249,
+    "inputOrdinal": 249,
+    "name": "Weighted Vest Single-Leg Calf Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One stance foot bears the vest load through ankle extension and return.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 250,
+    "inputOrdinal": 250,
+    "name": "Weighted Vest Single-Leg Hip Hinge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One-leg balance and a trailing free leg distinguish the vested hinge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 251,
+    "inputOrdinal": 251,
+    "name": "Weighted Vest Split Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Staggered feet remain planted through the weighted descent and return.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed position transition: standing to split"
+    ],
+    "phaseReview": [
+      "Unclosed position transition: standing to split"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 252,
+    "inputOrdinal": 252,
+    "name": "Weighted Vest Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Free bilateral squat has no bench touch or jump requirement.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 253,
+    "inputOrdinal": 253,
+    "name": "Weighted Vest Standing Calf Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Both heels rise together under the secured vest.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 254,
+    "inputOrdinal": 254,
+    "name": "Weighted Vest Walk",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Elapsed time measures steady alternating steps under vest load.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 255,
+    "inputOrdinal": 255,
+    "name": "Weighted Vest Wall Sit",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "Back support requires a wall beyond the listed vest and available floor.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "A wall or external hand brace is required beyond floor and held load"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 256,
+    "inputOrdinal": 256,
+    "name": "Ab Wheel Kneeling Oblique Rollout",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The diagonal wheel path adds anti-rotation to the kneeling rollout.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "laterality: observed bilateral, declared unilateral",
+      "Foot retention on the rolling support is unconfirmed"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 257,
+    "inputOrdinal": 257,
+    "name": "Ab Wheel Pivot Rollout",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "The wheel travels straight out and back from the knees with no pivot.",
+    "duplicateOf": 1,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Ab Wheel Rollout. Both cues specify kneeling, ab wheel under the shoulders, both hands gripping the handles, and rolling forward while bracing the trunk against extension then pulling back. No material cue difference; context joint wording adds no cue-literal distinction.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "726acc10-d68d-5c01-b5a6-6b4cef7e1cf0"
+    ]
+  },
+  {
+    "n": 258,
+    "inputOrdinal": 284,
+    "name": "Bench Bulgarian Split Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Toes-down rear contact and a thigh-parallel target differ from the instep-supported version.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Bulgarian Split Squat. Both describe the same Bulgarian split-squat setup on a bench, rear foot elevated and front foot forward, with the same lowering and front-foot drive; attachment/stance wording differs only in detail, not action.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "1e53db1f-fb0c-5826-a27e-fcdc1c5fbd37"
+    ]
+  },
+  {
+    "n": 259,
+    "inputOrdinal": 285,
+    "name": "Bench Cobra Extension",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "Securing both legs for an overhanging torso requires a restraint absent from the bench.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The feet or legs are secured, hooked or restrained against lifting"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 260,
+    "inputOrdinal": 286,
+    "name": "Bench Decline Push-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Hands directly under shoulders narrow the stance relative to the wide decline push-up.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 261,
+    "inputOrdinal": 287,
+    "name": "Bench Glute Bridge",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "All contacts remain on the floor, so the movement never uses the named bench.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 262,
+    "inputOrdinal": 288,
+    "name": "Bench Nordic Hamstring Curl",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "The same ankle restraint and kneeling Nordic descent and return are used without any added bench.",
+    "duplicateOf": 17,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Nordic Hamstring Curl. Both prescribe kneeling with ankles secured in a Nordic setup and lowering/returning the torso via hamstring-controlled knee extension/flexion; the pad and restraint wording describe the same setup, not a different action or load.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "fcb3c5ca-dfb0-5f12-a743-eb088aa0941b"
+    ]
+  },
+  {
+    "n": 263,
+    "inputOrdinal": 289,
+    "name": "Bench Side Plank",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "The forearm and feet remain on the floor with no bench support to distinguish the named variant.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 264,
+    "inputOrdinal": 290,
+    "name": "Bench Single-Leg Step-Up",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "The same one-foot ascent and lowering as #265. The bench rating also needs verification.",
+    "duplicateOf": 265,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 265,
+    "inputOrdinal": 291,
+    "name": "Bench Step-Up",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "One foot leads each ascent, which conflicts with bilateral execution. Bench rating for stepping is unknown.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 266,
+    "inputOrdinal": 292,
+    "name": "Bench Triceps Dip",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Hands behind the hips support elbow flexion and extension against bodyweight.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 267,
+    "inputOrdinal": 341,
+    "name": "Kneeling Ab Wheel Anti-Extension Hold",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The wheel rolls out to a sustained long-lever brace unlike the close kneeling hold.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 268,
+    "inputOrdinal": 343,
+    "name": "Nordic Hamstring Bridge",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Hip extension alone cannot lift a straight prone body about the restrained knees.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 269,
+    "inputOrdinal": 344,
+    "name": "Pull-Up Bar Active Hang",
+    "verdict": "uncertain",
+    "category": "identity",
+    "auditReason": "Both hangs mention shoulder engagement. Clarify active scapular depression to distinguish this from #20.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "90382671-3e47-59be-9c91-9db9dc0b2768"
+    ]
+  },
+  {
+    "n": 270,
+    "inputOrdinal": 345,
+    "name": "Pull-Up Bar Hanging Oblique Knee Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Rotating toward alternating sides adds oblique work to the hanging tuck.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 271,
+    "inputOrdinal": 346,
+    "name": "Pull-Up Bar Hanging Straight-Leg Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A fixed straight-knee lever and overhand grip narrow the unspecified hanging leg raise.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 272,
+    "inputOrdinal": 347,
+    "name": "Ring Archer Push-Up",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "Hands occupy both rings while the feet require separate suspension.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Both hands grip suspension handles while both feet are in suspension handles"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 273,
+    "inputOrdinal": 348,
+    "name": "Ring Biceps Curl",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Upright stance supplies no backward body lean and forward shoulder-height arms cannot keep elbows at the ribs.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 274,
+    "inputOrdinal": 349,
+    "name": "Ring Dip",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Starting in a hang places hands overhead, preventing the dip descent from top support.",
+    "duplicateOf": null,
+    "decision": "REJECT",
+    "before": "REVIEW",
+    "held": [
+      "An overhead hanging contact cannot support a downward press"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 275,
+    "inputOrdinal": 350,
+    "name": "Ring German Hang",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Shoulder rotation alone does not explain the transition from hanging through inversion to the extended-shoulder position.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Planned moving joints held fixed: elbow, shoulder"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 276,
+    "inputOrdinal": 351,
+    "name": "Ring Hollow Hold",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "The hands grip low rings while the feet hover between them and the lower back remains grounded.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Both hands grip suspension handles while both feet are in suspension handles"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 277,
+    "inputOrdinal": 352,
+    "name": "Ring Jackknife",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Supine hip lifting lacks the jackknife fold and any return to the start.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 278,
+    "inputOrdinal": 353,
+    "name": "Ring L-Sit",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "The overhead hang produces a hanging L hold instead of pressing down in ring support.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 279,
+    "inputOrdinal": 354,
+    "name": "Ring Leg Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Ring suspension permits a full hanging leg raise and reset.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 280,
+    "inputOrdinal": 355,
+    "name": "Ring Pull-Up",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Pressing into support before lowering to hang adds an unexplained reverse muscle-up to the pull-up.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 281,
+    "inputOrdinal": 356,
+    "name": "Ring Reverse Fly",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Without leaning away to tension the rings the outward sweep has no defined bodyweight resistance.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 282,
+    "inputOrdinal": 357,
+    "name": "Ring Scapular Pull-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Straight arms allow scapular depression to lift the hanging body slightly.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 283,
+    "inputOrdinal": 358,
+    "name": "Ring Skin-the-Cat",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "Reversing at inversion omits passing the legs through into the extended-shoulder hang.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 284,
+    "inputOrdinal": 359,
+    "name": "Ring Support Hold",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "The hands support the body below the shoulders, conflicting with overhead stability.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 285,
+    "inputOrdinal": 360,
+    "name": "Ring-Assisted Pistol Squat",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The cue gives the single-leg squat descent but no drive back to standing.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "No distinct work and return phases",
+      "Incomplete field consistency review."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 286,
+    "inputOrdinal": 361,
+    "name": "Ring-Assisted Single-Leg Romanian Deadlift",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Lowering the free leg with the torso conflicts with the rearward rise needed to counterbalance the hinge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 287,
+    "inputOrdinal": 394,
+    "name": "Weight Vest Side Plank",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Same timed vested floor side plank with forearm support and stacked feet.",
+    "duplicateOf": 248,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "e6e1de47-2fcf-5aae-b4a8-3868f3837d12"
+    ]
+  },
+  {
+    "n": 288,
+    "inputOrdinal": 398,
+    "name": "Weight Vest Wall Sit",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Both prescribe the timed vested wall-supported squat hold, and both require a wall.",
+    "duplicateOf": 255,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "A wall or external hand brace is required beyond floor and held load",
+      "Incomplete field consistency review. Left lists support as 'floor' while right specifies both floor contact for feet and wall support for torso and hips. The record does not state whether the support field denotes only ground contact or all body support, so a direct incompatibility is not established."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 289,
+    "inputOrdinal": 258,
+    "name": "Barbell Bent-Over Shrug",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "The torso remains fixed during shrugging despite the hinge pattern and active hip extension tags.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The working stroke rotates about a vertical axis or moves the load at constant height",
+      "Planned moving joints held fixed: hip",
+      "Hip hinge declared with fixed hips"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 290,
+    "inputOrdinal": 259,
+    "name": "Barbell Clean",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The high pull omits turning elbows through and getting under the bar to receive it.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: straight to bent"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: straight to bent"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 291,
+    "inputOrdinal": 260,
+    "name": "Barbell Close-Grip Bent-Over Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Narrow hand spacing changes elbow travel in the hinged bar row.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 292,
+    "inputOrdinal": 261,
+    "name": "Barbell Hack Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Upright knee-driven squat behind the legs differs from the hip-led behind-back hinge.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "The named stance and the described foot placement disagree about straddling the load",
+      "Verify transverse implement clearance past the seat"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 293,
+    "inputOrdinal": 262,
+    "name": "Barbell Incline Row",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Check whether the transverse bar clears the inclined pad and frame on its path toward the lower chest.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "A freely hanging arm lies forward of the inclined prone torso, inconsistent with shoulder extension."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 294,
+    "inputOrdinal": 263,
+    "name": "Barbell Klokov Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Wide grip and a behind-neck rack distinguish the overhead press path.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 295,
+    "inputOrdinal": 264,
+    "name": "Barbell Power Clean",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The shallow catch ends the sequence before standing and resetting the bar.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Unclosed position transition: hinged to standing",
+      "Unclosed elbows transition: straight to bent",
+      "Primary and secondary share anatomical roles: traps",
+      "Possible duplicate of Barbell Clean. Both cues describe a barbell pull with hip/knee/ankle extension and elbows high to catch the bar at the shoulders; the slight knee bend is the normal receive position in both, with no material difference established.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [
+      "Unclosed position transition: hinged to standing",
+      "Unclosed elbows transition: straight to bent"
+    ],
+    "identityReview": [
+      "da0de91d-3570-56a1-854e-fb54c4ed90e4"
+    ]
+  },
+  {
+    "n": 296,
+    "inputOrdinal": 265,
+    "name": "Barbell Prone Row",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Full arm extension with plates beneath a flat pad needs bench height and frame clearance information.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "External support under the torso conflicts with the unsupported-trunk demand.",
+      "A pad supports the trunk despite the unsupported-trunk demand."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 297,
+    "inputOrdinal": 266,
+    "name": "Barbell Pullover",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Moving from above the chest toward overhead is shoulder flexion, reversing the stated actions.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 298,
+    "inputOrdinal": 267,
+    "name": "Barbell Pullover and Press",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Returning the pullover with straight elbows gives no bent-elbow position from which to press.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Resistance has no component along the reported path",
+      "Primary and secondary share anatomical roles: triceps",
+      "The pushing phase starts and ends with straight elbows despite active elbow extension."
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 299,
+    "inputOrdinal": 268,
+    "name": "Barbell Push Press",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Leg drive ends at overhead lockout without returning the bar to the front rack.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: bent to straight"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 300,
+    "inputOrdinal": 269,
+    "name": "Barbell Reverse Side Bend",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "The shoulder-loaded lateral bend and upright return contain no distinct reverse action.",
+    "duplicateOf": 305,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 301,
+    "inputOrdinal": 270,
+    "name": "Barbell Rollout",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "The standalone ab wheel has no stated barbell mounting adapter.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Resistance has no component along the reported path",
+      "Foot retention on the rolling support is unconfirmed"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 302,
+    "inputOrdinal": 271,
+    "name": "Barbell Seated Overhead Press",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Upright seated back support conflicts with the flat bench setting.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The seated upright back rests against a support on a flat bench",
+      "bench: observed upright, declared flat"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 303,
+    "inputOrdinal": 272,
+    "name": "Barbell Seated Row",
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "auditReason": "Confirm the forward lean provides clearance for a rigid bar to pass the knees while seated.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Resistance has no component along the reported path",
+      "Verify transverse implement clearance past the seat"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 304,
+    "inputOrdinal": 273,
+    "name": "Barbell Seated Wrist Extension",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Both seated pronated barbell wrist extensions use thigh support and overhanging wrists.",
+    "duplicateOf": 65,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Verify transverse implement clearance past the seat",
+      "Possible duplicate of Barbell Reverse Wrist Curl. Both describe seated barbell wrist extension with forearms supported on thighs, palms down, and wrists beyond knees. The bench is unused because forearms rest on thighs, so equipment and action are interchangeable.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "894cda0e-75fe-535b-982f-883e827a7d5c"
+    ]
+  },
+  {
+    "n": 305,
+    "inputOrdinal": 274,
+    "name": "Barbell Side Bend",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Rotation is tagged even though lateral flexion is prescribed and twisting expressly excluded.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Resistance has no component along the reported path",
+      "Possible duplicate of Barbell Reverse Side Bend. Both use a barbell across the shoulders and perform trunk lateral flexion to one side, returning upright with core bracing. The wide hands/elbows cue does not change the load or action; no reverse action is cued.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": [
+      "06e8b2f7-c4da-5508-a539-4f2bcfcf6e39"
+    ]
+  },
+  {
+    "n": 306,
+    "inputOrdinal": 275,
+    "name": "Barbell Split Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Unracking into a fixed split stance distinguishes this from stepping lunges.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "laterality: observed bilateral, declared unilateral",
+      "Possible duplicate of Barbell Back Rack Lunge. Both use a barbell racked across the upper back/shoulders, unracked from a squat rack, then lower the back knee and drive through the front foot. The named difference (split squat vs back rack lunge) does not supply a material cue difference; the described setup, stance, and action are interchangeable.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "09950b4b-0e98-52e9-a867-ef8d06b8a9fc"
+    ]
+  },
+  {
+    "n": 307,
+    "inputOrdinal": 276,
+    "name": "Barbell Step-Up",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Confirm suitability of the adjustable bench for an elevated step under a back-loaded bar.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Unclosed position transition: split to standing",
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "phaseReview": [
+      "Unclosed position transition: split to standing"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 308,
+    "inputOrdinal": 277,
+    "name": "Barbell Sumo Deadlift",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Wide turnout with hands between the knees establishes a sumo pull from the floor.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 309,
+    "inputOrdinal": 278,
+    "name": "Barbell Tate Press",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "A rigid bar fixes hand separation and prevents the inward forearm path of a Tate press.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 310,
+    "inputOrdinal": 279,
+    "name": "Barbell Thruster",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The squat drive ends overhead without the return to front rack needed for another squat.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Unconfirmed: Unclosed elbows transition: bent to straight",
+      "Check the receiving phase between the leg drive and standing overhead lockout."
+    ],
+    "phaseReview": [
+      "Unconfirmed: Unclosed elbows transition: bent to straight"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 311,
+    "inputOrdinal": 280,
+    "name": "Barbell Upright Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Elbow flexion and shoulder elevation lift the bar. The shoulder region tag also covers lateral deltoid.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 312,
+    "inputOrdinal": 281,
+    "name": "Barbell Walking Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bringing the rear leg through advances the back-loaded walking lunge.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace",
+      "A wall or external hand brace is required beyond floor and held load"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 313,
+    "inputOrdinal": 282,
+    "name": "Barbell Yates Row",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "The same hinged lower-rib row is cued with no distinct torso angle or grip orientation.",
+    "duplicateOf": 38,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 314,
+    "inputOrdinal": 283,
+    "name": "Barbell Zercher Lunge",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Gripping the same bar with both hands while it sits in the elbow creases conflicts with the cradle.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Hands grip the same rigid object resting in the elbow folds"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 315,
+    "inputOrdinal": 293,
+    "name": "Cable Crunch",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Both kneel with rope ends by the head and flex the trunk while fixing the hips.",
+    "duplicateOf": 328,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 316,
+    "inputOrdinal": 294,
+    "name": "Cable External Rotation",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The near hand rotates toward the side pulley so tension assists outward rotation.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 317,
+    "inputOrdinal": 295,
+    "name": "Cable Lateral Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A far-hand cross-body cable at hip height resists lateral elevation.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 318,
+    "inputOrdinal": 296,
+    "name": "Cable Overhead Triceps Extension",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Rope behind the body can oppose overhead elbow extension and controlled bending.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 319,
+    "inputOrdinal": 297,
+    "name": "Cable Pull-Through",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Facing the pulley puts the rope ahead of the hips instead of pulling backward through the legs.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 320,
+    "inputOrdinal": 298,
+    "name": "Cable Reverse Wrist Curl",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "The supported wrist action uses only one hand despite bilateral classification.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "laterality: observed unilateral, declared bilateral",
+      "One working arm is described but laterality is bilateral."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 321,
+    "inputOrdinal": 299,
+    "name": "Cable Reverse-Grip Curl",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "A separate handle in each hand requires two grips beyond the single listed handle.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Linked equipment does not establish DUAL_HANDLE_SUPPLY + SECOND_CABLE_STATION."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 322,
+    "inputOrdinal": 300,
+    "name": "Cable Romanian Deadlift",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Verify a sufficiently low cable position and a grip that accepts both hands for the descending hinge.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "A two-hand grip requires a confirmed shared attachment. A single handle establishes one grip only."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 323,
+    "inputOrdinal": 301,
+    "name": "Cable Rope Hammer Curl",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Confirm the pulley reaches below the hands so rope tension opposes the neutral-grip curl.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 324,
+    "inputOrdinal": 302,
+    "name": "Cable Rope High Pull",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Confirm the pulley can sit below the starting hands to oppose the upward rope pull.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: straight to bent",
+      "Primary and secondary share anatomical roles: shoulders"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: straight to bent"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 325,
+    "inputOrdinal": 303,
+    "name": "Cable Single-Arm Triceps Pushdown",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A high single handle resists one tucked-elbow pushdown.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 326,
+    "inputOrdinal": 304,
+    "name": "Cable Split Squat",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Confirm a low enough rear pulley to load the ascent with the opposite hand at the side.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 327,
+    "inputOrdinal": 305,
+    "name": "Cable Standing Hip Extension",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "The single handgrip supplies no ankle fastening for resisted leg extension.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Incomplete field consistency review. The true cable direction depends on how the machine is configured relative to the standing position. 'Facing the cable' alone does not establish whether the ankle attachment's pull opposes hip extension; a compatible setup is possible, so neither direct conflict nor full compatibility follows."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 328,
+    "inputOrdinal": 342,
+    "name": "Kneeling Cable Crunch",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A high rope resists kneeling trunk flexion with hips stationary.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Cable Crunch. Both are kneeling cable rope crunches with hands by the head and trunk flexion; cues differ only in wording, not equipment, grip, or action.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "fe87940d-089b-522a-a1a7-f79adea03b9c"
+    ]
+  },
+  {
+    "n": 329,
+    "inputOrdinal": 308,
+    "name": "Dumbbell Bench-Supported Side-Lying Hip External Rotation",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Both load the bent top leg on a flat bench for a side-lying clamshell with the pelvis fixed.",
+    "duplicateOf": 116,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "The pelvis is stabilized on a bench, but both hands securing the dumbbell leaves no free limb to generate hip external rotation, and the description gives no feasible way to rotate the loaded thigh dynamically."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 330,
+    "inputOrdinal": 309,
+    "name": "Dumbbell Bench-Supported Single-Arm Bent-Over Row",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "The torso is fully prone on a flat bench. The title implies a bent-over stance rather than prone support.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Single-Arm Dumbbell Row. Both prescribe a chest-supported prone single-arm dumbbell row: same setup, elbow-back pull with scapular retraction, and controlled lowering. Hip versus ribcage is minor trajectory wording, not a material equipment, grip, stance, or action difference.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "82c04e94-af7a-5b81-9fc9-e12ded71c3a0"
+    ]
+  },
+  {
+    "n": 331,
+    "inputOrdinal": 318,
+    "name": "Dumbbell Overhead Triceps Extension",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A floor seat allows a two-hand overhead elbow extension without back support.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 332,
+    "inputOrdinal": 339,
+    "name": "Dumbbell Turkish Get-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Elbow roll, hand support, leg sweep and standing reverse under a locked-out load.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 333,
+    "inputOrdinal": 362,
+    "name": "Single-Arm Dumbbell Bench-Supported T-Raise",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The prone lateral lift lacks a return to the hanging start.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 334,
+    "inputOrdinal": 363,
+    "name": "Single-Arm Dumbbell Bent-Over Row",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Lumbar stabilizers share primary status despite a fixed hinge and isolated arm pull.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Primary muscles described only as stabilizers: lowerBack"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 335,
+    "inputOrdinal": 364,
+    "name": "Single-Arm Dumbbell Concentration Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Inner-thigh bracing limits upper-arm movement during unilateral elbow flexion.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 336,
+    "inputOrdinal": 365,
+    "name": "Single-Arm Dumbbell Floor Side Raise",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "The moving limb is the top leg performing hip abduction while the arm merely secures the weight.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "No valid independent movement trace",
+      "A wall or external hand brace is required beyond floor and held load",
+      "Physical phase extraction incomplete."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 337,
+    "inputOrdinal": 366,
+    "name": "Single-Arm Dumbbell Half-Kneeling Lateral Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Half-kneeling distinguishes this one-sided shoulder raise from standing.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "A wall or external hand brace is required beyond floor and held load",
+      "Primary and secondary share anatomical roles: shoulders"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 338,
+    "inputOrdinal": 367,
+    "name": "Single-Arm Dumbbell Incline Front Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One hand lifts the weight forward with inclined back support.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 339,
+    "inputOrdinal": 368,
+    "name": "Single-Arm Dumbbell Incline Reverse Fly",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Both use a prone incline bench and one hanging dumbbell swept laterally for the rear shoulder.",
+    "duplicateOf": 131,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Unclosed elbows transition: straight to bent",
+      "Possible duplicate of Single-Arm Dumbbell Lying Reverse Fly. Both prescribe chest-down incline bench, one arm hanging with dumbbell, trunk braced, then horizontal side sweep. Neutral grip vs unspecified grip does not create a demonstrated difference; otherwise identical.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: straight to bent"
+    ],
+    "identityReview": [
+      "a4a139a3-e8bd-513c-8fe2-b6ec982ccbbf"
+    ]
+  },
+  {
+    "n": 340,
+    "inputOrdinal": 369,
+    "name": "Single-Arm Dumbbell Incline Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Inclined chest support changes the torso angle of the hip-directed row.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 341,
+    "inputOrdinal": 370,
+    "name": "Single-Arm Dumbbell Mexican Plank Row",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The plank pull stops at the hip without placing the weight back down.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "No distinct work and return phases",
+      "The working stroke rotates about a vertical axis or moves the load at constant height",
+      "A planted hand and a translating load share one rigid implement. Verify the pivot."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 342,
+    "inputOrdinal": 371,
+    "name": "Single-Arm Dumbbell Prone W-Raise",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Abduction alone sweeps along the floor in this position. The lift needs horizontal abduction or external rotation.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 343,
+    "inputOrdinal": 372,
+    "name": "Single-Arm Dumbbell Rear-Lying External Rotation",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The lower arm lifts through internal rotation, reversing the stated external rotation against gravity.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Incomplete source profile",
+      "Title requires a rear-lying (prone) position, while the execution prescribes side-lying. These are incompatible support orientations for the same single-arm external rotation, so the named movement and the setup cannot both be satisfied."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 344,
+    "inputOrdinal": 373,
+    "name": "Single-Arm Dumbbell Standing External Rotation",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "A standing tucked elbow rotates the forearm horizontally with no useful gravity resistance to rotation.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The working stroke rotates about a vertical axis or moves the load at constant height"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 345,
+    "inputOrdinal": 374,
+    "name": "Single-Arm Dumbbell Suitcase Carry",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A brisk countdown emphasizing lateral stability differs from the elapsed-time grip carry.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 346,
+    "inputOrdinal": 375,
+    "name": "Single-Arm Dumbbell Wrist Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Bench support allows unilateral palm-up wrist flexion over the edge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 347,
+    "inputOrdinal": 376,
+    "name": "Single-Dumbbell Jefferson Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "One shared weight descends through a rounded spinal fold and returns upright.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 348,
+    "inputOrdinal": 377,
+    "name": "Single-Dumbbell Kneeling Woodchop",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A two-hand diagonal sweep adds trunk rotation from a kneeling base.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "The working stroke rotates about a vertical axis or moves the load at constant height",
+      "Gravity supplies no moment about the vertical trunk axis. Verify the resistance path."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 349,
+    "inputOrdinal": 378,
+    "name": "Single-Dumbbell Lateral Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Wide stance permits a lateral shift under the single chest-held load.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 350,
+    "inputOrdinal": 379,
+    "name": "Single-Dumbbell Reverse Lunge to Overhead Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A reverse step leads into a one-arm press and shoulder reset.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 351,
+    "inputOrdinal": 380,
+    "name": "Single-Dumbbell Standing Calf Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A free-standing one-foot rise differs from the version requiring hand support.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Single-Arm Standing Dumbbell Calf Raise. Both are single-leg standing dumbbell calf raises: same ankle plantarflexion, one dumbbell held at side, upright stance, and controlled heel rise/lower. The right's support hand for balance is not a material difference.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "c1f5bc23-dc13-5b50-9b75-2019efe4119e"
+    ]
+  },
+  {
+    "n": 352,
+    "inputOrdinal": 381,
+    "name": "Single-Dumbbell Standing Figure-Eight Around Body",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Both hands start on the weight but the figure eight omits the transfers needed to clear the body.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases",
+      "laterality: observed bilateral, declared alternating"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 353,
+    "inputOrdinal": 382,
+    "name": "Single-Dumbbell Standing Overhead Press",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "A single bent elbow is described for a press marked bilateral.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "laterality: observed unilateral, declared bilateral"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 354,
+    "inputOrdinal": 383,
+    "name": "Single-Dumbbell Standing Rear-Delt Fly",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Both hinge unsupported and sweep a single hanging weight outward for the rear deltoid.",
+    "duplicateOf": 133,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 355,
+    "inputOrdinal": 384,
+    "name": "Single-Dumbbell Standing Rotation Pass",
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "auditReason": "Specify whether the pass is between hands or to another person and where the transfer occurs.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Resistance has no component along the reported path",
+      "The working stroke rotates about a vertical axis or moves the load at constant height",
+      "Gravity supplies no moment about the vertical trunk axis. Verify the resistance path."
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 356,
+    "inputOrdinal": 385,
+    "name": "Single-Dumbbell Step-Up",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Lowering the planted foot requires an omitted transfer onto the trailing leg at the top.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Unclosed position transition: split to standing",
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "phaseReview": [
+      "Unclosed position transition: split to standing"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 357,
+    "inputOrdinal": 386,
+    "name": "Single-Dumbbell Sumo Deadlift",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "A single centered weight travels between widely set legs through the hinge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 358,
+    "inputOrdinal": 306,
+    "name": "Dumbbell Back Extension",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "Feet need restraint while the loaded torso overhangs a bench with no anchor listed.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "The feet or legs are secured, hooked or restrained against lifting"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 359,
+    "inputOrdinal": 307,
+    "name": "Dumbbell Bench Pull",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Check whether the flat pad leaves room for both weights below straight arms before floor contact.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 360,
+    "inputOrdinal": 310,
+    "name": "Dumbbell Calf Raise on Bench Edge",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Confirm a stable edge rated for concentrated standing loads with both heels unsupported.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "No linked impact-rated platform",
+      "Verify bench height, traction and suitability for standing loads on one foot.",
+      "Bodyweight tracking conflicts with the external hand load driving the recorded action."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 361,
+    "inputOrdinal": 311,
+    "name": "Dumbbell Chest Supported Row",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Same paired flat-bench prone row to the sides of the torso with scapular retraction.",
+    "duplicateOf": 359,
+    "decision": "REJECT",
+    "before": "REVIEW",
+    "held": [
+      "Duplicate of Dumbbell Bench Pull (665bcac4-16a0-5dbf-8027-44da529472c8)"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "665bcac4-16a0-5dbf-8027-44da529472c8"
+    ]
+  },
+  {
+    "n": 362,
+    "inputOrdinal": 312,
+    "name": "Dumbbell Curl to Front Raise",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The curl already reaches shoulder height and no elbow opening or reset enables a subsequent front raise.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed elbows transition: straight to bent"
+    ],
+    "phaseReview": [
+      "Unclosed elbows transition: straight to bent"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 363,
+    "inputOrdinal": 313,
+    "name": "Dumbbell Floor Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Separate palms-forward weights and floor contact distinguish this from squeeze pressing.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 364,
+    "inputOrdinal": 314,
+    "name": "Dumbbell Hip Hinge Row",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Paired weights row toward the waist with the torso fixed in the same standing hinge.",
+    "duplicateOf": 159,
+    "decision": "REJECT",
+    "before": "REVIEW",
+    "held": [
+      "Duplicate of Dumbbell Bent-Over Row (ab946c53-5d2e-5c51-80be-b005f1334a4e)"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "ab946c53-5d2e-5c51-80be-b005f1334a4e"
+    ]
+  },
+  {
+    "n": 365,
+    "inputOrdinal": 315,
+    "name": "Dumbbell Incline Y-Raise",
+    "verdict": "uncertain",
+    "category": "metadata",
+    "auditReason": "Clarify the intended scapular contribution to the diagonal reach. The shoulder region is broad and trapezius is secondary.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 366,
+    "inputOrdinal": 316,
+    "name": "Dumbbell Jm Press",
+    "verdict": "issue",
+    "category": "identity",
+    "auditReason": "The described elbow bend and extension lacks the pressing path toward the upper chest that distinguishes this movement.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Planned moving joints held fixed: shoulder"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 367,
+    "inputOrdinal": 317,
+    "name": "Dumbbell Lateral Raise to Overhead Press",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The arms move straight from lateral elevation to pressing with no elbow bend into a press position.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 368,
+    "inputOrdinal": 319,
+    "name": "Dumbbell Plank Pull-Through",
+    "verdict": "issue",
+    "category": "equipment",
+    "auditReason": "The task drags one dumbbell while the linked implementation tracks a pair.",
+    "duplicateOf": null,
+    "decision": "REJECT",
+    "before": "REJECT",
+    "held": [
+      "Grip ownership disagrees with 2 tracked implement(s)"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 369,
+    "inputOrdinal": 320,
+    "name": "Dumbbell Prone T-Raise",
+    "verdict": "issue",
+    "category": "metadata",
+    "auditReason": "Prone motion from hanging arms to a T is horizontal abduction, not frontal plane elevation.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 370,
+    "inputOrdinal": 321,
+    "name": "Dumbbell Prone Y-Raise",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Flat chest support distinguishes the diagonal overhead Y from the inclined version.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Incomplete field consistency review. The left states shoulder abduction and scapular stabilization without direction or timing. The right describes 'out to the sides in a Y,' which may overlap with abduction, but the exact plane and scapular demand are not specified enough to decide."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 371,
+    "inputOrdinal": 322,
+    "name": "Dumbbell Pull-Up",
+    "verdict": "issue",
+    "category": "tracking",
+    "auditReason": "An elapsed timer alone misses the loaded pull-up repetitions and the single weight held between the feet.",
+    "duplicateOf": null,
+    "decision": "REJECT",
+    "before": "REJECT",
+    "held": [
+      "No compatible execution demonstrated"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 372,
+    "inputOrdinal": 323,
+    "name": "Dumbbell Pullover",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Movement behind the head flexes the shoulders and the return extends them, opposite the cues.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Resistance has no component along the reported path"
+    ],
+    "phaseReview": [
+      "Resistance has no component along the reported path"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 373,
+    "inputOrdinal": 324,
+    "name": "Dumbbell Rear Foot Elevated Split Squat",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Same rear foot on a bench, paired dumbbells and front-leg squat as the Bulgarian split squat.",
+    "duplicateOf": 162,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Dumbbell Bulgarian Split Squat. Both describe the same rear-foot-elevated split squat with dumbbells held at the sides; lower/drive cues and joint list differ only in wording or added detail, not in material grip, stance, load, or action.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "f66ae6ef-c299-59fb-8121-66e2f38b18cb"
+    ]
+  },
+  {
+    "n": 374,
+    "inputOrdinal": 325,
+    "name": "Dumbbell Reverse Curl to Overhead Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Pronated curls lead to lockout and reverse through the shoulders to reset.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 375,
+    "inputOrdinal": 326,
+    "name": "Dumbbell Reverse Grip Bench Press",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Head-facing palms distinguish the supinated flat press.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 376,
+    "inputOrdinal": 327,
+    "name": "Dumbbell Reverse Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Alternating backward steps with paired weights return through the front leg.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 377,
+    "inputOrdinal": 328,
+    "name": "Dumbbell Reverse Lunge to Overhead Press",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The overhead finish omits resetting both weights to the shoulders before switching legs.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 378,
+    "inputOrdinal": 329,
+    "name": "Dumbbell Seated Lateral Raise",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "The dumbbells start at the shoulder height they are supposed to rise to.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 379,
+    "inputOrdinal": 330,
+    "name": "Dumbbell Seated Shoulder External Rotation",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "With elbows tucked and torso upright gravity does not oppose horizontal forearm rotation.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 380,
+    "inputOrdinal": 331,
+    "name": "Dumbbell Single-Leg Hip Hinge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Trailing toe contact provides balance absent from the free-leg paired hinge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 381,
+    "inputOrdinal": 332,
+    "name": "Dumbbell Spider Curl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Prone incline support fixes the upper arms for bilateral elbow curls.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 382,
+    "inputOrdinal": 333,
+    "name": "Dumbbell Standing Row",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Upright backward elbow drive leaves gravity resisting the curl with little opposition to scapular retraction.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "ab946c53-5d2e-5c51-80be-b005f1334a4e"
+    ]
+  },
+  {
+    "n": 383,
+    "inputOrdinal": 334,
+    "name": "Dumbbell Step-Up",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Check the bench rating for stepping onto one foot under two additional loads.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "No linked impact-rated platform",
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 384,
+    "inputOrdinal": 335,
+    "name": "Dumbbell Sumo Deadlift",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "From a standing setup there is no lowering phase to establish or reset the wide-stance pull.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No distinct work and return phases"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 385,
+    "inputOrdinal": 336,
+    "name": "Dumbbell Sumo Squat",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Upright torso and paired low weights distinguish the wide squat from a hinge.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Dumbbell Sumo Deadlift. Both use a dumbbell pair held between the legs in a wide, toes-out stance and a hip- and knee-driven lowering/standing sequence. The names differ, but neither cue specifies a distinct grip, load placement, or direction that would change the movement.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "047556e2-fa8e-552d-8e6b-4c13c2ca05f8"
+    ]
+  },
+  {
+    "n": 386,
+    "inputOrdinal": 337,
+    "name": "Dumbbell Swing",
+    "verdict": "uncertain",
+    "category": "equipment",
+    "auditReason": "Verify that both weight heads can pass between the legs together at shoulder-width stance.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 387,
+    "inputOrdinal": 338,
+    "name": "Dumbbell Triceps Kickback",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Both hold the same standing hinge while extending and resetting both tucked elbows.",
+    "duplicateOf": 178,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "The driven contact travels in the same direction as the external pull during active effort",
+      "Possible duplicate of Dumbbell Kickback. Both use a dumbbell pair, hinge at the hips, hold elbows flexed, keep upper arms still, and extend the elbows to straighten the arms. Tucked-close vs parallel upper arms is a minor cue variation, not a material equipment, grip, stance, or action difference.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "4b18a220-ecde-541d-8030-5f505c41f6fc"
+    ]
+  },
+  {
+    "n": 388,
+    "inputOrdinal": 340,
+    "name": "Dumbbell Upright Row",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Leading elbows draw the weights vertically from the thighs before lowering.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 389,
+    "inputOrdinal": 387,
+    "name": "Spin Bike Standing Climb",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Heavy standing pedaling with bar support differs from the seated climb.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 390,
+    "inputOrdinal": 388,
+    "name": "Spin Bike Weighted Vest Standing Climb",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Added vest load and progressive resistance distinguish the timed standing climb.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "No valid independent movement trace"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 391,
+    "inputOrdinal": 389,
+    "name": "Stationary Bike Recovery Spin",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Same easy continuous seated pedaling against light resistance with elapsed-time tracking.",
+    "duplicateOf": 215,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Possible duplicate of Spin Bike Steady-State Ride. Both use a spin bike, seated pedal stroke, feet on pedals, light/easy resistance, steady easy cadence, and relaxed effort; handlebar mention is minor and does not change the interchangeable steady pedaling action.",
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "b1ec1e67-d904-5b05-a35f-229f44da1b8e"
+    ]
+  },
+  {
+    "n": 392,
+    "inputOrdinal": 390,
+    "name": "Weight Vest Calf Raise",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "Same vested two-foot plantarflexion and controlled floor return despite a different percentage.",
+    "duplicateOf": 253,
+    "decision": "REJECT",
+    "before": "REVIEW",
+    "held": [
+      "Duplicate of Weighted Vest Standing Calf Raise (b10afa20-387c-53ec-8741-5e0314a5ec79)"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "b10afa20-387c-53ec-8741-5e0314a5ec79"
+    ]
+  },
+  {
+    "n": 393,
+    "inputOrdinal": 391,
+    "name": "Weight Vest Glute Bridge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Floor-backed hip extension distinguishes the vest bridge from a bench thrust.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Confirm which part of the vest rises with the pelvis and which rests on the support."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 394,
+    "inputOrdinal": 392,
+    "name": "Weight Vest Push-Up",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Hands under the shoulders narrow the base relative to the wider vested press.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unresolved movement identity"
+    ],
+    "phaseReview": [],
+    "identityReview": [
+      "4f1149cd-9a9b-5745-b1e6-3bd6f5684d07"
+    ]
+  },
+  {
+    "n": 395,
+    "inputOrdinal": 393,
+    "name": "Weight Vest Reverse Lunge",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Explicit leg alternation distinguishes this from unilateral reverse-lunge sets.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "Unclosed position transition: split to standing"
+    ],
+    "phaseReview": [
+      "Unclosed position transition: split to standing"
+    ],
+    "identityReview": []
+  },
+  {
+    "n": 396,
+    "inputOrdinal": 395,
+    "name": "Weight Vest Split Squat",
+    "verdict": "issue",
+    "category": "duplicate",
+    "auditReason": "The fixed staggered stance and front-foot return match the vested split squat.",
+    "duplicateOf": 251,
+    "decision": "REVIEW",
+    "before": "PASS",
+    "held": [
+      "laterality: observed alternating, declared unilateral"
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 397,
+    "inputOrdinal": 396,
+    "name": "Weight Vest Standing Lunge",
+    "verdict": "uncertain",
+    "category": "identity",
+    "auditReason": "Step direction is unspecified. Confirm whether the movement repeats a forward or backward lunge.",
+    "duplicateOf": null,
+    "decision": "PASS",
+    "before": "PASS",
+    "held": [],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 398,
+    "inputOrdinal": 397,
+    "name": "Weight Vest Step-Up",
+    "verdict": "issue",
+    "category": "mechanics",
+    "auditReason": "Returning the planted leg to the floor first requires shifting weight onto the other foot, a missing step.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 399,
+    "inputOrdinal": 399,
+    "name": "Weighted Vest Bear Crawl",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Opposite hand and knee advancement with hovering knees fits timed anti-rotation work.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Gravity supplies no moment about the vertical trunk axis. Verify the resistance path."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  },
+  {
+    "n": 400,
+    "inputOrdinal": 400,
+    "name": "Weighted Vest Hip Thrust",
+    "verdict": "ok",
+    "category": "none",
+    "auditReason": "Elevated upper-back support lets the vested torso pivot through hip extension.",
+    "duplicateOf": null,
+    "decision": "REVIEW",
+    "before": "REVIEW",
+    "held": [
+      "Confirm which part of the vest rises with the pelvis and which rests on the support."
+    ],
+    "phaseReview": [],
+    "identityReview": []
+  }
+]

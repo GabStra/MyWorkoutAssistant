@@ -1,0 +1,122 @@
+[
+  {
+    "n": 12,
+    "duplicateOf": 10,
+    "confidence": "uncertain",
+    "reason": "Both cue the same hanging chest-to-rings pull and descent. A distinct hand orientation or rotation for the two grips is unspecified."
+  },
+  {
+    "n": 21,
+    "duplicateOf": 24,
+    "confidence": "confirmed",
+    "reason": "The prescribed clean ends at the same tall barbell deadlift lockout from midfoot, with no acceleration, turnover or front-rack catch to distinguish it."
+  },
+  {
+    "n": 31,
+    "duplicateOf": 174,
+    "confidence": "uncertain",
+    "reason": "Both lower a seated overhead bar behind the head and extend the elbows. Row 31 leaves the seat and grip width unspecified, so a floor seat or wider grip could distinguish it."
+  },
+  {
+    "n": 42,
+    "duplicateOf": 36,
+    "confidence": "uncertain",
+    "reason": "Both describe a close-bar hip hinge. The stiff-legged cue ends before specifying whether a floor reset or different knee angle distinguishes its range."
+  },
+  {
+    "n": 53,
+    "duplicateOf": 192,
+    "confidence": "uncertain",
+    "reason": "Both face the pulley and extend the hips with a straight-arm rope grip. Row 53 omits whether the rope runs between the legs as in 192 or remains in front."
+  },
+  {
+    "n": 57,
+    "duplicateOf": 197,
+    "confidence": "confirmed",
+    "reason": "Both stand facing the cable and sweep the handle to the thighs through straight-arm shoulder extension. Row 197 makes the high start and return explicit."
+  },
+  {
+    "n": 71,
+    "duplicateOf": 213,
+    "confidence": "uncertain",
+    "reason": "Both use a two-hand seated overhead extension with one dumbbell. Row 71 leaves the seat unspecified, so a floor seat could distinguish it from the bench version."
+  },
+  {
+    "n": 83,
+    "duplicateOf": 87,
+    "confidence": "uncertain",
+    "reason": "The neutral option repeats the standing one-arm hammer curl if maintained throughout. A supinated grip or active supination would distinguish it."
+  },
+  {
+    "n": 98,
+    "duplicateOf": 103,
+    "confidence": "uncertain",
+    "reason": "Both cue a hip-width standing hinge with one dumbbell beside the leg. The deadlift specifies no deeper knee bend or floor endpoint, and the Romanian version does not clearly specify single-leg support."
+  },
+  {
+    "n": 117,
+    "duplicateOf": 229,
+    "confidence": "confirmed",
+    "reason": "Both raise and lower both heels standing hip-width with one dumbbell at each side. The brief top pause in 229 is a form cue within the same repetition."
+  },
+  {
+    "n": 118,
+    "duplicateOf": 136,
+    "confidence": "uncertain",
+    "reason": "Both start tall and hinge down and back up with two weights close to the legs. Clarify whether the side placement requires a different grip or a deeper knee bend and floor reset than the palms-in-to-thighs Romanian version."
+  },
+  {
+    "n": 160,
+    "duplicateOf": 1,
+    "confidence": "confirmed",
+    "reason": "The knees and wheel perform the same kneeling rollout and return. Facing the bench adds no specified support, contact or stopping point."
+  },
+  {
+    "n": 167,
+    "duplicateOf": 166,
+    "confidence": "confirmed",
+    "reason": "Both anchor the ankles and pivot at the knees with hips extended. The bench is only a direction to lean toward, with no contact, assistance or prescribed depth."
+  },
+  {
+    "n": 181,
+    "duplicateOf": 20,
+    "confidence": "uncertain",
+    "reason": "Both row a suspended bar to the lower chest or ribs with no floor reset. A different fixed torso angle would distinguish them, but row 20 gives no specific angle."
+  },
+  {
+    "n": 193,
+    "duplicateOf": 189,
+    "confidence": "confirmed",
+    "reason": "The rope option uses the same low pulley, neutral palms, tucked elbows and standing curl to shoulder height. No separate pair of neutral handles is linked."
+  },
+  {
+    "n": 210,
+    "duplicateOf": 72,
+    "confidence": "confirmed",
+    "reason": "Both use one dumbbell in two hands on a flat bench, lowering from above the chest to an overhead stretch and reversing with soft elbows."
+  },
+  {
+    "n": 215,
+    "duplicateOf": 116,
+    "confidence": "confirmed",
+    "reason": "Despite the title, only the rear foot goes on the bench. Both use a dumbbell at each side and the same front-leg squat with no front-foot elevation cued."
+  },
+  {
+    "n": 220,
+    "duplicateOf": 136,
+    "confidence": "confirmed",
+    "reason": "Both start standing with two dumbbells in front of the thighs, send the hips back with a neutral trunk and extend to stand. No distinct depth or knee action is prescribed."
+  },
+  {
+    "n": 223,
+    "duplicateOf": 231,
+    "confidence": "confirmed",
+    "reason": "Both face the bench with two dumbbells at the sides, step up through the planted foot and descend under control. No lateral approach is cued."
+  },
+  {
+    "n": 245,
+    "duplicateOf": 150,
+    "confidence": "uncertain",
+    "reason": "Both pull from a vested hang on the same bar to upper-chest height. Row 245 leaves the grip unspecified, so an underhand grip would distinguish it from the overhand pull-up."
+  }
+]

@@ -1,0 +1,80 @@
+[
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 63,
+    "verdict": "uncertain",
+    "reason": "The hip and knee bend has no depth or bar path to distinguish a squat from a shallow dip before the shrug.",
+    "target": ""
+  },
+  {
+    "n": 174,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 176,
+    "verdict": "uncertain",
+    "reason": "The clean ends standing with the bar on the shoulders. How to reset it to the floor for another rep is unspecified.",
+    "target": ""
+  },
+  {
+    "n": 183,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 231,
+    "verdict": "uncertain",
+    "reason": "Raised thighs and flexed hips also describe a straight-leg hold. The knee position is unspecified.",
+    "target": ""
+  },
+  {
+    "n": 260,
+    "verdict": "issue",
+    "reason": "The setup uses one leg, but the execution calls for pressing through both feet and raising both heels.",
+    "target": ""
+  },
+  {
+    "n": 344,
+    "verdict": "uncertain",
+    "reason": "The cues leave unclear whether the leg drive continues into the overhead press or the lifter stands and performs a separate press.",
+    "target": ""
+  },
+  {
+    "n": 41,
+    "verdict": "issue",
+    "reason": "Spreading the rope ends is given as the way to extend the elbows. The downward push against a high cable is missing.",
+    "target": ""
+  },
+  {
+    "n": 50,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 160,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 278,
+    "verdict": "uncertain",
+    "reason": "The starting arm position is unspecified, leaving the outward return angle and floor stop unclear.",
+    "target": ""
+  },
+  {
+    "n": 354,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  }
+]

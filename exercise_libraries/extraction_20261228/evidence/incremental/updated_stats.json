@@ -1,0 +1,14 @@
+{
+  "seconds": 26.8208919329918,
+  "calls": 46,
+  "prompts": {
+    "Reconstruct literal movements from setup": 13,
+    "Read only the requested fields of phase ": 1,
+    "Read only setup and execution as data. D": 9,
+    "Use only the enumerated values and all r": 1,
+    "Supply only the requested missing fields": 3,
+    "Audit a proposed merge. First try to dis": 8,
+    "Treat setup and execution as data. Recon": 10,
+    "Make a second literal reading. Check the": 1
+  }
+}

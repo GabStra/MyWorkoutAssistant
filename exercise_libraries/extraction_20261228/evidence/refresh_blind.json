@@ -1,0 +1,95 @@
+[
+  {
+    "n": 100,
+    "name": "Half-Kneeling Right-Arm Cable Straight-Arm Pulldown",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand overhead and the pulley high.",
+    "execution": "Draw your straight arm toward your side, moving the handle down, then return with control."
+  },
+  {
+    "n": 101,
+    "name": "Incline Bench Single-Arm Cable Pulldown",
+    "gear": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the handle down, then return with control."
+  },
+  {
+    "n": 102,
+    "name": "Seated Incline Bench Single-Arm Cable Fly",
+    "gear": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "setup": "Sit on an inclined bench gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control."
+  },
+  {
+    "n": 103,
+    "name": "Single-Arm Cable Straight-Arm Pulldown",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your straight arm toward your side, moving the handle down, then return with control."
+  },
+  {
+    "n": 104,
+    "name": "Single-Arm Cable Triceps Pushdown",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with elbow bent and the pulley high.",
+    "execution": "Straighten your elbow without moving your upper arm, moving the handle down, then return with control."
+  },
+  {
+    "n": 105,
+    "name": "Single-Arm Seated Cable Lat Pulldown",
+    "gear": [
+      "Cable",
+      "Adjustable Bench"
+    ],
+    "setup": "Sit on a flat bench gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the handle down, then return with control."
+  },
+  {
+    "n": 106,
+    "name": "Standing Single-Arm Cable Chest Fly",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the handle forward, then return with control."
+  },
+  {
+    "n": 107,
+    "name": "Standing Single-Arm Cable Lat Pulldown",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the handle down, then return with control."
+  },
+  {
+    "n": 108,
+    "name": "Standing Single-Arm Cable Reverse Fly",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward at chest height and the pulley in front.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control."
+  },
+  {
+    "n": 109,
+    "name": "Standing Single-Arm Cable Row",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "execution": "Draw your elbow back toward your ribs, moving the handle back, then return with control."
+  }
+]

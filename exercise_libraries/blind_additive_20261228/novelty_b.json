@@ -1,0 +1,440 @@
+[
+  {
+    "n": 1,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Straight elbows isolate retraction with a hinged barbell load."
+  },
+  {
+    "n": 2,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Inclined seating and one handle distinguish this press from flat seating and rope pressing."
+  },
+  {
+    "n": 3,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat seating with one handle changes support relative to inclined and kneeling presses."
+  },
+  {
+    "n": 4,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Both feet bear the vest load through the hinge, unlike the single-leg version."
+  },
+  {
+    "n": 5,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "The vest loads a backward step without handheld weights."
+  },
+  {
+    "n": 6,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Two dumbbells and flat bench support distinguish this straight-arm reach."
+  },
+  {
+    "n": 7,
+    "peer": 51,
+    "verdict": "uncertain",
+    "reason": "No cues establish a Romanian variation separate from the paired dumbbell hinge described by 51."
+  },
+  {
+    "n": 8,
+    "peer": -4,
+    "verdict": "uncertain",
+    "reason": "Both use a shoulder-width flat press. Mid-chest versus lower-chest contact may reflect a different elbow path, but grip separation is unclear."
+  },
+  {
+    "n": 9,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Two hands share the rope on an inclined seat."
+  },
+  {
+    "n": 10,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "A seated one-handle row differs from standing and half-kneeling rows."
+  },
+  {
+    "n": 11,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing bilateral rope pull to ribs uses elbow flexion and differs from a face pull."
+  },
+  {
+    "n": 12,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Rolling out and returning adds dynamic repetitions to the wheel hold."
+  },
+  {
+    "n": 13,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat seated support distinguishes this bilateral rope reach."
+  },
+  {
+    "n": 14,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One hand presses alone on a flat bench, unlike a shared two-hand press or inclined press."
+  },
+  {
+    "n": 15,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Hands on the bench support an unweighted timed hold."
+  },
+  {
+    "n": 16,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Floor support limits the unilateral fly compared with a bench."
+  },
+  {
+    "n": 17,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Kneeling changes lower-body support for the paired front raise."
+  },
+  {
+    "n": 18,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing changes support for the bilateral rope reach."
+  },
+  {
+    "n": 19,
+    "peer": -141,
+    "verdict": "duplicate",
+    "reason": "Both cue one dumbbell across the hips held by both hands with upper back on a flat bench, despite the pair equipment tag."
+  },
+  {
+    "n": 20,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One-sided carrying challenges lateral stability during the timed walk."
+  },
+  {
+    "n": 21,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing barbell pressing differs from kneeling and seated pressing."
+  },
+  {
+    "n": 22,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Unsupported bilateral hinged fly differs from prone bench support."
+  },
+  {
+    "n": 23,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Feet stay on the ground without vest loading or heel elevation."
+  },
+  {
+    "n": 24,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Each rep comes to a dead stop on the floor unlike the suspended row."
+  },
+  {
+    "n": 25,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Inclined seated rope row bends both elbows unlike the straight-arm retraction."
+  },
+  {
+    "n": 26,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Kneeling support differs from standing one-arm retraction."
+  },
+  {
+    "n": 27,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Half-kneeling and active elbow flexion distinguish this high cable pull."
+  },
+  {
+    "n": 28,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat prone support isolates unilateral scapular movement."
+  },
+  {
+    "n": 29,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "A shared bar links the hands during the front raise."
+  },
+  {
+    "n": 30,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Bilateral rope shoulder extension keeps elbows straight."
+  },
+  {
+    "n": 31,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Fixed bench support differs from suspended rings."
+  },
+  {
+    "n": 32,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated incline support and pressing overhead from shoulders distinguish this from a chest press."
+  },
+  {
+    "n": 33,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One side carries the load with rear foot elevated."
+  },
+  {
+    "n": 34,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Two separate loads balance the timed carry."
+  },
+  {
+    "n": 35,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Vest loading distinguishes this from the bodyweight ring row."
+  },
+  {
+    "n": 36,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat seated bilateral rope pulldown differs from single-handle and standing versions."
+  },
+  {
+    "n": 37,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Both arms row from an unsupported hinge."
+  },
+  {
+    "n": 38,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "An inclined barbell reach keeps elbows extended throughout."
+  },
+  {
+    "n": 39,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Hand and knee support on the bench change the unilateral reverse fly."
+  },
+  {
+    "n": 40,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat seated support with one arm pressing differs from paired or standing presses."
+  },
+  {
+    "n": 41,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Standing bilateral overhead pull bends both elbows."
+  },
+  {
+    "n": 42,
+    "peer": 43,
+    "verdict": "uncertain",
+    "reason": "Missing clean cues and unspecified power-clean catch depth leave the receiving position unresolved."
+  },
+  {
+    "n": 43,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "The described explosive floor pull to shoulder catch is the clearer clean entry."
+  },
+  {
+    "n": 44,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "A vest supplies the walking load without grip demands."
+  },
+  {
+    "n": 45,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One repetition combines a barbell hinge with shoulder elevation."
+  },
+  {
+    "n": 46,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated support changes the barbell shrug stance."
+  },
+  {
+    "n": 47,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Half-kneeling support distinguishes this unilateral cable press."
+  },
+  {
+    "n": 48,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "A shallow dip and leg drive initiate the paired overhead press."
+  },
+  {
+    "n": 49,
+    "peer": 60,
+    "verdict": "uncertain",
+    "reason": "Missing cues leave a fixed split stance versus a backward step and return unverified."
+  },
+  {
+    "n": 50,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Repeated two-handed press-outs resist rotation instead of timing a hold."
+  },
+  {
+    "n": 51,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Paired dumbbells at the sides and a hip hinge are documented here, unlike the blank Romanian entry."
+  },
+  {
+    "n": 52,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Rear foot elevated with independent loads in both hands."
+  },
+  {
+    "n": 53,
+    "peer": -111,
+    "verdict": "uncertain",
+    "reason": "Both describe the same thigh-start hinge. The title suggests a knee-angle difference that neither execution specifies."
+  },
+  {
+    "n": 54,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Inclined seated support distinguishes this bilateral rope reach."
+  },
+  {
+    "n": 55,
+    "peer": -40,
+    "verdict": "uncertain",
+    "reason": "Both curl the pelvis while hanging. Leg extension throughout the raise is unspecified."
+  },
+  {
+    "n": 56,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Both hands share one front load through a soft-knee hinge."
+  },
+  {
+    "n": 57,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Both feet stay grounded in a fixed split stance with paired weights."
+  },
+  {
+    "n": 58,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "A vest adds external loading to the ring dip."
+  },
+  {
+    "n": 59,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One dumbbell changes loading from the paired lateral lunge even though execution is missing."
+  },
+  {
+    "n": 60,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Barbell loading with an alternating step back and return is explicit."
+  },
+  {
+    "n": 61,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Upper back rests on a bench rather than the floor during barbell hip extension."
+  },
+  {
+    "n": 62,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One hand controls the handle, unlike the two-handed rope rotation."
+  },
+  {
+    "n": 63,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Two loads and prone incline support distinguish this retraction."
+  },
+  {
+    "n": 64,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Chest-level loading differs from the one-sided split squat."
+  },
+  {
+    "n": 65,
+    "peer": -135,
+    "verdict": "uncertain",
+    "reason": "Inward palms may differentiate the grip, but the retained ring pull-up leaves orientation open and the chin-up does not clearly specify supination."
+  },
+  {
+    "n": 66,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "One arm presses after the split squat instead of two."
+  },
+  {
+    "n": 67,
+    "peer": 56,
+    "verdict": "duplicate",
+    "reason": "The front-held single dumbbell, soft knees and top-down hip hinge match 56 without a floor reset or added knee drive."
+  },
+  {
+    "n": 68,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Half-kneeling support distinguishes the single-handle row."
+  },
+  {
+    "n": 69,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Flat prone chest support differs from bracing one hand on the bench."
+  },
+  {
+    "n": 70,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Seated support changes the standing barbell curl."
+  },
+  {
+    "n": 71,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "The named full get-up has no comparable transition sequence in the set."
+  },
+  {
+    "n": 72,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "Floor support distinguishes this barbell press from bench presses even without cues."
+  },
+  {
+    "n": 73,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": "The inclined chest press follows an upper-chest path distinct from flat or overhead pressing."
+  }
+]

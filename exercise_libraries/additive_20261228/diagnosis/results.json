@@ -1,0 +1,131 @@
+{
+  "original": {
+    "published": 41,
+    "usable": 25,
+    "precision": 61.0,
+    "gained": [],
+    "removed": []
+  },
+  "restore": {
+    "published": 39,
+    "usable": 25,
+    "precision": 64.1,
+    "gained": [],
+    "removed": [
+      2,
+      55
+    ]
+  },
+  "restore+diagonal": {
+    "published": 41,
+    "usable": 27,
+    "precision": 65.9,
+    "gained": [
+      28,
+      34
+    ],
+    "removed": [
+      2,
+      55
+    ]
+  },
+  "reverse": {
+    "published": 41,
+    "usable": 26,
+    "precision": 63.4,
+    "gained": [
+      13
+    ],
+    "removed": [
+      22
+    ]
+  },
+  "missing": {
+    "published": 38,
+    "usable": 25,
+    "precision": 65.8,
+    "gained": [],
+    "removed": [
+      2,
+      55,
+      69
+    ]
+  },
+  "diagonal": {
+    "published": 43,
+    "usable": 27,
+    "precision": 62.8,
+    "gained": [
+      28,
+      34
+    ],
+    "removed": []
+  },
+  "split": {
+    "published": 46,
+    "usable": 29,
+    "precision": 63.0,
+    "gained": [
+      1,
+      33,
+      40,
+      43,
+      56
+    ],
+    "removed": []
+  },
+  "missing+diagonal": {
+    "published": 40,
+    "usable": 27,
+    "precision": 67.5,
+    "gained": [
+      28,
+      34
+    ],
+    "removed": [
+      2,
+      55,
+      69
+    ]
+  },
+  "missing+diagonal+split": {
+    "published": 45,
+    "usable": 31,
+    "precision": 68.9,
+    "gained": [
+      1,
+      28,
+      33,
+      34,
+      40,
+      43,
+      56
+    ],
+    "removed": [
+      2,
+      55,
+      69
+    ]
+  },
+  "missing+diagonal+split+reverse": {
+    "published": 45,
+    "usable": 32,
+    "precision": 71.1,
+    "gained": [
+      1,
+      13,
+      28,
+      33,
+      34,
+      40,
+      43,
+      56
+    ],
+    "removed": [
+      2,
+      22,
+      55,
+      69
+    ]
+  }
+}

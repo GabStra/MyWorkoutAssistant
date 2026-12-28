@@ -1,0 +1,86 @@
+{
+  "solver": {
+    "total": 48,
+    "requests": 1133,
+    "labels": {
+      "ok": 40,
+      "uncertain": 7,
+      "issue": 1
+    },
+    "caught": 0,
+    "missed": 1,
+    "falseAlarms": 0,
+    "before": 49,
+    "gained": [],
+    "lost": [
+      "One-Arm Dumbbell Suitcase Carry"
+    ],
+    "calls": {
+      "generation": 450,
+      "review": 683
+    },
+    "beforeCalls": {
+      "generation": 446,
+      "review": 752
+    }
+  },
+  "result": {
+    "total": 66,
+    "requests": 512,
+    "labels": {
+      "ok": 38,
+      "issue": 13,
+      "uncertain": 15
+    },
+    "caught": 3,
+    "missed": 10,
+    "falseAlarms": 5,
+    "before": 70,
+    "gained": [
+      "Cable Bulgarian Split Squat",
+      "Cable Triceps Pushdown"
+    ],
+    "lost": [
+      "Back Squat From Rack",
+      "Cable Lat Pulldown",
+      "Cable Pulldown to Isometric Hold",
+      "Cable Standing Chest Press",
+      "Dumbbell Renegade Row",
+      "Weight Vest Bear Crawl"
+    ],
+    "calls": {
+      "generation": 155,
+      "review": 357
+    },
+    "beforeCalls": {
+      "generation": 144,
+      "review": 331
+    }
+  },
+  "frozen": {
+    "previous": {
+      "total": 296,
+      "changed": 0
+    },
+    "fresh": {
+      "total": 85,
+      "changed": 0
+    },
+    "holdout": {
+      "total": 85,
+      "changed": 0
+    },
+    "live": {
+      "total": 64,
+      "changed": 0
+    },
+    "blind": {
+      "total": 85,
+      "changed": 0
+    },
+    "unseen": {
+      "total": 112,
+      "changed": 0
+    }
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "before": {
+    "correct": 7,
+    "supports": {
+      "S01": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S02": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S03": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S04": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S05": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S06": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S07": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S08": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S09": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S10": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S11": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S12": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      }
+    },
+    "counts": {},
+    "pairs": {}
+  },
+  "after": {
+    "correct": 10,
+    "supports": {
+      "S01": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S02": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S03": {
+        "expected": "platform",
+        "observed": "uncertain",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "S04": {
+        "expected": "platform",
+        "observed": "uncertain",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "S05": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S06": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S07": {
+        "expected": "brace",
+        "observed": "brace",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S08": {
+        "expected": "brace",
+        "observed": "brace",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S09": {
+        "expected": "brace",
+        "observed": "brace",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S10": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S11": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S12": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      }
+    },
+    "counts": {},
+    "pairs": {}
+  }
+}

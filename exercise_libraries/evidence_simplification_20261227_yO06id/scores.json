@@ -1,0 +1,1471 @@
+{
+  "previous": {
+    "changes": [
+      {
+        "id": "24fd1933-173e-5699-84d2-ab504c056255",
+        "name": "Dumbbell Romanian Deadlift",
+        "verdict": "ok",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Possible duplicate of Dumbbell Deadlift. Both use a dumbbell pair, hip-width stance, hip hinge with weights sliding down the thighs, and hip drive to stand. Names differ, but the described movement, load, grip, and sequence are interchangeable."
+        ],
+        "reasons": [],
+        "expected": "Paired weights descend along the thighs with soft knees and a neutral spine."
+      },
+      {
+        "id": "13403b29-79ba-52c1-9799-e45bf4e108ca",
+        "name": "Elevated Ring Row",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "The pull ends with bent elbows but its joint claim describes elbow extension."
+        ],
+        "expected": "The pull describes elbow extension instead of flexion as the chest approaches the rings.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "13403b29-79ba-52c1-9799-e45bf4e108ca",
+          "name": "Elevated Ring Row",
+          "expected": "The pull describes elbow extension instead of flexion as the chest approaches the rings.",
+          "reasons": [
+            "The pull ends with bent elbows but its joint claim describes elbow extension."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies extension during the bent-elbow pull."
+        }
+      },
+      {
+        "id": "17f3d119-d8f5-5c29-bf91-8212bf252c99",
+        "name": "Ring Dip",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "The stated overhead stability demand conflicts with the reconstructed arm position.",
+          "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+        ],
+        "reasons": [
+          "The stated overhead stability demand conflicts with the reconstructed arm position."
+        ],
+        "expected": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "17f3d119-d8f5-5c29-bf91-8212bf252c99",
+          "name": "Ring Dip",
+          "expected": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+          "reasons": [
+            "The stated overhead stability demand conflicts with the reconstructed arm position."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies unsupported overhead demand."
+        }
+      },
+      {
+        "id": "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+        "name": "Ring Pull-Up",
+        "verdict": "ok",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Possible duplicate of Ring Chin-Up. Both hang from shoulder-width rings with extended arms, then pull elbows down and back/down toward ribs to bring chest to rings; both describe the same pulling action."
+        ],
+        "reasons": [],
+        "expected": "A straight-arm hang leads into a bilateral vertical ring pull."
+      },
+      {
+        "id": "75ae2524-1d4f-5bd6-9028-5c996aa78c9d",
+        "name": "Single-Arm Dumbbell Bench Press",
+        "verdict": "ok",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        "expected": "One-arm chest press with anti-rotation on the linked flat bench."
+      },
+      {
+        "id": "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c",
+        "name": "Weighted Vest Ring Dip",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "The stated overhead stability demand conflicts with the reconstructed arm position.",
+          "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+        ],
+        "reasons": [
+          "The stated overhead stability demand conflicts with the reconstructed arm position."
+        ],
+        "expected": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c",
+          "name": "Weighted Vest Ring Dip",
+          "expected": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+          "reasons": [
+            "The stated overhead stability demand conflicts with the reconstructed arm position."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies unsupported overhead demand."
+        }
+      },
+      {
+        "id": "2b2234dd-ffe4-58f5-af99-8d926be53417",
+        "name": "Barbell Hack Squat",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Possible duplicate of Barbell Behind-the-Back Deadlift. Same hinged setup, posterior path, held contact and extend sequence under the same load."
+        ],
+        "expected": "The same behind-the-legs bar position and simultaneous hip and knee drive appear in 219. No distinct execution is cued.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "2b2234dd-ffe4-58f5-af99-8d926be53417",
+          "name": "Barbell Hack Squat",
+          "expected": "The same behind-the-legs bar position and simultaneous hip and knee drive appear in 219. No distinct execution is cued.",
+          "reasons": [
+            "Possible duplicate of Barbell Behind-the-Back Deadlift. Same hinged setup, posterior path, held contact and extend sequence under the same load."
+          ],
+          "duplicateOf": "be8fa0a9-8536-599a-84ed-726917b22206",
+          "match": "matched",
+          "note": "Links the same posterior bar path and extension."
+        }
+      },
+      {
+        "id": "15a53b3d-c557-5d39-bf67-5ef6d219f33d",
+        "name": "Bodyweight Inverted Row",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Possible duplicate of Ring Row. Same inclined setup, horizontal path, rings contact and pull sequence under the same load."
+        ],
+        "expected": "Same chest-height ring row as 161. Rack support for suspension is also unverified.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "15a53b3d-c557-5d39-bf67-5ef6d219f33d",
+          "name": "Bodyweight Inverted Row",
+          "expected": "Same chest-height ring row as 161. Rack support for suspension is also unverified.",
+          "reasons": [
+            "Possible duplicate of Ring Row. Same inclined setup, horizontal path, rings contact and pull sequence under the same load."
+          ],
+          "duplicateOf": "9582ca0e-b5a4-5118-b365-9bc2343b6fa8",
+          "match": "partial",
+          "note": "Links the correct suspended row. Does not address uncertain anchoring."
+        }
+      },
+      {
+        "id": "791a5b76-eb47-555d-8c61-81a0ce542bf8",
+        "name": "Decline Push-Up",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "A decline push-up elevates the feet above the hands; placing the hands on a bench with feet on the floor is an incline push-up, changing both joint loading and the phase of the movement."
+        ],
+        "reasons": [
+          "Linked equipment does not establish DECLINE_BENCH.",
+          "A decline push-up elevates the feet above the hands; placing the hands on a bench with feet on the floor is an incline push-up, changing both joint loading and the phase of the movement."
+        ],
+        "expected": "Hands on bench and feet on floor describe an incline push-up like 72, opposite the name and decline setting.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "791a5b76-eb47-555d-8c61-81a0ce542bf8",
+          "name": "Decline Push-Up",
+          "expected": "Hands on bench and feet on floor describe an incline push-up like 72, opposite the name and decline setting.",
+          "reasons": [
+            "Linked equipment does not establish DECLINE_BENCH.",
+            "A decline push-up elevates the feet above the hands; placing the hands on a bench with feet on the floor is an incline push-up, changing both joint loading and the phase of the movement."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Explains reversed elevation and the missing bench setting."
+        }
+      },
+      {
+        "id": "10601db6-7156-508e-a9a9-779a94f5143f",
+        "name": "Dumbbell Hip Hinge",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "Possible duplicate of Dumbbell Deadlift. Both are hip-hinge movements holding dumbbells in front of the thighs, lowering by pushing hips back and returning by driving hips forward; stance is hip-width. The left's 'close to the legs' and the right's 'hinge torso forward with neutral spine' describe the same hinge mechanic, not a material difference."
+        ],
+        "reasons": [
+          "Possible duplicate of Dumbbell Romanian Deadlift. Same standing setup, anterior path, held contact and lower then extend sequence under the same load."
+        ],
+        "expected": "Same paired thigh-level start, soft knees, hips back and return as the Romanian deadlift in 48.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "10601db6-7156-508e-a9a9-779a94f5143f",
+          "name": "Dumbbell Hip Hinge",
+          "expected": "Same paired thigh-level start, soft knees, hips back and return as the Romanian deadlift in 48.",
+          "reasons": [
+            "Possible duplicate of Dumbbell Romanian Deadlift. Same standing setup, anterior path, held contact and lower then extend sequence under the same load."
+          ],
+          "duplicateOf": "24fd1933-173e-5699-84d2-ab504c056255",
+          "match": "matched",
+          "note": "Links the same paired hinge with matching load path."
+        }
+      },
+      {
+        "id": "48043555-51c5-5029-b7fd-07e071afd267",
+        "name": "Ring Support Push-Up",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "The stated overhead stability demand conflicts with the reconstructed arm position."
+        ],
+        "reasons": [
+          "The stated overhead stability demand conflicts with the reconstructed arm position.",
+          "The chest press pairs horizontal shoulder adduction with elbow extension, not elbow flexion."
+        ],
+        "expected": "Bench under the rings leaves the supported body part unclear, and the joint description reverses shoulder actions during descent and press.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "48043555-51c5-5029-b7fd-07e071afd267",
+          "name": "Ring Support Push-Up",
+          "expected": "Bench under the rings leaves the supported body part unclear, and the joint description reverses shoulder actions during descent and press.",
+          "reasons": [
+            "The stated overhead stability demand conflicts with the reconstructed arm position.",
+            "The chest press pairs horizontal shoulder adduction with elbow extension, not elbow flexion."
+          ],
+          "duplicateOf": null,
+          "match": "partial",
+          "note": "Explains reversed shoulder pairing but leaves the bench role unclear."
+        }
+      },
+      {
+        "id": "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f",
+        "name": "Single-Arm Dumbbell Incline Curl",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "A vertically hanging arm lies behind the reclined torso, inconsistent with held shoulder flexion."
+        ],
+        "expected": "A hanging arm on a reclined backrest places the shoulder in extension relative to the torso, but joint action specifies flexion.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f",
+          "name": "Single-Arm Dumbbell Incline Curl",
+          "expected": "A hanging arm on a reclined backrest places the shoulder in extension relative to the torso, but joint action specifies flexion.",
+          "reasons": [
+            "A vertically hanging arm lies behind the reclined torso, inconsistent with held shoulder flexion."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies shoulder angle relative to the reclined torso."
+        }
+      },
+      {
+        "id": "4d9e465f-8000-5035-a09e-8c0cf5c8213e",
+        "name": "Weighted Vest Bench Lunge",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Possible duplicate of Weighted Vest Reverse Lunge. Same split setup, backward path, foot_floor contact and lower then extend sequence under the same load."
+        ],
+        "expected": "The bench has no role in the reverse lunge described in 82.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "4d9e465f-8000-5035-a09e-8c0cf5c8213e",
+          "name": "Weighted Vest Bench Lunge",
+          "expected": "The bench has no role in the reverse lunge described in 82.",
+          "reasons": [
+            "Possible duplicate of Weighted Vest Reverse Lunge. Same split setup, backward path, foot_floor contact and lower then extend sequence under the same load."
+          ],
+          "duplicateOf": "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64",
+          "match": "matched",
+          "note": "Links the described backward step to its existing equivalent."
+        }
+      },
+      {
+        "id": "5d580897-0c0f-5c3f-94d5-8bd1156848ed",
+        "name": "Weighted Vest Farmer Carry",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Grip stabilization is assigned despite relaxed arms and only a torso-mounted load."
+        ],
+        "expected": "Arms remain relaxed with no carried implements. The instructions describe a vest walk, whereas the label implies a hand-loaded carry.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "5d580897-0c0f-5c3f-94d5-8bd1156848ed",
+          "name": "Weighted Vest Farmer Carry",
+          "expected": "Arms remain relaxed with no carried implements. The instructions describe a vest walk, whereas the label implies a hand-loaded carry.",
+          "reasons": [
+            "Grip stabilization is assigned despite relaxed arms and only a torso-mounted load."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Explains why the unsupported grip demand conflicts with the worn load."
+        }
+      },
+      {
+        "id": "f8b21ad3-69bb-5a0c-b826-9b0b01230456",
+        "name": "Weighted Vest Squat Rack Pull-Up",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "Linked equipment does not establish PULL_UP_BAR.",
+          "Possible duplicate of Weighted Vest Pull-Up. Both are weighted pull-ups: hang from a bar with secure grip and snug vest, pull elbows down until chin clears or chest approaches the bar, lower with control. Chin-clears versus chest-toward is a range cue, not a material equipment, grip, stance, load, or sequence difference."
+        ],
+        "reasons": [
+          "Linked equipment does not establish PULL_UP_BAR."
+        ],
+        "expected": "The linked rack only supports a racked bar. The required pull-up bar belongs to a separate unlinked station.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "f8b21ad3-69bb-5a0c-b826-9b0b01230456",
+          "name": "Weighted Vest Squat Rack Pull-Up",
+          "expected": "The linked rack only supports a racked bar. The required pull-up bar belongs to a separate unlinked station.",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies the missing hanging bar."
+        }
+      },
+      {
+        "id": "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+        "name": "Weighted Vest Squat Rack Row",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Linked equipment does not establish PULL_UP_BAR."
+        ],
+        "reasons": [
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Linked equipment does not establish PULL_UP_BAR.",
+          "Possible duplicate of Weighted Vest Inverted Row. Same inclined setup, horizontal path, fixed_hang_bar contact and pull sequence under the same load."
+        ],
+        "expected": "Same vested under-bar row as 271 with the same missing bar.",
+        "diagnosis": {
+          "group": "previous",
+          "id": "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+          "name": "Weighted Vest Squat Rack Row",
+          "expected": "Same vested under-bar row as 271 with the same missing bar.",
+          "reasons": [
+            "Confirm resistance from the wearable through torso motion or bracing",
+            "Linked equipment does not establish PULL_UP_BAR.",
+            "Possible duplicate of Weighted Vest Inverted Row. Same inclined setup, horizontal path, fixed_hang_bar contact and pull sequence under the same load."
+          ],
+          "duplicateOf": "ef77866d-f758-5130-9861-26a2148c9778",
+          "match": "matched",
+          "note": "Links the same row and identifies the missing bar."
+        }
+      }
+    ],
+    "baseline": {
+      "total": 296,
+      "statuses": {
+        "PASS": 222,
+        "REVIEW": 73,
+        "REJECT": 1
+      },
+      "detected": 61,
+      "missed": 9,
+      "falseAlarms": 3,
+      "cleared": 197,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.953125,
+      "recall": 0.8714285714285714,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 10,
+        "matched": 5,
+        "directionalHits": 4,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ]
+        ],
+        "missed": [
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Bodyweight Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Dumbbell Hip Hinge",
+            "Dumbbell Romanian Deadlift"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ],
+          [
+            "Weighted Vest Squat Rack Row",
+            "Weighted Vest Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Dumbbell Hip Hinge",
+            "Dumbbell Deadlift"
+          ],
+          [
+            "Dumbbell Romanian Deadlift",
+            "Dumbbell Deadlift"
+          ],
+          [
+            "Ring Pull-Up",
+            "Ring Chin-Up"
+          ],
+          [
+            "Weighted Vest Pull-Up",
+            "Weighted Vest Squat Rack Pull-Up"
+          ]
+        ]
+      },
+      "actionable": {
+        "total": 296,
+        "detected": 59,
+        "missed": 11,
+        "falseAlarms": 2,
+        "cleared": 198,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 25,
+        "precision": 0.9672131147540983,
+        "recall": 0.8428571428571429,
+        "gapOnly": 12,
+        "gapOnlyByVerdict": {
+          "uncertain": 9,
+          "ok": 1,
+          "issue": 2
+        }
+      },
+      "diagnosis": {
+        "matched": 53,
+        "partial": 2,
+        "unrelated": 6,
+        "accuracy": 0.8688524590163934,
+        "precision": 0.828125,
+        "recall": 0.7571428571428571
+      }
+    },
+    "candidate": {
+      "total": 296,
+      "statuses": {
+        "PASS": 217,
+        "REVIEW": 78,
+        "REJECT": 1
+      },
+      "detected": 67,
+      "missed": 3,
+      "falseAlarms": 2,
+      "cleared": 198,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.9710144927536232,
+      "recall": 0.9571428571428572,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 11,
+        "matched": 10,
+        "directionalHits": 9,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ]
+        ],
+        "missed": [
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ]
+        ]
+      },
+      "actionable": {
+        "total": 296,
+        "detected": 65,
+        "missed": 5,
+        "falseAlarms": 1,
+        "cleared": 199,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 25,
+        "precision": 0.9848484848484849,
+        "recall": 0.9285714285714286,
+        "gapOnly": 12,
+        "gapOnlyByVerdict": {
+          "uncertain": 9,
+          "ok": 1,
+          "issue": 2
+        }
+      },
+      "diagnosis": {
+        "matched": 59,
+        "partial": 3,
+        "unrelated": 5,
+        "accuracy": 0.8805970149253731,
+        "precision": 0.855072463768116,
+        "recall": 0.8428571428571429
+      }
+    }
+  },
+  "fresh": {
+    "changes": [
+      {
+        "id": "8f3774f8-b14b-585a-a4cd-920525380030",
+        "name": "Ab Wheel Plank",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "Incomplete source profile"
+        ],
+        "reasons": [
+          "Incomplete source profile",
+          "Check equivalent motion with Ab Wheel Kneeling Rollout. Equipment or tracking differs."
+        ],
+        "expected": "The plank cues prescribe a complete kneeling rollout instead of a hold.",
+        "diagnosis": {
+          "group": "fresh",
+          "id": "8f3774f8-b14b-585a-a4cd-920525380030",
+          "name": "Ab Wheel Plank",
+          "expected": "The plank cues prescribe a complete kneeling rollout instead of a hold.",
+          "reasons": [
+            "Incomplete source profile",
+            "Check equivalent motion with Ab Wheel Kneeling Rollout. Equipment or tracking differs."
+          ],
+          "duplicateOf": null,
+          "match": "partial",
+          "note": "Identifies a matching dynamic rollout but does not explain the contradiction with a static hold."
+        }
+      },
+      {
+        "id": "6e43d350-69b5-5cbb-890e-be4e82292af2",
+        "name": "Chin-Up",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "The suspended pull lists the lower back as primary without any loaded trunk motion."
+        ],
+        "expected": "The lower back stabilizes the chin-up and is listed as a primary mover.",
+        "diagnosis": {
+          "group": "fresh",
+          "id": "6e43d350-69b5-5cbb-890e-be4e82292af2",
+          "name": "Chin-Up",
+          "expected": "The lower back stabilizes the chin-up and is listed as a primary mover.",
+          "reasons": [
+            "The suspended pull lists the lower back as primary without any loaded trunk motion."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies unsupported lumbar primary targeting."
+        }
+      },
+      {
+        "id": "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+        "name": "Dumbbell Floor Press",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        "reasons": [
+          "External support under the torso conflicts with the unsupported-trunk demand.",
+          "The chest press pairs horizontal shoulder adduction with elbow extension, not elbow flexion."
+        ],
+        "expected": "The press pairs shoulder horizontal adduction with elbow extension, not flexion.",
+        "diagnosis": {
+          "group": "fresh",
+          "id": "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+          "name": "Dumbbell Floor Press",
+          "expected": "The press pairs shoulder horizontal adduction with elbow extension, not flexion.",
+          "reasons": [
+            "External support under the torso conflicts with the unsupported-trunk demand.",
+            "The chest press pairs horizontal shoulder adduction with elbow extension, not elbow flexion."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Explains incorrect elbow action during adduction."
+        }
+      },
+      {
+        "id": "6e23c777-9667-5e2e-9dac-1b2fdb53d1d7",
+        "name": "Dumbbell Row",
+        "verdict": "issue",
+        "before": "REJECT",
+        "after": "REJECT",
+        "beforeReasons": [
+          "Resolve the conflict between the original instructions and proposed quantity",
+          "Verify that handles bearing bodyweight resist rolling and tipping.",
+          "The left explicitly prescribes elbow extension while pulling the elbow back; the right prescribes pulling the elbow toward the hip and lowering until the arm is straight, a row driven by elbow flexion. The named joint action differs."
+        ],
+        "reasons": [
+          "Resolve the conflict between the original instructions and proposed quantity",
+          "Verify that handles bearing bodyweight resist rolling and tipping.",
+          "The left explicitly prescribes elbow extension while pulling the elbow back; the right prescribes pulling the elbow toward the hip and lowering until the arm is straight, a row driven by elbow flexion. The named joint action differs.",
+          "Check equivalent motion with Single Dumbbell Bench-Supported Row. Equipment or tracking differs."
+        ],
+        "expected": "A paired load is assigned to the same one-arm bench row as row 48 and elbow action is reversed.",
+        "diagnosis": {
+          "group": "fresh",
+          "id": "6e23c777-9667-5e2e-9dac-1b2fdb53d1d7",
+          "name": "Dumbbell Row",
+          "expected": "A paired load is assigned to the same one-arm bench row as row 48 and elbow action is reversed.",
+          "reasons": [
+            "Resolve the conflict between the original instructions and proposed quantity",
+            "Verify that handles bearing bodyweight resist rolling and tipping.",
+            "The left explicitly prescribes elbow extension while pulling the elbow back; the right prescribes pulling the elbow toward the hip and lowering until the arm is straight, a row driven by elbow flexion. The named joint action differs.",
+            "Check equivalent motion with Single Dumbbell Bench-Supported Row. Equipment or tracking differs."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies the equivalent single-arm movement, implement count and conflicting elbow direction."
+        }
+      },
+      {
+        "id": "943a06ba-b7b1-5cc2-84a5-3efaf82d6d62",
+        "name": "Ring Dip",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "The stated overhead stability demand conflicts with the reconstructed arm position.",
+          "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+        ],
+        "reasons": [
+          "The stated overhead stability demand conflicts with the reconstructed arm position."
+        ],
+        "expected": "The rings remain beside the torso during dips despite the overhead stability tag.",
+        "diagnosis": {
+          "group": "fresh",
+          "id": "943a06ba-b7b1-5cc2-84a5-3efaf82d6d62",
+          "name": "Ring Dip",
+          "expected": "The rings remain beside the torso during dips despite the overhead stability tag.",
+          "reasons": [
+            "The stated overhead stability demand conflicts with the reconstructed arm position."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies the false overhead demand."
+        }
+      }
+    ],
+    "baseline": {
+      "total": 85,
+      "statuses": {
+        "PASS": 64,
+        "REVIEW": 20,
+        "REJECT": 1
+      },
+      "detected": 16,
+      "missed": 3,
+      "falseAlarms": 4,
+      "cleared": 57,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.8,
+      "recall": 0.8421052631578947,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 15,
+        "missed": 4,
+        "falseAlarms": 0,
+        "cleared": 61,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 5,
+        "precision": 1.0,
+        "recall": 0.7894736842105263,
+        "gapOnly": 6,
+        "gapOnlyByVerdict": {
+          "issue": 1,
+          "ok": 4,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 13,
+        "partial": 0,
+        "unrelated": 3,
+        "accuracy": 0.8125,
+        "precision": 0.65,
+        "recall": 0.6842105263157895
+      }
+    },
+    "candidate": {
+      "total": 85,
+      "statuses": {
+        "PASS": 63,
+        "REVIEW": 21,
+        "REJECT": 1
+      },
+      "detected": 17,
+      "missed": 2,
+      "falseAlarms": 4,
+      "cleared": 57,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.8095238095238095,
+      "recall": 0.8947368421052632,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 17,
+        "missed": 2,
+        "falseAlarms": 0,
+        "cleared": 61,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 5,
+        "precision": 1.0,
+        "recall": 0.8947368421052632,
+        "gapOnly": 5,
+        "gapOnlyByVerdict": {
+          "ok": 4,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 15,
+        "partial": 1,
+        "unrelated": 1,
+        "accuracy": 0.8823529411764706,
+        "precision": 0.7142857142857143,
+        "recall": 0.7894736842105263
+      }
+    }
+  },
+  "holdout": {
+    "changes": [
+      {
+        "id": "0ae7cb97-c7b2-507a-9518-d84fd7908bea",
+        "name": "Barbell Bent-Over Row",
+        "verdict": "ok",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "Shoulder in the first phase: cues imply extend, but the joint description says flex.",
+          "Shoulder in the return phase: cues imply flex, but the joint description says extend.",
+          "Elbow in the first phase: cues imply flex, but the joint description says extend.",
+          "Elbow in the return phase: cues imply extend, but the joint description says flex.",
+          "Lowering the bar requires shoulder extension with elbow extension, opposite to the stated shoulder flexion; pulling requires shoulder extension, not the stated flexion reversal implied by lowering. The described shoulder actions are inverted relative to the actual bent-over row."
+        ],
+        "reasons": [
+          "Lowering the bar requires shoulder extension with elbow extension, opposite to the stated shoulder flexion; pulling requires shoulder extension, not the stated flexion reversal implied by lowering. The described shoulder actions are inverted relative to the actual bent-over row."
+        ],
+        "expected": "The lowering and pulling descriptions give complementary shoulder and elbow directions."
+      },
+      {
+        "id": "d4b96b73-8014-58e0-8093-6b9cdda9b20f",
+        "name": "Barbell Farmes Carry",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "One rigid bar cannot occupy independent positions at both sides during the carry."
+        ],
+        "expected": "A single straight bar cannot hang independently at both sides during walking. The vest supplies no second grip load.",
+        "diagnosis": {
+          "group": "holdout",
+          "id": "d4b96b73-8014-58e0-8093-6b9cdda9b20f",
+          "name": "Barbell Farmes Carry",
+          "expected": "A single straight bar cannot hang independently at both sides during walking. The vest supplies no second grip load.",
+          "reasons": [
+            "One rigid bar cannot occupy independent positions at both sides during the carry."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies the impossible independent side positions."
+        }
+      },
+      {
+        "id": "dde3dd40-799e-59f6-aabf-64d157aa4ef3",
+        "name": "Bench Dip",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Pressing the body up from hand supports moves both shoulder and elbow in a vertical compound press."
+        ],
+        "expected": "The isolation tag conflicts with a dip that moves the shoulders and elbows under load.",
+        "diagnosis": {
+          "group": "holdout",
+          "id": "dde3dd40-799e-59f6-aabf-64d157aa4ef3",
+          "name": "Bench Dip",
+          "expected": "The isolation tag conflicts with a dip that moves the shoulders and elbows under load.",
+          "reasons": [
+            "Pressing the body up from hand supports moves both shoulder and elbow in a vertical compound press."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Explains the compound shoulder and elbow action."
+        }
+      },
+      {
+        "id": "87d5fa02-298e-5765-934f-6b8af97beb13",
+        "name": "Dumbbell Benchmark Arnold Press",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH."
+        ],
+        "expected": "The seated press explicitly requires back support, yet no seat or bench is linked.",
+        "diagnosis": {
+          "group": "holdout",
+          "id": "87d5fa02-298e-5765-934f-6b8af97beb13",
+          "name": "Dumbbell Benchmark Arnold Press",
+          "expected": "The seated press explicitly requires back support, yet no seat or bench is linked.",
+          "reasons": [
+            "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies missing support for the seated task."
+        }
+      },
+      {
+        "id": "fb3cf12a-8f7e-52b2-9281-394206ff3ae3",
+        "name": "Hanging Leg Raise",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover."
+        ],
+        "expected": "Only hip flexion moves the legs and the trunk is explicitly steady. The only primary target is the abdominal group, with no hip flexor role recorded.",
+        "diagnosis": {
+          "group": "holdout",
+          "id": "fb3cf12a-8f7e-52b2-9281-394206ff3ae3",
+          "name": "Hanging Leg Raise",
+          "expected": "Only hip flexion moves the legs and the trunk is explicitly steady. The only primary target is the abdominal group, with no hip flexor role recorded.",
+          "reasons": [
+            "Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies absence of primary hip drivers."
+        }
+      },
+      {
+        "id": "1df1fe7e-8b92-5352-918b-6d9a756492e1",
+        "name": "Ring Dip",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Pressing the body up from hand supports moves both shoulder and elbow in a vertical compound press."
+        ],
+        "expected": "The upright ring dip pushes down in a vertical support position, inconsistent with the horizontal press pattern.",
+        "diagnosis": {
+          "group": "holdout",
+          "id": "1df1fe7e-8b92-5352-918b-6d9a756492e1",
+          "name": "Ring Dip",
+          "expected": "The upright ring dip pushes down in a vertical support position, inconsistent with the horizontal press pattern.",
+          "reasons": [
+            "Pressing the body up from hand supports moves both shoulder and elbow in a vertical compound press."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies the vertical rather than horizontal loading."
+        }
+      },
+      {
+        "id": "f8cdf474-40d2-5350-8787-3c5b47c319de",
+        "name": "Weighted Push-Up",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "The chest press pairs horizontal shoulder adduction with elbow extension, not elbow flexion."
+        ],
+        "expected": "The lowering phase has shoulder horizontal abduction with elbow flexion, and the press has adduction with extension. The summary reverses the shoulder directions.",
+        "diagnosis": {
+          "group": "holdout",
+          "id": "f8cdf474-40d2-5350-8787-3c5b47c319de",
+          "name": "Weighted Push-Up",
+          "expected": "The lowering phase has shoulder horizontal abduction with elbow flexion, and the press has adduction with extension. The summary reverses the shoulder directions.",
+          "reasons": [
+            "The chest press pairs horizontal shoulder adduction with elbow extension, not elbow flexion."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Explains the reversed joint pairing."
+        }
+      }
+    ],
+    "baseline": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 22,
+        "PASS": 63
+      },
+      "detected": 12,
+      "missed": 7,
+      "falseAlarms": 9,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 3,
+      "precision": 0.5714285714285714,
+      "recall": 0.631578947368421,
+      "duplicates": {
+        "expected": 1,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 9,
+        "missed": 10,
+        "falseAlarms": 4,
+        "cleared": 58,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 4,
+        "precision": 0.6923076923076923,
+        "recall": 0.47368421052631576,
+        "gapOnly": 9,
+        "gapOnlyByVerdict": {
+          "issue": 3,
+          "ok": 5,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 8,
+        "partial": 1,
+        "unrelated": 3,
+        "accuracy": 0.6666666666666666,
+        "precision": 0.38095238095238093,
+        "recall": 0.42105263157894735
+      }
+    },
+    "candidate": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 28,
+        "PASS": 57
+      },
+      "detected": 18,
+      "missed": 1,
+      "falseAlarms": 9,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 3,
+      "precision": 0.6666666666666666,
+      "recall": 0.9473684210526315,
+      "duplicates": {
+        "expected": 1,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 15,
+        "missed": 4,
+        "falseAlarms": 4,
+        "cleared": 58,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 4,
+        "precision": 0.7894736842105263,
+        "recall": 0.7894736842105263,
+        "gapOnly": 9,
+        "gapOnlyByVerdict": {
+          "issue": 3,
+          "ok": 5,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 14,
+        "partial": 1,
+        "unrelated": 3,
+        "accuracy": 0.7777777777777778,
+        "precision": 0.5185185185185185,
+        "recall": 0.7368421052631579
+      }
+    }
+  },
+  "live": {
+    "changes": [
+      {
+        "id": "6a1e8dd6-7032-5ff5-ae14-c14715cda1b8",
+        "name": "Barbell Flat Bench Press",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Shoulder extension conflicts with pressing away from the chest in this position."
+        ],
+        "expected": "The joint summary says the shoulders extend on the upward press. The chest press instead brings the upper arms forward and across the chest.",
+        "diagnosis": {
+          "group": "live",
+          "id": "6a1e8dd6-7032-5ff5-ae14-c14715cda1b8",
+          "name": "Barbell Flat Bench Press",
+          "expected": "The joint summary says the shoulders extend on the upward press. The chest press instead brings the upper arms forward and across the chest.",
+          "reasons": [
+            "Shoulder extension conflicts with pressing away from the chest in this position."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies reversed shoulder action on ascent."
+        }
+      },
+      {
+        "id": "9431b5c2-a22b-5311-8581-80f4a95f7e64",
+        "name": "Barbell Floor Press",
+        "verdict": "ok",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Shoulder in the first phase: cues imply extend, but the joint description says flex."
+        ],
+        "reasons": [],
+        "expected": "The floor limits the descent, followed by elbow extension and horizontal shoulder flexion."
+      },
+      {
+        "id": "c0ba8a60-17ea-54b4-bc30-011ea80c9ebe",
+        "name": "Bench Dip",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Pressing the body up from hand supports moves both shoulder and elbow in a vertical compound press."
+        ],
+        "expected": "The bench dip moves both shoulders and elbows in a vertical pressing task, conflicting with horizontal press and isolation tags.",
+        "diagnosis": {
+          "group": "live",
+          "id": "c0ba8a60-17ea-54b4-bc30-011ea80c9ebe",
+          "name": "Bench Dip",
+          "expected": "The bench dip moves both shoulders and elbows in a vertical pressing task, conflicting with horizontal press and isolation tags.",
+          "reasons": [
+            "Pressing the body up from hand supports moves both shoulder and elbow in a vertical compound press."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies vertical direction and compound action."
+        }
+      },
+      {
+        "id": "c16d5f6d-725e-54ef-a5c9-917dd190fbba",
+        "name": "Decline Push-Up",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "Linked equipment does not establish DECLINE_BENCH."
+        ],
+        "expected": "Foot elevation is feasible, but the explicit decline bench setting is not among the linked bench capabilities. A flat setting would suffice.",
+        "diagnosis": {
+          "group": "live",
+          "id": "c16d5f6d-725e-54ef-a5c9-917dd190fbba",
+          "name": "Decline Push-Up",
+          "expected": "Foot elevation is feasible, but the explicit decline bench setting is not among the linked bench capabilities. A flat setting would suffice.",
+          "reasons": [
+            "Linked equipment does not establish DECLINE_BENCH."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies the unavailable decline setting."
+        }
+      },
+      {
+        "id": "fd6c57ee-69c4-5459-b1ec-0f915793bc83",
+        "name": "Dumbbell Bench Press",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "The same phase requires 1 supporting and 2 additional gripping hands."
+        ],
+        "reasons": [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        "expected": "The bench bears the supine back throughout the paired press despite the unsupported trunk demand.",
+        "diagnosis": {
+          "group": "live",
+          "id": "fd6c57ee-69c4-5459-b1ec-0f915793bc83",
+          "name": "Dumbbell Bench Press",
+          "expected": "The bench bears the supine back throughout the paired press despite the unsupported trunk demand.",
+          "reasons": [
+            "External support under the torso conflicts with the unsupported-trunk demand."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies the supported torso."
+        }
+      },
+      {
+        "id": "a19070de-1ccf-5d4d-8518-1958f3840637",
+        "name": "Dumbbell Bench-Supported Chest-Supported Row",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "beforeReasons": [
+          "The same phase requires 1 supporting and 2 additional gripping hands.",
+          "Linked equipment does not establish RACKED_BAR_SUPPORT."
+        ],
+        "reasons": [
+          "Linked equipment does not establish RACKED_BAR_SUPPORT."
+        ],
+        "expected": "The paired chest-supported row specifies rack preparation despite linking only the bench and using no rack in the setup.",
+        "diagnosis": {
+          "group": "live",
+          "id": "a19070de-1ccf-5d4d-8518-1958f3840637",
+          "name": "Dumbbell Bench-Supported Chest-Supported Row",
+          "expected": "The paired chest-supported row specifies rack preparation despite linking only the bench and using no rack in the setup.",
+          "reasons": [
+            "Linked equipment does not establish RACKED_BAR_SUPPORT."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies rack preparation without rack support."
+        }
+      },
+      {
+        "id": "b5c3d1ab-fcd7-537f-8b84-92b518359d04",
+        "name": "Ring Dip",
+        "verdict": "ok",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+        ],
+        "reasons": [],
+        "expected": "Ring support followed by a controlled descent and press fits a dip."
+      },
+      {
+        "id": "78dde96a-9973-53ce-ab21-66fd33652760",
+        "name": "Single-Dumbbell Bench Press",
+        "verdict": "issue",
+        "before": "PASS",
+        "after": "REVIEW",
+        "beforeReasons": [],
+        "reasons": [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        "expected": "The entire back lies on the bench, contrary to the unsupported trunk demand. Unilateral bracing does not remove that support.",
+        "diagnosis": {
+          "group": "live",
+          "id": "78dde96a-9973-53ce-ab21-66fd33652760",
+          "name": "Single-Dumbbell Bench Press",
+          "expected": "The entire back lies on the bench, contrary to the unsupported trunk demand. Unilateral bracing does not remove that support.",
+          "reasons": [
+            "External support under the torso conflicts with the unsupported-trunk demand."
+          ],
+          "duplicateOf": null,
+          "match": "matched",
+          "note": "Identifies the supported back despite offset loading."
+        }
+      },
+      {
+        "id": "c47bad1e-3b69-51b3-8185-b6b960ce8cd1",
+        "name": "Spin Bike Alternate-Leg Drive",
+        "verdict": "issue",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS."
+        ],
+        "reasons": [],
+        "expected": "Alternating the ordinary seated pedal strokes adds no distinct unilateral or resistance task beyond the steady ride in 55."
+      },
+      {
+        "id": "e46caa66-04bb-5f3a-a1b6-8721161277ab",
+        "name": "Spin Bike Heavy-Resistance Climb",
+        "verdict": "ok",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS."
+        ],
+        "reasons": [],
+        "expected": "High resistance distinguishes this seated climb from normal pedaling."
+      },
+      {
+        "id": "93605b95-fd13-5475-ac4d-d98bdc07354c",
+        "name": "Spin Bike High-Cadence Tempo Ride",
+        "verdict": "ok",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Linked equipment does not establish FOOT_LOAD_RETENTION or ROLLER_FOOT_STRAPS."
+        ],
+        "reasons": [],
+        "expected": "Quick smooth strokes establish the high-cadence effort."
+      },
+      {
+        "id": "5d3e81a4-4798-5ef4-9fde-2c0a7e37db1a",
+        "name": "Weighted Ring Dip",
+        "verdict": "ok",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+        ],
+        "reasons": [],
+        "expected": "The straight-arm ring support transitions through a loaded dip and return."
+      }
+    ],
+    "baseline": {
+      "total": 64,
+      "statuses": {
+        "REVIEW": 15,
+        "PASS": 49
+      },
+      "detected": 7,
+      "missed": 4,
+      "falseAlarms": 6,
+      "cleared": 41,
+      "uncertainFlagged": 2,
+      "uncertainPassed": 4,
+      "precision": 0.5384615384615384,
+      "recall": 0.6363636363636364,
+      "duplicates": {
+        "expected": 1,
+        "predicted": 0,
+        "matched": 0,
+        "directionalHits": 0,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Steady-State Spin Bike Ride",
+            "Spin Bike Alternate-Leg Drive"
+          ]
+        ],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 64,
+        "detected": 6,
+        "missed": 5,
+        "falseAlarms": 6,
+        "cleared": 41,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 5,
+        "precision": 0.5,
+        "recall": 0.5454545454545454,
+        "gapOnly": 2,
+        "gapOnlyByVerdict": {
+          "issue": 1,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 4,
+        "partial": 0,
+        "unrelated": 3,
+        "accuracy": 0.5714285714285714,
+        "precision": 0.3076923076923077,
+        "recall": 0.36363636363636365
+      }
+    },
+    "candidate": {
+      "total": 64,
+      "statuses": {
+        "REVIEW": 13,
+        "PASS": 51
+      },
+      "detected": 10,
+      "missed": 1,
+      "falseAlarms": 1,
+      "cleared": 46,
+      "uncertainFlagged": 2,
+      "uncertainPassed": 4,
+      "precision": 0.9090909090909091,
+      "recall": 0.9090909090909091,
+      "duplicates": {
+        "expected": 1,
+        "predicted": 0,
+        "matched": 0,
+        "directionalHits": 0,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Steady-State Spin Bike Ride",
+            "Spin Bike Alternate-Leg Drive"
+          ]
+        ],
+        "unmatched": []
+      },
+      "actionable": {
+        "total": 64,
+        "detected": 9,
+        "missed": 2,
+        "falseAlarms": 1,
+        "cleared": 46,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 5,
+        "precision": 0.9,
+        "recall": 0.8181818181818182,
+        "gapOnly": 2,
+        "gapOnlyByVerdict": {
+          "issue": 1,
+          "uncertain": 1
+        }
+      },
+      "diagnosis": {
+        "matched": 9,
+        "partial": 0,
+        "unrelated": 1,
+        "accuracy": 0.9,
+        "precision": 0.8181818181818182,
+        "recall": 0.8181818181818182
+      }
+    }
+  },
+  "aggregate": {
+    "baseline": {
+      "total": 530,
+      "detected": 96,
+      "missed": 23,
+      "falseAlarms": 22,
+      "cleared": 348,
+      "uncertainFlagged": 14,
+      "uncertainPassed": 27,
+      "precision": 0.8135593220338984,
+      "recall": 0.8067226890756303,
+      "diagnosis": {
+        "matched": 78,
+        "partial": 3,
+        "unrelated": 15,
+        "accuracy": 0.8125,
+        "precision": 0.6610169491525424,
+        "recall": 0.6554621848739496
+      }
+    },
+    "candidate": {
+      "total": 530,
+      "detected": 112,
+      "missed": 7,
+      "falseAlarms": 16,
+      "cleared": 354,
+      "uncertainFlagged": 14,
+      "uncertainPassed": 27,
+      "precision": 0.875,
+      "recall": 0.9411764705882353,
+      "diagnosis": {
+        "matched": 97,
+        "partial": 5,
+        "unrelated": 10,
+        "accuracy": 0.8660714285714286,
+        "precision": 0.7578125,
+        "recall": 0.8151260504201681
+      }
+    }
+  },
+  "release": {
+    "passed": true,
+    "regressions": []
+  }
+}

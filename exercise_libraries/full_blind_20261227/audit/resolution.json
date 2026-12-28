@@ -1,0 +1,135 @@
+[
+  {
+    "n": 10,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "The name suggests an underhand grip. Neither ring pull establishes grip orientation, so the intended distinction from #12 is unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 98,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "The knee extension tag could distinguish this from #103, but both cues describe a side-held hip hinge from standing and the knee drive is unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 103,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Hip-width feet and one hand suggest an offset hinge. The reference to a standing leg leaves the stance ambiguous.",
+    "duplicateOf": null
+  },
+  {
+    "n": 109,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The bench supports the torso, so lower back is not a primary row driver. The central load may also hit the bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 148,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The vest loads the hinge but there is no hand load or grip to support the forearm assignment.",
+    "duplicateOf": null
+  },
+  {
+    "n": 21,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The instructions end at a tall deadlift lockout like #24. A clean requires a turnover and catch.",
+    "duplicateOf": 24
+  },
+  {
+    "n": 160,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Facing the bench adds no contact or range stop to the kneeling rollout in #1.",
+    "duplicateOf": 1
+  },
+  {
+    "n": 167,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "No bench contact distinguishes this from #166. The descent also incorrectly describes resisting knee flexion.",
+    "duplicateOf": 166
+  },
+  {
+    "n": 171,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The timed plank explicitly links the worn vest. The hold can be timed without tracking a separate weight.",
+    "duplicateOf": null
+  },
+  {
+    "n": 183,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Confirm the hanging bar clears the inclined bench frame and pad throughout the shrug.",
+    "duplicateOf": null
+  },
+  {
+    "n": 190,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Posterior deltoid alone misrepresents the prime movers in tucked-elbow external rotation. The external rotator cuff is missing.",
+    "duplicateOf": null
+  },
+  {
+    "n": 195,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Anterior deltoid alone misrepresents tucked-elbow internal rotation, omitting subscapularis and the larger internal rotators.",
+    "duplicateOf": null
+  },
+  {
+    "n": 211,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "Clarify how the arm can hang vertically while remaining braced against the incline pad.",
+    "duplicateOf": null
+  },
+  {
+    "n": 215,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Only the rear foot is elevated as in #116. The stated front-foot elevation lacks a second support.",
+    "duplicateOf": 116
+  },
+  {
+    "n": 223,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Facing the bench and stepping forward repeats #231. The named lateral approach is missing.",
+    "duplicateOf": 231
+  },
+  {
+    "n": 231,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The working foot bears weight on the bench through ascent, inconsistent with floor support. Check the bench rating before use.",
+    "duplicateOf": null
+  },
+  {
+    "n": 241,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Starting seated on the pad leaves no room to descend without first moving the hips beyond the edge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 245,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "The name suggests an underhand grip but the cues do not distinguish it from #150. Confirm grip orientation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 259,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "The step-down never returns to the hovering start for repeat reps. Bench suitability for loaded stepping is also unverified.",
+    "duplicateOf": null
+  }
+]

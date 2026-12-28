@@ -1,0 +1,740 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 4,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 37,
+    "verdict": "uncertain",
+    "reason": "The starting plank may already have straight elbows, leaving no initial press. The bottom position is unspecified.",
+    "target": ""
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 43,
+    "verdict": "uncertain",
+    "reason": "Switching legs could mean stepping back to the start or walking forward past the planted foot.",
+    "target": ""
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 49,
+    "verdict": "incomplete",
+    "reason": "Execution missing.",
+    "target": ""
+  },
+  {
+    "n": 52,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 55,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 58,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 64,
+    "verdict": "uncertain",
+    "reason": "The cue secures one dumbbell across the hips although the linked load is a pair.",
+    "target": ""
+  },
+  {
+    "n": 67,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 70,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 73,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 76,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 79,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 82,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 85,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 88,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 91,
+    "verdict": "uncertain",
+    "reason": "Elbows are near the head, but the bar’s starting and lowering position behind the head is unclear.",
+    "target": ""
+  },
+  {
+    "n": 94,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 97,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 100,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 103,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 106,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 109,
+    "verdict": "uncertain",
+    "reason": "Neither the bar’s initial height nor the endpoint of the raise is specified.",
+    "target": ""
+  },
+  {
+    "n": 112,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 115,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 118,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 121,
+    "verdict": "ok",
+    "reason": "",
+    "target": "A lat pulldown targets the back, not the thigh adductors."
+  },
+  {
+    "n": 124,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 127,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 130,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 133,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 136,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 139,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 142,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 145,
+    "verdict": "uncertain",
+    "reason": "A flat bench may lack clearance for hanging dumbbells, and reaching forward leaves the bottom path unclear.",
+    "target": ""
+  },
+  {
+    "n": 148,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 151,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 154,
+    "verdict": "issue",
+    "reason": "Pressing the rings apart drives the hands away from their support position during the ascent.",
+    "target": ""
+  },
+  {
+    "n": 157,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 160,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 163,
+    "verdict": "uncertain",
+    "reason": "Drawing straight arms toward the torso from a hang could imply a lever raise or a short scapular pull. The intended endpoint is unclear.",
+    "target": ""
+  },
+  {
+    "n": 166,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 169,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 172,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 175,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 178,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 181,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 184,
+    "verdict": "uncertain",
+    "reason": "No initial arm position or top height is given for the incline raise.",
+    "target": ""
+  },
+  {
+    "n": 187,
+    "verdict": "issue",
+    "reason": "The row ends at the hips without lowering the dumbbells to the hang.",
+    "target": ""
+  },
+  {
+    "n": 190,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 193,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 196,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 199,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 202,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 205,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 208,
+    "verdict": "uncertain",
+    "reason": "The bar is in the rack with no indication that it has cleared the hooks before stepping back.",
+    "target": ""
+  },
+  {
+    "n": 211,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 214,
+    "verdict": "issue",
+    "reason": "Starting over the chest with elbows nearly straight leaves only a partial first press before lowering to chest level.",
+    "target": ""
+  },
+  {
+    "n": 217,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 220,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 223,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 226,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 229,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 232,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 235,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 238,
+    "verdict": "incomplete",
+    "reason": "Execution missing.",
+    "target": ""
+  },
+  {
+    "n": 241,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 244,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 247,
+    "verdict": "issue",
+    "reason": "A hang places the body below the rings. A dip must start supported above them.",
+    "target": ""
+  },
+  {
+    "n": 250,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 253,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 256,
+    "verdict": "issue",
+    "reason": "The cue directs the front knee toward the floor instead of the rear knee.",
+    "target": ""
+  },
+  {
+    "n": 259,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 262,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 265,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 268,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 271,
+    "verdict": "issue",
+    "reason": "No instruction to keep the knees nearly straight, and the transition from gripping over midfoot to lowering is unclear.",
+    "target": ""
+  },
+  {
+    "n": 274,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 277,
+    "verdict": "incomplete",
+    "reason": "Execution missing.",
+    "target": ""
+  },
+  {
+    "n": 280,
+    "verdict": "uncertain",
+    "reason": "The initial arm spread and the floor limit on the return are unspecified.",
+    "target": ""
+  },
+  {
+    "n": 283,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 286,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 289,
+    "verdict": "uncertain",
+    "reason": "The transition from forearm support to bridging and sweeping the leg omits the usual move onto the hand.",
+    "target": ""
+  },
+  {
+    "n": 292,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 295,
+    "verdict": "issue",
+    "reason": "The lift ends standing without returning the dumbbell to the floor.",
+    "target": ""
+  },
+  {
+    "n": 298,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 301,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 304,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 307,
+    "verdict": "uncertain",
+    "reason": "The setup leaves the bar racked without positioning the lifter under it or clearing the hooks before descent.",
+    "target": ""
+  },
+  {
+    "n": 310,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 313,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 316,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 319,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 322,
+    "verdict": "incomplete",
+    "reason": "Both cues missing.",
+    "target": ""
+  },
+  {
+    "n": 325,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 328,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 331,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 334,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 337,
+    "verdict": "uncertain",
+    "reason": "A top-down hinge with slight knee bend and no bottom position reads like a Romanian deadlift.",
+    "target": ""
+  },
+  {
+    "n": 340,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 343,
+    "verdict": "uncertain",
+    "reason": "The hinge gives no bottom position or knee travel to distinguish it from a Romanian deadlift.",
+    "target": ""
+  },
+  {
+    "n": 346,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 349,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 352,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 355,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 358,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 361,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 364,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 367,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  }
+]

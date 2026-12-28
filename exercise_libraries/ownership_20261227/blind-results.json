@@ -1,0 +1,288 @@
+{
+  "before": {
+    "correct": 4,
+    "supports": {
+      "S01": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S02": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S03": {
+        "expected": "optional",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S04": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S05": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S06": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S07": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S08": {
+        "expected": "optional",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S09": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "S10": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S11": {
+        "expected": "brace",
+        "observed": "uncertain",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "S12": {
+        "expected": "optional",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      }
+    },
+    "counts": {
+      "detected": 2,
+      "transferred": 1
+    },
+    "pairs": {
+      "D01": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D02": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D03": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D04": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D05": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D06": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D07": {
+        "falseVeto": false,
+        "detected": true,
+        "transferred": false
+      },
+      "D08": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D09": {
+        "falseVeto": false,
+        "detected": true,
+        "transferred": true
+      },
+      "D10": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D11": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D12": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      }
+    }
+  },
+  "after": {
+    "correct": 11,
+    "supports": {
+      "S01": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S02": {
+        "expected": "brace",
+        "observed": "platform",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "S03": {
+        "expected": "optional",
+        "observed": "optional",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S04": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S05": {
+        "expected": "brace",
+        "observed": "brace",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S06": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S07": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S08": {
+        "expected": "optional",
+        "observed": "optional",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S09": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "S10": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S11": {
+        "expected": "brace",
+        "observed": "brace",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "S12": {
+        "expected": "optional",
+        "observed": "optional",
+        "correct": true,
+        "ratingRequested": false
+      }
+    },
+    "counts": {
+      "detected": 2,
+      "transferred": 1
+    },
+    "pairs": {
+      "D01": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D02": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D03": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D04": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D05": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D06": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D07": {
+        "falseVeto": false,
+        "detected": true,
+        "transferred": false
+      },
+      "D08": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D09": {
+        "falseVeto": false,
+        "detected": true,
+        "transferred": true
+      },
+      "D10": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D11": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      },
+      "D12": {
+        "falseVeto": false,
+        "detected": false,
+        "transferred": false
+      }
+    }
+  }
+}

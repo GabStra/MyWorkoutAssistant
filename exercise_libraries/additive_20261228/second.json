@@ -1,0 +1,422 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 3,
+    "verdict": "incomplete",
+    "reason": "Setup is missing. Execution also raises the torso instead of maintaining the Pendlay hinge.",
+    "target": ""
+  },
+  {
+    "n": 4,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 5,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 6,
+    "verdict": "issue",
+    "reason": "Suspended heels and shoulders over hands describe neither a supported lean nor a hang below the rings for a row.",
+    "target": ""
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 9,
+    "verdict": "uncertain",
+    "reason": "The bar is left on the hooks above the eyes before lowering. Unracking to a stable position over the upper chest is implicit.",
+    "target": ""
+  },
+  {
+    "n": 10,
+    "verdict": "issue",
+    "reason": "The catch height is unspecified, so the cue does not distinguish a power catch above parallel from a full clean. Standing and resetting are omitted.",
+    "target": ""
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 15,
+    "verdict": "uncertain",
+    "reason": "Above the shoulder could mean the arm is already extended, leaving no initial press. The starting elbow position is unclear.",
+    "target": ""
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 20,
+    "verdict": "issue",
+    "reason": "Ends standing without lowering the dumbbell back between the feet for the next repetition.",
+    "target": ""
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "verdict": "issue",
+    "reason": "Describes a Romanian hinge without the knee bend and combined knee and hip drive of a conventional dumbbell deadlift.",
+    "target": ""
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 25,
+    "verdict": "uncertain",
+    "reason": "A flat bench may leave insufficient floor clearance for hanging dumbbells at full reach. The forward reach does not clarify their position.",
+    "target": ""
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 27,
+    "verdict": "issue",
+    "reason": "Stops at a deadlift lockout without pulling under and catching the bar on the front shoulders.",
+    "target": ""
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 35,
+    "verdict": "issue",
+    "reason": "A straight-arm hang below the rings cannot lead directly into a dip. Start in support above the rings.",
+    "target": ""
+  },
+  {
+    "n": 36,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 37,
+    "verdict": "uncertain",
+    "reason": "Setup appears to end at the top, yet execution begins by pressing up without a clear initial descent.",
+    "target": ""
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Protraction primarily loads serratus anterior on the lateral rib cage, not the upper-back retractors."
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 43,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 44,
+    "verdict": "issue",
+    "reason": "Keeping the same unspecified grip omits the palms-toward-you position that distinguishes a chin-up.",
+    "target": ""
+  },
+  {
+    "n": 45,
+    "verdict": "issue",
+    "reason": "The loaded elbow is directed to be both straight and bent. The roll should be onto the opposite elbow.",
+    "target": ""
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Rear deltoids are not primary movers in an overhead press."
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 48,
+    "verdict": "issue",
+    "reason": "Ends overhead without returning the dumbbells to shoulder height for another dip.",
+    "target": ""
+  },
+  {
+    "n": 49,
+    "verdict": "uncertain",
+    "reason": "Both rope ends must reach chest level from one pulley behind the torso. The routing around the body is unclear.",
+    "target": ""
+  },
+  {
+    "n": 50,
+    "verdict": "ok",
+    "reason": "",
+    "target": "The lower back stabilizes the hinge while the upper back performs the row."
+  },
+  {
+    "n": 51,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Protraction primarily loads serratus anterior on the lateral rib cage, not the upper-back retractors."
+  },
+  {
+    "n": 52,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Protraction primarily loads serratus anterior on the lateral rib cage, not the upper-back retractors."
+  },
+  {
+    "n": 53,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 54,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 55,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 56,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 57,
+    "verdict": "issue",
+    "reason": "Steps into the split stance and descends without first unracking and clearing the hooks.",
+    "target": ""
+  },
+  {
+    "n": 58,
+    "verdict": "uncertain",
+    "reason": "With no rack, the setup leaves unclear how to bring the loaded bar into the bent-elbow floor position and get out again.",
+    "target": ""
+  },
+  {
+    "n": 59,
+    "verdict": "uncertain",
+    "reason": "The opening position is missing, so the lateral arc and floor endpoint of the return are unclear.",
+    "target": ""
+  },
+  {
+    "n": 60,
+    "verdict": "issue",
+    "reason": "Neither cue instructs the lifter to wear the vest that defines this weighted variation.",
+    "target": ""
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 62,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 63,
+    "verdict": "uncertain",
+    "reason": "It is unclear how both hands meet on one dumbbell below the inclined backrest without the bench obstructing the reach.",
+    "target": ""
+  },
+  {
+    "n": 64,
+    "verdict": "uncertain",
+    "reason": "A flat bench may lack clearance for both dumbbells with straight arms below the shoulders. The reach direction is unclear.",
+    "target": ""
+  },
+  {
+    "n": 65,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 66,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Calves alone miss the sustained grip, upper-trapezius and trunk demands of the loaded carry."
+  },
+  {
+    "n": 67,
+    "verdict": "issue",
+    "reason": "The setup specifies one dumbbell across the hips but the linked load is a pair.",
+    "target": ""
+  },
+  {
+    "n": 68,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 69,
+    "verdict": "issue",
+    "reason": "Pulling the upper arms toward the torso omits the scapular depression that raises the body in a straight-arm hang.",
+    "target": ""
+  },
+  {
+    "n": 70,
+    "verdict": "uncertain",
+    "reason": "The inclined backrest and torso lie between the single rear pulley and both hands. The rope path is unspecified.",
+    "target": ""
+  }
+]

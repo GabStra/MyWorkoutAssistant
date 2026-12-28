@@ -1,0 +1,422 @@
+[
+  {
+    "n": 1,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 2,
+    "peer": -40,
+    "verdict": "uncertain",
+    "reason": "Both curl the pelvis and flex the hips from a bar hang. The leg raise never specifies extended knees, so the intended lever length is unclear."
+  },
+  {
+    "n": 3,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 4,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 5,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 6,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 7,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 8,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 9,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 10,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 11,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 12,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 13,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 14,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 15,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 16,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 17,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 18,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 19,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 20,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 21,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 22,
+    "peer": 13,
+    "verdict": "duplicate",
+    "reason": "Both hinge from standing with a dumbbell at each side, lower along the legs and extend the hips. No floor start or additional knee drive distinguishes 22."
+  },
+  {
+    "n": 23,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 24,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 25,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 26,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 27,
+    "peer": -6,
+    "verdict": "duplicate",
+    "reason": "The cues finish the floor pull standing tall with the bar close after extending knees and hips. They omit the turnover and shoulder catch of a clean."
+  },
+  {
+    "n": 28,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 29,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 30,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 31,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 32,
+    "peer": -73,
+    "verdict": "duplicate",
+    "reason": "Both use one dumbbell in one hand for a two-footed, soft-knee hip hinge back to standing."
+  },
+  {
+    "n": 33,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 34,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 35,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 36,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 37,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 38,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 39,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 40,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 41,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 42,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 43,
+    "peer": -78,
+    "verdict": "uncertain",
+    "reason": "Both use a static split stance and one dumbbell in one hand. The proposal specifies the hand opposite the front leg, while the reference leaves the loaded side unspecified."
+  },
+  {
+    "n": 44,
+    "peer": -135,
+    "verdict": "duplicate",
+    "reason": "Both pull from a bilateral ring hang toward the chest and lower to full extension. The chin-up cues require no specific palm orientation or grip change."
+  },
+  {
+    "n": 45,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 46,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 47,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 48,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 49,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 50,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 51,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 52,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 53,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 54,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 55,
+    "peer": -111,
+    "verdict": "duplicate",
+    "reason": "Both hinge from standing with the bar close to the legs and extend the hips to stand. Soft knees and a stretch endpoint provide no distinct stiff-leg constraint."
+  },
+  {
+    "n": 56,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 57,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 58,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 59,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 60,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 61,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 62,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 63,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 64,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 65,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 66,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 67,
+    "peer": -141,
+    "verdict": "duplicate",
+    "reason": "Despite the pair equipment tag, the setup places one dumbbell across the hips in both hands. Both use a bench under the upper back and drive through the heels to align torso and thighs."
+  },
+  {
+    "n": 68,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 69,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  },
+  {
+    "n": 70,
+    "peer": null,
+    "verdict": "distinct",
+    "reason": ""
+  }
+]

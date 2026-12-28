@@ -1,0 +1,903 @@
+[
+  {
+    "evidence": {
+      "d48ece7b-9e5e-56a0-bd18-85d6cb2a2922": {
+        "title": "Barbell Bent-Over Row",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "dfda3127-187a-577b-a5d2-b81c502e27e0": {
+        "title": "Barbell Close-Grip Bench Press",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "c4ac43d8-9867-598c-9445-19afaedf8abe": {
+        "title": "Barbell Curl",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "supinated"
+        }
+      },
+      "c14f555b-4288-57f2-8ea9-d680a20a15e5": {
+        "title": "Barbell Deadlift",
+        "required": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        },
+        "observed": {
+          "grip": "pronated",
+          "placement": "in_front_of_legs"
+        }
+      },
+      "57dacaf8-a2b4-59cf-98be-74044bf49ad4": {
+        "title": "Barbell Front Raise",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "d94dec53-3a06-5492-8d32-5e1fc0e72e3e": {
+        "title": "Barbell Hack Squat",
+        "required": {
+          "grip": "unspecified",
+          "placement": "behind_legs"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        }
+      },
+      "6cb04e62-d3f1-593c-b1b6-b01daefd6086": {
+        "title": "Barbell Overhead Press",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "f3f348ec-c800-5fb6-beb9-6f2d1173ebeb": {
+        "title": "Barbell Overhead Triceps Extension",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "fc061f5c-8d8c-5187-b3d0-7d94c877a9d7": {
+        "title": "Barbell Power Clean",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "5b51f9d2-ee48-5b95-9588-39c0ea3b823f": {
+        "title": "Barbell Reverse Curl",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "683216a5-72dd-5200-9fb9-8e0ece4b969d": {
+        "title": "Barbell Romanian Deadlift",
+        "required": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        }
+      },
+      "063b29f4-cdb0-510a-8d2c-3d484d3c53be": {
+        "title": "Barbell Shrug",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "c9773f5d-1a36-5570-840f-66c316bc6742": {
+        "title": "Barbell Stiff-Legged Deadlift",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "f895cb71-9ebf-5248-a186-a484fa087f9d": {
+        "title": "Barbell Sumo Deadlift",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "9425385b-a1fe-57d3-b108-203dbc9491b5": {
+        "title": "Barbell Z Press",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "c4ec5a7d-2fee-5283-8eae-efe11f63262b": {
+        "title": "Chin-Up",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "supinated"
+        }
+      },
+      "81383f3d-353e-54dd-8906-c16cdc92d9d1": {
+        "title": "Hanging Knee Raise",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "cb0c835f-bed6-5a67-a1a0-a8595052ebbc": {
+        "title": "Hanging L-Sit",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043": {
+        "title": "Hanging Leg Raise",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1": {
+        "title": "Incline Barbell Bench Press",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "f937cbac-c88d-5bf9-b72b-2bc2d086f784": {
+        "title": "Kneeling Barbell Overhead Press",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "934815e2-2a2b-5475-baa2-01886d9ff4f6": {
+        "title": "Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "88b6cfc0-9da1-514c-b5da-82a41c75cd02": {
+        "title": "Chin-Up",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        }
+      },
+      "c72c89b9-6f30-538b-9b08-2fc16acfbb37": {
+        "title": "Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "5f741d31-eb75-5945-81cc-c7b6524620c1": {
+        "title": "Seated Barbell Reverse Wrist Curl",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "d28d0b37-080d-522d-8775-f0f6408a59b6": {
+        "title": "Seated Barbell Wrist Curl",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "supinated"
+        }
+      },
+      "9e5377f6-a4b4-54df-8aba-79dc22adb477": {
+        "title": "Straight-Arm Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "da57e98f-b00c-555f-8c1c-c5261b7a8a46": {
+        "title": "Weighted Vest Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "7d40e02e-595f-5bab-a603-191ea85cf7b2": {
+        "title": "Weighted Vest Ring Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "b5189a83-5734-588a-bd4b-29b268b62c2e": {
+        "title": "Weighted Vest Ring Straight-Arm Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "3a98fab7-ae36-59d0-82fb-f7124f5f4109": {
+        "title": "Weighted Vest Straight-Arm Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      }
+    },
+    "gaps": {
+      "d94dec53-3a06-5492-8d32-5e1fc0e72e3e": [
+        "Required placement behind_legs, observed unspecified"
+      ],
+      "88b6cfc0-9da1-514c-b5da-82a41c75cd02": [
+        "Required grip supinated, observed pronated"
+      ]
+    }
+  },
+  {
+    "evidence": {
+      "d48ece7b-9e5e-56a0-bd18-85d6cb2a2922": {
+        "title": "Barbell Bent-Over Row",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "dfda3127-187a-577b-a5d2-b81c502e27e0": {
+        "title": "Barbell Close-Grip Bench Press",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "c4ac43d8-9867-598c-9445-19afaedf8abe": {
+        "title": "Barbell Curl",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "c14f555b-4288-57f2-8ea9-d680a20a15e5": {
+        "title": "Barbell Deadlift",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "57dacaf8-a2b4-59cf-98be-74044bf49ad4": {
+        "title": "Barbell Front Raise",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "d94dec53-3a06-5492-8d32-5e1fc0e72e3e": {
+        "title": "Barbell Hack Squat",
+        "required": {
+          "grip": "unspecified",
+          "placement": "behind_legs"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        }
+      },
+      "6cb04e62-d3f1-593c-b1b6-b01daefd6086": {
+        "title": "Barbell Overhead Press",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "f3f348ec-c800-5fb6-beb9-6f2d1173ebeb": {
+        "title": "Barbell Overhead Triceps Extension",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "fc061f5c-8d8c-5187-b3d0-7d94c877a9d7": {
+        "title": "Barbell Power Clean",
+        "required": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        },
+        "observed": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        }
+      },
+      "5b51f9d2-ee48-5b95-9588-39c0ea3b823f": {
+        "title": "Barbell Reverse Curl",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "683216a5-72dd-5200-9fb9-8e0ece4b969d": {
+        "title": "Barbell Romanian Deadlift",
+        "required": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        }
+      },
+      "063b29f4-cdb0-510a-8d2c-3d484d3c53be": {
+        "title": "Barbell Shrug",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "c9773f5d-1a36-5570-840f-66c316bc6742": {
+        "title": "Barbell Stiff-Legged Deadlift",
+        "required": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        }
+      },
+      "f895cb71-9ebf-5248-a186-a484fa087f9d": {
+        "title": "Barbell Sumo Deadlift",
+        "required": {
+          "grip": "mixed",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        }
+      },
+      "9425385b-a1fe-57d3-b108-203dbc9491b5": {
+        "title": "Barbell Z Press",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "c4ec5a7d-2fee-5283-8eae-efe11f63262b": {
+        "title": "Chin-Up",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "supinated"
+        }
+      },
+      "81383f3d-353e-54dd-8906-c16cdc92d9d1": {
+        "title": "Hanging Knee Raise",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "cb0c835f-bed6-5a67-a1a0-a8595052ebbc": {
+        "title": "Hanging L-Sit",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043": {
+        "title": "Hanging Leg Raise",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1": {
+        "title": "Incline Barbell Bench Press",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "f937cbac-c88d-5bf9-b72b-2bc2d086f784": {
+        "title": "Kneeling Barbell Overhead Press",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "934815e2-2a2b-5475-baa2-01886d9ff4f6": {
+        "title": "Pull-Up",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        }
+      },
+      "88b6cfc0-9da1-514c-b5da-82a41c75cd02": {
+        "title": "Chin-Up",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        }
+      },
+      "c72c89b9-6f30-538b-9b08-2fc16acfbb37": {
+        "title": "Pull-Up",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "neutral",
+          "placement": "unspecified"
+        }
+      },
+      "5f741d31-eb75-5945-81cc-c7b6524620c1": {
+        "title": "Seated Barbell Reverse Wrist Curl",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "d28d0b37-080d-522d-8775-f0f6408a59b6": {
+        "title": "Seated Barbell Wrist Curl",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "supinated"
+        }
+      },
+      "9e5377f6-a4b4-54df-8aba-79dc22adb477": {
+        "title": "Straight-Arm Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "da57e98f-b00c-555f-8c1c-c5261b7a8a46": {
+        "title": "Weighted Vest Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "7d40e02e-595f-5bab-a603-191ea85cf7b2": {
+        "title": "Weighted Vest Ring Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "b5189a83-5734-588a-bd4b-29b268b62c2e": {
+        "title": "Weighted Vest Ring Straight-Arm Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "3a98fab7-ae36-59d0-82fb-f7124f5f4109": {
+        "title": "Weighted Vest Straight-Arm Pull-Up",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      }
+    },
+    "gaps": {
+      "d94dec53-3a06-5492-8d32-5e1fc0e72e3e": [
+        "Required placement behind_legs, observed unspecified"
+      ],
+      "fc061f5c-8d8c-5187-b3d0-7d94c877a9d7": [
+        "Required placement in_front_of_legs, observed unspecified"
+      ],
+      "c9773f5d-1a36-5570-840f-66c316bc6742": [
+        "Required placement in_front_of_legs, observed unspecified"
+      ],
+      "f895cb71-9ebf-5248-a186-a484fa087f9d": [
+        "Required grip mixed, observed unspecified"
+      ],
+      "934815e2-2a2b-5475-baa2-01886d9ff4f6": [
+        "Required grip pronated, observed unspecified"
+      ],
+      "88b6cfc0-9da1-514c-b5da-82a41c75cd02": [
+        "Required grip supinated, observed pronated"
+      ],
+      "c72c89b9-6f30-538b-9b08-2fc16acfbb37": [
+        "Required grip pronated, observed neutral"
+      ]
+    }
+  },
+  {
+    "evidence": {
+      "d48ece7b-9e5e-56a0-bd18-85d6cb2a2922": {
+        "title": "Barbell Bent-Over Row",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "dfda3127-187a-577b-a5d2-b81c502e27e0": {
+        "title": "Barbell Close-Grip Bench Press",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "c4ac43d8-9867-598c-9445-19afaedf8abe": {
+        "title": "Barbell Curl",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "supinated"
+        }
+      },
+      "c14f555b-4288-57f2-8ea9-d680a20a15e5": {
+        "title": "Barbell Deadlift",
+        "required": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        }
+      },
+      "57dacaf8-a2b4-59cf-98be-74044bf49ad4": {
+        "title": "Barbell Front Raise",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "d94dec53-3a06-5492-8d32-5e1fc0e72e3e": {
+        "title": "Barbell Hack Squat",
+        "required": {
+          "grip": "unspecified",
+          "placement": "behind_legs"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        }
+      },
+      "6cb04e62-d3f1-593c-b1b6-b01daefd6086": {
+        "title": "Barbell Overhead Press",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "f3f348ec-c800-5fb6-beb9-6f2d1173ebeb": {
+        "title": "Barbell Overhead Triceps Extension",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "fc061f5c-8d8c-5187-b3d0-7d94c877a9d7": {
+        "title": "Barbell Power Clean",
+        "required": {
+          "grip": "pronated",
+          "placement": "in_front_of_legs"
+        },
+        "observed": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        }
+      },
+      "5b51f9d2-ee48-5b95-9588-39c0ea3b823f": {
+        "title": "Barbell Reverse Curl",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "683216a5-72dd-5200-9fb9-8e0ece4b969d": {
+        "title": "Barbell Romanian Deadlift",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "063b29f4-cdb0-510a-8d2c-3d484d3c53be": {
+        "title": "Barbell Shrug",
+        "required": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        }
+      },
+      "c9773f5d-1a36-5570-840f-66c316bc6742": {
+        "title": "Barbell Stiff-Legged Deadlift",
+        "required": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        },
+        "observed": {
+          "grip": "unspecified",
+          "placement": "in_front_of_legs"
+        }
+      },
+      "f895cb71-9ebf-5248-a186-a484fa087f9d": {
+        "title": "Barbell Sumo Deadlift",
+        "required": {
+          "grip": "mixed",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "mixed",
+          "placement": "in_front_of_legs"
+        }
+      },
+      "9425385b-a1fe-57d3-b108-203dbc9491b5": {
+        "title": "Barbell Z Press",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "c4ec5a7d-2fee-5283-8eae-efe11f63262b": {
+        "title": "Chin-Up",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "supinated"
+        }
+      },
+      "81383f3d-353e-54dd-8906-c16cdc92d9d1": {
+        "title": "Hanging Knee Raise",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "cb0c835f-bed6-5a67-a1a0-a8595052ebbc": {
+        "title": "Hanging L-Sit",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043": {
+        "title": "Hanging Leg Raise",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1": {
+        "title": "Incline Barbell Bench Press",
+        "required": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated"
+        }
+      },
+      "f937cbac-c88d-5bf9-b72b-2bc2d086f784": {
+        "title": "Kneeling Barbell Overhead Press",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "934815e2-2a2b-5475-baa2-01886d9ff4f6": {
+        "title": "Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "88b6cfc0-9da1-514c-b5da-82a41c75cd02": {
+        "title": "Chin-Up",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "pronated",
+          "placement": "unspecified"
+        }
+      },
+      "c72c89b9-6f30-538b-9b08-2fc16acfbb37": {
+        "title": "Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "5f741d31-eb75-5945-81cc-c7b6524620c1": {
+        "title": "Seated Barbell Reverse Wrist Curl",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "d28d0b37-080d-522d-8775-f0f6408a59b6": {
+        "title": "Seated Barbell Wrist Curl",
+        "required": {
+          "grip": "supinated",
+          "placement": "unspecified"
+        },
+        "observed": {
+          "grip": "supinated"
+        }
+      },
+      "9e5377f6-a4b4-54df-8aba-79dc22adb477": {
+        "title": "Straight-Arm Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "da57e98f-b00c-555f-8c1c-c5261b7a8a46": {
+        "title": "Weighted Vest Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "7d40e02e-595f-5bab-a603-191ea85cf7b2": {
+        "title": "Weighted Vest Ring Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "b5189a83-5734-588a-bd4b-29b268b62c2e": {
+        "title": "Weighted Vest Ring Straight-Arm Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      },
+      "3a98fab7-ae36-59d0-82fb-f7124f5f4109": {
+        "title": "Weighted Vest Straight-Arm Pull-Up",
+        "required": {
+          "grip": "unspecified",
+          "placement": "unspecified"
+        },
+        "observed": null
+      }
+    },
+    "gaps": {
+      "d94dec53-3a06-5492-8d32-5e1fc0e72e3e": [
+        "Required placement behind_legs, observed unspecified"
+      ],
+      "fc061f5c-8d8c-5187-b3d0-7d94c877a9d7": [
+        "Required placement in_front_of_legs, observed unspecified"
+      ],
+      "88b6cfc0-9da1-514c-b5da-82a41c75cd02": [
+        "Required grip supinated, observed pronated"
+      ]
+    }
+  }
+]

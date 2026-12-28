@@ -47,8 +47,37 @@ def binding(definition, inventory):
               'exerciseFamilyId')
     identity = {k: definition.get(k) for k in fields}
     resources = [definition.get('equipmentId'), *(definition.get('requiredAccessoryEquipmentIds') or [])]
-    data = [VERSION, identity, [inventory.get(k) for k in resources if k]]
+    gear = [{k: v for k, v in inventory[key].items() if k not in ('name', 'capabilities')}
+            if key in inventory else None for key in resources if key]
+    return _digest([VERSION, identity, gear])
+
+
+def _digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def review_revision(profile):
+    # This is a staleness check, not a signature from a trusted issuer.
+    return _digest(['review-v1', profile['binding'], profile['review'], profile['inferred'],
+                    profile.get('movementPlan'), profile.get('sourced'), profile.get('derived'),
+                    profile.get('requiredCapabilities')])
+
+
+def compatible(definition, inventory, previous_inventory=None):
+    profile = definition.get('planningProfile')
+    required = (profile or {}).get('requiredCapabilities', {})
+    for key in [definition.get('equipmentId'), *(definition.get('requiredAccessoryEquipmentIds') or [])]:
+        if key is None:
+            continue
+        if key not in inventory:
+            return False
+        prior = (inventory if previous_inventory is None else previous_inventory).get(key)
+        if not prior or prior.get('type') != inventory[key].get('type'):
+            return False
+        needs = required.get(key, prior.get('capabilities', []))
+        if not set(needs).issubset(inventory[key].get('capabilities', [])):
+            return False
+    return profile is None or profile.get('binding') == binding(definition, inventory)
 
 
 def sourced_fields(evidence):
@@ -65,9 +94,12 @@ def sourced_fields(evidence):
 
 def validate_profile(profile, definition, inventory):
     if (not isinstance(profile, dict) or profile.get('version') != VERSION
-            or profile.get('binding') != binding(definition, inventory)):
+            or not compatible(dict(definition, planningProfile=profile), inventory)):
         raise ValueError('Stale planning profile; refresh the library before use')
     validate_inference(profile.get('inferred'))
+    if ('revision' in profile or {'setupCue', 'executionCue'} & profile['inferred'].keys()):
+        if profile.get('revision') != review_revision(profile):
+            raise ValueError('Stale planning profile; refresh the reviewed instructions before use')
     known = sourced_fields(profile.get('sourced', {}))
     if (known & profile['inferred'].keys() or
             profile.get('unresolved') != sorted(FIELDS - profile['inferred'].keys() - known)):

@@ -1,0 +1,382 @@
+[
+  {
+    "id": "P01",
+    "original": {
+      "setupCue": "Sit upright with two light dumbbells at your shoulders and the palms facing you.",
+      "executionCue": "Turn the palms forward as you press up. Reverse the rotation on the way down.",
+      "jointAction": "The forearms turn while both elbows extend, then unwind while the elbows flex."
+    },
+    "equivalent": {
+      "setupCue": "Start seated with an underhand grip at shoulder height, one weight in either hand.",
+      "executionCue": "Press overhead, smoothly turning both palms away from you during the ascent. Twist them back toward you as you descend.",
+      "jointAction": "Pair elbow straightening with forearm rotation and reverse both movements together."
+    },
+    "foil": {
+      "setupCue": "Sit upright with two light dumbbells at your shoulders and the palms facing you.",
+      "executionCue": "Press with the palms still facing you. At full reach turn the palms forward, then turn them back toward you before lowering.",
+      "jointAction": "The forearms rotate out and back while the elbows stay extended between the raising and lowering strokes."
+    },
+    "relation": "grip change relative to overhead lockout"
+  },
+  {
+    "id": "P02",
+    "original": {
+      "setupCue": "Begin on both palms and toes in a high plank.",
+      "executionCue": "Roll to your left, keeping your right palm down and reaching the left hand up. Come back to two hands, then switch sides.",
+      "jointAction": "The trunk rotates over the right arm first, then over the left."
+    },
+    "equivalent": {
+      "setupCue": "Balance face down on straight arms and the fronts of your feet.",
+      "executionCue": "Open the chest to the left with your left arm reaching for the ceiling. Replace that palm before opening to the right and lifting the right arm.",
+      "jointAction": "Rotate around each planted shoulder in turn, starting with the right as the base."
+    },
+    "foil": {
+      "setupCue": "Begin on both palms and toes in a high plank.",
+      "executionCue": "Roll to your right, keeping your left palm down and reaching the right hand up. Come back to two hands, then switch sides.",
+      "jointAction": "The trunk rotates over the left arm first, then over the right."
+    },
+    "relation": "change of supporting hand during a side transition"
+  },
+  {
+    "id": "P03",
+    "original": {
+      "setupCue": "Sit at a leg extension machine with the roller across both shins and knees bent.",
+      "executionCue": "Straighten both legs together. Remove the left shin from the pad and lower with the right leg alone. Reset both shins.",
+      "jointAction": "Both knees extend against resistance and only the right knee controls loaded flexion."
+    },
+    "equivalent": {
+      "setupCue": "Start seated, both knees flexed under the padded lever.",
+      "executionCue": "Lift the roller with two legs. Let the right leg take all the weight on the return, then bring the left leg back into contact.",
+      "jointAction": "The paired knee extension is followed by a right-sided eccentric phase."
+    },
+    "foil": {
+      "setupCue": "Sit at a leg extension machine with the roller across both shins and knees bent.",
+      "executionCue": "Move the left shin clear and straighten just the right leg. Replace the left shin and use both legs to lower.",
+      "jointAction": "Only the right knee extends against the load and both knees control loaded flexion."
+    },
+    "relation": "which half of movement uses a single limb"
+  },
+  {
+    "id": "P04",
+    "original": {
+      "setupCue": "Stand with feet hip width and heels flat, fingertips on a rail.",
+      "executionCue": "Squat down and return to upright on flat feet. Rise onto both sets of toes, then settle the heels again.",
+      "jointAction": "Ankle plantarflexion begins after hip and knee extension is complete."
+    },
+    "equivalent": {
+      "setupCue": "Start tall on the whole of both feet, spaced below the hips, with light hand support.",
+      "executionCue": "Bend into a squat. Stand all the way up before doing a two-foot calf raise and bringing the heels back down.",
+      "jointAction": "Finish straightening the legs first, then point both ankles and return to flat feet."
+    },
+    "foil": {
+      "setupCue": "Stand with feet hip width and heels flat, fingertips on a rail.",
+      "executionCue": "Squat down on flat feet. At the bottom lift both heels, stand up on the balls of your feet and lower the heels once upright.",
+      "jointAction": "Plantarflex both ankles before extending the hips and knees and hold that position through the rise."
+    },
+    "relation": "elevation of heels relative to rising from squat"
+  },
+  {
+    "id": "P05",
+    "original": {
+      "setupCue": "Lie face up with a dumbbell over each shoulder and arms straight.",
+      "executionCue": "Lower the weights until the upper arms touch the floor. Wait two seconds there, then press straight up without pausing at the top.",
+      "jointAction": "The elbows are flexed during the pause between descent and ascent."
+    },
+    "equivalent": {
+      "setupCue": "Start on your back with a pair of weights held above the shoulders at full reach.",
+      "executionCue": "As soon as the backs of the arms meet the ground, stop for a count of two seconds. Push the weights up and begin lowering again immediately.",
+      "jointAction": "Hold the bottom position with bent elbows before straightening both arms."
+    },
+    "foil": {
+      "setupCue": "Lie face up with a dumbbell over each shoulder and arms straight.",
+      "executionCue": "Lower the weights until the upper arms touch the floor and press straight up immediately. Wait two seconds at full reach.",
+      "jointAction": "The elbows are extended during the pause between ascent and descent."
+    },
+    "relation": "pause location relative to reversal"
+  },
+  {
+    "id": "P06",
+    "original": {
+      "setupCue": "Start on your hands and knees with palms under shoulders.",
+      "executionCue": "Lower onto both forearms. Rock your hips back toward your heels and forward again, then push onto your palms.",
+      "jointAction": "Elbows bend before the hips flex farther and straighten once the hips come forward."
+    },
+    "equivalent": {
+      "setupCue": "Begin on all fours, shoulders over your hands.",
+      "executionCue": "Bring your elbows to the floor and stay there for a backward and forward rock. Return to straight arms afterward.",
+      "jointAction": "Perform the hip rock between lowering onto the elbows and extending them again."
+    },
+    "foil": {
+      "setupCue": "Start on your hands and knees with palms under shoulders.",
+      "executionCue": "Rock your hips back toward your heels and forward again on straight arms. Then lower onto both forearms and push onto your palms.",
+      "jointAction": "Keep the elbows extended during the hip rock and bend and straighten them afterward."
+    },
+    "relation": "contact site during rearward travel"
+  },
+  {
+    "id": "P07",
+    "original": {
+      "setupCue": "Stand holding light dumbbells at shoulder level with your right foot in front of a low step.",
+      "executionCue": "Plant the right foot on the step. Press the weights upward while driving up on the right leg. Lower the weights as you step back down.",
+      "jointAction": "Right knee extension and elbow extension occur together, then reverse together."
+    },
+    "equivalent": {
+      "setupCue": "Begin facing a short platform with a weight beside either shoulder and the right foot leading.",
+      "executionCue": "Put the right sole on top. Reach overhead during the climb and bring the pair back to shoulder height during the descent.",
+      "jointAction": "Straighten the arms and supporting leg in unison and bend them in unison on the return."
+    },
+    "foil": {
+      "setupCue": "Stand holding light dumbbells at shoulder level with your right foot in front of a low step.",
+      "executionCue": "Plant the right foot on the step and stand up with the weights still at shoulder level. Press and lower the weights before stepping back down.",
+      "jointAction": "The elbow extension and flexion cycle takes place with the right knee already straight."
+    },
+    "relation": "coordination of a press and a step"
+  },
+  {
+    "id": "P08",
+    "original": {
+      "setupCue": "Rest the right forearm palm down on a table, hand over the edge with a light weight, wrist neutral.",
+      "executionCue": "Lift the back of the hand, move through neutral into a downward bend, and return to neutral.",
+      "jointAction": "Start with wrist extension and then pass into flexion."
+    },
+    "equivalent": {
+      "setupCue": "Place the right forearm on a tabletop in pronation. Hold a small weight beyond the edge with hand and forearm in line.",
+      "executionCue": "Point the knuckles up first, trace an arc down past the starting line, then bring the hand back in line.",
+      "jointAction": "The wrist travels from neutral to extension, through flexion, and back to the middle."
+    },
+    "foil": {
+      "setupCue": "Rest the right forearm palm down on a table, hand over the edge with a light weight, wrist neutral.",
+      "executionCue": "Bend the hand downward, move through neutral until the back of the hand rises, and return to neutral.",
+      "jointAction": "Start with wrist flexion and then pass into extension."
+    },
+    "relation": "direction of first loaded wrist movement"
+  },
+  {
+    "id": "P09",
+    "original": {
+      "setupCue": "Stand with left fingertips on a counter, feet together and both knees soft.",
+      "executionCue": "Lift the right foot. Release the counter and balance for three seconds, then touch the counter again before replacing the foot.",
+      "jointAction": "The left hip stabilizes the pelvis unaided during the single-leg hold."
+    },
+    "equivalent": {
+      "setupCue": "Start upright beside a worktop, left hand resting lightly on it, both feet touching.",
+      "executionCue": "Pick the right foot up, let go with the left hand for a three-second balance, and regain hand support before setting the right foot down.",
+      "jointAction": "Maintain left-sided pelvic control without arm support while only one foot bears weight."
+    },
+    "foil": {
+      "setupCue": "Stand with left fingertips on a counter, feet together and both knees soft.",
+      "executionCue": "Lift the right foot and balance for three seconds with left fingertips on the counter. Put the right foot down before briefly releasing the counter.",
+      "jointAction": "The left hip stabilizes the pelvis with arm assistance throughout the single-leg hold."
+    },
+    "relation": "anchor hand released during balance task"
+  },
+  {
+    "id": "P10",
+    "original": {
+      "setupCue": "Stand with a light dumbbell beside each thigh and elbows slightly bent.",
+      "executionCue": "Raise both arms forward to shoulder height. Sweep them outward at that height and lower by your sides.",
+      "jointAction": "Shoulder flexion precedes horizontal abduction and then adduction toward the hips."
+    },
+    "equivalent": {
+      "setupCue": "Begin upright, weights hanging at the sides, with a soft bend at each elbow.",
+      "executionCue": "Lift the pair straight ahead until level with your shoulders. Open to a T without dropping the hands, then descend in the side plane.",
+      "jointAction": "Move from forward elevation to a wide arm position and bring the arms down laterally."
+    },
+    "foil": {
+      "setupCue": "Stand with a light dumbbell beside each thigh and elbows slightly bent.",
+      "executionCue": "Raise both arms out to the sides to shoulder height. Sweep them forward at that height and lower in front.",
+      "jointAction": "Shoulder abduction precedes horizontal adduction and then extension toward the hips."
+    },
+    "relation": "arm path on ascent versus descent"
+  },
+  {
+    "id": "P11",
+    "original": {
+      "setupCue": "Stand with one small kettlebell in your right hand and a clear space between your feet.",
+      "executionCue": "Hinge and bend the knees, setting the bell down between your feet. Switch to the left hand on the ground and stand with the bell in that hand.",
+      "jointAction": "The hand change occurs while the hips and knees are flexed and the bell is supported."
+    },
+    "equivalent": {
+      "setupCue": "Start upright gripping a light bell on the right, feet apart.",
+      "executionCue": "Lower it to the floor between your shoes. Let go, take the handle with the other hand and rise holding it on the left.",
+      "jointAction": "Transfer the unloaded grip at the bottom before extending the hips and knees."
+    },
+    "foil": {
+      "setupCue": "Stand with one small kettlebell in your right hand and a clear space between your feet.",
+      "executionCue": "Hinge and bend the knees, setting the bell down between your feet. Stand with the bell still in your right hand and transfer it to your left at waist height.",
+      "jointAction": "The hand change occurs after hip and knee extension while the bell is suspended."
+    },
+    "relation": "timing of load transfer between hands"
+  },
+  {
+    "id": "P12",
+    "original": {
+      "setupCue": "Take a split stance with left foot forward, hands folded at the chest and torso facing ahead.",
+      "executionCue": "Lower straight down. At the bottom turn your chest to the left and back to center, then rise.",
+      "jointAction": "The trunk rotates and returns while the knees stay bent."
+    },
+    "equivalent": {
+      "setupCue": "Stand tall with the right foot behind the left, hands together at the sternum, chest square.",
+      "executionCue": "Drop into a split squat. Stay low as you look and turn left, untwist fully, then stand back up.",
+      "jointAction": "Keep the legs flexed for the entire leftward rotation and its reversal."
+    },
+    "foil": {
+      "setupCue": "Take a split stance with left foot forward, hands folded at the chest and torso facing ahead.",
+      "executionCue": "Turn your chest to the left while upright. Lower and rise holding that rotation, then turn back to center.",
+      "jointAction": "The trunk stays rotated throughout knee flexion and extension and returns to neutral while upright."
+    },
+    "relation": "when the trunk turns during a split stance descent"
+  },
+  {
+    "id": "P13",
+    "original": {
+      "setupCue": "Stand holding two small weights at your sides with arms straight.",
+      "executionCue": "Bend both elbows to a right angle, hold that angle as you raise and lower the upper arms sideways, then straighten the elbows.",
+      "jointAction": "Shoulder abduction and adduction occur with the elbows held flexed."
+    },
+    "equivalent": {
+      "setupCue": "Begin upright with a light weight in either hand at full arm length.",
+      "executionCue": "Curl halfway and freeze the elbow bend. Move the upper arms out and back down before returning the weights to the thighs.",
+      "jointAction": "Keep about ninety degrees of elbow flexion during the entire outward and inward shoulder motion."
+    },
+    "foil": {
+      "setupCue": "Stand holding two small weights at your sides with arms straight.",
+      "executionCue": "Raise and lower the straight arms sideways, then bend both elbows to a right angle and straighten them.",
+      "jointAction": "Shoulder abduction and adduction occur with the elbows held extended."
+    },
+    "relation": "elbow angle maintained during shoulder travel"
+  },
+  {
+    "id": "P14",
+    "original": {
+      "setupCue": "Lie on your back with knees bent, both heels planted and hips resting on the mat.",
+      "executionCue": "Lift the left foot. Raise and lower your pelvis using the right heel alone, then replace the left foot.",
+      "jointAction": "The right hip extends against the load while the left foot is off the floor."
+    },
+    "equivalent": {
+      "setupCue": "Begin face up with the soles down and legs bent, pelvis on the ground.",
+      "executionCue": "Bring the left knee toward the chest. Drive through the right heel for one complete up-and-down bridge before setting the left foot down.",
+      "jointAction": "The left leg remains unsupported as the right hip lifts and lowers the pelvis."
+    },
+    "foil": {
+      "setupCue": "Lie on your back with knees bent, both heels planted and hips resting on the mat.",
+      "executionCue": "Lift the right foot. Raise and lower your pelvis using the left heel alone, then replace the right foot.",
+      "jointAction": "The left hip extends against the load while the right foot is off the floor."
+    },
+    "relation": "which leg remains airborne during a bridge"
+  },
+  {
+    "id": "P15",
+    "original": {
+      "setupCue": "Sit facing a chest-height cable with a rope in both hands and arms reaching forward.",
+      "executionCue": "Pull the rope ends toward your temples, return to straight arms, then pull toward the bottom of your ribs and release.",
+      "jointAction": "The high pull with flared elbows precedes the low pull with tucked elbows."
+    },
+    "equivalent": {
+      "setupCue": "Start seated in front of a pulley set at chest level, gripping both ends of a rope at full reach.",
+      "executionCue": "Row first toward the sides of your forehead. Reach forward fully before rowing to the lower rib cage and extending again.",
+      "jointAction": "Perform the elbows-out stroke before the elbows-close stroke."
+    },
+    "foil": {
+      "setupCue": "Sit facing a chest-height cable with a rope in both hands and arms reaching forward.",
+      "executionCue": "Pull the rope ends toward the bottom of your ribs, return to straight arms, then pull toward your temples and release.",
+      "jointAction": "The low pull with tucked elbows precedes the high pull with flared elbows."
+    },
+    "relation": "order of seated pulling strokes"
+  },
+  {
+    "id": "P16",
+    "original": {
+      "setupCue": "Lie face up with both hips and knees at right angles and feet off the floor.",
+      "executionCue": "Lower both heels together to tap the floor. Bring the right leg back to the start, then the left.",
+      "jointAction": "Both hips extend together, followed by separate hip flexion on the right and left."
+    },
+    "equivalent": {
+      "setupCue": "Start on your back with both shins horizontal in the air, thighs vertical.",
+      "executionCue": "Touch the ground with both heels at once. Lift the right knee back over the hip before lifting the left one.",
+      "jointAction": "Move both thighs away together and bring them back one at a time, right first."
+    },
+    "foil": {
+      "setupCue": "Lie face up with both hips and knees at right angles and feet off the floor.",
+      "executionCue": "Lower both heels together to tap the floor. Bring both legs back to the start simultaneously.",
+      "jointAction": "Both hips extend together and then flex together."
+    },
+    "relation": "synchronous versus sequential return"
+  },
+  {
+    "id": "P17",
+    "original": {
+      "setupCue": "Stand with a loop above both knees, feet hip width apart and legs straight.",
+      "executionCue": "Bend into a shallow squat. Stay low as you step right and bring the left foot across to restore your original stance width. Stand tall.",
+      "jointAction": "Maintain hip and knee flexion during both foot placements."
+    },
+    "equivalent": {
+      "setupCue": "Begin upright with a mini band around the lower thighs and the feet under the hips.",
+      "executionCue": "Lower a little, travel one stride to the right with the trailing leg following, then straighten once the feet are hip width apart.",
+      "jointAction": "Keep both knees bent through the outward step and the follow step."
+    },
+    "foil": {
+      "setupCue": "Stand with a loop above both knees, feet hip width apart and legs straight.",
+      "executionCue": "Bend into a shallow squat and stand tall. Keeping the knees straight, step right and bring the left foot across to restore your original stance width.",
+      "jointAction": "Complete hip and knee flexion and extension before both straight-legged foot placements."
+    },
+    "relation": "knee posture during lateral travel"
+  },
+  {
+    "id": "P18",
+    "original": {
+      "setupCue": "Stand with a light medicine ball in both hands in front of the chest.",
+      "executionCue": "Reach down toward the left hip, then sweep to the right above shoulder level. Hold high for two seconds before returning to the chest.",
+      "jointAction": "Pause at the end of upward rightward trunk rotation."
+    },
+    "equivalent": {
+      "setupCue": "Start upright, cradling a small weighted ball at the sternum.",
+      "executionCue": "Take it low to the left and carry it diagonally up to the right. Wait two seconds above the right shoulder and reset at center.",
+      "jointAction": "The static phase follows the turn up and to the right."
+    },
+    "foil": {
+      "setupCue": "Stand with a light medicine ball in both hands in front of the chest.",
+      "executionCue": "Reach down toward the left hip and hold low for two seconds. Sweep to the right above shoulder level and return directly to the chest.",
+      "jointAction": "Pause before beginning upward rightward trunk rotation."
+    },
+    "relation": "location of the loaded hold within a diagonal sweep"
+  },
+  {
+    "id": "P19",
+    "original": {
+      "setupCue": "Stand sideways beside a bench, right foot on the bench and left foot on the floor.",
+      "executionCue": "Push up through the right foot and lift the left knee in front of the hip. Step back down with the left foot, leaving the right foot on the bench.",
+      "jointAction": "The left hip flexes as the supporting right knee straightens."
+    },
+    "equivalent": {
+      "setupCue": "Begin with the bench on your right, right sole on top and left sole on the ground.",
+      "executionCue": "Stand on the elevated leg and drive the free thigh forward. Lower the left foot to the ground without moving the planted right foot.",
+      "jointAction": "Right knee extension accompanies forward movement of the left thigh."
+    },
+    "foil": {
+      "setupCue": "Stand sideways beside a bench, right foot on the bench and left foot on the floor.",
+      "executionCue": "Push up through the right foot and lift the left leg out to the side. Step back down with the left foot, leaving the right foot on the bench.",
+      "jointAction": "The left hip abducts as the supporting right knee straightens."
+    },
+    "relation": "direction of movement relative to a fixed support"
+  },
+  {
+    "id": "P20",
+    "original": {
+      "setupCue": "Sit with the right forearm on a table, palm up, holding a small weight beyond the edge. Rest the left hand under the right.",
+      "executionCue": "Use the left hand to help curl the right wrist up. Withdraw it and lower the weight with the right wrist alone, then reset.",
+      "jointAction": "Right wrist flexion is assisted and the return is unassisted."
+    },
+    "equivalent": {
+      "setupCue": "Begin seated with a light weight in the upturned right palm, forearm supported and hand overhanging the tabletop. Place the other hand underneath.",
+      "executionCue": "Help the loaded hand rise with your free palm, then remove that support for the controlled descent. Put the free hand back underneath.",
+      "jointAction": "Assist the upward wrist bend and let the right side control the downward phase independently."
+    },
+    "foil": {
+      "setupCue": "Sit with the right forearm on a table, palm up, holding a small weight beyond the edge. Rest the left hand under the right.",
+      "executionCue": "Withdraw the left hand and curl the right wrist up unaided. Put the left hand back under the right to help lower the weight.",
+      "jointAction": "Right wrist flexion is unassisted and the return is assisted."
+    },
+    "relation": "which phase receives manual assistance"
+  }
+]

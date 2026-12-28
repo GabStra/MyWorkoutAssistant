@@ -1,0 +1,74 @@
+[
+  {
+    "n": 63,
+    "category": "metadata",
+    "rootCause": "A global compatibility verdict overrides a specific muscle-role conflict.",
+    "evidence": "The torso stays still. The identity reader fixes the trunk and calls lowerBack a brace. The phase reader calls it a driver. The verifier quotes the still torso and calls stabilization compatible without resolving the primary label. publication.screen therefore releases the concern.",
+    "fix": "Check each primary role against the moving joint and load separately. A verifier must justify the disputed primary role, not just participation. Preserve intentional isometric targets. Suppressing all compatibility overrides also flags good row 291 and uncertain row 359.",
+    "confidence": "high"
+  },
+  {
+    "n": 89,
+    "category": "identity",
+    "rootCause": "The label and the physical program are never compared as independent claims.",
+    "evidence": "The solver specifies horizontal_press. The cue says to press while extending the elbow. Both independent readers identify a press. plan_evidence.name_conflicts checks selected name terms but never validates the converse program-to-title implication. No metadata proof was requested.",
+    "fix": "Extract the required action and invariant joints from the proposed title alone. Compare with the independently reconstructed loaded stroke before accepting the title. Rename from the validated program on clear conflict. A soft elbow bend alone does not establish active extension.",
+    "confidence": "high"
+  },
+  {
+    "n": 96,
+    "category": "metadata",
+    "rootCause": "The physical action catalogue assigns a coarse legacy target before any extraction.",
+    "evidence": "constraint_space.UPPER assigns scapula/protract to chest. The cue isolates shoulder blade translation with fixed elbows. The independent reader returns other as the only driver. project drops other and assess sees no contradiction. The audit identifies an unsupported primary label, not a physical impossibility.",
+    "fix": "Represent anatomical drivers separately from legacy display groups. Retain an unmapped driver and surface the loss before publishing a primary claim. Do not prohibit chest when a separate resisted shoulder or pressing action is present.",
+    "confidence": "high"
+  },
+  {
+    "n": 156,
+    "category": "metadata",
+    "rootCause": "A lossy target mapping is reinforced by inferred joint motion.",
+    "evidence": "The solver binds isolated scapular protraction to chest. The cue says to glide the shoulder blades without swinging the arms. The reader adds shoulder flexion and chest, so the existing brace and plane tests pass. The legacy taxonomy has no dedicated serratus target. The precision of the tag is at issue, not movement feasibility.",
+    "fix": "Derive the driver from the loaded joint and relative segment motion first. Preserve an unmapped target through legacy projection and review any unsupported substitute. Allow shoulder flexion if the upper arm actually changes angle relative to the scapula.",
+    "confidence": "high"
+  },
+  {
+    "n": 158,
+    "category": "metadata",
+    "rootCause": "A coarse solver target survives because the independent reader adds a second action.",
+    "evidence": "The flat-bench program specifies isolated scapular protraction and chest. The cue keeps both elbows straight and forbids an arm swing. The identity reader reports both protraction and shoulder flexion. The phase reader reports raising the load, which does not establish humeral motion. No dedicated serratus label exists.",
+    "fix": "Require relative joint displacement to infer a second mover. Keep anatomical intent when a legacy target cannot express it and identify proxy metadata as approximate. A true compound press can legitimately recruit chest and end in protraction.",
+    "confidence": "high"
+  },
+  {
+    "n": 261,
+    "category": "identity",
+    "rootCause": "Required accessory links are absent from the support consistency comparison.",
+    "evidence": "The linked bench is required, yet the proposal bearing is floor. Cues put the body on the floor, the reader reports floor support and the trace records foot_floor and hand_floor. Inferred support is absent, so movement_identity.assess never enters its bench-versus-floor check.",
+    "fix": "Compare required accessory capabilities against observed contact roles across setup and work. A floor-only plan with a required unused support warrants review or removal of the unused link and label. Feet on the floor alone are compatible with elevated shoulder support.",
+    "confidence": "high"
+  },
+  {
+    "n": 263,
+    "category": "identity",
+    "rootCause": "The required support is not reconciled with the observed load-bearing contacts.",
+    "evidence": "The proposal links a bench but records floor bearing. The forearm is on the floor and feet are stacked. The trace reports foot_floor and hand_floor, and the identity reader reports floor. Neither inferred support nor bench is declared, so no support proof is requested.",
+    "fix": "Require an actual role for each mandatory accessory including setup-only supports. Verify whether either bearing point uses it before calling a contradiction. A floor forearm with explicitly elevated feet remains valid.",
+    "confidence": "high"
+  },
+  {
+    "n": 283,
+    "category": "identity",
+    "rootCause": "The named movement has a terminal-state requirement missing from the program.",
+    "evidence": "The proposal stores a generic pattern and trunk and hip actions. Execution reverses at inversion. The trace gives raise, other, other with no representation of passage beyond the inverted state. The independent reader fixes the shoulder. The audit depends on the full conventional range implied by the name.",
+    "fix": "Compare title-derived ordered milestones with observed transitions and the reversal point. For an ambiguous endpoint, request review or a descriptive partial-range label. A deliberately named inversion or partial progression can correctly reverse there.",
+    "confidence": "medium"
+  },
+  {
+    "n": 369,
+    "category": "metadata",
+    "rootCause": "An unordered union of planes lets a competing interpretation mask the intended action.",
+    "evidence": "The proposal declares frontal shoulder abduction. The torso is prone with arms hanging, then the upper arms move outward to torso height. The reader reports both horizontal abduction and abduction. Their transverse and frontal plane union intersects the claim, so assess does not request verification. Endpoint shorthand allows some uncertainty about the exact path.",
+    "fix": "Use torso-relative start and end segment directions for each joint and phase. Separate alternative readings from sequential actions and verify a competing plane before clearing a claim. A genuine multiplanar sweep can legitimately include both planes.",
+    "confidence": "medium"
+  }
+]

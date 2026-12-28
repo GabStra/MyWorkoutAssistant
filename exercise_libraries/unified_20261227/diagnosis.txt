@@ -1,0 +1,53 @@
+Prior -> current by name Counter({('ok', 'ok'): 25, ('ok', 'issue'): 9, ('issue', 'ok'): 8, ('ok', 'uncertain'): 7, ('issue', 'uncertain'): 5, ('uncertain', 'ok'): 4, ('uncertain', 'issue'): 3, ('issue', None): 3, ('uncertain', 'uncertain'): 2, ('uncertain', None): 2, ('ok', None): 1, (None, 'uncertain'): 1, (None, 'ok'): 1, ('issue', 'issue'): 1})
+Scope | raw available offered selected rendered kept | patterns offered selected kept | ceiling at same selection count
+Accessory 41 21 21 10 7 7 7 6 5 7
+Barbell 53 49 49 15 10 10 7 7 5 7
+Dumbbell Pair 75 71 71 10 7 7 8 3 2 8
+Weight Vest 50 17 17 10 3 3 7 7 3 7
+Weighted hanging straight-arm pulldown errors per read [1, 1] -> [1, 3]
+Weighted pull-up errors per read [1, 1] -> [1, 2]
+Weighted Nordic hamstring curl errors per read [6, 3] -> [5, 3]
+Weighted split squat errors per read [2, 0] -> [1, 0]
+Weighted hip hinge errors per read [4, 0] -> [3, 0]
+Weighted ring straight-arm pull errors per read [3, 3] -> [3, 3]
+Weighted ring pull-up errors per read [2, 3] -> [2, 3]
+Cable 432 189 80 10 9 9 11 6 5 10
+Dumbbell 197 121 80 28 12 11 8 6 4 8
+Spin Bike 2 2 2 1 1 1 1 1 1 1
+Total 850 470 320 84 49 48 49 36 25 48
+Counter({'not_selected': 236, 'rendered': 49, 'review': 15, 'novelty': 7, 'rendering': 7, 'reject': 6})
+result equipment-pattern pairs 45
+Pedal positions Counter({'seated': 8, 'standing': 1})
+solver equipment-pattern pairs 25
+Pedal positions Counter({'seated': 1})
+Accessory anti_extension {}
+Accessory flexion {}
+Accessory horizontal_press {}
+Accessory row {}
+Barbell horizontal_press {'rendering': 1, 'review': 1, 'not_selected': 1}
+Barbell lunge {'review': 1, 'not_selected': 1}
+Dumbbell Pair carry {'not_selected': 1}
+Dumbbell Pair hinge {'not_selected': 4}
+Dumbbell Pair horizontal_press {'not_selected': 3}
+Dumbbell Pair lunge {'not_selected': 4}
+Dumbbell Pair row {'review': 1, 'not_selected': 2}
+Weight Vest anti_extension {}
+Weight Vest hinge {'review': 1, 'not_selected': 1}
+Weight Vest horizontal_press {}
+Weight Vest locomotion {}
+Weight Vest lunge {'review': 1}
+Weight Vest row {}
+Weight Vest vertical_press {}
+Weight Vest vertical_pull {'review': 2}
+Cable anti_rotation {'not_selected': 2}
+Cable hinge {'not_selected': 3}
+Cable lunge {'not_selected': 2}
+Cable rotation {'not_selected': 3}
+Dumbbell carry {'rendered': 1}
+Dumbbell hinge {'not_selected': 7}
+Dumbbell other {}
+Dumbbell vertical_press {'not_selected': 7}
+Broad pairs absent in solver Counter({'no offer': 10, 'not selected': 10, 'downstream': 7})
+set() absent before selection ['anti_extension', 'flexion', 'horizontal_press', 'row'] lost before offer []
+{'e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0'} absent before selection ['anti_extension', 'horizontal_press', 'locomotion', 'row', 'vertical_press'] lost before offer []
+{'f145a180-eaae-4fe1-b7b4-5527ec8adb04'} absent before selection ['other'] lost before offer []

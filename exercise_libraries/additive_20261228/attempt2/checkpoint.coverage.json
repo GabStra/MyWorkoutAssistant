@@ -1,0 +1,2707 @@
+{
+  "structuredDiscovery": true,
+  "catalogueEnabled": true,
+  "catalogueMatches": [
+    {
+      "name": "Barbell Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell deadlift",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Sumo Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell sumo deadlift",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Bent-Over Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell bent-over row",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Pendlay Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell pendlay row",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Power Clean",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell power clean",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Clean",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell clean",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell romanian deadlift",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Stiff-Legged Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell stiff-legged deadlift",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Glute Bridge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell glute bridge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Floor Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell floor press",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Reverse Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell reverse curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Shrug",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell shrug",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Overhead Triceps Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell overhead triceps extension",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Back Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell back squat",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Front Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell front squat",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell overhead press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Good Morning",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell good morning",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Split Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell split squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Reverse Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell reverse lunge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell bench press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH",
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Close-Grip Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell close-grip bench press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH",
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Incline Barbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell incline bench press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "INCLINE_BENCH",
+        "RACKED_BAR_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Hip Thrust",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell hip thrust",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Skull Crusher",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell skull crusher",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Bent-Over Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell bent-over row",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Dumbbell Front Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell front squat",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Dumbbell Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell deadlift",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Dumbbell Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell romanian deadlift",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Dumbbell Push Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell push press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Dumbbell Floor Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell floor press",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Reverse Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell reverse lunge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Split Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell split squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Walking Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell walking lunge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Lateral Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell lateral lunge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Lateral Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell lateral raise",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Front Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell front raise",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Rear Delt Fly",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell rear delt fly",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Biceps Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell bicep curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Hammer Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell hammer curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Reverse Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell reverse curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Shrug",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell shrug",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Calf Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell calf raise",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell bench press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Dumbbell Bulgarian Split Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell bulgarian split squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Hip Thrust",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell hip thrust",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Fly",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell fly",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Skull Crusher",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell skull crusher",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Incline Dumbbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell incline bench press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Dumbbell Incline Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell incline row",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Dumbbell Incline Fly",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell incline fly",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Incline Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell incline curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+          "quantity": 2
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Goblet Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "goblet squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell deadlift",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell romanian deadlift",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Reverse Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell reverse lunge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Split Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell split squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Lateral Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell lateral lunge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Floor Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm dumbbell floor press",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm dumbbell overhead press",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Leg Dumbbell Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-leg dumbbell romanian deadlift",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Turkish Get-Up",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell turkish get-up",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm dumbbell curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Hammer Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm dumbbell hammer curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Lateral Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell lateral raise",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Front Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell front raise",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Side Bend",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell side bend",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Overhead Triceps Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell overhead triceps extension",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Triceps Kickback",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm dumbbell triceps kickback",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm dumbbell row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Dumbbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm dumbbell bench press",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Bulgarian Split Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell bulgarian split squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Hip Thrust",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell hip thrust",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Dumbbell Pullover",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "dumbbell pullover",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Single-Arm Incline Dumbbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "single-arm dumbbell incline bench press",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "INCLINE_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Rope Pushdown",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable rope pushdown",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Crunch",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable crunch",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Straight Arm Pulldown",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable straight arm pulldown",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Face Pull",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable face pull",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Pallof Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable pallof press",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Pull-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 100.0,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "pull-up",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "PULL_UP_BAR"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Chin-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 100.0,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "chin-up",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "PULL_UP_BAR"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Hanging Knee Raise",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 35.0,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "hanging knee raise",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "PULL_UP_BAR"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Hanging Leg Raise",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 45.0,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "hanging leg raise",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "PULL_UP_BAR"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Ring Pull-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 100.0,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "ring pull-up",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Ring Chin-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 100.0,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "ring chin-up",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Ring Dip",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 100.0,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "ring dip",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Ring Row",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 60.0,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "ring row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Ring Push-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 70.0,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "ring push-up",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Elevated Ring Row",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 85.0,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b",
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "elevated ring row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "GYMNASTIC_RINGS",
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Incline Push-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 55.0,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "incline push-up",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Bulgarian Split Squat",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 75.0,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "bulgarian split squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Bench Dip",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 75.0,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "bench dip",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Nordic Hamstring Curl",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 65.0,
+      "requiredAccessoryEquipmentIds": [
+        "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "nordic hamstring curl",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Ab Wheel Rollout",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 55.0,
+      "requiredAccessoryEquipmentIds": [
+        "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT",
+      "movementKey": "ab wheel rollout",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "CORE_ROLLER"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Squat",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 100.0,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted vest squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Reverse Lunge",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 100.0,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted vest reverse lunge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Push-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 64.0,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted vest push-up",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Pull-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 100.0,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted vest pull-up",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "PULL_UP_BAR"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Weighted Vest Ring Dip",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 100.0,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted vest ring dip",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Weighted Vest Ring Row",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 64.0,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted vest ring row",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Vest Ring Push-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 64.0,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted vest ring push-up",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "GYMNASTIC_RINGS"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "860fedac-30a1-40fa-bfff-269484fa246b",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    }
+  ],
+  "catalogueExclusions": [
+    {
+      "name": "Cable Hammer Curl",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE with LOW_PULLEY + ROPE_ATTACHMENT"
+      ]
+    },
+    {
+      "name": "Cable Pull-Through",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE with LOW_PULLEY + ROPE_ATTACHMENT"
+      ]
+    },
+    {
+      "name": "Cable Lateral Raise",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE with LOW_PULLEY + SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "name": "Cable Front Raise",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE with LOW_PULLEY + SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "name": "Cable Bicep Curl",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE with LOW_PULLEY + SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "name": "Cable Pulldown",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE with HIGH_PULLEY + WIDE_BAR_ATTACHMENT"
+      ]
+    },
+    {
+      "name": "Cable Reverse Curl",
+      "primary": "PLATELOADEDCABLE",
+      "missing": [
+        "PLATELOADEDCABLE with LOW_PULLEY + STRAIGHT_BAR_ATTACHMENT"
+      ]
+    }
+  ],
+  "inventoryScopes": [],
+  "filtered": [
+    "Single-Dumbbell Bulgarian Split Squat: catalogue alias of Dumbbell Bulgarian Split Squat",
+    "Single-Dumbbell Deadlift: catalogue alias of Dumbbell Deadlift",
+    "Single-Dumbbell Lateral Lunge: catalogue alias of Dumbbell Lateral Lunge",
+    "Single-Dumbbell Romanian Deadlift: catalogue alias of Dumbbell Romanian Deadlift",
+    "Single-Dumbbell Split Squat: catalogue alias of Dumbbell Split Squat"
+  ],
+  "capped": [],
+  "update": {
+    "retained": [
+      "8f3774f8-b14b-585a-a4cd-920525380030",
+      "9824bb25-4674-5fb4-a449-3b5ff017d71c",
+      "d48ece7b-9e5e-56a0-bd18-85d6cb2a2922",
+      "dfda3127-187a-577b-a5d2-b81c502e27e0",
+      "c4ac43d8-9867-598c-9445-19afaedf8abe",
+      "c14f555b-4288-57f2-8ea9-d680a20a15e5",
+      "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+      "f81fe880-37cb-59bd-ad8e-42130833e0a4",
+      "f3f348ec-c800-5fb6-beb9-6f2d1173ebeb",
+      "bc095e45-b949-57d3-aa8d-b3235a575ff1",
+      "f895cb71-9ebf-5248-a186-a484fa087f9d",
+      "9425385b-a1fe-57d3-b108-203dbc9491b5",
+      "fe87940d-089b-522a-a1a7-f79adea03b9c",
+      "63ff6397-3750-51e6-aee1-014ab41176f4",
+      "c4ec5a7d-2fee-5283-8eae-efe11f63262b",
+      "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+      "8ff8191a-6612-50ce-b56b-f246cee5adeb",
+      "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+      "e748a3ed-02ae-5bd5-8a44-85f8be69f68c",
+      "efa72a97-f7aa-5b2c-9232-3d966ecee67e",
+      "096eeeaa-50ce-574c-a1d5-45e0b89bb5a6",
+      "7d17ea69-484c-5e1a-8951-7628051f028a",
+      "2fc73dcd-2b09-5fad-b474-9814087b0870",
+      "b95b909b-21e6-5407-b9be-6f0ce8d5c306",
+      "eb394730-6df7-5cd4-ad18-f69ade45bbbc",
+      "8d1eb1d6-9acc-564f-bfb9-7c9e918ab3d0",
+      "e79641ae-0dfa-556f-a86f-c6b0ccc98891",
+      "4c2a8ef5-2ffd-5140-a384-58016c830edc",
+      "b9924762-cef6-52a3-8ec9-051517076edc",
+      "419bdf0d-cdd6-5a19-814f-1834ba66bc59",
+      "3d291227-2b73-5cbd-bc25-facf9814049d",
+      "853602ed-f15b-5bb8-8743-3d48f8382516",
+      "8600a516-939d-553b-8af2-19ee6d9ca23f",
+      "a9291cac-2f94-543e-ade2-b12897c5c1e2",
+      "9b615e89-2c78-59e7-b465-19786e1cfc5a",
+      "1d96cf74-0224-5edb-a624-19bd372a4e74",
+      "e4d4305d-c2f0-507c-aa71-d0c2fa2e8b5a",
+      "c02de53b-b400-5b49-8828-c1a9ccaacd46",
+      "fe15d2d6-639a-536c-ae2c-f3e7ee4f801a",
+      "81383f3d-353e-54dd-8906-c16cdc92d9d1",
+      "af488d28-07d9-587b-babb-3a3c33007802",
+      "0c7a41b4-874e-5da2-b94f-5fe926123eb6",
+      "2998f5b3-9f08-56a5-b7ed-1dcd5df33f2b",
+      "6f0afa8e-9bcd-5c9c-b596-a489e21e82b6",
+      "2af85c9a-ee11-5fb2-a71f-d7cb8f0de200",
+      "f937cbac-c88d-5bf9-b72b-2bc2d086f784",
+      "dbdfe697-8627-5992-9323-c25455d5cc0e",
+      "5ae95ac2-c7b0-5f14-a42e-95fc75c28c37",
+      "7fad1963-47c4-5dd5-a7ef-59de5825d9f4",
+      "5935470d-b9f3-5745-b092-1b74f7248cc6",
+      "0c95e248-c5bd-5c57-b0c4-951a0701b89f",
+      "01e914ca-06b4-56e7-9d28-9f6503778c33",
+      "87ca641a-f3b9-553d-b83b-363eddd7085f",
+      "5f741d31-eb75-5945-81cc-c7b6524620c1",
+      "d28d0b37-080d-522d-8775-f0f6408a59b6",
+      "a11f1539-819a-5c86-bdb9-208e219e3430",
+      "34df76d4-9ed2-5a0d-a8ef-a9f8a0b6e4f9",
+      "c4592f5b-252d-5322-9e3a-c58784216e0b",
+      "7848cdef-ebd9-5d97-85d3-12f4092d0f0d",
+      "5a66d8de-93e2-5f68-90e9-94b34834ec82",
+      "a411a5e4-b535-5ad9-b738-902d23b60ea1",
+      "2e158e39-1c7e-5691-8ac2-cf6e8226e304",
+      "dcc563a8-071c-5394-97ad-1fcc4099b1bd",
+      "f941b4db-ffb8-5694-a81d-c6e73c36fec7",
+      "2b2b4846-1577-5c24-91db-57ea6f7d955e",
+      "37e37309-5f47-5fb0-897e-9b3740bd9d00",
+      "33d1391d-867a-545e-81b2-c7fe57134887",
+      "8de092d3-b561-5728-9d0f-08dabb7a2717",
+      "4603c6b4-9b41-559c-9df0-dc50dd1bd9d2",
+      "04852e79-4ba5-5e95-8a08-1d6d5f69d967",
+      "ba5bcb01-c166-543b-a7a3-17fb9822e281",
+      "4e4b47fd-894e-587d-b9d7-a6851f5945c6",
+      "f0c3410e-a83b-5282-959b-d2598be32659",
+      "1cf9173d-60ef-56a1-af5c-d4da9a6b0c4e",
+      "6eeb435d-fa46-56d4-bdeb-46bf722e7880",
+      "0de708c2-fdc6-582a-9f31-799c929a966d",
+      "1469c32c-f7dc-5210-9084-9611e19e6095",
+      "822b8bea-7e36-5e55-9b4c-3a8200e084af",
+      "3872c112-40cb-56da-aa4c-5230e7b47a0f",
+      "b7833c17-b91f-534d-967c-95d587b88215",
+      "7f45be32-a80a-582e-8e48-99010980be0f",
+      "ba923bdf-7782-5410-b3bf-faa6f9729dc6",
+      "7b8c12d7-4fee-5ec0-90ff-40dd1f95a791",
+      "5efc5431-2ba9-50de-a63e-1414783c76e2",
+      "e0e3776a-9f28-5bde-aa15-0f612944da40",
+      "ff0cc0f0-383f-500d-b4d9-06a47427d55c",
+      "83b21050-0130-5eeb-b6fa-3846a7b04245",
+      "7a7c2f49-599b-5419-b3d9-82bd211ad667",
+      "a319e5c1-8585-572e-93cc-d76c195133a4",
+      "4ec16e86-c0ab-5fcf-803a-d2b068593340",
+      "3f7d86f9-eaf9-5c16-8c9e-03216116fa8d",
+      "cc6b9f2c-27f7-5249-a8dc-73df82087fc8",
+      "f9075a64-2b87-57ce-958e-f3acf96a5d35",
+      "ffa2bf56-5049-54fb-b1c7-75b362aa7ea1",
+      "72d03cfb-73e0-5e2c-af43-e4bd42409d09",
+      "90f54e69-612a-5ff2-a767-5a5679cced84",
+      "7a677d39-f4d3-55a9-9de3-4360201c0036",
+      "5ac24960-513a-5f58-9856-68fb00d2b62e",
+      "c9ef19e2-a1cc-5436-87d9-3c088f7952fe",
+      "5899d1dd-fc16-53ec-88b4-4127f86902d8",
+      "df397a68-57bf-5b8d-b17b-a8604c52b78b",
+      "8c0b164a-08fb-5e48-bc22-19f86bb74bcf",
+      "36c06cff-959b-5345-a2ee-5e77479b267e",
+      "7d40e02e-595f-5bab-a603-191ea85cf7b2",
+      "357931a5-0add-5b8c-9fdc-442185c4a766",
+      "052d0fa6-50bb-5dc4-98f3-267d587665f8",
+      "22d617dc-4e37-510a-b356-6f0017b880c0",
+      "00639b23-bbf1-5c75-99f3-e1f0f723a8d7",
+      "3587afed-8596-5d3e-8b1d-ec9bb3bbddbb",
+      "d71151b5-e7fa-5317-95b8-a8d8c8fc081b",
+      "a0b73509-3da9-57c4-bb5d-99309cefbb48",
+      "78e6adf7-bc1a-59d1-9811-7dad4fd39021",
+      "a86b8a15-b4ed-533f-9036-6f806311ce5e",
+      "1e53db1f-fb0c-5826-a27e-fcdc1c5fbd37",
+      "c547ede2-5422-5b85-a2cd-5702104c6c49",
+      "cd60b39f-0d82-5d3f-8899-5f171d5b81d7",
+      "b1b54e5e-9be1-5d07-829a-23e94bfac392",
+      "b140665d-0372-54e2-b77d-98df6efcabfd",
+      "16608df1-1a48-5491-82e6-d7d6a5ad5fb9",
+      "dd9ad448-63e6-5a56-8441-2b8fa8473afd",
+      "eaab1254-b288-583e-aa4e-5bb5323732d6",
+      "89de8f96-a3fc-56a3-a05e-00af0ff8a86c",
+      "ab86ee9b-60db-5524-85bb-4173a14bad9c",
+      "7f9c11f3-6f65-56c9-a0c9-c59f34bb9597",
+      "c899563b-5ff8-51a0-b11d-d40084644d60",
+      "13403b29-79ba-52c1-9799-e45bf4e108ca",
+      "34cc3c71-0d9f-5644-a49d-c6c72a78e5d3",
+      "67479744-4556-5590-9d67-3764fd934b0d",
+      "0f5b9001-7e5b-5588-888f-6781ee33a25f",
+      "3f44da01-e928-5a61-b7ef-ae515f03ceda",
+      "65fc3bf7-7fb3-5896-ba23-1c9606e03ab6",
+      "82197050-fb95-5a07-ba3a-7b9d7ae97722",
+      "f91a3eaf-6813-56a8-916c-b9d2cfed16ab",
+      "05accf28-56b0-5f2c-a30f-de23f81c5803",
+      "ad9a550d-081c-5cf1-a9ca-c6d63bd0c75e",
+      "4587f8f6-3e72-5eb2-bcc7-1a0399e322f0",
+      "4a7f0ff4-9819-5584-8c90-6a99e979d8b5",
+      "d098ae56-f5da-55a6-bec9-cb78682207d1",
+      "9345a46d-4991-58d2-9d17-74a2b874764e",
+      "7c97cb7d-7572-56ff-abfa-7d7beb86880e",
+      "86878d4d-9a7e-57ee-bf02-8b1d13ed8d46",
+      "f7907253-1e40-53ac-910e-4911795f81e9",
+      "bfca187f-4528-57fc-8488-eb50961e25e0",
+      "a7fcd388-e91a-580f-a767-cc100ebfb322",
+      "01df43cd-01ba-5dba-b212-5b045b37ce30"
+    ],
+    "unavailable": [],
+    "needsReview": [],
+    "matched": [],
+    "added": []
+  },
+  "reviewMode": "isolated",
+  "resumedDiscovery": true,
+  "normalizedMatches": [],
+  "generationFailures": [],
+  "physicalPlans": {},
+  "equipmentFlags": [],
+  "error": "Discovery checkpoint no longer passes current selection checks"
+}

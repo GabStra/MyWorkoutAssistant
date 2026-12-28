@@ -1,0 +1,171 @@
+{
+  "baseline": {
+    "D01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D07": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "D08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D09": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "D10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "D12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "D01": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "D02": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Pull yourself forward to the handles, elbows tracking back.",
+        "right": "Elbows flex and extend without shoulder movement.",
+        "reason": "Left has the upper arms move backward as the elbows flex during the pull; right explicitly says elbows flex and extend without shoulder movement, so the shoulder/arm action differs in the pulling phase."
+      }
+    },
+    "D03": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "D04": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "tuck bent elbows at the sides",
+        "right": "with straight arms reaching forward",
+        "reason": "The descriptions specify different starting elbow angles for the same cable exercise: bent elbows versus straight arms. The left uses elbow extension/flexion, while the right specifies fixed elbows and shoulder movement."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Straighten both arms toward the floor and slowly bend them again without moving the upper arms. The elbows extend and flex.",
+        "right": "Sweep the arms down to the thighs from the shoulders and return with the elbows still straight.",
+        "reason": "Left explicitly flexes and extends the elbows; right keeps elbows straight and moves at the shoulders. Same actor, side, and phase, but a material joint-motion difference."
+      }
+    },
+    "D05": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "D06": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "D07": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "verdict": "different",
+        "left": "Rest on your left side with straight legs stacked.",
+        "right": "Lie on the left side with the right knee bent",
+        "reason": "Both specify left-side lying, but left starts with straight legs stacked, while right starts with the right knee bent; this is an explicit knee-angle difference for the same starting position."
+      }
+    },
+    "D08": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "knees straight",
+        "right": "hold a deep knee bend",
+        "reason": "Left specifies straight knees throughout, while right specifies a deep knee bend held throughout; both use heels moving on a step with heels free and ankle plantarflexion/dorsiflexion. The knee position is materially different."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "legs extended",
+        "right": "hold a deep knee bend",
+        "reason": "Both hold the heels free and move ankles through plantarflexion and dorsiflexion, but the left requires extended knees throughout while the right requires a bent-knee position throughout."
+      }
+    },
+    "D09": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "D10": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Stand with both palms pressed together in front of the sternum, holding a cable handle anchored to the left. Reach both hands straight ahead and pull them back without turning the torso.",
+        "right": "Rotate the chest to the right, taking the grip with you, then turn back. Keep the elbows straight.",
+        "reason": "Left explicitly has no torso rotation and elbow flexion/extension; right explicitly rotates the chest while keeping elbows straight. Same trunk-resistance phase, different movement pattern."
+      },
+      "transferred": null
+    },
+    "D11": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Sweep the straight arms out to the sides until they line up with the shoulders",
+        "right": "Lift the straight arms forward toward the head to form a Y",
+        "reason": "Both start prone with weights under shoulders and straight arms, but left moves arms laterally to shoulder level, while right moves them forward/overhead, a material difference in arm travel."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Raise the weights sideways into a T",
+        "right": "Lift the straight arms forward toward the head to form a Y",
+        "reason": "Both start prone with straight arms, but the left raises the arms laterally to a T, while the right lifts them forward/overhead to a Y. This is a material difference in arm travel during the effort."
+      }
+    },
+    "D12": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    }
+  }
+}

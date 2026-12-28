@@ -1,0 +1,692 @@
+{
+  "baseline": {
+    "W01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "W20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "W01": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Without lifting the elbow, turn the palm up and come back to neutral.",
+        "right": "Without lifting the elbow, turn the palm down and come back to neutral.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "direction",
+        "event": "The right palm turns up while the right elbow stays fixed, then returns to neutral.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right palm turns up while the right elbow stays fixed, then returns to neutral. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Keep the elbow down as you roll the handle until your palm faces the ceiling.",
+        "right": "Without lifting the elbow, turn the palm down and come back to neutral.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "direction",
+        "event": "The right forearm rotates from the starting handle position to a palm-up endpoint during the roll.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right forearm rotates from the starting handle position to a palm-up endpoint during the roll. (required vs excluded)",
+        "change": "reversed"
+      }
+    },
+    "W02": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand with a band under both feet, one end in each hand and arms hanging by your sides. Keeping the upper arms against the ribs, curl the hands toward the shoulders, then lower.",
+        "right": "Stand with a band under both feet, one end in each hand and arms hanging by your sides. Keep the elbows straight as you raise both arms forward to shoulder height, then lower.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "joint",
+        "event": "The elbows flex to curl the hands toward the shoulders, whereas the right keeps the elbows straight while raising the arms forward to shoulder height.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The elbows flex to curl the hands toward the shoulders, whereas the right keeps the elbows straight while raising the arms forward to shoulder height. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Leave both elbows beside your waist as you bend them to draw the grips up to shoulder level.",
+        "right": "Keep the elbows straight as you raise both arms forward to shoulder height, then lower.",
+        "actor": "elbow",
+        "phase": "effort",
+        "axis": "joint",
+        "event": "During the upward reach to shoulder height, the elbows bend from beside the waist rather than remain straight.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the upward reach to shoulder height, the elbows bend from beside the waist rather than remain straight. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "W03": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Keep the right foot planted. Sweep the left leg out to the side and back in without tipping the trunk.",
+        "right": "Keep the left foot planted. Sweep the right leg out to the side and back in without tipping the trunk.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "support",
+        "event": "The left leg sweeps out to the side and back in while the right foot stays planted as support.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left leg sweeps out to the side and back in while the right foot stays planted as support. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Balance on the right leg and take the other foot straight out to your left. Bring it home while staying upright.",
+        "right": "Keep the left foot planted. Sweep the right leg out to the side and back in without tipping the trunk.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The supporting foot is the right foot while the other leg travels out to the left.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The supporting foot is the right foot while the other leg travels out to the left. (required vs excluded)",
+        "frames": [
+          {
+            "quote": "Balance on the right leg and take the other foot straight out to your left.",
+            "moving": "leg",
+            "fixed": "leg",
+            "movingSide": "left",
+            "fixedSide": "right",
+            "reference": "forward",
+            "direction": "left",
+            "distance": "unknown"
+          },
+          {
+            "quote": "Sweep the right leg out to the side and back in without tipping the trunk.",
+            "moving": "leg",
+            "fixed": "foot",
+            "movingSide": "right",
+            "fixedSide": "left",
+            "reference": "forward",
+            "direction": "right",
+            "distance": "unknown"
+          }
+        ],
+        "change": "substituted"
+      }
+    },
+    "W04": {
+      "falseVeto": null,
+      "detected": {
+        "left": "hold at the top for two seconds",
+        "right": "lower fully without pausing at the top. Wait two seconds at the bottom before repeating",
+        "actor": "arm",
+        "phase": "hold",
+        "axis": "timing",
+        "event": "The hold occurs at the top before lowering, and the repeat follows immediately after lowering.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hold occurs at the top before lowering, and the repeat follows immediately after lowering. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Wait for a count of two seconds here before going all the way down and starting straight back up.",
+        "right": "Curl both weights together and lower fully without pausing at the top. Wait two seconds at the bottom before repeating.",
+        "actor": "arm",
+        "phase": "hold",
+        "axis": "timing",
+        "event": "Pause for two seconds at the top of the curl before lowering, with no pause at the bottom.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Pause for two seconds at the top of the curl before lowering, with no pause at the bottom. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "W05": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "left": "Send the two weights toward the ceiling in unison until your arms straighten.",
+        "right": "Press one bell straight up and lower it while the other stays at chest level.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "timing",
+        "event": "Both weights move upward together, so the two bells rise in unison rather than one at a time.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both weights move upward together, so the two bells rise in unison rather than one at a time. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "W06": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Keep the palms down and lift both knees an inch off the floor. Hold the back level, then set the knees down.",
+        "right": "Keep the knees down and lift the right hand an inch off the floor. Hold the back level, then set the hand down.",
+        "actor": "load",
+        "phase": "effort",
+        "axis": "contact",
+        "event": "During the hold after the lift, both knees are off the floor while the palms stay down.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the hold after the lift, both knees are off the floor while the palms stay down. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Press through the hands and toes to hover your knees just clear of the ground.",
+        "right": "Keep the knees down and lift the right hand an inch off the floor.",
+        "actor": "knee",
+        "phase": "effort",
+        "axis": "support",
+        "event": "The knees lift clear of the ground during the effort rather than remaining down.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The knees lift clear of the ground during the effort rather than remaining down. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "W07": {
+      "falseVeto": null,
+      "detected": {
+        "left": "sweep the weights out to either side until level with your shoulders",
+        "right": "sweep the weights straight ahead until level with your shoulders",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The weights travel out to either side rather than straight ahead, ending level with the shoulders.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The weights travel out to either side rather than straight ahead, ending level with the shoulders. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Keep a slight bend in each arm while opening them like wings to form a T.",
+        "right": "With softly bent elbows, sweep the weights straight ahead until level with your shoulders, then lower.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The arms travel out to the sides, opening the weights like wings into a T shape.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The arms travel out to the sides, opening the weights like wings into a T shape. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "W08": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stay at this depth for twenty seconds without moving your hips or knees.",
+        "right": "Repeatedly slide up until the legs are almost straight and back to the starting depth for twenty seconds.",
+        "actor": "knee",
+        "phase": "hold",
+        "axis": "posture",
+        "event": "Keep the knees bent at the same depth and do not move them for twenty seconds.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Keep the knees bent at the same depth and do not move them for twenty seconds. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Maintain the seated shape for 20 seconds. Do not slide up or down.",
+        "right": "Repeatedly slide up until the legs are almost straight and back to the starting depth for twenty seconds.",
+        "actor": "leg",
+        "phase": "throughout",
+        "axis": "travel",
+        "event": "The legs remain fixed in the bent seated position for the full 20 seconds, with no upward sliding toward straight.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The legs remain fixed in the bent seated position for the full 20 seconds, with no upward sliding toward straight. (required vs excluded)",
+        "change": "reversed"
+      }
+    },
+    "W09": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Keeping the pelvis facing ahead, rotate the ribs left, then unwind to centre.",
+        "right": "Keeping the pelvis facing ahead, rotate the ribs right toward the stack, then unwind to centre.",
+        "actor": "trunk",
+        "phase": "effort",
+        "axis": "direction",
+        "event": "The ribs rotate left on the effort while the pelvis stays facing ahead.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The ribs rotate left on the effort while the pelvis stays facing ahead. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": null
+    },
+    "W10": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Pull the ends to your lower ribs with elbows close to your waist.",
+        "right": "Pull the ends up toward your cheeks with elbows flared at shoulder height.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "endpoint",
+        "event": "The hands end at the lower ribs while the elbows remain close to the waist.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hands end at the lower ribs while the elbows remain close to the waist. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Take a tall seat in front of the low cable, reaching for both strands with straight arms. Draw the rope to the bottom of your rib cage, skimming your sides with your elbows. Let the arms lengthen again.",
+        "right": "Sit facing a low pulley with a rope in both hands and arms extended. Stay upright. Pull the ends up toward your cheeks with elbows flared at shoulder height. Reach forward again.",
+        "actor": "load",
+        "phase": "effort",
+        "axis": "endpoint",
+        "event": "During the pull, the rope ends are drawn to the bottom of the rib cage.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the pull, the rope ends are drawn to the bottom of the rib cage. (required vs excluded)",
+        "change": "reversed"
+      }
+    },
+    "W11": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Straighten your left knee to lift that foot clear before raising your hips.",
+        "right": "At the top straighten the left knee, replace that foot, then lower your hips on both feet.",
+        "actor": "leg",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The left knee straightens and the left foot lifts clear before the hips rise.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left knee straightens and the left foot lifts clear before the hips rise. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "First extend the left leg off the ground.",
+        "right": "Raise your hips with both feet planted.",
+        "actor": "load",
+        "phase": "effort",
+        "axis": "support",
+        "event": "The left leg is off the ground before the hips are raised.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left leg is off the ground before the hips are raised. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "W12": {
+      "falseVeto": null,
+      "detected": {
+        "left": "then lower until the heels hang below the step before rising again.",
+        "right": "then lower only to step level. Reverse without letting the heels drop below it.",
+        "actor": "foot",
+        "phase": "return",
+        "axis": "range",
+        "event": "The heels lower below the step edge before rising again.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The heels lower below the step edge before rising again. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Lift both heels high and descend through the starting level into a calf stretch below the stair. Reverse there.",
+        "right": "Rise onto the balls of your feet, then lower only to step level. Reverse without letting the heels drop below it.",
+        "actor": "foot",
+        "phase": "return",
+        "axis": "endpoint",
+        "event": "The heels descend below the initial step level before reversing.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The heels descend below the initial step level before reversing. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "W13": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Keep that bend constant and open the arms wide in an arc to chest level.",
+        "right": "Bend both elbows deeply to lower the weights beside the chest with forearms vertical.",
+        "actor": "elbow",
+        "phase": "effort",
+        "axis": "joint",
+        "event": "The elbows maintain the same slight bend during lowering instead of bending deeply to lower the weights.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The elbows maintain the same slight bend during lowering instead of bending deeply to lower the weights. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "W14": {
+      "falseVeto": null,
+      "detected": {
+        "left": "roll the pelvis toward the ribs so your tailbone clears the mat. Lower slowly.",
+        "right": "Keep the pelvis down and curl the shoulders off the mat toward your knees. Lower slowly.",
+        "actor": "pelvis",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The pelvis lifts toward the ribs so the tailbone clears the mat, and the pelvis does not remain down.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The pelvis lifts toward the ribs so the tailbone clears the mat, and the pelvis does not remain down. (required vs excluded)",
+        "frames": [
+          {
+            "quote": "roll the pelvis toward the ribs so your tailbone clears the mat",
+            "moving": "pelvis",
+            "fixed": "trunk",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "unknown",
+            "direction": "forward",
+            "distance": "unknown"
+          },
+          {
+            "quote": "curl the shoulders off the mat toward your knees",
+            "moving": "shoulder",
+            "fixed": "pelvis",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "unknown",
+            "direction": "forward",
+            "distance": "unknown"
+          }
+        ],
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Balance your legs in tabletop while lying on your back with your hands beside you. Leave the shoulder blades on the floor. Curl the bottom of your spine off the mat by drawing your belt line toward your chest, then roll back down.",
+        "right": "Lie face up with hips and knees at right angles, shins parallel to the floor and arms by your sides. Keep the pelvis down and curl the shoulders off the mat toward your knees. Lower slowly.",
+        "actor": "trunk",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The shoulder blades stay on the floor while the bottom of the spine curls off the mat, the reverse of the right side where the pelvis stays down as the shoulders curl off the mat.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The shoulder blades stay on the floor while the bottom of the spine curls off the mat, the reverse of the right side where the pelvis stays down as the shoulders curl off the mat. (required vs excluded)",
+        "frames": [
+          {
+            "quote": "Curl the bottom of your spine off the mat by drawing your belt line toward your chest, then roll back down.",
+            "moving": "pelvis",
+            "fixed": "upper_back",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "unknown",
+            "direction": "unknown",
+            "distance": "unknown"
+          },
+          {
+            "quote": "curl the shoulders off the mat toward your knees",
+            "moving": "shoulder",
+            "fixed": "pelvis",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "unknown",
+            "direction": "forward",
+            "distance": "unknown"
+          }
+        ],
+        "change": "substituted"
+      }
+    },
+    "W15": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Take a long step backward with the right foot and bend both knees.",
+        "right": "Take a long step forward with the right foot and bend both knees.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "During the step, the right foot travels backward.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the step, the right foot travels backward. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Leave your left foot in place as you reach the right toes well behind you.",
+        "right": "Take a long step forward with the right foot",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The right foot moves behind the body during the reach.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right foot moves behind the body during the reach. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "W16": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lower your right arm overhead and extend your left leg toward the floor at the same time.",
+        "right": "Lower your right arm overhead and extend your right leg toward the floor at the same time.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The extending leg toward the floor is the left leg, not the right leg.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The extending leg toward the floor is the left leg, not the right leg. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Reach the right hand past your ear as you send the opposite heel low and away.",
+        "right": "Lower your right arm overhead and extend your right leg toward the floor at the same time.",
+        "actor": "load",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The right hand reaches past the ear while the opposite heel extends low and away.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right hand reaches past the ear while the opposite heel extends low and away. (required vs excluded)",
+        "change": "reversed"
+      }
+    },
+    "W17": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Without bending your elbows, let the chest sink a little between your shoulders. Push the floor away to spread your shoulder blades.",
+        "right": "Bend both elbows until your chest almost touches the floor. Straighten the elbows to press back up.",
+        "actor": "elbow",
+        "phase": "effort",
+        "axis": "joint",
+        "event": "Both elbows bend during the downward movement while the chest lowers toward the floor.",
+        "a": "excluded",
+        "b": "required",
+        "verdict": "different",
+        "reason": "Both elbows bend during the downward movement while the chest lowers toward the floor. (excluded vs required)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "W18": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Turn your chest to the right while keeping the dowel level and hips still.",
+        "right": "Keep facing straight ahead as you tip the right end of the dowel down toward your hip.",
+        "actor": "trunk",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The chest rotates to the right while the dowel stays level and the hips remain still.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The chest rotates to the right while the dowel stays level and the hips remain still. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "W19": {
+      "falseVeto": null,
+      "detected": {
+        "left": "curl the weights to the shoulders while standing. Keep them there through a full squat and stand, then lower them to your sides",
+        "right": "Squat with the arms straight. At the bottom curl the weights to the shoulders and lower them again before standing up.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "timing",
+        "event": "The arms curl the weights to the shoulders before the squat begins, not at the bottom of the squat.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The arms curl the weights to the shoulders before the squat begins, not at the bottom of the squat. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Bend both arms to rack the bells first. Sit down and rise with the bells still racked. Only once tall again let the arms straighten.",
+        "right": "Squat with the arms straight. At the bottom curl the weights to the shoulders and lower them again before standing up.",
+        "actor": "arm",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The arms are bent to rack the weights before the squat begins.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The arms are bent to rack the weights before the squat begins. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "W20": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Keep the heels planted as you lift the fronts of both feet.",
+        "right": "Keep the balls of the feet planted as you lift both heels.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "contact",
+        "event": "The heels remain in contact with the floor while the fronts of both feet lift.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The heels remain in contact with the floor while the fronts of both feet lift. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Rock back onto both heels without letting them leave the ground. Raise the balls of the feet and toes together, then ease them back down.",
+        "right": "Keep the balls of the feet planted as you lift both heels. Lower them under control.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "support",
+        "event": "During the heel exercise, the balls of the feet remain on the ground while the heels lift; the left instead rocks back onto grounded heels and raises the balls of the feet and toes.",
+        "a": "excluded",
+        "b": "required",
+        "verdict": "different",
+        "reason": "During the heel exercise, the balls of the feet remain on the ground while the heels lift; the left instead rocks back onto grounded heels and raises the balls of the feet and toes. (excluded vs required)",
+        "change": "reversed"
+      }
+    }
+  }
+}

@@ -1,0 +1,231 @@
+{
+  "baseline": {
+    "B01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B06": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "B07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "B01": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B02": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B03": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B04": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B05": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B06": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "palms facing away from you",
+        "right": "palms facing you",
+        "reason": "Opposite forearm rotation/grip: pronated (palms away) versus supinated (palms toward) during the hanging start and pull."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Take a shoulder-width overhand grip on a high bar",
+        "right": "Hang from a fixed straight bar with palms facing you",
+        "reason": "Overhand grip (pronated) vs palms facing you (supinated) are opposite hand orientations during the start/hang phase, so the physical position differs."
+      }
+    },
+    "B07": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B08": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B09": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B10": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B11": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B12": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B13": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Pull the rope ends toward your face",
+        "right": "Pull the rope ends toward your waist",
+        "reason": "Same actor and phase (cable row pull), but the pull targets differ: left pulls toward the face, right pulls toward the waist."
+      },
+      "transferred": null
+    },
+    "B14": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Swing the right hand away from your midline",
+        "right": "Swing the right hand toward your midline",
+        "reason": "Both start with elbow tucked and bent 90\u00b0, forearm forward, but the left swings the hand away from the midline while the right swings it toward the midline\u2014opposite shoulder rotation directions during effort."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Sweep your hand out to the right and retrace the path.",
+        "right": "Swing the right hand toward your midline, then return to center.",
+        "reason": "Both start with the right hand in front and the elbow bent. The left moves the right hand laterally outward during effort and retraces inward; the right moves it inward toward the midline and returns laterally, reversing the hand path."
+      }
+    },
+    "B15": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B16": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B17": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B18": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B19": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B20": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    }
+  }
+}

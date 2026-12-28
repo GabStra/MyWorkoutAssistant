@@ -1,0 +1,756 @@
+[
+  {
+    "n": 104,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "uncertain",
+    "reason": "The catch height is unspecified, so the power catch cannot be distinguished from a full squat catch."
+  },
+  {
+    "n": 105,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 106,
+    "contacts": [],
+    "verdict": "uncertain",
+    "reason": "The setup already descends before the execution calls for another descent."
+  },
+  {
+    "n": 107,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 108,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 109,
+    "contacts": [
+      "external_hand_brace"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 110,
+    "contacts": [
+      "both_hands_gripping",
+      "back_upright"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 111,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 112,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 113,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 114,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 115,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "uncertain",
+    "reason": "The slight knee bend and top-down hinge are indistinguishable from the Romanian variation here."
+  },
+  {
+    "n": 116,
+    "contacts": [
+      "both_hands_gripping",
+      "flat_surface"
+    ],
+    "verdict": "issue",
+    "reason": "The listed pair is reduced to one dumbbell across the hips, duplicating the single-dumbbell version."
+  },
+  {
+    "n": 117,
+    "contacts": [
+      "external_hand_brace"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 118,
+    "contacts": [
+      "both_hands_gripping",
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 119,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 120,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 121,
+    "contacts": [
+      "both_hands_gripping",
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 122,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 123,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 124,
+    "contacts": [
+      "both_hands_gripping",
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 125,
+    "contacts": [
+      "both_hands_gripping",
+      "hands_suspended"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 126,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 127,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 128,
+    "contacts": [
+      "legs_secured"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 129,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 130,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 131,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 132,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 133,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 134,
+    "contacts": [
+      "both_hands_gripping",
+      "hands_suspended"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 135,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 136,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 137,
+    "contacts": [
+      "both_hands_gripping",
+      "flat_surface"
+    ],
+    "verdict": "issue",
+    "reason": "The setup is already near lockout, yet the first instruction is to press upward before lowering to the chest."
+  },
+  {
+    "n": 138,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 139,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 140,
+    "contacts": [
+      "external_hand_brace"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 141,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 142,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 143,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 144,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 145,
+    "contacts": [
+      "both_hands_gripping",
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 146,
+    "contacts": [
+      "both_hands_gripping",
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 147,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 148,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 149,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 150,
+    "contacts": [
+      "both_hands_gripping",
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 151,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 152,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "uncertain",
+    "reason": "The unsupported barbell start leaves how to get under the bar on the floor unspecified."
+  },
+  {
+    "n": 153,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 154,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 155,
+    "contacts": [
+      "both_hands_gripping",
+      "back_upright"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 156,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 157,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 158,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 159,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 160,
+    "contacts": [
+      "both_hands_gripping",
+      "hands_suspended"
+    ],
+    "verdict": "issue",
+    "reason": "The weighted variant never directs the user to put on the vest."
+  },
+  {
+    "n": 161,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "uncertain",
+    "reason": "The top-down hinge gives no clear difference from the single-dumbbell Romanian variation."
+  },
+  {
+    "n": 162,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 163,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 164,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 165,
+    "contacts": [
+      "both_hands_gripping",
+      "hands_suspended"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 166,
+    "contacts": [
+      "both_hands_gripping",
+      "hands_suspended"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 167,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 168,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 169,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 170,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 171,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 172,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 173,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 174,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 175,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 176,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 177,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 178,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 179,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 180,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 181,
+    "contacts": [
+      "flat_surface",
+      "external_hand_brace"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 182,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 183,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 184,
+    "contacts": [
+      "both_hands_gripping",
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 185,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "uncertain",
+    "reason": "A slight hinge may leave the lateral deltoids taking most of the load."
+  },
+  {
+    "n": 186,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 187,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 188,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 189,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 190,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 191,
+    "contacts": [
+      "flat_surface"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 192,
+    "contacts": [
+      "both_hands_gripping",
+      "hands_suspended"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 193,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 194,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "uncertain",
+    "reason": "The initial bar height and knee position are unclear for the stated stiff-legged variation."
+  },
+  {
+    "n": 195,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 196,
+    "contacts": [],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 197,
+    "contacts": [
+      "both_hands_gripping",
+      "hands_suspended"
+    ],
+    "verdict": "issue",
+    "reason": "The overhand grip describes a pull-up and no rotation into a chin-up grip is cued."
+  },
+  {
+    "n": 198,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 199,
+    "contacts": [
+      "both_hands_gripping",
+      "hands_suspended"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  },
+  {
+    "n": 200,
+    "contacts": [
+      "both_hands_gripping"
+    ],
+    "verdict": "ok",
+    "reason": ""
+  }
+]

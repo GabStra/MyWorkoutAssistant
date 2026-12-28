@@ -247,6 +247,7 @@
     <string name="loc_analyzing_heart_rate_chart">Analisi del grafico della frequenza cardiaca (strumenti timeline)...</string>
     <string name="loc_chart_analysis_progress">Analisi del grafico: %1$s</string>
     <string name="loc_unable_chart_analysis_budget">Impossibile completare l\'analisi del grafico entro il limite configurato di chiamate agli strumenti.</string>
+    <string name="loc_tool_budget_exhausted">La risposta richiedeva più ricerche di dati di quelle consentite. Prova con una domanda più specifica.</string>
     <string name="loc_preparing_insight_tools">Preparazione degli strumenti per gli insight...</string>
     <string name="loc_reading_workout_data_step">Lettura dei dati dell\'allenamento (passo %1$d)...</string>
     <string name="loc_unable_synthesis_budget">Impossibile completare la sintesi degli insight tramite strumenti entro il limite configurato di chiamate.</string>

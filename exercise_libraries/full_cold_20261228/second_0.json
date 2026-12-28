@@ -1,0 +1,626 @@
+[
+  {
+    "n": 42,
+    "verdict": "issue",
+    "reason": "No re-bend to catch above parallel, stand-up or reset from the catch.",
+    "target": ""
+  },
+  {
+    "n": 69,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Only lower legs listed for a loaded carry that primarily challenges grip and trunk stability."
+  },
+  {
+    "n": 252,
+    "verdict": "issue",
+    "reason": "Does not place the dumbbell at the side, the defining suitcase position.",
+    "target": ""
+  },
+  {
+    "n": 185,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 187,
+    "verdict": "issue",
+    "reason": "Stops at the pull without lowering the dumbbells back to a hang.",
+    "target": ""
+  },
+  {
+    "n": 229,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 109,
+    "verdict": "uncertain",
+    "reason": "No endpoint for the raise distinguishes shoulder height from overhead.",
+    "target": ""
+  },
+  {
+    "n": 37,
+    "verdict": "issue",
+    "reason": "Starts in plank and cues pressing to extension before the first descent.",
+    "target": ""
+  },
+  {
+    "n": 222,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 320,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 191,
+    "verdict": "issue",
+    "reason": "Stops at the top without lowering the dumbbells.",
+    "target": ""
+  },
+  {
+    "n": 89,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Lat pulldown targets the back, not thigh adductors."
+  },
+  {
+    "n": 47,
+    "verdict": "issue",
+    "reason": "Omits the partial-squat catch, standing finish and reset.",
+    "target": ""
+  },
+  {
+    "n": 219,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 330,
+    "verdict": "issue",
+    "reason": "A slight hinge leaves the torso near upright for a lateral raise instead of a gravity-loaded rear fly.",
+    "target": ""
+  },
+  {
+    "n": 156,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 65,
+    "verdict": "uncertain",
+    "reason": "Does not specify whether to lean against the incline or sit upright.",
+    "target": ""
+  },
+  {
+    "n": 60,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 177,
+    "verdict": "uncertain",
+    "reason": "Elbow angle and bar position are unclear before the initial extension and on the descent.",
+    "target": ""
+  },
+  {
+    "n": 307,
+    "verdict": "uncertain",
+    "reason": "Does not establish a lying position or move the bar clear of the rack before lowering.",
+    "target": ""
+  },
+  {
+    "n": 56,
+    "verdict": "issue",
+    "reason": "No lateral step or wide stance to allow a lateral lunge with a straight trailing leg.",
+    "target": ""
+  },
+  {
+    "n": 257,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Lower back stabilizes a supported row rather than driving it."
+  },
+  {
+    "n": 151,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 36,
+    "verdict": "issue",
+    "reason": "Stops overhead without returning the dumbbells to shoulder height.",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 254,
+    "verdict": "issue",
+    "reason": "Takes a split stance under a racked bar and descends without unracking or clearing the hooks.",
+    "target": ""
+  },
+  {
+    "n": 93,
+    "verdict": "uncertain",
+    "reason": "Pulling toward the station leaves the upper endpoint unspecified.",
+    "target": ""
+  },
+  {
+    "n": 271,
+    "verdict": "uncertain",
+    "reason": "Bar over midfoot may imply a floor start, yet the first movement lowers it.",
+    "target": ""
+  },
+  {
+    "n": 154,
+    "verdict": "issue",
+    "reason": "Pressing the rings apart on ascent directs the hands outward instead of supporting the body under the shoulders.",
+    "target": ""
+  },
+  {
+    "n": 142,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 54,
+    "verdict": "issue",
+    "reason": "No return from overhead to the shoulder start.",
+    "target": ""
+  },
+  {
+    "n": 215,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 357,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 127,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 258,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Protraction primarily uses serratus anterior on the lateral ribs, not the upper back."
+  },
+  {
+    "n": 163,
+    "verdict": "uncertain",
+    "reason": "Drawing arms toward the torso could cue a lever instead of a short scapular lift from hang.",
+    "target": ""
+  },
+  {
+    "n": 62,
+    "verdict": "uncertain",
+    "reason": "No clear way to get the bar over the chest before lowering it from a rackless setup.",
+    "target": ""
+  },
+  {
+    "n": 281,
+    "verdict": "issue",
+    "reason": "Stops at the pull without returning to a hang.",
+    "target": ""
+  },
+  {
+    "n": 211,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 369,
+    "verdict": "issue",
+    "reason": "Stops at the pull without lowering to the extended-arm lean.",
+    "target": ""
+  },
+  {
+    "n": 366,
+    "verdict": "uncertain",
+    "reason": "Over the chest may mean already extended, leaving the first press without clear travel.",
+    "target": ""
+  },
+  {
+    "n": 200,
+    "verdict": "uncertain",
+    "reason": "Reaching forward is ambiguous between hanging below the shoulders and reaching toward the head.",
+    "target": ""
+  },
+  {
+    "n": 3,
+    "verdict": "uncertain",
+    "reason": "Forward reach leaves the arm direction and dumbbell clearance under the flat bench unclear.",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 279,
+    "verdict": "issue",
+    "reason": "Setup omits putting on the weight vest.",
+    "target": ""
+  },
+  {
+    "n": 365,
+    "verdict": "issue",
+    "reason": "No return of the bar to the floor.",
+    "target": ""
+  },
+  {
+    "n": 147,
+    "verdict": "uncertain",
+    "reason": "Top-down slight-knee hinge reads as a Romanian deadlift with no bottom position specified.",
+    "target": ""
+  },
+  {
+    "n": 108,
+    "verdict": "uncertain",
+    "reason": "Drawing arms toward the torso could cue a lever instead of a short scapular lift from hang.",
+    "target": ""
+  },
+  {
+    "n": 283,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 337,
+    "verdict": "uncertain",
+    "reason": "Top-down slight-knee hinge reads as a Romanian deadlift with no bottom position specified.",
+    "target": ""
+  },
+  {
+    "n": 98,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Serratus anterior drives the punch, not the obliques."
+  },
+  {
+    "n": 351,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 133,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 249,
+    "verdict": "uncertain",
+    "reason": "Forward reach does not clarify whether the weights hang beneath the shoulders for retraction.",
+    "target": ""
+  },
+  {
+    "n": 247,
+    "verdict": "issue",
+    "reason": "Starts hanging below the rings instead of supporting the body above them for the dip.",
+    "target": ""
+  },
+  {
+    "n": 266,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 280,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 104,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Protraction primarily uses serratus anterior on the lateral ribs, not the upper back."
+  },
+  {
+    "n": 105,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 341,
+    "verdict": "issue",
+    "reason": "An overhand grip describes a pull-up and no rotation to a chin-up grip is cued.",
+    "target": ""
+  },
+  {
+    "n": 256,
+    "verdict": "issue",
+    "reason": "Directs the front knee toward the floor instead of the rear knee.",
+    "target": ""
+  },
+  {
+    "n": 72,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 121,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Lat pulldown targets the back, not thigh adductors."
+  },
+  {
+    "n": 241,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 81,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 210,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 135,
+    "verdict": "uncertain",
+    "reason": "Forward reach leaves the starting arm direction and floor clearance on a flat bench unclear.",
+    "target": ""
+  },
+  {
+    "n": 208,
+    "verdict": "uncertain",
+    "reason": "No indication the bar is clear of the rack before stepping back.",
+    "target": ""
+  },
+  {
+    "n": 289,
+    "verdict": "issue",
+    "reason": "Skips pressing from the forearm onto the supporting hand before the bridge and leg sweep.",
+    "target": ""
+  },
+  {
+    "n": 91,
+    "verdict": "uncertain",
+    "reason": "Does not establish that the bar starts and returns behind the head.",
+    "target": ""
+  },
+  {
+    "n": 343,
+    "verdict": "uncertain",
+    "reason": "Top-down hip hinge leaves the bottom position unclear and may describe a Romanian deadlift.",
+    "target": ""
+  },
+  {
+    "n": 304,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 245,
+    "verdict": "uncertain",
+    "reason": "Forward reach leaves unclear whether the weight hangs below the shoulders before rowing.",
+    "target": ""
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 140,
+    "verdict": "issue",
+    "reason": "A slight hinge and lifting out from the thighs describe a lateral raise more than a rear fly.",
+    "target": ""
+  },
+  {
+    "n": 82,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 107,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 253,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 282,
+    "verdict": "issue",
+    "reason": "Cues a downward pushdown without positioning the upper arms overhead or the rope behind the head.",
+    "target": ""
+  },
+  {
+    "n": 295,
+    "verdict": "issue",
+    "reason": "Stops standing without returning the dumbbell to the floor.",
+    "target": ""
+  },
+  {
+    "n": 333,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 353,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 43,
+    "verdict": "uncertain",
+    "reason": "Switching legs could mean stepping back to the start instead of continuing forward.",
+    "target": ""
+  },
+  {
+    "n": 214,
+    "verdict": "issue",
+    "reason": "Starts near lockout and presses up before lowering to chest level.",
+    "target": ""
+  },
+  {
+    "n": 234,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 78,
+    "verdict": "uncertain",
+    "reason": "Forward reach does not clarify whether the bar hangs beneath the shoulders for retraction.",
+    "target": ""
+  },
+  {
+    "n": 293,
+    "verdict": "issue",
+    "reason": "Raised thighs alone permit a tuck and omit the straight horizontal legs of an L-sit.",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 184,
+    "verdict": "uncertain",
+    "reason": "No clear back contact with the incline or upper endpoint for the raise.",
+    "target": ""
+  },
+  {
+    "n": 64,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 309,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 51,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 145,
+    "verdict": "uncertain",
+    "reason": "Forward reach leaves the starting arm direction and floor clearance on a flat bench unclear.",
+    "target": ""
+  },
+  {
+    "n": 350,
+    "verdict": "uncertain",
+    "reason": "Unclear whether the foot support means the floor or an unlisted elevated prop.",
+    "target": ""
+  },
+  {
+    "n": 55,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 115,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 192,
+    "verdict": "uncertain",
+    "reason": "Drawing arms toward the torso could cue a lever instead of a short scapular lift from hang.",
+    "target": ""
+  },
+  {
+    "n": 294,
+    "verdict": "issue",
+    "reason": "Omits the behind-the-legs bar position defining a barbell hack squat.",
+    "target": ""
+  },
+  {
+    "n": 134,
+    "verdict": "issue",
+    "reason": "Stops at the thighs without controlling the rope back up.",
+    "target": ""
+  },
+  {
+    "n": 224,
+    "verdict": "issue",
+    "reason": "No palms-toward-you grip or supination cue distinguishes the chin-up.",
+    "target": "Lower back is not a primary chin-up mover."
+  },
+  {
+    "n": 323,
+    "verdict": "uncertain",
+    "reason": "Forward reach does not clarify whether the weights hang beneath the shoulders for retraction.",
+    "target": ""
+  },
+  {
+    "n": 297,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 240,
+    "verdict": "issue",
+    "reason": "Already lowers in setup, then descends again without first standing.",
+    "target": ""
+  }
+]

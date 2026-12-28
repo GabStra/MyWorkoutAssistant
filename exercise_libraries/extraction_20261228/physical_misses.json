@@ -1,0 +1,122 @@
+[
+  {
+    "n": 2,
+    "category": "mechanics",
+    "rootCause": "Missing contact prerequisites",
+    "evidence": "The trace stays standing through forward travel and return. Geometry calls the hands suspended. Neither records wheel-to-floor contact. The return to standing is literally stated.",
+    "fix": "Require a rolling surface before load-bearing travel and distinguish initial standing from an already grounded hinged stance. Review omitted setup, allow an explicitly grounded start.",
+    "confidence": "medium"
+  },
+  {
+    "n": 15,
+    "category": "mechanics",
+    "rootCause": "Lost relative position",
+    "evidence": "The cue places the knees beneath a floor roller. The trace retains only kneeling and two handles. Both geometry readings invent hand suspension.",
+    "fix": "Bind relative height and contact to named actors and equipment. Test vertical ordering against floor constraints, allowing a genuinely elevated anchor.",
+    "confidence": "high"
+  },
+  {
+    "n": 39,
+    "category": "mechanics",
+    "rootCause": "Lost asymmetric setup order",
+    "evidence": "Two setup snapshots mark feet on the floor, losing the rear foot on the bench. Unracking is inferred from rack across the upper back. The cue does not specify a loaded transfer from the rack.",
+    "fix": "Track each foot and distinguish placement from removal from a support. Review ambiguous transfer order, allowing an already carried load. The audit overstates certainty.",
+    "confidence": "medium"
+  },
+  {
+    "n": 179,
+    "category": "mechanics",
+    "rootCause": "Step bypasses repetition closure",
+    "evidence": "The repetition trace moves from standing through a lateral step to a lowered split stance. No ascent appears. The step excludes the whole trace from closure checks.",
+    "fix": "Check restoration of body height even when foot location changes. Allow a prescribed eccentric-only descent or continuous travel.",
+    "confidence": "high"
+  },
+  {
+    "n": 197,
+    "category": "mechanics",
+    "rootCause": "Step bypasses compound closure",
+    "evidence": "The trace marks the ascent as a step followed by another upward effort with separate shoulder drivers. The lower-body reversal cannot reset shoulder elevation.",
+    "fix": "Track final state by moving segment and require the last effort to reset in a repeatable cycle. Exempt intentional end holds.",
+    "confidence": "high"
+  },
+  {
+    "n": 268,
+    "category": "mechanics",
+    "rootCause": "Missing pivot and rigid-link constraints",
+    "evidence": "The proposal fixes the knee and extends the hip while requiring a straight prone body to rise with ankles restrained. The trace switches to kneeling without a knee action. Hold validation only requires a hold.",
+    "fix": "Check the transition into a hold. Locate the fixed segment and verify that a free joint can produce the stated displacement. Allow a bent-hip start that genuinely straightens.",
+    "confidence": "high"
+  },
+  {
+    "n": 273,
+    "category": "mechanics",
+    "rootCause": "Missing joint landmarks and tension",
+    "evidence": "Standing and gripping suspension handles survive extraction. Straight arms with hands at shoulder height and elbows subsequently fixed near the ribs have no connecting transition. No lean or preload is specified.",
+    "fix": "Retain shoulder, elbow and hand positions relative to the torso across setup and work. Check fixed joints and tension separately. Allow a stated repositioning or supported lean.",
+    "confidence": "high"
+  },
+  {
+    "n": 280,
+    "category": "mechanics",
+    "rootCause": "Support and hang collapsed",
+    "evidence": "The trace starts hanging, then lowers to hanging. Hand contact is unchanged, hiding the change from body above the handles to below them in setup.",
+    "fix": "Represent which side of a support bears the torso and assess setup transfers. Review unprescribed loaded crossovers. An explicitly assisted entry can be valid.",
+    "confidence": "medium"
+  },
+  {
+    "n": 281,
+    "category": "mechanics",
+    "rootCause": "Missing suspension load path",
+    "evidence": "The trace shows standing, outward arm travel and return. No body lean or preload is given. The resistance checker handles free loads and cables, leaving the bodyweight line unexamined.",
+    "fix": "Ask for evidence of body angle, center-of-mass travel or line tension. Treat unspecified tension as a gap. An inclined body or preloaded line can supply it.",
+    "confidence": "medium"
+  },
+  {
+    "n": 297,
+    "category": "mechanics",
+    "rootCause": "Unaligned anatomical action and path",
+    "evidence": "The cue labels chest-to-overhead movement extension. The trace records only lowering and raising. The identity reader reports flexion while the plan reports extension.",
+    "fix": "Align literal action, joint trajectory and torso-relative endpoints for each stroke before comparing. Permit a return stroke whose direction is opposite to the working stroke.",
+    "confidence": "high"
+  },
+  {
+    "n": 309,
+    "category": "equipment",
+    "rootCause": "Label-dependent audit assumption",
+    "evidence": "The cues prescribe upward pressing with outward upper arms and a fixed narrow grip. Extraction shows fixed spacing and elbow extension. No inward hand travel is explicit. The audit infers it from the movement name.",
+    "fix": "Review intended identity separately from equipment feasibility. Require positive evidence of grip convergence before asserting a rigid-load conflict. A fixed-spacing press is a valid control.",
+    "confidence": "low"
+  },
+  {
+    "n": 342,
+    "category": "mechanics",
+    "rootCause": "Missing anatomical-to-world transformation",
+    "evidence": "The cue claims abduction lifts a bent arm off the floor while prone. The reader repeats upward travel without deriving it from the joint action. Multiple active joints also bypass single-joint resistance analysis.",
+    "fix": "Map anatomical motion into the torso frame and compare its vertical component with the requested lift. Review underspecified compound actions. Allow horizontal abduction or external rotation with a compatible elbow angle.",
+    "confidence": "medium"
+  },
+  {
+    "n": 344,
+    "category": "mechanics",
+    "rootCause": "Conflict resolution discards supported axis",
+    "evidence": "Both geometry readings identify a vertical shoulder axis and the same outward rotation. The second reports downward travel. The consistency filter erases its axis, losing agreement on zero gravitational moment.",
+    "fix": "Preserve independent agreement on joint orientation and flag incompatible travel for review. Validate axis from segment posture. A horizontal arm axis or nonvertical external pull can resist rotation.",
+    "confidence": "high"
+  },
+  {
+    "n": 377,
+    "category": "mechanics",
+    "rootCause": "Step bypasses independent load reset",
+    "evidence": "The alternating repetition starts with elbows bent and weights at the shoulders. The final push ends with straight elbows overhead. A step disables elbow closure as well as gait closure.",
+    "fix": "Allow foot and side exchange while checking that the load returns to its required start before the next repetition. Allow continuous overhead carriage when specified.",
+    "confidence": "high"
+  },
+  {
+    "n": 378,
+    "category": "mechanics",
+    "rootCause": "Missing endpoint landmarks",
+    "evidence": "Setup and the target both place the weights at shoulder height. The trace records up then down without measuring initial load height.",
+    "fix": "Bind each moving object to start and target landmarks and check signed displacement. Allow a level lateral sweep or a prior lowering phase.",
+    "confidence": "high"
+  }
+]

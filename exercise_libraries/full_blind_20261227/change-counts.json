@@ -1,0 +1,24 @@
+{
+  "matched": 164,
+  "matched_transitions": {
+    "ok to ok": 102,
+    "ok to issue": 19,
+    "issue to ok": 11,
+    "uncertain to uncertain": 8,
+    "issue to issue": 10,
+    "ok to uncertain": 6,
+    "uncertain to issue": 4,
+    "issue to uncertain": 3,
+    "uncertain to ok": 1
+  },
+  "current_only": {
+    "ok": 58,
+    "issue": 23,
+    "uncertain": 15
+  },
+  "previous_only": {
+    "uncertain": 13,
+    "ok": 73,
+    "issue": 46
+  }
+}

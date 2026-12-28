@@ -1,0 +1,492 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Braced kneeling rollout correctly identifies spinal anti-extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 2,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same unracked back squat as 10, but omits bar load and tracks a fraction of body mass instead.",
+    "duplicateOf": 10
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Bench edge provides hand support during the elbow-driven bodyweight dip.",
+    "duplicateOf": null
+  },
+  {
+    "n": 4,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Pelvic curl and bent-knee lift fit suspended abdominal work.",
+    "duplicateOf": null
+  },
+  {
+    "n": 5,
+    "verdict": "issue",
+    "category": "planes",
+    "reason": "The stated horizontal adduction has a transverse component absent from sagittal-only tagging.",
+    "duplicateOf": null
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Ankle restraint and controlled knee extension and flexion match the Nordic setup.",
+    "duplicateOf": null
+  },
+  {
+    "n": 7,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Station and cues describe a normal pull-up. A distinct rack variation is unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Grounded heels and rings support the described row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 9,
+    "verdict": "issue",
+    "category": "setup",
+    "reason": "Pressing down in support above the rings differs from the tagged hanging preparation and no transition is given.",
+    "duplicateOf": null
+  },
+  {
+    "n": 10,
+    "verdict": "issue",
+    "category": "support",
+    "reason": "The bar leaves the rack before squatting. No external standing support remains.",
+    "duplicateOf": null
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "The bench and rack match the loaded horizontal press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 12,
+    "verdict": "issue",
+    "category": "support",
+    "reason": "The free bar hangs under the shoulders. No standing aid supports the hinged row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 13,
+    "verdict": "uncertain",
+    "category": "setup",
+    "reason": "Rear foot support is linked. How the bar reaches the upper back without rack or handoff is unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "The floor start and coordinated drive with a close bar path fit a conventional pull.",
+    "duplicateOf": null
+  },
+  {
+    "n": 15,
+    "verdict": "uncertain",
+    "category": "setup",
+    "reason": "The floor limits elbow depth appropriately, but getting the bar into position without a rack or assistance is unspecified.",
+    "duplicateOf": null
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Racked bar, high elbows and upright torso describe a front squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Bench and bar supply the specified back support and pelvic load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 18,
+    "verdict": "issue",
+    "category": "support",
+    "reason": "A free-standing hinge explicitly demands unsupported trunk stabilization despite supported standing tag.",
+    "duplicateOf": null
+  },
+  {
+    "n": 19,
+    "verdict": "issue",
+    "category": "support",
+    "reason": "Once unracked, the overhead load is stabilized in a free stance.",
+    "duplicateOf": null
+  },
+  {
+    "n": 20,
+    "verdict": "issue",
+    "category": "support",
+    "reason": "The cable challenges the free stance and there is no support described for the hold.",
+    "duplicateOf": null
+  },
+  {
+    "n": 21,
+    "verdict": "issue",
+    "category": "support",
+    "reason": "Low cable resistance provides no described standing support during the curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Rope and pulley allow the facial pull and external rotation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 23,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Bar attachment is unconfirmed. The listed rope and single handle are different attachments.",
+    "duplicateOf": null
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Adjustable pulley with single handle suits one-arm frontal abduction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 25,
+    "verdict": "issue",
+    "category": "support",
+    "reason": "The side-on free stance provides no standing aid while resisting rotation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Rope between the legs and low cable fit a resisted hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "A high rope allows the two-arm timed pulldown hold.",
+    "duplicateOf": null
+  },
+  {
+    "n": 28,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The cues require multiple cables and handles. The inventory does not establish a dual station.",
+    "duplicateOf": null
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "A two-handed grip on the available rope can support this row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 30,
+    "verdict": "issue",
+    "category": "laterality",
+    "reason": "A fixed high anchor loads one direction from the specified stance. Alternating requires a side change missing from the cues.",
+    "duplicateOf": null
+  },
+  {
+    "n": 31,
+    "verdict": "issue",
+    "category": "cues",
+    "reason": "The execution never describes rolling, supporting on the hand, sweeping the leg, standing from half-kneeling or reversing.",
+    "duplicateOf": null
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Single weight and flat bench suit an asymmetric press with trunk stabilization.",
+    "duplicateOf": null
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Upper arm contact appropriately limits the one-arm press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "One-arm shoulder abduction matches the lateral raise.",
+    "duplicateOf": null
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Standing one-arm overhead reach includes trunk stabilization.",
+    "duplicateOf": null
+  },
+  {
+    "n": 36,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Both feet are planted and one arm supplies the asymmetric load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 37,
+    "verdict": "uncertain",
+    "category": "support",
+    "reason": "The hand and knee brace the trunk indirectly. Whether that excludes unsupported trunk is unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Timed one-sided walking load with anti-lean cue fits a suitcase carry.",
+    "duplicateOf": null
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "One central weight in both hands fits a bilateral goblet squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Pair of weights and bench match the flat press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Forearm support with wrists free permits the specified curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Paired weights move toward the hips while the torso stays hinged.",
+    "duplicateOf": null
+  },
+  {
+    "n": 43,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Elapsed time suits sustained bilateral grip during walking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Paired weights move out to shoulder height with elbows soft.",
+    "duplicateOf": null
+  },
+  {
+    "n": 45,
+    "verdict": "issue",
+    "category": "tracking",
+    "reason": "The row lifts external dumbbells. Tracking half of body mass conflates static plank support with the moving resistance.",
+    "duplicateOf": null
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Two weights and a soft-knee hinge fit this lift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Single stance leg with a paired load distinguishes this hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 48,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Standing bilateral press requires the indicated overhead and trunk stability.",
+    "duplicateOf": null
+  },
+  {
+    "n": 49,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Stepping through each repetition fits alternating locomotion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 50,
+    "verdict": "issue",
+    "category": "planes",
+    "reason": "Shoulder horizontal adduction is explicit but only sagittal motion is tagged.",
+    "duplicateOf": null
+  },
+  {
+    "n": 51,
+    "verdict": "issue",
+    "category": "patterns",
+    "reason": "Rapid cycling uses multiple joints, contradicting isolation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 52,
+    "verdict": "issue",
+    "category": "patterns",
+    "reason": "The climbing stroke explicitly uses hips, knees and ankles, contradicting isolation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 53,
+    "verdict": "issue",
+    "category": "patterns",
+    "reason": "The sprint combines hip, knee and ankle motion, contradicting isolation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 54,
+    "verdict": "issue",
+    "category": "patterns",
+    "reason": "Continuous pedaling through multiple joints contradicts isolation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 55,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same controlled seated pedaling as 54 without a tempo effort target. Pedal strokes alternate.",
+    "duplicateOf": 54
+  },
+  {
+    "n": 56,
+    "verdict": "issue",
+    "category": "cues",
+    "reason": "No work and recovery phases or intensity changes distinguish intervals from continuous riding.",
+    "duplicateOf": null
+  },
+  {
+    "n": 57,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Steady cadence with no reduced effort or resistance duplicates 54. The recovery label alone does not distinguish it.",
+    "duplicateOf": 54
+  },
+  {
+    "n": 58,
+    "verdict": "issue",
+    "category": "laterality",
+    "reason": "Progressively increasing effort distinguishes warm-up. Pedal strokes alternate despite bilateral tag.",
+    "duplicateOf": null
+  },
+  {
+    "n": 59,
+    "verdict": "issue",
+    "category": "laterality",
+    "reason": "Standing differentiates the climb but opposing pedals still alternate.",
+    "duplicateOf": null
+  },
+  {
+    "n": 60,
+    "verdict": "issue",
+    "category": "cues",
+    "reason": "Quadruped setup omits lifting knees clear for bear crawling. Vest pressure across a horizontal torso also does not establish axial spinal loading.",
+    "duplicateOf": null
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Rings support the vest-loaded dip through elbow and shoulder motion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 62,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "The lead leg steps forward and drives back to standing under vest load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 63,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Supine vest bridge cues pelvic elevation with stable torso and bent knees.",
+    "duplicateOf": null
+  },
+  {
+    "n": 64,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Heels on floor require a low bar. The station capability does not confirm adjustable low placement.",
+    "duplicateOf": null
+  },
+  {
+    "n": 65,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "The high plank and alternating knee drives match the timed climber.",
+    "duplicateOf": null
+  },
+  {
+    "n": 66,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Vest and elbow placement fit a timed straight-body hold.",
+    "duplicateOf": null
+  },
+  {
+    "n": 67,
+    "verdict": "issue",
+    "category": "planes",
+    "reason": "Horizontal adduction is explicit but only sagittal motion is tagged. Hand width cues are also ambiguous.",
+    "duplicateOf": null
+  },
+  {
+    "n": 68,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Secure vest, squat and return align with bilateral loading.",
+    "duplicateOf": null
+  },
+  {
+    "n": 69,
+    "verdict": "uncertain",
+    "category": "biomechanics",
+    "reason": "Vest and wheel are correctly linked. Return to flexion is ambiguous as shoulders extend back from the reach and the trunk normally stays braced.",
+    "duplicateOf": null
+  },
+  {
+    "n": 70,
+    "verdict": "ok",
+    "category": "ok",
+    "reason": "Primary vest and station accessory correctly support a weighted hanging pull.",
+    "duplicateOf": null
+  }
+]

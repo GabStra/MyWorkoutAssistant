@@ -1,0 +1,153 @@
+{
+  "historical": {
+    "detected": {
+      "before": 13,
+      "after": 16,
+      "gained": [
+        "R02",
+        "R08",
+        "R15"
+      ],
+      "lost": []
+    },
+    "transferred": {
+      "before": 9,
+      "after": 14,
+      "gained": [
+        "R02",
+        "R09",
+        "R11",
+        "R12",
+        "R15"
+      ],
+      "lost": []
+    },
+    "falseVeto": {
+      "before": 0,
+      "after": 0,
+      "gained": [],
+      "lost": []
+    }
+  },
+  "prior": {
+    "detected": {
+      "before": 6,
+      "after": 11,
+      "gained": [
+        "D01",
+        "D03",
+        "D05",
+        "D06",
+        "D12"
+      ],
+      "lost": []
+    },
+    "transferred": {
+      "before": 6,
+      "after": 11,
+      "gained": [
+        "D01",
+        "D05",
+        "D06",
+        "D10",
+        "D12"
+      ],
+      "lost": []
+    },
+    "falseVeto": {
+      "before": 0,
+      "after": 0,
+      "gained": [],
+      "lost": []
+    }
+  },
+  "blind": {
+    "detected": {
+      "before": 3,
+      "after": 17,
+      "gained": [
+        "B01",
+        "B02",
+        "B03",
+        "B05",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B12",
+        "B15",
+        "B18",
+        "B19",
+        "B20"
+      ],
+      "lost": []
+    },
+    "transferred": {
+      "before": 2,
+      "after": 10,
+      "gained": [
+        "B05",
+        "B07",
+        "B08",
+        "B09",
+        "B10",
+        "B11",
+        "B12",
+        "B15"
+      ],
+      "lost": []
+    },
+    "falseVeto": {
+      "before": 0,
+      "after": 0,
+      "gained": [],
+      "lost": []
+    }
+  },
+  "unseen": {
+    "detected": {
+      "before": 5,
+      "after": 18,
+      "gained": [
+        "E01",
+        "E02",
+        "E05",
+        "E08",
+        "E09",
+        "E11",
+        "E13",
+        "E14",
+        "E15",
+        "E17",
+        "E18",
+        "E19",
+        "E20"
+      ],
+      "lost": []
+    },
+    "transferred": {
+      "before": 4,
+      "after": 14,
+      "gained": [
+        "E01",
+        "E02",
+        "E05",
+        "E07",
+        "E09",
+        "E11",
+        "E16",
+        "E18",
+        "E19",
+        "E20"
+      ],
+      "lost": []
+    },
+    "falseVeto": {
+      "before": 1,
+      "after": 1,
+      "gained": [],
+      "lost": []
+    }
+  }
+}

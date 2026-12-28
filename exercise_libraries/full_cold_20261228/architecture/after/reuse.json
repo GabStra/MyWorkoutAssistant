@@ -1,0 +1,101 @@
+{
+  "previous": {
+    "total": 131,
+    "clean": 108,
+    "target": 0,
+    "ok": 108,
+    "uncertain": 19,
+    "issue": 4,
+    "aliases": []
+  },
+  "fresh": {
+    "total": 94,
+    "clean": 77,
+    "target": 0,
+    "ok": 77,
+    "uncertain": 12,
+    "issue": 5,
+    "aliases": []
+  },
+  "rawMerge": {
+    "total": 181,
+    "clean": 147,
+    "target": 0,
+    "ok": 147,
+    "uncertain": 28,
+    "issue": 6,
+    "aliases": [
+      [
+        "Standing Single-Arm Cable Reverse Fly",
+        "Cable Single Arm Reverse Fly"
+      ],
+      [
+        "Seated Spin Bike Cycling",
+        "Stationary Bike Pedaling"
+      ],
+      [
+        "Seated Barbell Reverse Wrist Curl",
+        "Seated Barbell Wrist Extension"
+      ],
+      [
+        "Cable Single-Arm Row",
+        "Standing Single-Arm Cable Row"
+      ],
+      [
+        "Ring-Assisted Single-Leg Calf Raise",
+        "Single-Leg Standing Calf Raise with Ring Support"
+      ],
+      [
+        "Bent-Over Dumbbell Scapular Retraction",
+        "Dumbbell Scapular Retraction"
+      ],
+      [
+        "Standing Dumbbell Overhead Press",
+        "Dumbbell Shoulder Press"
+      ]
+    ]
+  },
+  "reviewedBase": {
+    "total": 108,
+    "clean": 108,
+    "target": 0,
+    "ok": 108,
+    "aliases": []
+  },
+  "previousPlusAliases": {
+    "total": 174,
+    "clean": 141,
+    "target": 0,
+    "ok": 141,
+    "uncertain": 27,
+    "issue": 6,
+    "aliases": [],
+    "added": 43,
+    "held": 1
+  },
+  "reviewedPlusFresh": {
+    "total": 159,
+    "clean": 145,
+    "target": 0,
+    "ok": 145,
+    "uncertain": 10,
+    "issue": 4,
+    "aliases": [],
+    "added": 51,
+    "held": 2
+  },
+  "bothReviewed": {
+    "total": 145,
+    "clean": 145,
+    "target": 0,
+    "ok": 145,
+    "aliases": [],
+    "added": 37,
+    "held": 2
+  },
+  "cliSeconds": [
+    0.731,
+    0.74,
+    0.727
+  ]
+}

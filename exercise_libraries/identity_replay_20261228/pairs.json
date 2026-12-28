@@ -1,0 +1,2651 @@
+[
+  {
+    "id": "087dc6a1-75eb-51a0-a6d8-df2bf2bfba1c",
+    "peer": "726acc10-d68d-5c01-b5a6-6b4cef7e1cf0",
+    "first": {
+      "verdict": "different",
+      "left": "Stand holding the ab wheel handles",
+      "right": "Kneel with the ab wheel on the floor under the shoulders",
+      "reason": "Both use an ab wheel and brace the trunk during rollouts, but the left starts standing while the right starts kneeling, changing body position, lever arm, and loading."
+    },
+    "second": null
+  },
+  {
+    "id": "8b3c14a0-812b-53ab-88e3-0b0c558e5ec8",
+    "peer": "09950b4b-0e98-52e9-a867-ef8d06b8a9fc",
+    "first": {
+      "verdict": "different",
+      "left": "Bend your hips and knees to descend, then drive through your feet to extend your hips and knees and return to standing.",
+      "right": "Unrack the barbell and step one foot back, then lower the back knee toward the floor and drive through the front foot to return to standing.",
+      "reason": "Left is a bilateral squat with feet about shoulder-width; right is a split stance with one foot back and a knee lowering to the floor. Stance and movement pattern differ, showing different exercises despite the shared barbell and squat rack."
+    },
+    "second": null
+  },
+  {
+    "id": "3ce84b4e-a8dc-53d4-8b3a-a0654286f2e7",
+    "peer": "0ffdcdcf-105f-5be3-8417-dda4be01aae9",
+    "first": {
+      "verdict": "different",
+      "left": "grip the bar slightly narrower than shoulder width",
+      "right": "hands just outside shoulder width",
+      "reason": "Left cues a narrower-than-shoulder grip; right cues hands just outside shoulder width. That reverses the grip width, a material change in bench press setup and execution despite otherwise similar bench, lockout, and wrist stacking cues."
+    },
+    "second": null
+  },
+  {
+    "id": "8716f7c8-c5bc-5194-a9d9-d1cea5c58a40",
+    "peer": "8b3c14a0-812b-53ab-88e3-0b0c558e5ec8",
+    "first": {
+      "verdict": "different",
+      "left": "Hinge at the hips with a neutral spine, push hips back, then drive them forward to return upright.",
+      "right": "Bend your hips and knees to descend, then drive through your feet to extend your hips and knees and return to standing.",
+      "reason": "Left cues a hip hinge with hips pushed back and neutral spine; right cues bending both hips and knees to descend and extending both. The added knee bend and extension change the movement, so the prescriptions are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "fb0b9a7b-9ad9-56c8-a9fe-59f946a741eb",
+    "peer": "e1831a2e-2dff-5543-aef9-25202765a4d2",
+    "first": {
+      "verdict": "different",
+      "left": "Stand tall holding the barbell with both hands, arms relaxed, and feet planted.",
+      "right": "Stand holding a barbell behind your legs with both hands, feet hip-width, brace your trunk.",
+      "reason": "Left prescribes a flexion-based trunk and hip curl with the bar, while right prescribes a hip hinge lowering the bar behind the legs; the movement pattern and bar position differ."
+    },
+    "second": null
+  },
+  {
+    "id": "2d5ae65a-d262-55fb-815b-72b3b61485d8",
+    "peer": "bee658cf-bfbd-5e54-982f-df4b21d4ca1d",
+    "first": {
+      "verdict": "different",
+      "left": "arms extended overhead and upper arms close to the head",
+      "right": "Curl the barbell toward your shoulders by flexing the elbows, keeping elbows pinned; lower with control.",
+      "reason": "Left is an overhead triceps extension with upper arms by the head; right is a standing biceps curl with elbows pinned at the sides. Different joint action, elbow position, and loading pattern."
+    },
+    "second": null
+  },
+  {
+    "id": "0fd49060-c1f3-5dcf-b771-9962d8e1245a",
+    "peer": "6d439ebe-4463-568c-afd8-d8203e06a1db",
+    "first": {
+      "verdict": "uncertain",
+      "left": "grip barbell with both hands just outside knees",
+      "right": "grip the barbell with both hands",
+      "reason": "Both are hinged barbell rows with elbows back and controlled lowering, but the left specifies a just-outside-knees grip and pull to lower chest; the right omits grip width and targets lower ribs. Pull target may distinguish them, but interchangeability is not established."
+    },
+    "second": null
+  },
+  {
+    "id": "534976b5-b042-5a7b-a681-08da3dc5141e",
+    "peer": "bee658cf-bfbd-5e54-982f-df4b21d4ca1d",
+    "first": {
+      "verdict": "same",
+      "left": "overhand grip",
+      "right": "underhand shoulder-width grip",
+      "reason": "Both are standing barbell curls with elbows close/pinned, wrist/upper-arm stabilization, and controlled lowering. Overhand vs underhand grip is a naming convention for the same supinated curl grip, not a demonstrated material difference."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Curl the barbell toward your shoulders by flexing the elbows, keeping elbows pinned; lower with control.",
+      "right": "Curl the bar upward by bending your elbows, keeping your wrists straight and upper arms still; lower under control.",
+      "reason": "Both prescribe a standing barbell curl: elbows flex with upper arms/elbows kept still, then controlled lowering. The different grip terms (underhand vs. overhand) are a material difference, but the overall action, load, and path are equivalent."
+    }
+  },
+  {
+    "id": "59b98064-7b89-5e57-a0bc-be9d9d9ac19e",
+    "peer": "6d439ebe-4463-568c-afd8-d8203e06a1db",
+    "first": {
+      "verdict": "different",
+      "left": "grip barbell underhand about shoulder width",
+      "right": "grip the barbell with both hands",
+      "reason": "Left specifies an underhand grip at about shoulder width; right only says both hands, so the grip orientation and width are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "59b98064-7b89-5e57-a0bc-be9d9d9ac19e",
+    "peer": "0fd49060-c1f3-5dcf-b771-9962d8e1245a",
+    "first": {
+      "verdict": "different",
+      "left": "underhand about shoulder width",
+      "right": "grip barbell with both hands just outside knees",
+      "reason": "Left cues an underhand, shoulder-width grip; right cues an unspecified grip just outside the knees. The setup stance and row height also differ (hip-width vs torso near parallel; lower ribs vs lower chest)."
+    },
+    "second": null
+  },
+  {
+    "id": "cd1ef8e4-4f67-5279-aba3-52cbf0c44cb6",
+    "peer": "24dfc3a2-cf61-58fa-ad68-fecafe68b961",
+    "first": {
+      "verdict": "same",
+      "left": "double overhand grip just outside legs",
+      "right": "grip bar just outside legs",
+      "reason": "Both describe a hip-hinge deadlift from the floor with bar over midfoot, hands just outside legs, flat/braced trunk, bar close, and hip drive to standing; no material difference in setup, range, or action."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Drive through floor, extend hips and knees together, stand tall with bar close",
+      "right": "drive hips forward to stand tall",
+      "reason": "Both prescribe a hip-hinge/deadlift setup and lift with bar close, neutral spine and hip drive; wording and sequencing details do not change the loaded movement pattern, grip or range."
+    }
+  },
+  {
+    "id": "76005a10-cc23-5566-b44b-726b1a382b3a",
+    "peer": "59b98064-7b89-5e57-a0bc-be9d9d9ac19e",
+    "first": {
+      "verdict": "different",
+      "left": "Stand tall holding the barbell in front of your thighs with an overhand grip",
+      "right": "grip barbell underhand about shoulder width",
+      "reason": "Left uses an overhand front-of-thigh barbell hold and slight lift; right uses an underhand shoulder-width grip and row toward the lower ribs. Grip and action differ."
+    },
+    "second": null
+  },
+  {
+    "id": "c497b6be-0003-5a55-a919-bf5e18aacdc7",
+    "peer": "89485af1-b7c8-59ad-ba5b-ebce86f8ae45",
+    "first": {
+      "verdict": "different",
+      "left": "Lie supine on a flat bench, grip the barbell with hands about shoulder-width and press it over the shoulders with elbows extended.",
+      "right": "Lie supine on flat bench, grip barbell with both hands at shoulder width, elbows bent overhead.",
+      "reason": "Left starts and returns with elbows extended and lowers the bar toward the forehead; right starts with elbows bent overhead and presses upward. The initial position, direction, and described endpoint differ."
+    },
+    "second": null
+  },
+  {
+    "id": "e5c85ffb-8076-5a7a-8890-51c404e9b65b",
+    "peer": "24dfc3a2-cf61-58fa-ad68-fecafe68b961",
+    "first": {
+      "verdict": "different",
+      "left": "Stand with feet wide, grip bar outside knees with straight arms, chest up, hinge back, and brace trunk.",
+      "right": "Stand with feet hip-width, bar over midfoot, hinge to grip bar just outside legs with flat back and braced trunk.",
+      "reason": "Left specifies wide stance, straight-arm grip outside knees, and chest-up hinge; right specifies hip-width stance, bar over midfoot, and flat-back hinge. These are materially different setup positions, so the prescriptions are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "e5c85ffb-8076-5a7a-8890-51c404e9b65b",
+    "peer": "cd1ef8e4-4f67-5279-aba3-52cbf0c44cb6",
+    "first": {
+      "verdict": "same",
+      "left": "Stand with feet wide, grip bar outside knees",
+      "right": "feet about hip-width, bar over midfoot, double overhand grip just outside legs",
+      "reason": "Both describe a barbell deadlift: bar outside knees/legs, close bar path, braced trunk, hip hinge and leg drive to stand tall. Stance width and grip wording differ, but the movement pattern, equipment, and purpose are interchangeable."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Push hips back while bar tracks close to legs, then drive hips forward to stand tall",
+      "right": "Drive through feet to extend hips and knees, keep bar close, stand tall",
+      "reason": "Both prescribe a hip-hinge deadlift setup and drive: hips back, bar close to the legs, trunk braced, then extend hips/knees to stand tall. Stance width and wording differ, but the load, grip, path, and movement pattern are materially the same."
+    }
+  },
+  {
+    "id": "e5c85ffb-8076-5a7a-8890-51c404e9b65b",
+    "peer": "e1831a2e-2dff-5543-aef9-25202765a4d2",
+    "first": {
+      "verdict": "different",
+      "left": "Stand with feet wide, grip bar outside knees with straight arms",
+      "right": "Stand holding a barbell behind your legs with both hands, feet hip-width",
+      "reason": "The left uses a wide stance with an outside-knees grip on a bar in front; the right holds the bar behind the legs with a hip-width stance, changing bar path, loading, and leverage."
+    },
+    "second": null
+  },
+  {
+    "id": "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e",
+    "peer": "cd1ef8e4-4f67-5279-aba3-52cbf0c44cb6",
+    "first": {
+      "verdict": "same",
+      "left": "hold the barbell against the thighs with an overhand grip",
+      "right": "double overhand grip just outside legs",
+      "reason": "Both describe a standing barbell hip-hinge/RDL with overhand grip, bar close to legs, braced trunk, and hip-back then hip-forward return; wording differs but action and setup are interchangeable."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Push hips back while bar tracks close to legs, then drive hips forward to stand tall",
+      "right": "Push hips back while keeping the bar close, then drive hips forward to return to standing",
+      "reason": "Both prescribe the same hip-hinge deadlift/RDL pattern: push hips back, keep the bar close, then drive hips forward to standing. Grip wording differs only slightly (double overhand vs overhand) and does not establish a material load, path, or sequence difference."
+    }
+  },
+  {
+    "id": "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e",
+    "peer": "e1831a2e-2dff-5543-aef9-25202765a4d2",
+    "first": {
+      "verdict": "different",
+      "left": "hold the barbell against the thighs with an overhand grip",
+      "right": "Stand holding a barbell behind your legs with both hands",
+      "reason": "Left places the bar in front against the thighs with an overhand grip; right places it behind the legs. Different bar position and grip description change the movement."
+    },
+    "second": null
+  },
+  {
+    "id": "ea4d676c-cb09-5b01-9e48-9f6922585ff7",
+    "peer": "c46d0964-d997-590e-b56a-8f36900079c8",
+    "first": {
+      "verdict": "different",
+      "left": "Sit facing the cable stack, attach a rope, and hold both ends with both hands apart.",
+      "right": "Stand facing the cable machine with feet planted.",
+      "reason": "Seated vs standing stance and pulling to upper chest vs face are distinct positions; the right also specifies wrist rotation and shoulder-blade squeeze, so the movements are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "c9340178-3df2-52d1-b25e-8ee148563e48",
+    "peer": "7f07d247-3133-5c4c-8114-ae4c4a39e97e",
+    "first": {
+      "verdict": "different",
+      "left": "Open arms outward with soft elbows until upper arms near floor",
+      "right": "Press the dumbbells together in a close grip, lower until the upper arms touch the floor",
+      "reason": "Left is an open-arm fly with soft elbows, bringing dumbbells together over the chest. Right is a close-grip dumbbell press with maintained contact, lowering until upper arms touch the floor. Actions and grip differ."
+    },
+    "second": null
+  },
+  {
+    "id": "e46bb0b7-a697-5d42-b7a5-8f5b862a4878",
+    "peer": "dd9ad448-63e6-5a56-8441-2b8fa8473afd",
+    "first": {
+      "verdict": "different",
+      "left": "Move the arms out to the sides to chest level, then bring the dumbbells together over the chest in an arc.",
+      "right": "Lower the dumbbells under control toward the sides of the chest, then press upward in a slight arc until the arms are extended.",
+      "reason": "Left describes a supine dumbbell fly: arms move out to chest level and dumbbells come together over the chest. Right describes a dumbbell press: lower toward the sides of the chest, then press up to full arm extension."
+    },
+    "second": null
+  },
+  {
+    "id": "d78437c6-88db-57ba-85f0-1fecbd89e325",
+    "peer": "8044578f-1b85-509e-9601-288e2e49371c",
+    "first": {
+      "verdict": "same",
+      "left": "hold a dumbbell in each hand with palms facing each other.",
+      "right": "each hand gripping a dumbbell. Let arms hang toward the floor.",
+      "reason": "Both are chest-supported incline prone dumbbell rows: arms hang, elbows drive back, shoulder blades retract, then controlled lowering. No material difference in equipment, stance, or action is stated."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Pull both dumbbells toward the ribcage, driving elbows back and squeezing shoulder blades together, then lower under control to the hanging start.",
+      "right": "Retract shoulder blades together without shrugging, pause briefly, then lower the dumbbells under control to the start.",
+      "reason": "Both prescribe a chest-supported prone incline dumbbell row with shoulder-blade retraction and controlled lowering; the right adds a brief pause and no-shrug cue, not a material difference."
+    }
+  },
+  {
+    "id": "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45",
+    "peer": "45140d28-9083-56f1-b299-09980cafe677",
+    "first": {
+      "verdict": "different",
+      "left": "torso hinged forward to support rear delt",
+      "right": "Stand tall with a dumbbell in each hand at your sides",
+      "reason": "Left hinges the torso forward and cues a rear-delt raise; right stands tall and raises to shoulder height, a lateral raise. Different torso position and target change the movement."
+    },
+    "second": null
+  },
+  {
+    "id": "f61dfdde-7a22-57e4-9990-181c57fcb0ac",
+    "peer": "50717a52-360b-58f5-928f-a6aef5ba992a",
+    "first": {
+      "verdict": "same",
+      "left": "palms facing your thighs",
+      "right": "palms facing inward",
+      "reason": "Both use dumbbells, neutral grip (palms toward thighs/inward), standing elbow curl with upper arms still and controlled lowering. No material difference."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "holding a dumbbell in each hand with the palms facing inward and the elbows near the sides.",
+      "right": "with a dumbbell in each hand, palms facing your thighs, arms extended at your sides.",
+      "reason": "Both prescribe a standing bilateral dumbbell curl with neutral palms, elbows near the sides, and upper arms still; the right adds a controlled lowering phase, which does not change the exercise."
+    }
+  },
+  {
+    "id": "f61dfdde-7a22-57e4-9990-181c57fcb0ac",
+    "peer": "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+    "first": {
+      "verdict": "different",
+      "left": "palms facing your thighs",
+      "right": "palms facing forward",
+      "reason": "Both are standing dumbbell curls with elbows fixed and controlled lowering, but the left uses a neutral grip with palms facing the thighs, while the right uses palms facing forward, changing the grip and elbow-flexion mechanics."
+    },
+    "second": null
+  },
+  {
+    "id": "0eff45b2-7ee1-5f26-98c3-96aa54a3e3b2",
+    "peer": "8044578f-1b85-509e-9601-288e2e49371c",
+    "first": {
+      "verdict": "different",
+      "left": "Raise dumbbells out to sides by pulling shoulder blades together",
+      "right": "Pull both dumbbells toward the ribcage, driving elbows back",
+      "reason": "The left cue raises the dumbbells out to the sides (abduction), while the right pulls them toward the ribcage with elbows driven back (rowing/flexion); the movement direction and resulting joint action differ."
+    },
+    "second": null
+  },
+  {
+    "id": "c290b69f-3eef-5f38-a5a8-5e38e2e44165",
+    "peer": "17f6e545-6fe3-5594-b6a4-39fb2c128bb1",
+    "first": {
+      "verdict": "same",
+      "left": "Stand upright holding a dumbbell in each hand at your sides, feet hip-width apart, with a soft bend in the knees.",
+      "right": "Stand with feet hip-width, hold a dumbbell in each hand at your sides or against your chest.",
+      "reason": "Both describe a hip-hinge with dumbbells, hip-width stance, neutral trunk. Right's optional chest hold is not required and not a material distinction from left's sides hold for this hinge pattern."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Stand with feet hip-width, hold a dumbbell in each hand at your sides or against your chest.",
+      "right": "Stand upright holding a dumbbell in each hand at your sides, feet hip-width apart, with a soft bend in the knees.",
+      "reason": "Both prescribe a standing dumbbell hip hinge with neutral trunk and hip extension; stance, load, path, and return match, so the execution is equivalent."
+    }
+  },
+  {
+    "id": "c290b69f-3eef-5f38-a5a8-5e38e2e44165",
+    "peer": "3550971f-fca3-5792-ad6c-6aa5613b6880",
+    "first": {
+      "verdict": "same",
+      "left": "Stand upright holding a dumbbell in each hand at your sides, feet hip-width apart, with a soft bend in the knees.",
+      "right": "Stand with feet hip width, dumbbells at sides, grip secure, spine neutral, shoulders over hips.",
+      "reason": "Both prescribe a standing dumbbell hip hinge: dumbbells at sides, hip-width stance, neutral spine, slight knee bend, and hip extension to return. No material grip, stance, or load difference is stated."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Hinge hips back with slight knee bend, lower dumbbells along legs, then drive hips forward to stand tall.",
+      "right": "Hinge at the hips by pushing them back while keeping your back neutral and dumbbells close to your legs; extend the hips to return.",
+      "reason": "Both prescribe a standing dumbbell Romanian-deadlift-style hip hinge with neutral spine and weights kept close, returning by hip extension; loading, grip, height and path match."
+    }
+  },
+  {
+    "id": "f56fb147-770a-5b27-9f3d-2adc613f6922",
+    "peer": "c290b69f-3eef-5f38-a5a8-5e38e2e44165",
+    "first": {
+      "verdict": "different",
+      "left": "shrug shoulders up",
+      "right": "extend the hips to return",
+      "reason": "The left finishes the hinge with a shoulder shrug, adding an upper-trap lift; the right only extends the hips back to standing. Different terminal action and training emphasis."
+    },
+    "second": null
+  },
+  {
+    "id": "4106a1c4-26fa-5418-82b2-17786459412e",
+    "peer": "23adfac9-e7d5-5c4f-9080-254557e11177",
+    "first": {
+      "verdict": "different",
+      "left": "holding a dumbbell in each hand at shoulder height with palms facing forward",
+      "right": "holding one dumbbell in each hand in front of the thighs with an overhand grip",
+      "reason": "Left is an overhead shoulder press starting at shoulder height with palms forward; right is a forward raise from the thighs to shoulder height with an overhand grip and nearly straight elbows. Different starting position, grip, direction, and movement."
+    },
+    "second": null
+  },
+  {
+    "id": "4106a1c4-26fa-5418-82b2-17786459412e",
+    "peer": "fd654d10-0341-5e5d-93cb-7eee177b8695",
+    "first": {
+      "verdict": "different",
+      "left": "Stand holding a dumbbell in each hand at shoulder height with palms facing forward and feet flat.",
+      "right": "Stand holding two dumbbells with both hands at thigh level.",
+      "reason": "Both use two dumbbells, but the left starts at shoulder height with palms forward and presses only; the right starts at thigh level and includes a curl before pressing, so the movement sequence and starting position differ."
+    },
+    "second": null
+  },
+  {
+    "id": "4106a1c4-26fa-5418-82b2-17786459412e",
+    "peer": "0a270f7b-14bb-57a0-be64-2f0e39bb4ae7",
+    "first": {
+      "verdict": "different",
+      "left": "Press both dumbbells overhead by flexing the shoulders and extending the elbows, keeping the trunk braced and feet flat",
+      "right": "Dip at knees and hips, drive through legs, and press both dumbbells overhead to lockout",
+      "reason": "Both are standing dumbbell overhead presses, but the right adds a leg dip-and-drive with knees/hips, making it a push press; the left is a strict press with feet flat and no leg drive."
+    },
+    "second": null
+  },
+  {
+    "id": "f7a479cd-08fb-55d3-a472-94d6eabc847b",
+    "peer": "f56fb147-770a-5b27-9f3d-2adc613f6922",
+    "first": {
+      "verdict": "different",
+      "left": "Stand in a split stance holding one dumbbell in each hand at your sides, torso upright and front foot planted.",
+      "right": "Stand tall with a dumbbell in each hand at your sides, feet hip-width apart, knees softly bent, and shoulders back.",
+      "reason": "Left is a split-stance split squat then shrug; right is a hip hinge with feet together then shrug. The stance, lower-body action, and movement sequence differ."
+    },
+    "second": null
+  },
+  {
+    "id": "183541cd-575b-52d7-a2ed-6eac5514d05e",
+    "peer": "f7a479cd-08fb-55d3-a472-94d6eabc847b",
+    "first": {
+      "verdict": "different",
+      "left": "Stand in split stance holding a dumbbell in each hand at shoulders, elbows forward, torso upright.",
+      "right": "Stand in a split stance holding one dumbbell in each hand at your sides, torso upright and front foot planted.",
+      "reason": "Left starts dumbbells at the shoulders and presses them overhead during the rise; right starts them at the sides and performs a shrug after driving up. The shoulder-level hold and overhead press vs. side hold and shrug are distinct loads and actions, not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "183541cd-575b-52d7-a2ed-6eac5514d05e",
+    "peer": "1bcdaa3a-f95c-58f1-9c9c-afbf3cb3499c",
+    "first": {
+      "verdict": "different",
+      "left": "at shoulders, elbows forward",
+      "right": "curl both dumbbells to the shoulders",
+      "reason": "Left starts weights at shoulders and presses overhead during the rise; right performs a curl after driving up. Different arm action, load path, and sequence."
+    },
+    "second": null
+  },
+  {
+    "id": "ee879fc5-ecac-5798-8151-9433bb85970b",
+    "peer": "1bcdaa3a-f95c-58f1-9c9c-afbf3cb3499c",
+    "first": {
+      "verdict": "different",
+      "left": "Stand with feet shoulder-width and hold a dumbbell at each side, arms straight.",
+      "right": "Hold a dumbbell in each hand, stand tall, and place one foot forward in a split stance.",
+      "reason": "Left uses a bilateral squat with a shrug; right uses a split stance with a biceps curl. Equipment is shared but stance, movement sequence, and training target differ."
+    },
+    "second": null
+  },
+  {
+    "id": "b55f4b30-1b82-5002-a269-b492095575bf",
+    "peer": "4b18a220-ecde-541d-8030-5f505c41f6fc",
+    "first": {
+      "verdict": "different",
+      "left": "arms raised so the dumbbells sit overhead",
+      "right": "hinge forward at the hips",
+      "reason": "Left is an overhead elbow extension with the arms elevated; right is a bent-over elbow extension with the torso hinged forward, changing body position, shoulder angle, and load/resistance profile. Both use dumbbells, but the stance and action context are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "b55f4b30-1b82-5002-a269-b492095575bf",
+    "peer": "4106a1c4-26fa-5418-82b2-17786459412e",
+    "first": {
+      "verdict": "different",
+      "left": "arms raised so the dumbbells sit overhead",
+      "right": "Stand holding a dumbbell in each hand at shoulder height with palms facing forward",
+      "reason": "Left begins with the dumbbells already overhead and extends the elbows with elbows forward; right begins at shoulder height with palms forward and presses overhead by flexing the shoulders, so starting position and primary joint action differ."
+    },
+    "second": null
+  },
+  {
+    "id": "64515b20-8c7c-52b7-8856-853e49b137d0",
+    "peer": "0a270f7b-14bb-57a0-be64-2f0e39bb4ae7",
+    "first": {
+      "verdict": "uncertain",
+      "left": "hold a dumbbell at each shoulder with palms facing in, elbows slightly forward.",
+      "right": "hold a dumbbell at each shoulder with elbows slightly forward",
+      "reason": "Left specifies palms facing in; right does not state grip. Shoulder-height dumbbells and elbows forward otherwise match, but interchangeability of grip and resulting press is not established."
+    },
+    "second": null
+  },
+  {
+    "id": "64515b20-8c7c-52b7-8856-853e49b137d0",
+    "peer": "4106a1c4-26fa-5418-82b2-17786459412e",
+    "first": {
+      "verdict": "different",
+      "left": "palms facing in, elbows slightly forward",
+      "right": "palms facing forward",
+      "reason": "Palms facing in versus forward changes shoulder rotation and grip orientation; the left also couples the press to a squat stand-up, while the right is a standing press with feet flat."
+    },
+    "second": null
+  },
+  {
+    "id": "64515b20-8c7c-52b7-8856-853e49b137d0",
+    "peer": "183541cd-575b-52d7-a2ed-6eac5514d05e",
+    "first": {
+      "verdict": "different",
+      "left": "Stand with feet shoulder-width, hold a dumbbell at each shoulder with palms facing in, elbows slightly forward.",
+      "right": "Stand in split stance holding a dumbbell in each hand at shoulders, elbows forward, torso upright.",
+      "reason": "Both use dumbbells at the shoulders with a press on rising, but the left is a bilateral shoulder-width squat while the right is a split-stance lunge, making stance and lower-body action materially different."
+    },
+    "second": null
+  },
+  {
+    "id": "0ea4403d-e89a-5c3a-8d8f-919e70427c8e",
+    "peer": "ff89aecc-e17d-5b3f-b7ad-a53355eeee6b",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel on your left knee with your right foot forward",
+      "right": "Stand side-on to the cable",
+      "reason": "Left is a half-kneeling unilateral cable press with elbow extension; right is a standing horizontal arm sweep with a nearly fixed elbow. Body support, stance, and elbow action differ, so the movement is not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "cc60dae6-fe76-594a-a34d-d1f56ffe117f",
+    "peer": "0ea4403d-e89a-5c3a-8d8f-919e70427c8e",
+    "first": {
+      "verdict": "different",
+      "left": "gripping the cable handle in your right hand at chest level",
+      "right": "gripping the cable handle in your left hand at chest level",
+      "reason": "The stance and movement are identical, but the handle is held in the right hand on the left and the left hand on the right, changing which side is loaded."
+    },
+    "second": null
+  },
+  {
+    "id": "aa1a09bf-30d2-5f26-a61b-64e7971114ec",
+    "peer": "b0feaea9-8355-56ea-a369-48a82ac42280",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel on one knee facing the cable, attach single handle to high pulley",
+      "right": "Stand facing the cable column, one hand on a single handle at chest height",
+      "reason": "Left is a half-kneeling high-pulley downward pull toward the shoulder with elbow driven back; right is a standing chest-height pull toward the ribs with the elbow kept straight. Stance, pulley height, pull path, and elbow action differ."
+    },
+    "second": null
+  },
+  {
+    "id": "65c89596-c409-54de-8430-7672ebd5dd71",
+    "peer": "aa1a09bf-30d2-5f26-a61b-64e7971114ec",
+    "first": {
+      "verdict": "different",
+      "left": "gripping the cable handle in your right hand with arm reaching forward and the pulley in front",
+      "right": "attach single handle to high pulley, grip with one hand",
+      "reason": "Left starts with the pulley in front and arm reaching forward at low/mid cable height for a horizontal row. Right uses a high pulley and pulls downward toward the shoulder, a vertical pulling direction. Different setup and line of pull."
+    },
+    "second": null
+  },
+  {
+    "id": "0f11b762-2199-5242-ba0d-04c507e43e05",
+    "peer": "bd7bd4bf-c995-5606-b669-2c97b9a83b2c",
+    "first": {
+      "verdict": "uncertain",
+      "left": "lift the legs",
+      "right": "Raise the knees toward the chest",
+      "reason": "Left specifies lifting the legs, while right specifies raising the knees toward the chest; the excerpts do not establish whether these are interchangeable leg-raise variations."
+    },
+    "second": null
+  },
+  {
+    "id": "90576c1b-0ab8-5f58-b2ee-8eac4507e84f",
+    "peer": "4dcadaea-0016-5471-b631-24ac0ac68c1f",
+    "first": {
+      "verdict": "different",
+      "left": "Draw the shoulder blades down, lifting the body slightly without bending the elbows",
+      "right": "Pull the chest toward the bar by driving the elbows down and back",
+      "reason": "Left isolates scapular depression with straight arms; right is a full pull-up with elbow flexion and chest-to-bar range. Different contraction, joint action, and load pattern."
+    },
+    "second": null
+  },
+  {
+    "id": "cedaba3d-735c-59dd-88ce-96d070c34c35",
+    "peer": "f02b10f5-70b3-5479-b98d-2dbd6721406e",
+    "first": {
+      "verdict": "different",
+      "left": "gripping the cable handle with one hand with arm reaching forward and the pulley in front",
+      "right": "grasp one handle overhead with one hand",
+      "reason": "The left starts with the arm reaching forward to a front pulley and draws the elbow back toward the ribs; the right starts overhead and drives the elbow down toward the shoulder. These are different cable row/pulldown actions, not interchangeable cues."
+    },
+    "second": null
+  },
+  {
+    "id": "2998f5b3-9f08-56a5-b7ed-1dcd5df33f2b",
+    "peer": "84c6a6fb-c0e9-5e4a-adfe-8b40a283be73",
+    "first": {
+      "verdict": "different",
+      "left": "Press both dumbbells upward and inward over the upper chest until arms extend",
+      "right": "Open the arms in a transverse arc until the chest stretches",
+      "reason": "Left is a pressing movement with arm extension; right is a fly/transverse arc with elbow bend and chest stretch. Different joint actions and range."
+    },
+    "second": null
+  },
+  {
+    "id": "30a56e6a-cf1d-5977-b73d-22e85c3f741e",
+    "peer": "32696db6-60a1-521b-ab6e-47af1018103f",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel upright holding the barbell",
+      "right": "Stand upright holding the barbell",
+      "reason": "The left starts kneeling while the right starts standing; this changes stance and lower-body stability for the same shoulder raise."
+    },
+    "second": null
+  },
+  {
+    "id": "f0267840-3060-5264-a498-fd3d4112b760",
+    "peer": "894cda0e-75fe-535b-982f-883e827a7d5c",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel with forearms supported on bench",
+      "right": "Sit and rest the forearms on the thighs with the wrists past the knees",
+      "reason": "Both are wrist extensions with palms down and anchored forearms, but the left supports the forearms on a bench while kneeling, whereas the right supports them on the thighs while sitting with wrists past the knees."
+    },
+    "second": null
+  },
+  {
+    "id": "13c56430-d300-53ab-b8ff-1d3d7356722d",
+    "peer": "242bd679-f74e-551d-9e2e-e3850f832981",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+      "right": "Stand facing the high pulley, hinge slightly at the hips, grasp the rope with both hands, and set the shoulders down.",
+      "reason": "Left is a kneeling rope row with elbows drawn back; right is a standing straight-arm pulldown sweeping the rope to the thighs. The stance, arm action, and contraction target differ."
+    },
+    "second": null
+  },
+  {
+    "id": "d75e4b85-280e-57f0-90e5-3bd28e0a7b2a",
+    "peer": "50717a52-360b-58f5-928f-a6aef5ba992a",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel tall holding one dumbbell in each hand, arms overhead with elbows pointing forward.",
+      "right": "Stand tall holding a dumbbell in each hand with the palms facing inward and the elbows near the sides.",
+      "reason": "Left is a kneeling overhead triceps extension with arms overhead; right is a standing neutral-grip biceps curl with elbows near sides. Different stance, joint action, and muscle emphasis."
+    },
+    "second": null
+  },
+  {
+    "id": "d75e4b85-280e-57f0-90e5-3bd28e0a7b2a",
+    "peer": "b55f4b30-1b82-5002-a269-b492095575bf",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel tall",
+      "right": "Stand tall",
+      "reason": "Left uses a kneeling stance while right uses a standing stance; the cues specify different body positions, so the exercises are not interchangeable despite both using dumbbells overhead."
+    },
+    "second": null
+  },
+  {
+    "id": "926add67-0a28-5f7d-9829-bf8d3736d729",
+    "peer": "0ea4403d-e89a-5c3a-8d8f-919e70427c8e",
+    "first": {
+      "verdict": "same",
+      "left": "Kneel gripping the cable handle with one hand at chest level and the high pulley behind you.",
+      "right": "Kneel on your left knee with your right foot forward gripping the cable handle in your left hand at chest level and the pulley behind you.",
+      "reason": "Both are kneeling one-arm cable presses with the handle at chest level and pulley behind; the right adds the specific knee, foot, and hand, which does not change the grip or pressing path."
+    },
+    "second": {
+      "verdict": "different",
+      "left": "press the load forward from chest level",
+      "right": "press the load forward and down from chest level",
+      "reason": "The right adds a downward trajectory component to the press, giving a different path and loading direction than the straight-forward press."
+    }
+  },
+  {
+    "id": "926add67-0a28-5f7d-9829-bf8d3736d729",
+    "peer": "cc60dae6-fe76-594a-a34d-d1f56ffe117f",
+    "first": {
+      "verdict": "uncertain",
+      "left": "",
+      "right": "",
+      "reason": "Both kneel at chest level using a cable handle from behind, but the left does not state which knee or hand, nor whether the down path is a real difference; unilateral side and direction differ literally yet interchangeable setup is not shown."
+    },
+    "second": null
+  },
+  {
+    "id": "926add67-0a28-5f7d-9829-bf8d3736d729",
+    "peer": "ff89aecc-e17d-5b3f-b7ad-a53355eeee6b",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel gripping the cable handle with one hand at chest level and the high pulley behind you.",
+      "right": "Stand side-on to the cable, holding one handle in the hand farther from the pulley with a slight elbow bend.",
+      "reason": "Left is kneeling with high pulley behind, pressing forward/down and extending the elbow (shoulder press/flexion pattern). Right is standing side-on, sweeping horizontally with elbow nearly fixed (horizontal shoulder adduction). Different stance, cable line, and elbow action."
+    },
+    "second": null
+  },
+  {
+    "id": "b10ed328-63f8-5cc5-a2ec-cc60e3a7d470",
+    "peer": "65c89596-c409-54de-8430-7672ebd5dd71",
+    "first": {
+      "verdict": "same",
+      "left": "Kneel gripping the cable handle with one hand with arm reaching forward and the high pulley in front.",
+      "right": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand with arm reaching forward and the pulley in front.",
+      "reason": "Both describe a half-kneeling single-arm cable row with the arm forward and elbow drawn to the ribs. The right adds which knee and hand, but the same movement, grip, and cable setup are interchangeable."
+    },
+    "second": {
+      "verdict": "different",
+      "left": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand with arm reaching forward and the pulley in front.",
+      "right": "Kneel gripping the cable handle with one hand with arm reaching forward and the high pulley in front.",
+      "reason": "Right adds a high pulley and a diagonal back-and-down path; left uses a front pulley with a horizontal draw back toward the ribs. The support height differs only on the left, but the loading path and pulley height materially differ."
+    }
+  },
+  {
+    "id": "b10ed328-63f8-5cc5-a2ec-cc60e3a7d470",
+    "peer": "aa1a09bf-30d2-5f26-a61b-64e7971114ec",
+    "first": {
+      "verdict": "same",
+      "left": "Kneel gripping the cable handle with one hand with arm reaching forward and the high pulley in front.",
+      "right": "Kneel on one knee facing the cable, attach single handle to high pulley, grip with one hand, brace core.",
+      "reason": "Both use a kneeling one-arm cable pull from a high pulley with a single handle, drawing the elbow back/down toward the ribs or shoulder, with controlled return; no material difference."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Kneel on one knee facing the cable, attach single handle to high pulley, grip with one hand, brace core.",
+      "right": "Kneel gripping the cable handle with one hand with arm reaching forward and the high pulley in front.",
+      "reason": "Both prescribe a one-knee kneeling, single-arm high-pulley cable pull bringing the handle back/down with the elbow, under control; equivalent load, grip, and path."
+    }
+  },
+  {
+    "id": "14d84f61-b568-5f2a-a2f5-9123bfc8aa7e",
+    "peer": "4dcadaea-0016-5471-b631-24ac0ac68c1f",
+    "first": {
+      "verdict": "same",
+      "left": "Grip the pull-up station bar with both hands and hang with the body suspended.",
+      "right": "Hang from the pull-up station by gripping the bar with both hands, body extended and shoulders set.",
+      "reason": "Both prescribe a two-hand hang on the pull-up bar followed by chest-to-bar pulling and controlled lowering to a full hang; grip, site, direction, and range are materially interchangeable."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Hang from the pull-up station by gripping the bar with both hands, body extended and shoulders set.",
+      "right": "Grip the pull-up station bar with both hands and hang with the body suspended.",
+      "reason": "Both prescribe a two-handed bar hang followed by a controlled pull-up to chest height and controlled return to full hang; the wording differs but the load, grip, path, and sequence are equivalent."
+    }
+  },
+  {
+    "id": "14d84f61-b568-5f2a-a2f5-9123bfc8aa7e",
+    "peer": "90576c1b-0ab8-5f58-b2ee-8eac4507e84f",
+    "first": {
+      "verdict": "different",
+      "left": "Pull the chest toward the bar by bending the elbows",
+      "right": "lifting the body slightly without bending the elbows",
+      "reason": "Left uses an elbow-bending pull-up to bring the chest to the bar; right is an elbow-straight scapular pull. The bent-arm vs. straight-arm action is a material difference in contraction."
+    },
+    "second": null
+  },
+  {
+    "id": "27b4bad9-be21-5460-845f-238c31a89eb5",
+    "peer": "5bf00f4d-c0ef-5c63-bc22-813518412c54",
+    "first": {
+      "verdict": "different",
+      "left": "Tuck both knees toward the chest by rounding the lower back and flexing the hips, then lower with control to the suspended start position.",
+      "right": "Grip both rings, hang tall, then curl the knees toward the chest without swinging.",
+      "reason": "Both use rings in support/hang with knee tuck, but the left adds rounding the lower back and controlled lowering, while the right emphasizes hanging tall and no swing; the stated execution and purpose differ."
+    },
+    "second": null
+  },
+  {
+    "id": "f2f83c15-2840-5d3f-929e-ea596fb09338",
+    "peer": "01de508d-7faf-5403-99cc-8fc086177f78",
+    "first": {
+      "verdict": "different",
+      "left": "lightly grip one ring in each hand to assist balance.",
+      "right": "keep the rings clear and let the arms move freely.",
+      "reason": "The left prescribes light hand support on the rings for balance, while the right explicitly avoids the rings and lets the arms move freely. This changes external support and upper-limb involvement."
+    },
+    "second": null
+  },
+  {
+    "id": "9e669d6a-96e8-5a6d-a249-4899505aafdc",
+    "peer": "dec161b9-7cea-5b9d-97c0-ab0a2ca846a6",
+    "first": {
+      "verdict": "different",
+      "left": "Sit on flat bench, hands gripping behind hips, lean slightly back with legs extended forward, core braced.",
+      "right": "Lie supine on a flat bench, grip the edge behind your head, and bring knees toward chest.",
+      "reason": "Left is a seated supported lean-back with hands behind hips and a hip/trunk curl; right starts supine with hands behind head and curls hips/pelvis off the bench, a different stance and support."
+    },
+    "second": null
+  },
+  {
+    "id": "acdf0f03-0327-553c-b550-7806ca24c8fc",
+    "peer": "f92d44d4-b45b-5458-a4ae-1b22944f9b7a",
+    "first": {
+      "verdict": "different",
+      "left": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load back",
+      "right": "Draw your elbows back toward your ribs, moving the load back",
+      "reason": "Left is a straight-arm scapular retraction with the load moving back via shoulder blades; right actively bends the elbows toward the ribs, producing elbow flexion and a rowing action. Different arm mechanics."
+    },
+    "second": null
+  },
+  {
+    "id": "bef1e99e-1655-5d91-b4a1-beddd1a4cca8",
+    "peer": "65c89596-c409-54de-8430-7672ebd5dd71",
+    "first": {
+      "verdict": "different",
+      "left": "Sit tall on the floor with legs extended, gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+      "right": "Kneel on your left knee with your right foot forward gripping the cable handle in your right hand with arm reaching forward and the pulley in front.",
+      "reason": "Same cable row action and arm reach, but starting stance differs: floor seated with legs extended versus half-kneeling. This changes hip and trunk support during the pull."
+    },
+    "second": null
+  },
+  {
+    "id": "bef1e99e-1655-5d91-b4a1-beddd1a4cca8",
+    "peer": "b10ed328-63f8-5cc5-a2ec-cc60e3a7d470",
+    "first": {
+      "verdict": "different",
+      "left": "Sit tall on the floor with legs extended",
+      "right": "Kneel gripping the cable handle with one hand",
+      "reason": "Left uses seated floor stance; right uses kneeling stance. Both bring elbow toward ribs against cable, but body position and stated return path differ (controlled return vs reverse diagonal path)."
+    },
+    "second": null
+  },
+  {
+    "id": "671fe54d-73e6-5617-b27a-ff9ba097b45f",
+    "peer": "ff89aecc-e17d-5b3f-b7ad-a53355eeee6b",
+    "first": {
+      "verdict": "different",
+      "left": "Press the handle forward across your torso by driving the upper arm inward and straightening the elbow",
+      "right": "Sweep the working arm across the chest in a horizontal arc, keeping the elbow nearly fixed",
+      "reason": "Left is an elbow-extending press from chest height; right is a horizontal sweep with the elbow nearly fixed. The named action and joint motion differ, so they are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "671fe54d-73e6-5617-b27a-ff9ba097b45f",
+    "peer": "926add67-0a28-5f7d-9829-bf8d3736d729",
+    "first": {
+      "verdict": "different",
+      "left": "Stand side-on to the cable stack, feet staggered",
+      "right": "Kneel gripping the cable handle with one hand at chest level and the high pulley behind you.",
+      "reason": "Standing side-on with staggered feet versus kneeling with a high pulley changes stance, body support, and cable line; the kneeling press also travels forward and down."
+    },
+    "second": null
+  },
+  {
+    "id": "bf92fefc-d9eb-5d28-acdc-4f5a44f12dca",
+    "peer": "aa1a09bf-30d2-5f26-a61b-64e7971114ec",
+    "first": {
+      "verdict": "different",
+      "left": "Seat at high pulley with feet braced",
+      "right": "Kneel on one knee facing the cable",
+      "reason": "Left is seated with feet braced; right is kneeling on one knee. Different contact base and stance for the same high-pulley one-arm pull pattern."
+    },
+    "second": null
+  },
+  {
+    "id": "bf92fefc-d9eb-5d28-acdc-4f5a44f12dca",
+    "peer": "b10ed328-63f8-5cc5-a2ec-cc60e3a7d470",
+    "first": {
+      "verdict": "different",
+      "left": "Seat at high pulley with feet braced",
+      "right": "Kneel gripping the cable handle with one hand",
+      "reason": "Left is a seated, overhead pull-down toward the hip. Right is a kneeling, forward-reaching pull back and down toward the ribs. Stance, start position, and pulling direction differ, so the exercises are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "a604fe29-7223-54ab-a9f5-1b7d3a553dd0",
+    "peer": "b0feaea9-8355-56ea-a369-48a82ac42280",
+    "first": {
+      "verdict": "different",
+      "left": "driving the elbow back",
+      "right": "keep the elbow straight",
+      "reason": "Both use a single cable handle with stabilized trunk, but the left cues elbow-back pulling while the right cues keeping the elbow straight, a materially different arm action and contraction."
+    },
+    "second": null
+  },
+  {
+    "id": "a604fe29-7223-54ab-a9f5-1b7d3a553dd0",
+    "peer": "aa1a09bf-30d2-5f26-a61b-64e7971114ec",
+    "first": {
+      "verdict": "different",
+      "left": "Stand facing the cable, grip one handle, and set the feet for a stable stance",
+      "right": "Kneel on one knee facing the cable, attach single handle to high pulley",
+      "reason": "Left uses a standing stance; right kneels on one knee. The right also specifies a high pulley and downward pull to the shoulder, while the left describes pulling toward the torso, so stance/site differ."
+    },
+    "second": null
+  },
+  {
+    "id": "b8d5f4ed-8bde-5338-b138-4e3317f8da1d",
+    "peer": "8de092d3-b561-5728-9d0f-08dabb7a2717",
+    "first": {
+      "verdict": "same",
+      "left": "holding one dumbbell with a neutral grip",
+      "right": "holding one dumbbell in a neutral or supinated grip",
+      "reason": "Both use one dumbbell and a standing, elbow-only curl with the upper arm still. Right permits supinated as well as neutral grip, but neutral is included on both sides, so they are interchangeable for the stated setup and action."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Stand tall holding one dumbbell in a neutral or supinated grip, arm relaxed at your side, elbow close to your torso.",
+      "right": "Stand tall holding one dumbbell with a neutral grip, arm extended and elbow close to your side.",
+      "reason": "Both prescribe a single-arm standing dumbbell curl with elbow fixed at the side; neutral grip is within the left's neutral-or-supinated option, and relaxed vs. extended arm is not a material load, path, or support difference."
+    }
+  },
+  {
+    "id": "f4cd1ed0-fa14-55f0-ade3-39b6c6b5a736",
+    "peer": "62fb6931-d994-5cae-960b-f474a32db44a",
+    "first": {
+      "verdict": "same",
+      "left": "Lie supine on the floor holding one dumbbell over the chest with the free arm and legs positioned to keep the lower back pressed down.",
+      "right": "Lie supine on the floor, one dumbbell in one hand, elbow bent and upper arm supported by the floor.",
+      "reason": "Both are single-arm supine floor dumbbell presses: one dumbbell, upper arm on the floor, press to straight-over-chest, lower beside chest; trunk bracing/cue differs only in wording."
+    },
+    "second": {
+      "verdict": "different",
+      "left": "Press the dumbbell up until the arm is straight over the chest, then lower with control until the upper arm rests on the floor.",
+      "right": "Brace the trunk, lower the dumbbell toward the floor beside the chest, then press it back up while keeping the ribs down.",
+      "reason": "Left uses the floor to support the upper arm and lowers back to it; right keeps the lower back pressed down, braces the trunk, and lowers beside the chest without arm support. Support and path differ."
+    }
+  },
+  {
+    "id": "f4cd1ed0-fa14-55f0-ade3-39b6c6b5a736",
+    "peer": "e3cc411c-f3a1-5ba6-959e-4986eab4ae78",
+    "first": {
+      "verdict": "different",
+      "left": "lower the dumbbell toward the floor beside the chest",
+      "right": "Lower the arm out to the side in a wide arc until the upper arm approaches the floor",
+      "reason": "Left lowers the dumbbell beside the chest; right uses a wide side arc until the upper arm approaches the floor. Different path and end position, so not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "d95166ec-5fdf-5b50-bceb-c7367709f5d1",
+    "peer": "abe57bac-723b-5cb0-abb5-694ccc8ef9c5",
+    "first": {
+      "verdict": "different",
+      "left": "Stand with feet hip-width",
+      "right": "Half-kneel with one knee down and one foot forward",
+      "reason": "Standing gives a narrower bilateral base; half-kneeling gives a split, knee-down stance that changes pelvic/trunk demand and stability, so the pressing setup is not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "f4c984a5-84ee-58cf-ad8c-569c8ad6191c",
+    "peer": "cd956649-09b6-5120-995c-32f21fca1714",
+    "first": {
+      "verdict": "different",
+      "left": "Sit on the floor with one dumbbell in one hand at shoulder height",
+      "right": "Stand holding one dumbbell with one hand at thigh level",
+      "reason": "Left is a seated shoulder press starting at shoulder height; right is a standing curl-to-press starting at thigh level. The added curl and standing vs seated stance make the movement and loading sequence non-interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "f4c984a5-84ee-58cf-ad8c-569c8ad6191c",
+    "peer": "abe57bac-723b-5cb0-abb5-694ccc8ef9c5",
+    "first": {
+      "verdict": "different",
+      "left": "Sit on the floor",
+      "right": "Half-kneel with one knee down and one foot forward",
+      "reason": "The left starts seated on the floor; the right half-kneels with one knee down and one foot forward. Both use one dumbbell at shoulder height and press overhead by shoulder flexion and elbow extension, but the stance/body position differs."
+    },
+    "second": null
+  },
+  {
+    "id": "274528d5-4913-56dd-9afa-01181a7db754",
+    "peer": "cd956649-09b6-5120-995c-32f21fca1714",
+    "first": {
+      "verdict": "different",
+      "left": "Raise the dumbbell forward to shoulder height",
+      "right": "press overhead. Lower under control",
+      "reason": "Left is a front raise ending at shoulder height; right is a curl-and-overhead press. The endpoints and direction differ, so the movements are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "7b8c12d7-4fee-5ec0-90ff-40dd1f95a791",
+    "peer": "9366e34d-1d16-5a83-b5d9-5fb224cb8918",
+    "first": {
+      "verdict": "different",
+      "left": "Stand upright with feet hip-width, hold one dumbbell at your side with a neutral grip, elbow slightly bent, and brace your trunk.",
+      "right": "Hinge forward at the hips with a flat back, hold one dumbbell in one hand, and brace the torso before lifting.",
+      "reason": "Left is upright, shoulder abduction with a neutral grip at the side; right hinges forward, altering torso angle, loading and shoulder mechanics, then sweeps the dumbbell out."
+    },
+    "second": null
+  },
+  {
+    "id": "b1ec1e67-d904-5b05-a35f-229f44da1b8e",
+    "peer": "4ad69343-0ca1-50d9-99f5-432146fabec1",
+    "first": {
+      "verdict": "different",
+      "left": "select an easy resistance",
+      "right": "Pedal steadily against heavy resistance",
+      "reason": "Left prescribes easy resistance and an easy effort; right prescribes heavy resistance at slow cadence with forceful leg drive. The resistance and intended effort are materially opposed."
+    },
+    "second": null
+  },
+  {
+    "id": "fdec004f-e98c-5f56-9f51-832af54f58ac",
+    "peer": "8057e9f6-1366-5b6b-82cf-83bfd5caa92e",
+    "first": {
+      "verdict": "uncertain",
+      "left": "Stand gripping the cable rope",
+      "right": "Kneel gripping the cable rope",
+      "reason": "Same cable rope, two-hand chest-level grip, pulley behind, forward press and controlled return, differing only in standing versus kneeling stance. The cues do not establish whether standing and kneeling versions are interchangeable in load, stability, or training purpose."
+    },
+    "second": null
+  },
+  {
+    "id": "a829d1d9-6cf9-58a6-9619-5af1fe428045",
+    "peer": "13c56430-d300-53ab-b8ff-1d3d7356722d",
+    "first": {
+      "verdict": "different",
+      "left": "Stand gripping the cable rope",
+      "right": "Kneel gripping the cable rope",
+      "reason": "The stance differs: standing versus kneeling changes body position and support for the same rope row, so the prescriptions are not interchangeable despite matching grip, elbow path, and cable setup."
+    },
+    "second": null
+  },
+  {
+    "id": "a829d1d9-6cf9-58a6-9619-5af1fe428045",
+    "peer": "242bd679-f74e-551d-9e2e-e3850f832981",
+    "first": {
+      "verdict": "different",
+      "left": "Draw your elbows back toward your ribs, moving the load back, then return with control.",
+      "right": "Keep the arms straight and sweep the rope down to the thighs, then control the return without lifting the shoulders.",
+      "reason": "Both use a rope at a front pulley with both hands, but the left pulls with bent elbows toward the ribs, while the right keeps the arms straight and sweeps the rope down to the thighs; differing action, path, and joint motion."
+    },
+    "second": null
+  },
+  {
+    "id": "9b87f948-6cba-5d71-9ccd-f2afa41cc068",
+    "peer": "a829d1d9-6cf9-58a6-9619-5af1fe428045",
+    "first": {
+      "verdict": "different",
+      "left": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load back, then reverse without swinging your arms.",
+      "right": "Draw your elbows back toward your ribs, moving the load back, then return with control.",
+      "reason": "Left prescribes straight-elbow scapular retraction; right prescribes elbow flexion drawing elbows to ribs. These are distinct joint actions and muscle emphases despite the same rope setup."
+    },
+    "second": null
+  },
+  {
+    "id": "9895d505-f90b-53b0-b88d-03657b7b16f5",
+    "peer": "b10ed328-63f8-5cc5-a2ec-cc60e3a7d470",
+    "first": {
+      "verdict": "different",
+      "left": "Stand gripping the cable handle",
+      "right": "Kneel gripping the cable handle",
+      "reason": "Standing versus kneeling changes stance and lowers torso/contact height, altering the movement's support base and angle. Same handle, pulley, arm, and diagonal path do not make the stance interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "9895d505-f90b-53b0-b88d-03657b7b16f5",
+    "peer": "bef1e99e-1655-5d91-b4a1-beddd1a4cca8",
+    "first": {
+      "verdict": "different",
+      "left": "Stand gripping the cable handle with one hand with arm reaching forward",
+      "right": "Sit tall on the floor with legs extended, gripping the cable handle with one hand",
+      "reason": "The left cue specifies a standing posture, while the right specifies sitting tall on the floor with legs extended. That change in stance and body support makes the prescriptions not interchangeable despite the shared one-arm cable row."
+    },
+    "second": null
+  },
+  {
+    "id": "9895d505-f90b-53b0-b88d-03657b7b16f5",
+    "peer": "65c89596-c409-54de-8430-7672ebd5dd71",
+    "first": {
+      "verdict": "different",
+      "left": "Stand gripping the cable handle",
+      "right": "Kneel on your left knee with your right foot forward",
+      "reason": "Left is a standing cable row; right is a half-kneeling cable row. Stance differs (standing vs kneeling), which changes stability and hip/trunk demand, so not interchangeable despite similar arm action."
+    },
+    "second": null
+  },
+  {
+    "id": "3c60c436-f07e-55a1-9ad3-d870094c6841",
+    "peer": "3ad63708-df84-55d4-801f-341a15607ab6",
+    "first": {
+      "verdict": "same",
+      "left": "torso steady; hands light on the bars",
+      "right": "hands on the handlebars and feet secured on the pedals",
+      "reason": "Both prescribe seated stationary cycling with hands on bars, steady trunk, and fast-cadence pedaling. Seat/handlebar setup and foot securing are supportive, not material action differences."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Pedal at a fast cadence against light resistance for the work effort, alternating legs, then ease to a recovery effort; keep the trunk steady.",
+      "right": "Drive through the pedals with fast cadence, keeping hips stable and torso steady through the countdown.",
+      "reason": "Both prescribe seated cycling with steady trunk, hands on bars, feet on pedals, and fast-cadence pedaling against light/unspecified resistance; setup and form details are equivalent."
+    }
+  },
+  {
+    "id": "518cab7a-20a0-5566-92e1-a76e80dc01e8",
+    "peer": "2360945b-bcad-5f7b-b6c5-5873430f8c06",
+    "first": {
+      "verdict": "different",
+      "left": "Draw your elbows back toward your ribs, moving the load up",
+      "right": "Keep your elbows straight. Glide your shoulder blades",
+      "reason": "Left uses elbow flexion to pull the dumbbell toward the ribs; right keeps elbows straight and retracts the shoulder blades, producing a different action and emphasis despite the same setup and load."
+    },
+    "second": null
+  },
+  {
+    "id": "ea1c9cb9-aa4d-54bf-94fb-0e4a2aa04da2",
+    "peer": "f5835df9-4ab2-5c24-a542-f29a4282c61d",
+    "first": {
+      "verdict": "different",
+      "left": "place both hands on the incline bench edge with body straight",
+      "right": "place both feet on the elevated bench with hands on the floor shoulder-width apart",
+      "reason": "The left is a hands-on-bench incline push-up; the right is a feet-on-bench decline push-up against the floor. Support surface, body angle, and movement direction differ, though both use elbow extension and scapular protraction."
+    },
+    "second": null
+  },
+  {
+    "id": "c77c14c3-0e0d-57be-a05e-bc298edde014",
+    "peer": "0a006beb-7870-5d24-8e99-2cabab4bdb3e",
+    "first": {
+      "verdict": "different",
+      "left": "Stand tall with feet together and arms at your sides; wear the vest snugly so it stays close to your torso.",
+      "right": "Stand with feet roughly shoulder-width apart and the weighted vest secured snugly against your torso.",
+      "reason": "Left is a jumping-jack pattern (feet together, arms at sides, hop apart/overhead); right is a squat jump from shoulder-width stance. Contact heights and limb action differ despite both using a weighted vest."
+    },
+    "second": null
+  },
+  {
+    "id": "d106ff8a-b02b-5d79-97d4-27924a2415d2",
+    "peer": "07a2a0d2-de65-5fcf-92bc-0bea255d6e10",
+    "first": {
+      "verdict": "same",
+      "left": "Kneel with ankles restrained, torso upright over knees, weight vest secure.",
+      "right": "Kneel with ankles secured under the ankle restraint wearing a weight vest.",
+      "reason": "Both prescribe a kneeling setup with ankles restrained and a weight vest; the cues describe the same hip-hinge and return-to-upright pattern, with no material difference in action, stance, or load."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Kneel with ankles secured under the ankle restraint wearing a weight vest.",
+      "right": "Kneel with ankles restrained, torso upright over knees, weight vest secure.",
+      "reason": "Both prescribe kneeling with ankles secured and a weighted vest, then controlled hip hinging/torso lowering and return to upright using hip extensors. Setup, support, load, limb action, path and purpose are equivalent."
+    }
+  },
+  {
+    "id": "357931a5-0add-5b8c-9fdc-442185c4a766",
+    "peer": "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c",
+    "first": {
+      "verdict": "different",
+      "left": "hands aligned under shoulders and body straight",
+      "right": "feet suspended, torso upright",
+      "reason": "Left is a floor/plank ring push-up with hands under shoulders and straight body; right is a suspended support hold/dip with feet off the ground and upright torso, changing load, stance, and shoulder action."
+    },
+    "second": null
+  },
+  {
+    "id": "22d617dc-4e37-510a-b356-6f0017b880c0",
+    "peer": "71d9a6c5-a8e3-51e9-903e-26d724fc34e6",
+    "first": {
+      "verdict": "different",
+      "left": "Stand with feet about shoulder-width apart and toes slightly turned out.",
+      "right": "Wear the vest securely and stand tall with feet staggered, torso upright and weight evenly distributed.",
+      "reason": "Left uses a bilateral shoulder-width stance and drive through both feet; right uses a staggered stance and drive through the front foot, changing stance and loading pattern."
+    },
+    "second": null
+  },
+  {
+    "id": "b10afa20-387c-53ec-8741-5e0314a5ec79",
+    "peer": "c77c14c3-0e0d-57be-a05e-bc298edde014",
+    "first": {
+      "verdict": "different",
+      "left": "Rise onto the balls of the feet through ankle plantarflexion, then lower with control while keeping the trunk steady.",
+      "right": "Push off the balls of your feet to hop feet apart while raising arms overhead, then land softly and hop back to the start, swinging arms down.",
+      "reason": "Left is a vertical rise and controlled lowering with steady trunk. Right adds a lateral hop with feet apart, overhead arm raise, soft landing, and return hop, so the action and direction differ."
+    },
+    "second": null
+  },
+  {
+    "id": "5ac2281f-f662-533e-8114-0bb3832859e3",
+    "peer": "726acc10-d68d-5c01-b5a6-6b4cef7e1cf0",
+    "first": {
+      "verdict": "uncertain",
+      "left": "Roll the wheel forward on a diagonal while bracing the trunk against extension and rotation",
+      "right": "Roll the wheel forward while keeping the trunk braced against extension",
+      "reason": "Left prescribes a diagonal roll and rotation bracing; right prescribes a straight-forward roll without rotation control. Equipment and kneel stance match, but the diagonal path is not clearly interchangeable with the right's forward roll."
+    },
+    "second": null
+  },
+  {
+    "id": "5ac2281f-f662-533e-8114-0bb3832859e3",
+    "peer": "087dc6a1-75eb-51a0-a6d8-df2bf2bfba1c",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel on the floor with the ab wheel held under the shoulders",
+      "right": "Stand holding the ab wheel handles, brace the trunk, and keep the hips and shoulders aligned",
+      "reason": "Left prescribes a kneeling rollout with the wheel under the shoulders; right prescribes a standing rollout. Contact height, stance, and lever length differ materially."
+    },
+    "second": null
+  },
+  {
+    "id": "251f341a-e1ee-5ea5-b42f-80ef93a71478",
+    "peer": "726acc10-d68d-5c01-b5a6-6b4cef7e1cf0",
+    "first": {
+      "verdict": "same",
+      "left": "Kneel on the floor and grip the ab wheel handles with both hands beneath the shoulders.",
+      "right": "Kneel with the ab wheel on the floor under the shoulders, grasping the handles with both hands.",
+      "reason": "Both prescribe a kneeling two-handed ab-wheel rollout, handles under the shoulders, trunk braced against extension, and return to start; equipment, stance, range, and sequence match."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Kneel with the ab wheel on the floor under the shoulders, grasping the handles with both hands.",
+      "right": "Kneel on the floor and grip the ab wheel handles with both hands beneath the shoulders.",
+      "reason": "Both prescribe kneeling with the ab wheel under the shoulders and both hands gripping it, then rolling forward with trunk bracing against extension and pulling back. Execution is equivalent."
+    }
+  },
+  {
+    "id": "251f341a-e1ee-5ea5-b42f-80ef93a71478",
+    "peer": "087dc6a1-75eb-51a0-a6d8-df2bf2bfba1c",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel on the floor and grip the ab wheel handles with both hands beneath the shoulders.",
+      "right": "Stand holding the ab wheel handles, brace the trunk, and keep the hips and shoulders aligned",
+      "reason": "Left is a kneeling roll-out; right is a standing roll-out. The starting stance differs materially, changing the load, stability demand, and hip alignment requirement."
+    },
+    "second": null
+  },
+  {
+    "id": "251f341a-e1ee-5ea5-b42f-80ef93a71478",
+    "peer": "5ac2281f-f662-533e-8114-0bb3832859e3",
+    "first": {
+      "verdict": "different",
+      "left": "grip the ab wheel handles with both hands beneath the shoulders.",
+      "right": "Roll the wheel forward on a diagonal",
+      "reason": "Both use an ab wheel from a kneeling roll-out, but the right cue adds a diagonal path and anti-rotation bracing, changing the resistance and trunk demand versus the straight roll-out on the left."
+    },
+    "second": null
+  },
+  {
+    "id": "da0de91d-3570-56a1-854e-fb54c4ed90e4",
+    "peer": "24dfc3a2-cf61-58fa-ad68-fecafe68b961",
+    "first": {
+      "verdict": "different",
+      "left": "shrug and pull elbows high to receive bar at shoulders",
+      "right": "stand tall with bar close",
+      "reason": "Left is a clean-style lift finishing with a high pull and receiving the bar at the shoulders; right is a deadlift finishing standing tall with the bar close. Contact site, terminal action and sequence differ."
+    },
+    "second": null
+  },
+  {
+    "id": "da0de91d-3570-56a1-854e-fb54c4ed90e4",
+    "peer": "e5c85ffb-8076-5a7a-8890-51c404e9b65b",
+    "first": {
+      "verdict": "different",
+      "left": "pull elbows high to receive bar at shoulders",
+      "right": "keep bar close, stand tall",
+      "reason": "Left cues a high pull to receive the bar at the shoulders, implying a clean-style catch. Right cues only standing tall with the bar close, an upright pull without a shoulder receive; the final action differs."
+    },
+    "second": null
+  },
+  {
+    "id": "d474bc27-dab4-515a-a8f3-a5fd4252047e",
+    "peer": "6d439ebe-4463-568c-afd8-d8203e06a1db",
+    "first": {
+      "verdict": "different",
+      "left": "grip the barbell with hands close together",
+      "right": "grip the barbell with both hands",
+      "reason": "Left specifies a close hand spacing on the barbell; right specifies only two-handed grip with no hand spacing. That changes grip geometry and muscle emphasis during the pull."
+    },
+    "second": null
+  },
+  {
+    "id": "d474bc27-dab4-515a-a8f3-a5fd4252047e",
+    "peer": "59b98064-7b89-5e57-a0bc-be9d9d9ac19e",
+    "first": {
+      "verdict": "different",
+      "left": "grip the barbell with hands close together",
+      "right": "grip barbell underhand about shoulder width",
+      "reason": "Left specifies hands close together with no grip stated; right specifies underhand and shoulder-width grip. The grip width and orientation are materially different, so the prescriptions are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "d474bc27-dab4-515a-a8f3-a5fd4252047e",
+    "peer": "0fd49060-c1f3-5dcf-b771-9962d8e1245a",
+    "first": {
+      "verdict": "different",
+      "left": "Stand with feet hip-width, hinge at hips with a flat back, grip the barbell with hands close together",
+      "right": "Hinge at hips, torso near parallel to floor, grip barbell with both hands just outside knees",
+      "reason": "Left cues an upright-standing hip hinge with a close grip; right specifies near-parallel torso and hands just outside knees. The stance and grip placement differ materially, so the row setup is not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "116855ee-f836-51ab-813f-617b2a4183fb",
+    "peer": "e1831a2e-2dff-5543-aef9-25202765a4d2",
+    "first": {
+      "verdict": "same",
+      "left": "Squat by bending the knees and hips while keeping the torso tall",
+      "right": "Hinge at the hips, lower the bar along your legs",
+      "reason": "Both use a barbell held behind the legs; the cues combine knee/hip bend or hinge with an upright torso, same loaded pattern and stance, no material grip or equipment difference."
+    },
+    "second": {
+      "verdict": "different",
+      "left": "Hinge at the hips, lower the bar along your legs, then drive hips forward and stand tall.",
+      "right": "Squat by bending the knees and hips while keeping the torso tall, then drive through the feet to stand.",
+      "reason": "Left prescribes a hip hinge with the bar along the legs and a forceful hip drive; right prescribes a knee-dominant squat with a tall torso and foot drive, a material difference in path and mechanics."
+    }
+  },
+  {
+    "id": "cbdbdbf8-9f0c-59d5-8bb7-2a8e35904078",
+    "peer": "5ec0c8c9-3cd2-5b7b-8c5d-f547ae2906b0",
+    "first": {
+      "verdict": "different",
+      "left": "Pull the barbell toward your lower chest by extending the shoulders, flexing the elbows, and retracting the scapulae",
+      "right": "Curl barbell by flexing elbows while keeping upper arms stationary",
+      "reason": "Same incline prone setup, but left is a row toward lower chest with shoulder extension/scapular retraction; right is an elbow curl with upper arms fixed, so the movement and prime actions differ."
+    },
+    "second": null
+  },
+  {
+    "id": "b2cd48cd-ecbf-52ad-ab0c-38320c97a157",
+    "peer": "da0de91d-3570-56a1-854e-fb54c4ed90e4",
+    "first": {
+      "verdict": "uncertain",
+      "left": "",
+      "right": "",
+      "reason": "Both cues describe a clean-like pull: hip-width stance, bar over midfoot, flat back, leg/hip drive, shrug/elbows high, catch at shoulders. Left adds 'shoulder-width grip' and 'slight knee bend'; right says 'grip just outside knees' and 'return with control.' Grip width and knee-bend depth are not demonstrated as materially different or interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "b2cd48cd-ecbf-52ad-ab0c-38320c97a157",
+    "peer": "6d439ebe-4463-568c-afd8-d8203e06a1db",
+    "first": {
+      "verdict": "different",
+      "left": "Stand over the bar with a shoulder-width grip, hinge at the hips with a neutral spine and set the shoulders over the bar.",
+      "right": "Pull the bar toward the lower ribs by driving elbows back, then lower under control while keeping the torso hinged.",
+      "reason": "Left cues a shoulder-width barbell pull caught at the shoulders after explosive extension; right cues a hip-hinged row to the lower ribs. The direction, endpoint, and sequence differ."
+    },
+    "second": null
+  },
+  {
+    "id": "1eb83e08-64a6-586c-8485-c74b1ec52700",
+    "peer": "c497b6be-0003-5a55-a919-bf5e18aacdc7",
+    "first": {
+      "verdict": "different",
+      "left": "Lower the barbell behind the head with straight arms, then reverse the arc and press it to full elbow extension over the chest.",
+      "right": "Keep upper arms stationary while flexing elbows to lower the bar toward the forehead, then extend elbows to return to the start.",
+      "reason": "Left is a straight-arm pullover arc behind the head; right is an elbows-flexing lying extension to the forehead. Different joint action, load path, and movement pattern."
+    },
+    "second": null
+  },
+  {
+    "id": "1eb83e08-64a6-586c-8485-c74b1ec52700",
+    "peer": "96c05c78-b9b4-559d-9f5f-0af16cd0a3a3",
+    "first": {
+      "verdict": "different",
+      "left": "straight arms",
+      "right": "elbows fixed",
+      "reason": "Left uses straight arms and full elbow extension in a press; right keeps elbows fixed and moves only at the shoulders. The left is a pullover-to-press with elbow action, while the right is a shoulder-only overhead movement, so grip/stance details do not make them interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "0fbc25d1-e6e5-53aa-90aa-88469321cbb0",
+    "peer": "e5f823a5-fa3d-5095-8da2-ab05553ed72e",
+    "first": {
+      "verdict": "uncertain",
+      "left": "",
+      "right": "",
+      "reason": "Both describe standing overhead pressing with bar at front shoulders and slightly forward elbows; left adds a knee dip and leg drive, right specifies vertical bar path and head position, but the excerpts do not establish whether the pressing action is interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "14f78d53-767a-57e2-be65-7c5f6ecf5e19",
+    "peer": "0ac85589-5a72-5bda-95d2-2758b9b68aad",
+    "first": {
+      "verdict": "different",
+      "left": "Sit on flat bench, feet planted.",
+      "right": "Lie prone on a flat bench with chest supported.",
+      "reason": "Left cue specifies a seated, feet-planted position; right specifies a prone position with chest support. These are distinct stances/support conditions, so the exercises are not interchangeable despite similar rowing actions."
+    },
+    "second": null
+  },
+  {
+    "id": "ee919073-d06e-5513-b9a0-5528957728fd",
+    "peer": "e5c85ffb-8076-5a7a-8890-51c404e9b65b",
+    "first": {
+      "verdict": "different",
+      "left": "grip the bar inside the legs",
+      "right": "grip bar outside knees",
+      "reason": "Both are wide-stance, close-bar lifts, but the left specifies an inside-the-legs grip while the right specifies an outside-the-knees grip, a material difference in grip and bar path."
+    },
+    "second": null
+  },
+  {
+    "id": "ee919073-d06e-5513-b9a0-5528957728fd",
+    "peer": "24dfc3a2-cf61-58fa-ad68-fecafe68b961",
+    "first": {
+      "verdict": "different",
+      "left": "feet wide and toes turned out, grip the bar inside the legs",
+      "right": "feet hip-width, bar over midfoot, hinge to grip bar just outside legs",
+      "reason": "Left uses a wide sumo-style stance with hands inside the knees; right uses a narrower stance with hands outside the legs, so stance and grip position are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "ee919073-d06e-5513-b9a0-5528957728fd",
+    "peer": "116855ee-f836-51ab-813f-617b2a4183fb",
+    "first": {
+      "verdict": "different",
+      "left": "grip the bar inside the legs",
+      "right": "held behind the legs at arm's length using a shoulder-width grip",
+      "reason": "Both are barbell lifts with upright torso and leg/hip drive, but the left places the bar inside the legs (sumo stance), while the right holds it behind the legs, a distinct setup and bar path."
+    },
+    "second": null
+  },
+  {
+    "id": "1fb0bfb8-9814-56f2-be6a-484b83c442fa",
+    "peer": "89485af1-b7c8-59ad-ba5b-ebce86f8ae45",
+    "first": {
+      "verdict": "different",
+      "left": "narrow overhand grip, elbows bent outward",
+      "right": "grip barbell with both hands at shoulder width",
+      "reason": "Left specifies a narrow overhand grip with outward elbows; right specifies shoulder-width grip and stable shoulders. The stated grip width and arm position differ materially."
+    },
+    "second": null
+  },
+  {
+    "id": "1fb0bfb8-9814-56f2-be6a-484b83c442fa",
+    "peer": "c497b6be-0003-5a55-a919-bf5e18aacdc7",
+    "first": {
+      "verdict": "different",
+      "left": "narrow overhand grip",
+      "right": "hands about shoulder-width",
+      "reason": "Left uses a narrow overhand grip and presses with elbows angled outward; right uses shoulder-width grip and a separate elbow-flexion lowering toward the forehead. The grip and action differ, so not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "1fb0bfb8-9814-56f2-be6a-484b83c442fa",
+    "peer": "1eb83e08-64a6-586c-8485-c74b1ec52700",
+    "first": {
+      "verdict": "different",
+      "left": "narrow overhand grip, elbows bent outward",
+      "right": "Lower the barbell behind the head with straight arms",
+      "reason": "Left is a bent-elbow overhead press from a narrow overhand grip; right is a straight-arm pullover-style arc behind the head. Contact site, elbow action, and movement direction differ, so they are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "cc20c55b-90f2-57ad-957a-72194a7a2cd2",
+    "peer": "78e6adf7-bc1a-59d1-9811-7dad4fd39021",
+    "first": {
+      "verdict": "uncertain",
+      "left": "",
+      "right": "",
+      "reason": "Both describe an upright-shaped barbell movement from thigh level, but the excerpts leave unclear whether the right cue stays at the thighs or travels higher; interchangeability is not established."
+    },
+    "second": null
+  },
+  {
+    "id": "cc20c55b-90f2-57ad-957a-72194a7a2cd2",
+    "peer": "534976b5-b042-5a7b-a681-08da3dc5141e",
+    "first": {
+      "verdict": "different",
+      "left": "arms extended in front of the thighs",
+      "right": "elbows close to your sides",
+      "reason": "Left starts with arms extended and the bar in front of the thighs, then elevates shoulders and flexes elbows; right starts with elbows close to the sides and curls with upper arms still, a different arm position and movement pattern."
+    },
+    "second": null
+  },
+  {
+    "id": "f51aba31-dfc5-5dac-9d3f-0e75b3d1438d",
+    "peer": "d474bc27-dab4-515a-a8f3-a5fd4252047e",
+    "first": {
+      "verdict": "uncertain",
+      "left": "",
+      "right": "",
+      "reason": "Both use a barbell and a hip hinge; left specifies shoulder-width grip, right specifies hands close together. Different grip widths are stated, but the excerpts do not establish whether the cues are interchangeable for the intended training purpose."
+    },
+    "second": null
+  },
+  {
+    "id": "f51aba31-dfc5-5dac-9d3f-0e75b3d1438d",
+    "peer": "6d439ebe-4463-568c-afd8-d8203e06a1db",
+    "first": {
+      "verdict": "uncertain",
+      "left": "hold the barbell with a shoulder-width grip",
+      "right": "grip the barbell with both hands",
+      "reason": "Left specifies shoulder-width grip; right only says both hands and adds hip-width feet. Named exercise alone cannot supply an unstated grip or stance, so interchangeability of grip/stance is not established."
+    },
+    "second": null
+  },
+  {
+    "id": "f51aba31-dfc5-5dac-9d3f-0e75b3d1438d",
+    "peer": "59b98064-7b89-5e57-a0bc-be9d9d9ac19e",
+    "first": {
+      "verdict": "same",
+      "left": "hold the barbell with a shoulder-width grip",
+      "right": "grip barbell underhand about shoulder width",
+      "reason": "Both use a shoulder-width barbell grip and pull toward the lower ribs with elbows driven back, then lower with control from a hip hinge. The underhand cue differs in naming but not materially in the stated rowing action."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "hinge at hips, grip barbell underhand about shoulder width, arms straight, torso braced.",
+      "right": "Stand hinged at the hips with a flat back, hold the barbell with a shoulder-width grip",
+      "reason": "Both prescribe a hip-hinged standing barbell row to the lower ribs with elbow drive and controlled lowering. The underhand versus unspecified grip is not a material execution difference in this comparison."
+    }
+  },
+  {
+    "id": "96bb2579-dc16-5a9d-80e4-088069de73fc",
+    "peer": "1e53db1f-fb0c-5826-a27e-fcdc1c5fbd37",
+    "first": {
+      "verdict": "same",
+      "left": "Place the rear foot on the bench with toes down",
+      "right": "place the top of one foot on it",
+      "reason": "Both prescriptions use a rear-foot-elevated split squat on a flat bench, front leg loaded in flexion/extension with knee tracking over foot, upright torso, and return by driving through the front foot. Contact height/site and action match."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Stand facing away from a flat bench, place the top of one foot on it, and set the front foot far enough forward that the knee can track over it.",
+      "right": "Stand facing away from a flat bench. Place the rear foot on the bench with toes down and the front foot forward.",
+      "reason": "Both prescribe a rear-foot-elevated split squat: rear foot on bench behind, front foot forward, lower by bending the front knee and hip, then drive through the front foot to stand. Details like toe position and upright torso don't change the movement."
+    }
+  },
+  {
+    "id": "398b9665-f804-5522-ac9d-bbfa75a35675",
+    "peer": "f46af73a-82e3-5088-a3e4-03d4959fe57f",
+    "first": {
+      "verdict": "different",
+      "left": "Hands on floor under shoulders, feet on adjustable bench behind you; body straight from head to heels.",
+      "right": "Place hands wider than shoulders on the floor and elevate feet on the adjustable bench with body in a straight plank.",
+      "reason": "Both describe a feet-elevated push-up with adjustable bench and straight body, but left requires hands under shoulders while right places them wider than shoulders, a material grip-width difference."
+    },
+    "second": null
+  },
+  {
+    "id": "4fc14aac-5c53-5a0c-8f1f-1ed64803ed19",
+    "peer": "05062e22-7d96-541d-8c6f-a8ef2344985c",
+    "first": {
+      "verdict": "different",
+      "left": "Lower the torso forward with control by extending knees, then flex knees to return to the upright kneeling position.",
+      "right": "Hinge at the hips, then extend them to return upright under control.",
+      "reason": "Left drives movement by knee extension/flexion; right hinges and extends at the hips. Different joints create the lowering and return."
+    },
+    "second": null
+  },
+  {
+    "id": "2a4bd6ef-3632-501d-a767-bfac2d7f5f2f",
+    "peer": "96bb2579-dc16-5a9d-80e4-088069de73fc",
+    "first": {
+      "verdict": "different",
+      "left": "one foot planted on its surface",
+      "right": "Place the rear foot on the bench with toes down",
+      "reason": "The left is a step-up: one foot on the bench and drive through that top foot. The right is a rear-foot-elevated split squat: rear foot on the bench, front foot forward, and drive through the front foot."
+    },
+    "second": null
+  },
+  {
+    "id": "2d6131db-b653-5919-bcd4-b87221efb96c",
+    "peer": "9431ae71-baa5-5012-b4f9-c0bea8fd3ffd",
+    "first": {
+      "verdict": "different",
+      "left": "Stand facing away from the cable, hold a rope attachment with both hands overhead",
+      "right": "Stand facing the cable, hold the rope ends with two hands, and tuck the elbows close to the torso.",
+      "reason": "Left is an overhead rope extension facing away from the cable; right is a cable pushdown facing the cable with elbows tucked. The stance, direction, and elbow position differ."
+    },
+    "second": null
+  },
+  {
+    "id": "caa2e63c-f70e-5d63-9916-d74b2bd22be0",
+    "peer": "26e28d6f-a1e2-5cf7-8d22-2457e8ec7923",
+    "first": {
+      "verdict": "different",
+      "left": "Stand facing the cable handle, feet hip-width apart, grip with both hands",
+      "right": "Stand facing the cable with a rope attachment; hinge at the hips and grip the rope with both hands between the legs.",
+      "reason": "Left uses a cable handle with an upright stance and a hip-back lowering then drive forward; right specifies a rope attachment, an initial hip hinge, and gripping the rope between the legs. The attachment and starting position differ, so interchangeability is not established."
+    },
+    "second": null
+  },
+  {
+    "id": "b418616a-3c40-573f-a668-500eefa7007d",
+    "peer": "e4c0552b-839b-5089-a98c-e77ea6c99f66",
+    "first": {
+      "verdict": "different",
+      "left": "grasp the rope with both hands using a neutral grip",
+      "right": "hold one handle with each hand using a reverse grip, palms facing down",
+      "reason": "Rope with neutral grip versus independent handles with reverse/pronated grip changes wrist and forearm orientation and the attachment, so the exercises are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "a0f9b20b-8490-5998-9fe3-e49c3f1ea32b",
+    "peer": "b418616a-3c40-573f-a668-500eefa7007d",
+    "first": {
+      "verdict": "different",
+      "left": "Pull the rope upward near chest height by lifting the elbows out and up",
+      "right": "Flex the elbows to lift the rope while keeping the upper arms fixed",
+      "reason": "Left is a high elbow, upward pull near chest height with elbows lifting out and up; right is a biceps-style flexion with upper arms fixed at the sides. The elbow path and action differ."
+    },
+    "second": null
+  },
+  {
+    "id": "a0f9b20b-8490-5998-9fe3-e49c3f1ea32b",
+    "peer": "c46d0964-d997-590e-b56a-8f36900079c8",
+    "first": {
+      "verdict": "different",
+      "left": "Pull the rope upward near chest height by lifting the elbows out and up",
+      "right": "Pull the rope toward your face, splitting the ends as your elbows drive back and wrists rotate up",
+      "reason": "Left is an upward rope pull near chest height with elbows lifting out/up; right is a face pull to the face with elbows driving back, rope ends splitting, and wrist rotation. Direction, endpoint, and arm action differ."
+    },
+    "second": null
+  },
+  {
+    "id": "a0f9b20b-8490-5998-9fe3-e49c3f1ea32b",
+    "peer": "a829d1d9-6cf9-58a6-9619-5af1fe428045",
+    "first": {
+      "verdict": "different",
+      "left": "Pull the rope upward near chest height by lifting the elbows out and up",
+      "right": "Draw your elbows back toward your ribs, moving the load back",
+      "reason": "Left is a high face-pull path: upward pull near chest with elbows out/up. Right is a horizontal row: elbows drawn back to ribs, load moved back. Direction and contact height differ, so the prescriptions are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "665bcac4-16a0-5dbf-8027-44da529472c8",
+    "peer": "efa66f02-d423-51b6-b327-79e1f22f3e74",
+    "first": {
+      "verdict": "different",
+      "left": "Pull the dumbbells toward the sides of your torso by driving elbows back",
+      "right": "lift the dumbbells slightly toward the ceiling",
+      "reason": "Both are prone dumbbell bench pulls, but the left prescribes rowing with elbow drive toward the torso, while the right prescribes a slight lift toward the ceiling\u2014a different contraction and elbow path."
+    },
+    "second": null
+  },
+  {
+    "id": "2570d0d3-5302-53e8-a999-9c9ab1dfc453",
+    "peer": "82c04e94-af7a-5b81-9fc9-e12ded71c3a0",
+    "first": {
+      "verdict": "same",
+      "left": "Pull the dumbbell toward the ribcage by driving the elbow back and retracting the scapula",
+      "right": "Row the dumbbell toward the hip, drive the elbow back, squeeze the shoulder blade",
+      "reason": "Both are prone chest-supported one-dumbbell rows with arm hanging, elbow driven back, and scapular retraction; ribcage versus hip is a minor path cue, not a material difference."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Row the dumbbell toward the hip, drive the elbow back, squeeze the shoulder blade, then lower slowly under control.",
+      "right": "Pull the dumbbell toward the ribcage by driving the elbow back and retracting the scapula, then lower under control to the hanging start.",
+      "reason": "Both prescribe prone chest-supported one-arm dumbbell rowing with elbow drive, scapular retraction, and controlled lowering; no material difference in load, grip, support, path, or tempo."
+    }
+  },
+  {
+    "id": "0075d64c-ff73-5105-bff5-e9e33fe85e3e",
+    "peer": "665bcac4-16a0-5dbf-8027-44da529472c8",
+    "first": {
+      "verdict": "same",
+      "left": "Lie chest down on a flat bench with dumbbells hanging, arms straight and shoulders set.",
+      "right": "Lie face down on a flat bench with chest supported and a dumbbell in each hand hanging beneath the bench.",
+      "reason": "Both are chest-supported prone flat-bench dumbbell pulls with arms hanging: bend elbows/drive elbows back, pull toward ribs/torso, squeeze shoulder blades, lower with control. No material equipment, site, or action difference."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Lie face down on a flat bench with chest supported and a dumbbell in each hand hanging beneath the bench.",
+      "right": "Lie chest down on a flat bench with dumbbells hanging, arms straight and shoulders set.",
+      "reason": "Both prescribe chest-supported prone dumbbell rows with hanging weights, elbow-driven pulling toward the torso and scapular squeezing, then controlled lowering; setup, path, grip and purpose are equivalent."
+    }
+  },
+  {
+    "id": "0075d64c-ff73-5105-bff5-e9e33fe85e3e",
+    "peer": "efa66f02-d423-51b6-b327-79e1f22f3e74",
+    "first": {
+      "verdict": "different",
+      "left": "Pull the dumbbells toward your ribs by bending the elbows and drawing the shoulder blades together",
+      "right": "Pull the shoulder blades together and lift the dumbbells slightly toward the ceiling",
+      "reason": "Both are prone dumbbell row-like movements, but the left is a bent-elbow pull toward the ribs while the right is a slight lift toward the ceiling with emphasis on scapular retraction."
+    },
+    "second": null
+  },
+  {
+    "id": "0dd32222-0003-5a10-9c83-c887b7165759",
+    "peer": "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+    "first": {
+      "verdict": "different",
+      "left": "then continue lifting them forward to shoulder height",
+      "right": "Keep elbows close to your sides and flex elbows to bring dumbbells toward shoulders, then lower with control",
+      "reason": "Left adds a forward raise beyond the curl to shoulder height, so the load path and movement sequence differ. Right prescribes only an elbow curl with elbows kept close, then lowering."
+    },
+    "second": null
+  },
+  {
+    "id": "0dd32222-0003-5a10-9c83-c887b7165759",
+    "peer": "4106a1c4-26fa-5418-82b2-17786459412e",
+    "first": {
+      "verdict": "different",
+      "left": "Stand tall holding a dumbbell in each hand at your sides, palms facing forward.",
+      "right": "Stand holding a dumbbell in each hand at shoulder height with palms facing forward and feet flat.",
+      "reason": "Left starts dumbbells at sides and curls them to shoulder height, then reverses; right starts at shoulder height and presses overhead, lowering under control. Different starting positions and movement pattern."
+    },
+    "second": null
+  },
+  {
+    "id": "0dd32222-0003-5a10-9c83-c887b7165759",
+    "peer": "50717a52-360b-58f5-928f-a6aef5ba992a",
+    "first": {
+      "verdict": "different",
+      "left": "Stand tall holding a dumbbell in each hand at your sides, palms facing forward.",
+      "right": "Stand tall holding a dumbbell in each hand with the palms facing inward and the elbows near the sides.",
+      "reason": "Left uses a palms-forward (supinated) grip and adds a forward raise to shoulder height past the curl. Right uses a neutral/inward grip and ends at the shoulders with upper arms still. Grip and range differ materially."
+    },
+    "second": null
+  },
+  {
+    "id": "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+    "peer": "7f07d247-3133-5c4c-8114-ae4c4a39e97e",
+    "first": {
+      "verdict": "different",
+      "left": "dumbbells at chest level with palms forward",
+      "right": "close grip",
+      "reason": "Left specifies palms-forward grip with dumbbells at chest level; right specifies a close grip with the dumbbells held together. The grips and hand positioning are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "773f4405-1351-5f3f-b3ef-8bbd9d055322",
+    "peer": "ab946c53-5d2e-5c51-80be-b005f1334a4e",
+    "first": {
+      "verdict": "same",
+      "left": "hold dumbbells with arms hanging straight",
+      "right": "holding a dumbbell in each hand with neutral grip and straight arms",
+      "reason": "Both are hip-hinged dumbbell rows with straight hanging arms, elbows pulling back toward the waist/hips and scapular squeeze. Neutral grip is implied by hanging dumbbells; no material equipment, stance, or action difference is stated."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "hinge at the hips, holding a dumbbell in each hand with neutral grip and straight arms.",
+      "right": "hinge at the hips until the torso leans forward, and hold dumbbells with arms hanging straight.",
+      "reason": "Both prescribe a hip hinge with dumbbells hanging from straight arms, then rowing toward the waist/shoulder-blade squeeze and controlled lowering. Equivalent setup and pull mechanics."
+    }
+  },
+  {
+    "id": "a405eb18-5029-5a5d-9ecf-2cf28952a991",
+    "peer": "0eff45b2-7ee1-5f26-98c3-96aa54a3e3b2",
+    "first": {
+      "verdict": "different",
+      "left": "Raise arms out and up in a Y shape by abducting shoulders",
+      "right": "Raise dumbbells out to sides by pulling shoulder blades together",
+      "reason": "Left is a chest-down incline Y raise driven by shoulder abduction; right is a chest-supported lateral raise with scapular retraction, a different movement plane and intended action."
+    },
+    "second": null
+  },
+  {
+    "id": "5b86c5b4-50c9-561a-af14-6c6ba6a68a56",
+    "peer": "f9894b6d-9411-52c8-aace-afc5585372dc",
+    "first": {
+      "verdict": "different",
+      "left": "Extend elbows to press dumbbells upward",
+      "right": "pressing the handles together over the chest with the palms facing in",
+      "reason": "Left is a standard dumbbell bench press with independent dumbbells. Right is a close-grip pressing movement with palms facing in and handles together, upper arms angled toward the head, and elbows bending to lower beside the head\u2014different grip, path, and emphasis."
+    },
+    "second": null
+  },
+  {
+    "id": "a8901cb8-5afa-5f54-938a-2148c9918dc1",
+    "peer": "45140d28-9083-56f1-b299-09980cafe677",
+    "first": {
+      "verdict": "different",
+      "left": "Raise dumbbells out to sides then continue overhead by pressing, then reverse with control.",
+      "right": "Raise the dumbbells out to the sides until roughly shoulder height, keeping elbows slightly bent, then lower with control.",
+      "reason": "Both start standing with dumbbells at sides, but the left raises to shoulder height and continues overhead pressing before reversing, while the right stops at roughly shoulder height and lowers\u2014thus different range, sequence, and upper-body action."
+    },
+    "second": null
+  },
+  {
+    "id": "a8901cb8-5afa-5f54-938a-2148c9918dc1",
+    "peer": "4106a1c4-26fa-5418-82b2-17786459412e",
+    "first": {
+      "verdict": "different",
+      "left": "Raise dumbbells out to sides then continue overhead by pressing",
+      "right": "Press both dumbbells overhead by flexing the shoulders and extending the elbows",
+      "reason": "Left includes a lateral raise phase before the overhead press; right is a shoulder press from shoulder height with no lateral abduction, so the movement sequence and shoulder action differ."
+    },
+    "second": null
+  },
+  {
+    "id": "74ee9984-47c4-5ccf-a8a1-6b4b02cb7687",
+    "peer": "665bcac4-16a0-5dbf-8027-44da529472c8",
+    "first": {
+      "verdict": "different",
+      "left": "Lift the dumbbells out to the sides, leading with the elbows, until the upper arms are level with the torso",
+      "right": "Pull the dumbbells toward the sides of your torso by driving elbows back and squeezing shoulder blades together",
+      "reason": "Left is a prone lateral raise with arms abducted to torso level; right is a prone row with elbows driven back and scapular retraction. Range and movement pattern differ."
+    },
+    "second": null
+  },
+  {
+    "id": "d1f4436c-dd62-5816-86f5-c3f22c6d8986",
+    "peer": "74ee9984-47c4-5ccf-a8a1-6b4b02cb7687",
+    "first": {
+      "verdict": "uncertain",
+      "left": "raise both dumbbells out to the sides in a Y, gripping one in each hand",
+      "right": "Lift the dumbbells out to the sides, leading with the elbows, until the upper arms are level with the torso",
+      "reason": "Both use prone chest-supported dumbbell raises, but left specifies Y path/grip while right specifies elbow-led raise to torso-level upper arms; interchangeability is not established."
+    },
+    "second": null
+  },
+  {
+    "id": "d1f4436c-dd62-5816-86f5-c3f22c6d8986",
+    "peer": "efa66f02-d423-51b6-b327-79e1f22f3e74",
+    "first": {
+      "verdict": "different",
+      "left": "raise both dumbbells out to the sides in a Y",
+      "right": "lift the dumbbells slightly toward the ceiling",
+      "reason": "Both are prone bench dumbbell raises, but the left specifies an out-to-the-sides Y trajectory, while the right only says lift toward the ceiling with scapular retraction; the movement direction and relative emphasis differ."
+    },
+    "second": null
+  },
+  {
+    "id": "cf57d47a-1b9e-5b07-865e-3b34da211a86",
+    "peer": "dd9ad448-63e6-5a56-8441-2b8fa8473afd",
+    "first": {
+      "verdict": "different",
+      "left": "Lower both dumbbells behind the head by extending the shoulders",
+      "right": "Lower the dumbbells under control toward the sides of the chest",
+      "reason": "Left is a shoulder-extension pullover lowering behind the head; right is a chest press lowering to the sides of the chest. Different path, range, and primary joint action make them non-interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "8b6c5b86-1db2-5276-ac56-9435f2ababc7",
+    "peer": "0dd32222-0003-5a10-9c83-c887b7165759",
+    "first": {
+      "verdict": "different",
+      "left": "palms facing down",
+      "right": "palms facing forward",
+      "reason": "Left uses a pronated grip and includes an overhead press to lockout; right uses a supinated grip and only lifts to shoulder height. These are materially different grips, ranges, and actions."
+    },
+    "second": null
+  },
+  {
+    "id": "8b6c5b86-1db2-5276-ac56-9435f2ababc7",
+    "peer": "4106a1c4-26fa-5418-82b2-17786459412e",
+    "first": {
+      "verdict": "different",
+      "left": "Curl the dumbbells to your shoulders, then press overhead to lockout; lower to shoulders and reverse the curl.",
+      "right": "Press both dumbbells overhead by flexing the shoulders and extending the elbows",
+      "reason": "Left is a curl-then-overhead press with palms down and reversal; right is a standing shoulder press from shoulder height with palms forward, no curl. Different arm action and starting position."
+    },
+    "second": null
+  },
+  {
+    "id": "8b6c5b86-1db2-5276-ac56-9435f2ababc7",
+    "peer": "a8901cb8-5afa-5f54-938a-2148c9918dc1",
+    "first": {
+      "verdict": "different",
+      "left": "Curl the dumbbells to your shoulders, then press overhead to lockout",
+      "right": "Raise dumbbells out to sides then continue overhead by pressing",
+      "reason": "Left uses a curl then overhead press; right raises the dumbbells laterally to the sides before pressing overhead. The path and direction of the initial phase differ, so they are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "8b6c5b86-1db2-5276-ac56-9435f2ababc7",
+    "peer": "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+    "first": {
+      "verdict": "different",
+      "left": "palms facing down",
+      "right": "palms facing forward",
+      "reason": "Left uses a pronated (palms-down) grip and adds an overhead press after the curl; right uses a palms-forward (supinated) grip and performs only a curl with controlled lowering."
+    },
+    "second": null
+  },
+  {
+    "id": "8b6c5b86-1db2-5276-ac56-9435f2ababc7",
+    "peer": "50717a52-360b-58f5-928f-a6aef5ba992a",
+    "first": {
+      "verdict": "different",
+      "left": "Curl the dumbbells to your shoulders, then press overhead to lockout; lower to shoulders and reverse the curl.",
+      "right": "Curl the dumbbells toward the shoulders by bending the elbows while keeping the neutral grip and the upper arms still.",
+      "reason": "Left uses a pronated grip and includes an overhead press after curling; right uses a neutral grip for a curl only, with no overhead press."
+    },
+    "second": null
+  },
+  {
+    "id": "f1a5d89e-4b3f-541c-b783-be86cf166c4c",
+    "peer": "dd9ad448-63e6-5a56-8441-2b8fa8473afd",
+    "first": {
+      "verdict": "different",
+      "left": "palms facing toward your head",
+      "right": "palms facing the feet",
+      "reason": "The cues specify opposite hand orientations: left has palms facing the head, right has palms facing the feet. This changes forearm rotation and the pressing action, so the prescriptions are not interchangeable despite both being dumbbell bench presses."
+    },
+    "second": null
+  },
+  {
+    "id": "f1a5d89e-4b3f-541c-b783-be86cf166c4c",
+    "peer": "f9894b6d-9411-52c8-aace-afc5585372dc",
+    "first": {
+      "verdict": "different",
+      "left": "Lie on a flat bench with a dumbbell in each hand, palms facing toward your head, wrists stacked over elbows.",
+      "right": "Lie supine on a flat bench with a dumbbell in each hand, pressing the handles together over the chest with the palms facing in.",
+      "reason": "Left is a neutral-grip dumbbell bench press with wrists stacked over elbows. Right is a dumbbell skull crusher: palms face in, handles pressed together, upper arms fixed, and elbows flex/extend to lower the dumbbells beside the head."
+    },
+    "second": null
+  },
+  {
+    "id": "f1a5d89e-4b3f-541c-b783-be86cf166c4c",
+    "peer": "e46bb0b7-a697-5d42-b7a5-8f5b862a4878",
+    "first": {
+      "verdict": "different",
+      "left": "Press the dumbbells upward until arms extend",
+      "right": "bring the dumbbells together over the chest in an arc",
+      "reason": "Left is a vertical press with wrists stacked over elbows; right is a fly in an arc from chest level to over the chest. Different direction and movement pattern despite both using flat bench and dumbbells."
+    },
+    "second": null
+  },
+  {
+    "id": "f1a5d89e-4b3f-541c-b783-be86cf166c4c",
+    "peer": "5b86c5b4-50c9-561a-af14-6c6ba6a68a56",
+    "first": {
+      "verdict": "different",
+      "left": "palms facing toward your head, wrists stacked over elbows",
+      "right": "holding a dumbbell in each hand above shoulders with elbows bent",
+      "reason": "Left specifies palms toward the head and stacked wrists, while right gives no grip or wrist orientation, so the performed pressing variation is not established as equivalent."
+    },
+    "second": null
+  },
+  {
+    "id": "f1a5d89e-4b3f-541c-b783-be86cf166c4c",
+    "peer": "cf57d47a-1b9e-5b07-865e-3b34da211a86",
+    "first": {
+      "verdict": "different",
+      "left": "Press the dumbbells upward until arms extend",
+      "right": "Lower both dumbbells behind the head by extending the shoulders",
+      "reason": "Left is a vertical chest press with wrists over elbows; right is a behind-head shoulder extension starting arms extended over the chest. The action, direction, and starting position differ."
+    },
+    "second": null
+  },
+  {
+    "id": "89de8f96-a3fc-56a3-a05e-00af0ff8a86c",
+    "peer": "484866c4-f05a-5bf8-b549-41c902c58cda",
+    "first": {
+      "verdict": "different",
+      "left": "Step back, lower until front thigh is parallel",
+      "right": "Step forward into a lunge",
+      "reason": "Both use dumbbells in each hand, but the left prescribes a backward step and the right a forward step, so the movement direction differs rather than being interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "cd79e107-9c48-5206-9db6-cb6c99e25555",
+    "peer": "484866c4-f05a-5bf8-b549-41c902c58cda",
+    "first": {
+      "verdict": "different",
+      "left": "at shoulder height, elbows bent and close to the body",
+      "right": "at your sides",
+      "reason": "Left starts with dumbbells racked at shoulder height and includes an overhead press on standing; right starts with dumbbells at sides and only lunges/stands. Different start position, action, and sequence."
+    },
+    "second": null
+  },
+  {
+    "id": "ee31b6bd-e863-5281-b744-e0664f560afb",
+    "peer": "74ee9984-47c4-5ccf-a8a1-6b4b02cb7687",
+    "first": {
+      "verdict": "different",
+      "left": "Sit upright on a flat bench holding a dumbbell in each hand at shoulder height, palms facing inward.",
+      "right": "Lie face down on a flat bench, chest supported, with a dumbbell in each hand and arms hanging straight down.",
+      "reason": "Left is a seated upright lateral raise from shoulder height with inward palms; right is a chest-supported prone raise with arms hanging down. Body position, starting arm position, and mechanics differ, so they are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "19133fd0-bf7a-56db-aa0e-6a9069dee7ca",
+    "peer": "8a9df0da-88c6-5629-b733-358827c9f4da",
+    "first": {
+      "verdict": "different",
+      "left": "let the free leg trail with toe lightly touching the floor",
+      "right": "with the free leg extending behind",
+      "reason": "Left uses a lightly touching trailing toe as support during the hip hinge; right extends the free leg behind without a stated floor contact, so stance and balance demands differ."
+    },
+    "second": null
+  },
+  {
+    "id": "14da1412-bb91-51c1-86de-869e6f1c9df4",
+    "peer": "2fc73dcd-2b09-5fad-b474-9814087b0870",
+    "first": {
+      "verdict": "different",
+      "left": "Lie chest-down on an incline bench",
+      "right": "Sit against an incline bench",
+      "reason": "Left has the chest supported prone on an incline bench; right has the torso seated upright against the incline. Chest support and body position change the curl's stability and mechanics."
+    },
+    "second": null
+  },
+  {
+    "id": "14da1412-bb91-51c1-86de-869e6f1c9df4",
+    "peer": "8044578f-1b85-509e-9601-288e2e49371c",
+    "first": {
+      "verdict": "different",
+      "left": "Curl the dumbbells toward the shoulders by flexing the elbows",
+      "right": "Pull both dumbbells toward the ribcage, driving elbows back and squeezing shoulder blades together",
+      "reason": "Both start prone on an incline bench with hanging dumbbells, but the left is an elbow-flexion curl toward the shoulders, while the right is a row toward the ribcage with elbows driven back and scapular retraction."
+    },
+    "second": null
+  },
+  {
+    "id": "bb9ecfda-51c1-51ee-ae8e-0f40c35002dd",
+    "peer": "ab946c53-5d2e-5c51-80be-b005f1334a4e",
+    "first": {
+      "verdict": "same",
+      "left": "Pull elbows back and drive shoulder blades together",
+      "right": "Drive elbows back toward hips, squeeze shoulder blades together",
+      "reason": "Both are bent-over dumbbell rows with neutral grip, elbows driven back and shoulder blades squeezed; standing vs hinged stance and rib vs hip cue are minor variations, not a material difference."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Stand with feet hip-width and hinge at the hips, holding a dumbbell in each hand with neutral grip and straight arms.",
+      "right": "Stand tall holding a dumbbell in each hand with arms extended down, palms facing in.",
+      "reason": "Both prescribe standing with dumbbells in a neutral grip and straight arms, then pulling elbows back and squeezing shoulder blades before lowering under control; stance wording does not change the movement load, path, or purpose."
+    }
+  },
+  {
+    "id": "bb9ecfda-51c1-51ee-ae8e-0f40c35002dd",
+    "peer": "8b6c5b86-1db2-5276-ac56-9435f2ababc7",
+    "first": {
+      "verdict": "different",
+      "left": "Pull elbows back and drive shoulder blades together, bringing dumbbells toward your ribs",
+      "right": "Curl the dumbbells to your shoulders, then press overhead to lockout",
+      "reason": "Left is a bent-over row motion pulling toward the ribs with palms facing in; right is a curl-plus-overhead press with palms facing down. Different grip, direction, sequence, and primary action."
+    },
+    "second": null
+  },
+  {
+    "id": "6bcc666f-66f9-5f66-aa9d-f4a81001e363",
+    "peer": "f66ae6ef-c299-59fb-8121-66e2f38b18cb",
+    "first": {
+      "verdict": "different",
+      "left": "place one foot fully on the bench",
+      "right": "place the rear foot on the bench",
+      "reason": "Left is a step-up with the working foot planted flat on the bench and the body moving up onto it; right is a split-stance rear-foot-elevated movement with the front foot on the floor, and the rear foot elevated."
+    },
+    "second": null
+  },
+  {
+    "id": "047556e2-fa8e-552d-8e6b-4c13c2ca05f8",
+    "peer": "c290b69f-3eef-5f38-a5a8-5e38e2e44165",
+    "first": {
+      "verdict": "different",
+      "left": "feet wide and toes turned out",
+      "right": "feet hip-width apart",
+      "reason": "Left prescribes a wide, toes-out stance and hinge-to-stand with dumbbells between the legs; right prescribes hip-width feet and a hip hinge with dumbbells at the sides. Different stance and movement pattern."
+    },
+    "second": null
+  },
+  {
+    "id": "43e18eeb-48fa-5cd3-8d28-16a8fbf05f2b",
+    "peer": "047556e2-fa8e-552d-8e6b-4c13c2ca05f8",
+    "first": {
+      "verdict": "same",
+      "left": "holding a dumbbell in each hand between your legs",
+      "right": "holding dumbbells between your legs with straight arms",
+      "reason": "Both describe a wide, toes-out stance with dumbbells between the legs and a hip/knee bend-and-stand action; no material difference in equipment, grip, or movement."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "holding dumbbells between your legs with straight arms",
+      "right": "holding a dumbbell in each hand between your legs",
+      "reason": "Both describe a wide-stance dumbbell squat: dumbbells held between the legs, hips and knees flexed, torso upright, and drive through the feet to stand. Only descriptive order/detail differs, not load, grip, path, range, or tempo."
+    }
+  },
+  {
+    "id": "43e18eeb-48fa-5cd3-8d28-16a8fbf05f2b",
+    "peer": "c290b69f-3eef-5f38-a5a8-5e38e2e44165",
+    "first": {
+      "verdict": "different",
+      "left": "Stand with feet wide and toes turned out",
+      "right": "feet hip-width apart",
+      "reason": "Left uses a wide, toes-out stance and a hip-and-knee bend with upright torso (squat pattern); right uses a hip-width stance and a hip hinge with neutral back. Stance and movement pattern differ."
+    },
+    "second": null
+  },
+  {
+    "id": "192f0600-80c1-59f3-a5b7-d01ecdf99ba2",
+    "peer": "23f5f40f-c76a-56ac-9350-6c8ef8a4acd4",
+    "first": {
+      "verdict": "different",
+      "left": "Drive the hips forward to swing the dumbbells up to chest height, then guide them back between the legs with control.",
+      "right": "Hinge at the hips to lower the dumbbells while keeping the back flat, then extend the hips and curl the dumbbells.",
+      "reason": "Left is a hip-driven dumbbell swing to chest height with no arm curl. Right adds a biceps curl with the dumbbells, so the action and movement pattern differ despite both using dumbbells and hip hinge."
+    },
+    "second": null
+  },
+  {
+    "id": "192f0600-80c1-59f3-a5b7-d01ecdf99ba2",
+    "peer": "17f6e545-6fe3-5594-b6a4-39fb2c128bb1",
+    "first": {
+      "verdict": "different",
+      "left": "swing the dumbbells up to chest height",
+      "right": "squeeze glutes to return upright",
+      "reason": "Left prescribes a dynamic hip-driven swing to chest height; right prescribes a hip-hinge returning to upright, with no swing or chest-height lift. The movement and range differ."
+    },
+    "second": null
+  },
+  {
+    "id": "192f0600-80c1-59f3-a5b7-d01ecdf99ba2",
+    "peer": "f56fb147-770a-5b27-9f3d-2adc613f6922",
+    "first": {
+      "verdict": "different",
+      "left": "swing the dumbbells up to chest height, then guide them back between the legs with control",
+      "right": "shrug shoulders up",
+      "reason": "Both are dumbbell hip hinges, but the left finishes by swinging to chest height and returning between the legs, while the right finishes with a shoulder shrug. Direction and range differ."
+    },
+    "second": null
+  },
+  {
+    "id": "e0224990-853c-5c9c-845d-b33952a0ad6f",
+    "peer": "4b18a220-ecde-541d-8030-5f505c41f6fc",
+    "first": {
+      "verdict": "same",
+      "left": "Stand and hinge forward at the hips, holding one dumbbell in each hand with elbows bent and tucked close to the torso.",
+      "right": "Hold a dumbbell in each hand, hinge forward at the hips, and bring your upper arms parallel to your torso.",
+      "reason": "Both use two dumbbells, a standing hip hinge, and stationary upper arms with elbow extension. Tucking elbows close to the torso and bringing upper arms parallel to it are compatible setup cues; no material difference is shown."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Hold a dumbbell in each hand, hinge forward at the hips, and bring your upper arms parallel to your torso.",
+      "right": "Stand and hinge forward at the hips, holding one dumbbell in each hand with elbows bent and tucked close to the torso.",
+      "reason": "Both prescribe a standing hip hinge with a dumbbell in each hand, upper arms fixed, elbow extension to straighten the arms, and controlled return; the wording differs but the execution is equivalent."
+    }
+  },
+  {
+    "id": "e0224990-853c-5c9c-845d-b33952a0ad6f",
+    "peer": "d75e4b85-280e-57f0-90e5-3bd28e0a7b2a",
+    "first": {
+      "verdict": "different",
+      "left": "Stand and hinge forward at the hips",
+      "right": "Kneel tall",
+      "reason": "Left is a standing hip-hinge with arms tucked at the sides; right is a kneeling overhead extension. Contact height, stance, and direction of elbow action differ materially."
+    },
+    "second": null
+  },
+  {
+    "id": "28114b15-1ea3-5d62-82ca-ca7ff19f1631",
+    "peer": "0dd32222-0003-5a10-9c83-c887b7165759",
+    "first": {
+      "verdict": "different",
+      "left": "palms facing the body",
+      "right": "palms facing forward",
+      "reason": "Left uses a neutral, palms-in grip with elbows leading a high pull; right uses a supinated, palms-forward grip and a shoulder-height curl plus forward raise. Grip and movement path differ materially."
+    },
+    "second": null
+  },
+  {
+    "id": "91a4c07b-e18c-5759-a04f-1980e354b8ac",
+    "peer": "f02ef510-d746-59a9-9d22-027ee8d3f916",
+    "first": {
+      "verdict": "same",
+      "left": "Kneel upright on both knees with the ab wheel on the floor in front of you, hands gripping the handles and arms extended down.",
+      "right": "Kneel beneath the wheel with both hands on its handles; start close with forearms toward vertical.",
+      "reason": "Both prescribe a kneeling two-hand ab-wheel hold with a braced trunk and neutral alignment. Left permits controlled roll-out; right is a static start position, but the listed hold and bracing are interchangeable."
+    },
+    "second": {
+      "verdict": "different",
+      "left": "Kneel beneath the wheel with both hands on its handles; start close with forearms toward vertical.",
+      "right": "Kneel upright on both knees with the ab wheel on the floor in front of you, hands gripping the handles and arms extended down.",
+      "reason": "The starting positions differ: left has the wheel beneath the body with forearms vertical, while right has the wheel in front with arms extended down. The right then rolls the wheel forward, a path not prescribed on the left."
+    }
+  },
+  {
+    "id": "5b85011f-ce98-5aa1-8603-bfa1fcb6f156",
+    "peer": "fe87940d-089b-522a-a1a7-f79adea03b9c",
+    "first": {
+      "verdict": "same",
+      "left": "Kneel below the cable with the rope attached high. Grasp one rope end in each hand and bring it beside your head.",
+      "right": "Kneel facing the cable, hold a rope attachment with both hands beside your head, and keep your elbows high.",
+      "reason": "Both use a high rope attachment, kneeling setup, hands beside the head, and trunk flexion toward the pelvis without moving the hips. The wording differs but the equipment, stance, and action are interchangeable."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Kneel facing the cable, hold a rope attachment with both hands beside your head, and keep your elbows high.",
+      "right": "Kneel below the cable with the rope attached high. Grasp one rope end in each hand and bring it beside your head.",
+      "reason": "Both prescribe kneeling cable rope crunches with the rope held beside the head, trunk flexion curling the ribs/shoulders toward the pelvis, and controlled return while keeping the hips from moving."
+    }
+  },
+  {
+    "id": "c6ce1d34-5926-525d-b336-422a821ebeaa",
+    "peer": "90382671-3e47-59be-9c91-9db9dc0b2768",
+    "first": {
+      "verdict": "same",
+      "left": "Grip the pull-up bar with both hands and hang with the arms extended and the body aligned.",
+      "right": "Grip the bar with both hands and hang with arms extended, engaging forearms, wrists, and shoulders to stay stable while holding.",
+      "reason": "Both describe a two-hand hang from a bar with extended arms and a stable, aligned body. The right adds emphasis on forearm/shoulder engagement, but no material change in grip, stance, load, or direction is shown."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Grip the pull-up station with both hands, then hang with arms extended and body supported by the grip.",
+      "right": "Grip the pull-up bar with both hands and hang with the arms extended and the body aligned.",
+      "reason": "Both prescribe a two-hand bar grip with arms extended and the body held under control; bar/station wording and alignment detail do not change the load, grip, or execution."
+    }
+  },
+  {
+    "id": "c91662c6-9690-596f-8d2c-2cbf29fa24fc",
+    "peer": "0f11b762-2199-5242-ba0d-04c507e43e05",
+    "first": {
+      "verdict": "uncertain",
+      "left": "",
+      "right": "",
+      "reason": "Left specifies overhand grip and legs straight/together; right omits grip and straight-leg cue, so interchangeability of the hanging action and leg path is not established from the excerpts."
+    },
+    "second": null
+  },
+  {
+    "id": "c91662c6-9690-596f-8d2c-2cbf29fa24fc",
+    "peer": "bd7bd4bf-c995-5606-b669-2c97b9a83b2c",
+    "first": {
+      "verdict": "different",
+      "left": "with an overhand grip",
+      "right": "Grip the pull-up station handles",
+      "reason": "Left specifies an overhand grip on a pull-up bar and straight legs; right uses pull-up station handles and knee raises. The grip and leg action differ, so not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "3150ca44-6348-5937-8bbc-95c64c553547",
+    "peer": "05accf28-56b0-5f2c-a30f-de23f81c5803",
+    "first": {
+      "verdict": "different",
+      "left": "lift the legs and shoulders off the floor with feet suspended between the rings",
+      "right": "press to plank with body in line, feet supporting on floor",
+      "reason": "The left is a suspended hollow hold with feet off the floor; the right is a floor-supported plank with feet on the floor. Different support and body position."
+    },
+    "second": null
+  },
+  {
+    "id": "ecaa56ad-6020-5f16-9df5-6aa6ff77bbf1",
+    "peer": "3150ca44-6348-5937-8bbc-95c64c553547",
+    "first": {
+      "verdict": "different",
+      "left": "Hang from rings with arms straight, shoulders depressed, body controlled and facing forward.",
+      "right": "Grip a ring in each hand, set hands by the hips, and lift the legs and shoulders off the floor with feet suspended between the rings.",
+      "reason": "Left is a hanging ring support/hold with straight arms and shoulders depressed; right is a floor-based hollow-body hold with hands by the hips and feet suspended, so stance, contact, and body position differ."
+    },
+    "second": null
+  },
+  {
+    "id": "2f982e61-ecbf-5fc5-b30d-d5d1cf1e5146",
+    "peer": "27b4bad9-be21-5460-845f-238c31a89eb5",
+    "first": {
+      "verdict": "same",
+      "left": "Grip both rings with two hands, arms straight, body hanging with feet off the floor; brace the trunk before moving.",
+      "right": "Support the body on both rings with arms extended, torso braced, and legs together or slightly bent; keep the rings stable before beginning.",
+      "reason": "Both describe a two-ring straight-arm hang/support with braced trunk and feet off the floor; the left cue says legs are raised while the right allows tucked knees, so the exact same muscle action is not confirmed."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Tuck both knees toward the chest by rounding the lower back and flexing the hips, then lower with control to the suspended start position.",
+      "right": "Flex the trunk and hips to raise the legs while keeping the arms straight and shoulders stable; control the lowering to hang.",
+      "reason": "Both prescribe hanging on straight arms with stable shoulders, flexing hips and trunk to raise the legs, and lowering with control to the hang. The tuck version is the same movement pattern and execution."
+    }
+  },
+  {
+    "id": "2f982e61-ecbf-5fc5-b30d-d5d1cf1e5146",
+    "peer": "8a57071d-dfe6-5daf-a831-7885ee3f66d9",
+    "first": {
+      "verdict": "different",
+      "left": "Grip both rings with two hands, arms straight, body hanging with feet off the floor",
+      "right": "feet in straps, body supported on floor",
+      "reason": "Left is a hanging ring support using hand grip with feet off the floor; right is a supine, floor-supported, feet-in-straps position. The support and contact setup differ, so the trunk-flexion action is not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "6cf934bc-25fc-5bab-b330-9910ce0d8d7f",
+    "peer": "30610bde-46a5-5661-a479-3d72f2c0b770",
+    "first": {
+      "verdict": "different",
+      "left": "Draw shoulder blades down and together to lift the body slightly without bending the elbows",
+      "right": "Lower with control by bending the elbows until the upper arms reach depth",
+      "reason": "Left is a straight-arm scapular depression/shrug pattern without elbow flexion; right explicitly includes bending the elbows to lower and pressing back up, i.e. a bent-arm dip pattern."
+    },
+    "second": null
+  },
+  {
+    "id": "ce367a93-2cc5-501c-b227-db0bb1bbba25",
+    "peer": "5bf00f4d-c0ef-5c63-bc22-813518412c54",
+    "first": {
+      "verdict": "different",
+      "left": "roll hips up and back through a controlled inversion",
+      "right": "curl the knees toward the chest without swinging",
+      "reason": "The left prescription includes a hip inversion with controlled roll, while the right only curls the knees toward the chest and prohibits swinging. Different body action, range, and sequence."
+    },
+    "second": null
+  },
+  {
+    "id": "4cd35550-1519-5524-9bcf-f392d15060a6",
+    "peer": "b89637f7-775c-5b59-adbb-49e66ebe834b",
+    "first": {
+      "verdict": "different",
+      "left": "Press up on the rings with arms straight, hands turned out, and body held still.",
+      "right": "Grip both rings and hang with arms straight, then rotate shoulders back into extension while staying suspended and controlled.",
+      "reason": "Left is a support hold on rings with arms straight and hands turned out; right is a German hang with shoulders extended while suspended. Shoulder position and held position differ, so not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "9567c1f7-6c45-5e03-bf65-d70ae0cb9a9b",
+    "peer": "7b8c12d7-4fee-5ec0-90ff-40dd1f95a791",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel on one knee with torso upright, one hand gripping a dumbbell at your side",
+      "right": "Stand upright with feet hip-width, hold one dumbbell at your side with a neutral grip",
+      "reason": "Kneeling versus standing changes stance and stability; the left also gives the free hand hip support, while the right adds a neutral grip and trunk brace. These are material execution differences."
+    },
+    "second": null
+  },
+  {
+    "id": "9567c1f7-6c45-5e03-bf65-d70ae0cb9a9b",
+    "peer": "274528d5-4913-56dd-9afa-01181a7db754",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel on one knee with torso upright, one hand gripping a dumbbell at your side",
+      "right": "Stand upright holding one dumbbell at your thigh with a neutral grip",
+      "reason": "Left is a kneeling single-arm lateral raise with the other hand on the hip; right is a standing forward raise with a neutral grip. Stance and raise direction differ materially."
+    },
+    "second": null
+  },
+  {
+    "id": "9567c1f7-6c45-5e03-bf65-d70ae0cb9a9b",
+    "peer": "9366e34d-1d16-5a83-b5d9-5fb224cb8918",
+    "first": {
+      "verdict": "different",
+      "left": "Kneel on one knee with torso upright, one hand gripping a dumbbell at your side",
+      "right": "Hinge forward at the hips with a flat back, hold one dumbbell in one hand",
+      "reason": "Left uses a tall kneeling stance with dumbbell at side; right uses a bent-over hip hinge with flat back. Torso orientation and starting posture differ, changing the leverage and muscle demand despite similar side sweep."
+    },
+    "second": null
+  },
+  {
+    "id": "6b740177-3451-5bdd-8368-b3cc298abd4a",
+    "peer": "a4a139a3-e8bd-513c-8fe2-b6ec982ccbbf",
+    "first": {
+      "verdict": "same",
+      "left": "Lie chest-down on incline bench, one hand gripping dumbbell, opposite arm bracing; let loaded arm hang toward floor.",
+      "right": "Lie chest-down on an incline bench with one arm hanging, holding a dumbbell with a neutral grip; brace the trunk.",
+      "reason": "Both prescribe a chest-down incline dumbbell raise from a hanging arm, with trunk/opposite-arm bracing and a horizontal side sweep to squeeze the rear shoulder/scapula. Neutral grip is stated only on the right but not contradicted; the movement and setup are interchangeable."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Lie chest-down on an incline bench with one arm hanging, holding a dumbbell with a neutral grip; brace the trunk.",
+      "right": "Lie chest-down on incline bench, one hand gripping dumbbell, opposite arm bracing; let loaded arm hang toward floor.",
+      "reason": "Both prescribe a chest-supported incline dumbbell raise: loaded arm hanging, trunk braced, sweeps out to the side with a squeeze and controlled lowering. Setup, grip variants, and path are equivalent; no material difference in load, support, or purpose."
+    }
+  },
+  {
+    "id": "9f872e6a-12e4-5664-b69e-bf938fd68075",
+    "peer": "fcc016f0-1fdc-51a6-a635-81080d18a1e4",
+    "first": {
+      "verdict": "different",
+      "left": "Set up in a plank with one hand on the dumbbell and the other on the floor; feet wide for stability.",
+      "right": "Roll to one elbow, press up to the hand, lift the hips, sweep the leg through, stand, then reverse the sequence with control.",
+      "reason": "Left is a plank-position dumbbell row with hand on floor and wide feet; right is a dumbbell Turkish get-up rolling to elbow, pressing up, sweeping leg and standing. Different starting stance, contact sites and sequence."
+    },
+    "second": null
+  },
+  {
+    "id": "7dee8502-0bf8-50f3-96e8-7d5616ae810d",
+    "peer": "7b8c12d7-4fee-5ec0-90ff-40dd1f95a791",
+    "first": {
+      "verdict": "different",
+      "left": "Lie face down on the floor holding one dumbbell in one hand",
+      "right": "Stand upright with feet hip-width, hold one dumbbell at your side",
+      "reason": "Left is a prone floor exercise, right is standing; body position and gravity change the load and shoulder demand, so not interchangeable despite both using one dumbbell and shoulder abduction."
+    },
+    "second": null
+  },
+  {
+    "id": "5d660145-cdd3-592c-b025-e6994d55728a",
+    "peer": "46519aed-e4db-518d-affe-c22dad82d4f7",
+    "first": {
+      "verdict": "different",
+      "left": "Stand tall holding one dumbbell in the working hand.",
+      "right": "Lie on the side with the working arm down and elbow bent, holding the dumbbell; keep the elbow against the torso.",
+      "reason": "Both use one dumbbell and elbow-fixed external rotation, but the left is standing and the right is side-lying, giving a different support base and loading/stabilization context."
+    },
+    "second": null
+  },
+  {
+    "id": "b21cabe0-afc9-5cfb-960a-c5fbd0514ffe",
+    "peer": "567d5772-3dee-5990-828e-7682a0259dbe",
+    "first": {
+      "verdict": "different",
+      "left": "rounding the spine",
+      "right": "with a flat back",
+      "reason": "Left cues spinal rounding during forward folding; right requires a flat back during hip hinge, so trunk mechanics differ despite both using a dumbbell at the thighs."
+    },
+    "second": null
+  },
+  {
+    "id": "a57192a3-319d-5426-8815-2a18b0c8e2a1",
+    "peer": "fa071f98-cd1f-5e93-93de-cb310cc15db4",
+    "first": {
+      "verdict": "different",
+      "left": "holding one dumbbell at shoulder height with one hand",
+      "right": "holding one dumbbell at your side with a neutral grip",
+      "reason": "Left starts with the dumbbell at shoulder height and includes an overhead press; right starts with the dumbbell at the side and has no press, so the loading and action differ."
+    },
+    "second": null
+  },
+  {
+    "id": "d41b8ad6-bb80-5a41-848d-54c75c66ea08",
+    "peer": "c1f5bc23-dc13-5b50-9b75-2019efe4119e",
+    "first": {
+      "verdict": "different",
+      "left": "with the knee extended",
+      "right": "keep knee and hip steady",
+      "reason": "Left specifies an extended knee during the calf raise; right requires the knee (and hip) to stay steady, allowing a bent-knee position. That changes gastrocnemius emphasis and load, though both use one dumbbell and a heel raise."
+    },
+    "second": null
+  },
+  {
+    "id": "cc6cca4d-6119-5201-af7e-64eceb18659f",
+    "peer": "5f12691b-d395-5a22-b449-465dc65c05bb",
+    "first": {
+      "verdict": "different",
+      "left": "Stand feet shoulder-width apart, hold one dumbbell in both hands, and extend arms downward in front of thighs.",
+      "right": "Kneel upright with knees apart, holding one dumbbell with both hands near one hip.",
+      "reason": "Left is standing, arms down front, moving a dumbbell in a figure-eight around the body; right is kneeling, dumbbell near hip, moving via trunk rotation. Stance, start position, and action differ, making them non-interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "cc6cca4d-6119-5201-af7e-64eceb18659f",
+    "peer": "b21cabe0-afc9-5cfb-960a-c5fbd0514ffe",
+    "first": {
+      "verdict": "different",
+      "left": "Circle the dumbbell around the body in a figure-eight pattern",
+      "right": "Slowly fold forward by rounding the spine and hinging at the hips",
+      "reason": "Left is a standing figure-eight dumbbell circle with torso stable; right is a spinal flexion/hip-hinge fold with the dumbbell descending. Different movement pattern and trunk action."
+    },
+    "second": null
+  },
+  {
+    "id": "fcad836f-5f51-5180-bb2b-fb84d140ad01",
+    "peer": "f4c984a5-84ee-58cf-ad8c-569c8ad6191c",
+    "first": {
+      "verdict": "different",
+      "left": "Stand upright holding one dumbbell at shoulder height",
+      "right": "Sit on the floor with one dumbbell in one hand at shoulder height",
+      "reason": "Left is a standing single-dumbbell overhead press; right is performed seated on the floor. The stance and trunk support differ, so they are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "fcad836f-5f51-5180-bb2b-fb84d140ad01",
+    "peer": "274528d5-4913-56dd-9afa-01181a7db754",
+    "first": {
+      "verdict": "different",
+      "left": "Stand upright holding one dumbbell at shoulder height with a firm grip, elbow bent and core braced.",
+      "right": "Raise the dumbbell forward to shoulder height with a neutral grip, elbow slightly bent, then lower under control.",
+      "reason": "Left starts and ends at shoulder height and presses overhead by extending the elbow; right starts at the thigh and raises forward only to shoulder height. Different starting position, direction, range, and elbow action."
+    },
+    "second": null
+  },
+  {
+    "id": "fcad836f-5f51-5180-bb2b-fb84d140ad01",
+    "peer": "cd956649-09b6-5120-995c-32f21fca1714",
+    "first": {
+      "verdict": "different",
+      "left": "Stand upright holding one dumbbell at shoulder height",
+      "right": "Stand holding one dumbbell with one hand at thigh level.",
+      "reason": "Left begins holding the dumbbell at shoulder height for an overhead press; right begins at thigh level and includes a curl to shoulder height before pressing, adding an elbow-flexion phase and a different starting position/sequence."
+    },
+    "second": null
+  },
+  {
+    "id": "fcad836f-5f51-5180-bb2b-fb84d140ad01",
+    "peer": "abe57bac-723b-5cb0-abb5-694ccc8ef9c5",
+    "first": {
+      "verdict": "different",
+      "left": "Stand upright holding one dumbbell at shoulder height",
+      "right": "Half-kneel with one knee down and one foot forward; hold a dumbbell in one hand at shoulder height",
+      "reason": "Both are one-dumbbell shoulder-height overhead presses, but the left is performed standing upright while the right is half-kneeling, changing stance and trunk demands."
+    },
+    "second": null
+  },
+  {
+    "id": "fcad836f-5f51-5180-bb2b-fb84d140ad01",
+    "peer": "d95166ec-5fdf-5b50-bceb-c7367709f5d1",
+    "first": {
+      "verdict": "uncertain",
+      "left": "",
+      "right": "",
+      "reason": "Both are one-dumbbell overhead presses from shoulder height with elbow extension and shoulder flexion, but only the right states a neutral grip and stacked wrist; the left says a firm grip but no orientation. Interchangeability of the grip is not established."
+    },
+    "second": null
+  },
+  {
+    "id": "6fef024d-8cb2-521c-849b-c22b11adbeae",
+    "peer": "5f12691b-d395-5a22-b449-465dc65c05bb",
+    "first": {
+      "verdict": "different",
+      "left": "Stand tall with feet stable",
+      "right": "Kneel upright with knees apart",
+      "reason": "Standing versus kneeling changes stance and stability; the left rotates side to side at chest height, while the right rotates diagonally from near one hip across the body."
+    },
+    "second": null
+  },
+  {
+    "id": "6fef024d-8cb2-521c-849b-c22b11adbeae",
+    "peer": "cc6cca4d-6119-5201-af7e-64eceb18659f",
+    "first": {
+      "verdict": "different",
+      "left": "hold one dumbbell at chest height",
+      "right": "extend arms downward in front of thighs",
+      "reason": "Left holds the dumbbell at chest height for controlled side-to-side trunk rotation; right holds it low with arms extended for a figure-eight circling pattern, so grip position, range, and movement pattern differ."
+    },
+    "second": null
+  },
+  {
+    "id": "4984de2b-b4b5-533c-80bd-57c871bb3d2c",
+    "peer": "4ad69343-0ca1-50d9-99f5-432146fabec1",
+    "first": {
+      "verdict": "different",
+      "left": "Stand over the spin bike with both feet secured on the pedals and hands holding the handlebar for support.",
+      "right": "Sit on the spin bike with both feet secured on the pedals and hands on the handlebars.",
+      "reason": "Left prescribes standing on the bike, while right prescribes sitting. Both use the pedals and handlebars with heavy-resistance pedaling, but the body position and associated loading differ."
+    },
+    "second": null
+  },
+  {
+    "id": "4984de2b-b4b5-533c-80bd-57c871bb3d2c",
+    "peer": "b1ec1e67-d904-5b05-a35f-229f44da1b8e",
+    "first": {
+      "verdict": "different",
+      "left": "Stand over the spin bike with both feet secured on the pedals and hands holding the handlebar for support.",
+      "right": "Set the saddle and handlebar height so you sit comfortably, place both feet on the pedals, and select an easy resistance.",
+      "reason": "Left prescribes standing while pedaling against heavy resistance; right prescribes seated easy-resistance spinning. Stance and resistance differ, so the tasks are not interchangeable."
+    },
+    "second": null
+  },
+  {
+    "id": "61a94578-c07d-5b18-818d-cb18b6116e4d",
+    "peer": "4ad69343-0ca1-50d9-99f5-432146fabec1",
+    "first": {
+      "verdict": "different",
+      "left": "Set light resistance.",
+      "right": "Pedal steadily against heavy resistance at a slow cadence",
+      "reason": "Both use the spin bike seated with hands on handlebars, but the left prescribes light resistance and relaxed easy cadence, while the right prescribes heavy resistance and slow cadence with full hip, knee and ankle drive."
+    },
+    "second": null
+  },
+  {
+    "id": "61a94578-c07d-5b18-818d-cb18b6116e4d",
+    "peer": "4984de2b-b4b5-533c-80bd-57c871bb3d2c",
+    "first": {
+      "verdict": "different",
+      "left": "Sit on the spin bike with feet on the pedals and hands on the handlebars.",
+      "right": "Stand over the spin bike with both feet secured on the pedals and hands holding the handlebar for support.",
+      "reason": "Left prescribes seated pedaling at light resistance; right prescribes standing pedaling at heavy resistance while stabilizing the trunk. Body position, resistance, and effort differ materially."
+    },
+    "second": null
+  },
+  {
+    "id": "61a94578-c07d-5b18-818d-cb18b6116e4d",
+    "peer": "b1ec1e67-d904-5b05-a35f-229f44da1b8e",
+    "first": {
+      "verdict": "same",
+      "left": "Sit on the spin bike with feet on the pedals and hands on the handlebars.",
+      "right": "place both feet on the pedals, and select an easy resistance.",
+      "reason": "Both prescribe seated spin-bike pedaling at light/easy resistance and steady cadence; handlebar/hands and saddle adjustment are setup details, not a different action."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "place both feet on the pedals, and select an easy resistance",
+      "right": "Sit on the spin bike with feet on the pedals and hands on the handlebars. Set light resistance.",
+      "reason": "Both prescribe seated pedaling at easy/light resistance with feet on pedals and relaxed steady effort; setup and hand placement details don't materially change the load, posture, or movement."
+    }
+  },
+  {
+    "id": "c4a1c0c1-b278-564b-8ebd-abc5d069d472",
+    "peer": "b10afa20-387c-53ec-8741-5e0314a5ec79",
+    "first": {
+      "verdict": "same",
+      "left": "Raise your heels by plantarflexing the ankles, then lower under control to the starting position.",
+      "right": "Rise onto the balls of the feet through ankle plantarflexion, then lower with control while keeping the trunk steady.",
+      "reason": "Both cue a standing heel raise via ankle plantarflexion with controlled lowering while wearing a snug weight vest; right adds trunk stability, a cue rather than a different material aspect."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Rise onto the balls of the feet through ankle plantarflexion, then lower with control while keeping the trunk steady.",
+      "right": "Raise your heels by plantarflexing the ankles, then lower under control to the starting position.",
+      "reason": "Both prescribe standing with a snug weight vest, then ankle plantarflexion to raise the heels and a controlled lowering; trunk steadiness and return to start are equivalent execution cues."
+    }
+  },
+  {
+    "id": "babeb50a-48ed-5f42-9e4a-a80571690bdd",
+    "peer": "f51f896a-9dca-590d-a15b-c5ae97462637",
+    "first": {
+      "verdict": "different",
+      "left": "Lie supine with the weight vest on your torso, arms relaxed, and feet planted on the floor.",
+      "right": "Stand wearing a weight vest.",
+      "reason": "Both use a weight vest, but the left is a supine hip extension with feet planted; the right is a standing hip-hinge movement. Different starting posture, stance, and direction of movement."
+    },
+    "second": null
+  },
+  {
+    "id": "6150c29d-d355-599a-8873-30409a2dd7e5",
+    "peer": "4f1149cd-9a9b-5745-b1e6-3bd6f5684d07",
+    "first": {
+      "verdict": "same",
+      "left": "hands under shoulders, body straight",
+      "right": "set hands slightly wider than the shoulders with the body in a straight plank",
+      "reason": "Both are weighted plank push-ups: hands/foot support, straight rigid torso, controlled chest lowering and hand press. Slightly wider hands is a minor setup cue, not a different movement pattern or load."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Lower the chest under control until close to the floor, then press up through the hands while keeping the torso rigid and hips level.",
+      "right": "Bend elbows to lower chest toward floor, then press through palms to extend elbows and protract shoulder blades.",
+      "reason": "Both prescribe a weighted push-up: straight-body plank to lower the chest toward the floor and press back up through the arms."
+    }
+  },
+  {
+    "id": "19be33f2-5ee4-5d98-b8c9-203525262f62",
+    "peer": "e6e1de47-2fcf-5aae-b4a8-3868f3837d12",
+    "first": {
+      "verdict": "same",
+      "left": "Lie on one side in the weight vest, stack the feet, place the lower forearm on the floor, and lift the hips to form a straight line.",
+      "right": "Wear the weight vest and lie on one side with the forearm on the floor, elbow under the shoulder, and feet stacked or staggered for balance.",
+      "reason": "Both prescribe a weighted side bridge on the forearm: same equipment, forearm-and-foot contact, hip lift to a straight line, and braced hold. The right's stacked-or-staggered feet and elbow-under-shoulder detail do not change the action."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Wear the weight vest and lie on one side with the forearm on the floor, elbow under the shoulder, and feet stacked or staggered for balance.",
+      "right": "Lie on one side in the weight vest, stack the feet, place the lower forearm on the floor, and lift the hips to form a straight line.",
+      "reason": "Both prescribe a weighted side bridge on the forearm with stacked/staggered feet and a straight head-to-feet alignment, then a controlled hold. One allows staggered feet and emphasizes bracing; the other specifies the lower forearm and controlled lowering, but the load, position, support, and movement are equivalent."
+    }
+  },
+  {
+    "id": "6eec0102-b75d-5a4f-8f68-13a317d1e433",
+    "peer": "c6c4d50b-dfc4-5e6a-9756-5879d2920a1b",
+    "first": {
+      "verdict": "same",
+      "left": "keeping the torso tall and the front foot planted, then drive through the front foot to stand",
+      "right": "then drive through the front foot to stand tall; alternate legs",
+      "reason": "Both cues prescribe a staggered/split stance with weight vest and controlled descent, then ask to drive through the front foot to standing. Alternating legs is a set structure variation, not a distinct movement pattern; no grip, load, height, or direction differences are literal."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "Lower until front knee is bent, then drive through the front foot to stand tall; alternate legs.",
+      "right": "drive through the front foot to stand.",
+      "reason": "Both prescribe a staggered-stance split squat with controlled descent, torso upright, front foot planted, and drive through the front foot to stand; alternating legs is an equivalent sequencing detail, not a material load or path difference."
+    }
+  },
+  {
+    "id": "7c66c4e9-49dc-53c1-bccd-50d464eae2a5",
+    "peer": "c6c4d50b-dfc4-5e6a-9756-5879d2920a1b",
+    "first": {
+      "verdict": "same",
+      "left": "Step into a lunge, then drive through the front foot to extend hip and knee while alternating legs.",
+      "right": "Lower until front knee is bent, then drive through the front foot to stand tall; alternate legs.",
+      "reason": "Both prescribe a weighted, alternating lunge driven through the front foot to standing; equipment, stance setup, direction of lowering, sequence, and training purpose match."
+    },
+    "second": {
+      "verdict": "same",
+      "left": "step one foot backward to set a staggered stance.",
+      "right": "Step into a lunge",
+      "reason": "Both use a weighted staggered or lunge stance and drive through the front leg while alternating, with no material difference in load, support, or path."
+    }
+  },
+  {
+    "id": "7c66c4e9-49dc-53c1-bccd-50d464eae2a5",
+    "peer": "6eec0102-b75d-5a4f-8f68-13a317d1e433",
+    "first": {
+      "verdict": "uncertain",
+      "left": "Step into a lunge",
+      "right": "one foot forward and one back",
+      "reason": "Both use a weight vest and lunge stance with front-leg drive. The left implies a stepping lunge, while the right sets a split stance and lowers straight down; cues do not establish whether these are interchangeable or a material difference."
+    },
+    "second": null
+  }
+]

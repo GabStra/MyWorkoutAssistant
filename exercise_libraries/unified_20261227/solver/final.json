@@ -1,0 +1,338 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Elevated hands on the flat bench and toes on the floor support a timed anti-extension plank.",
+    "duplicateOf": null
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Light ring contact leaves both legs working during the unloaded hip hinge and glute-driven return.",
+    "duplicateOf": null
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Rings provide balance while both knees and hips extend against body weight.",
+    "duplicateOf": null
+  },
+  {
+    "n": 4,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Raised thighs establish hip flexion but the cues never establish straight knees. A bent-knee hold also fits.",
+    "duplicateOf": null
+  },
+  {
+    "n": 5,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The ankle restraint anchors a kneeling hip hinge with a glute and hamstring return to upright.",
+    "duplicateOf": null
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "A two-hand bar hang and downward elbow drive support the vertical pull and controlled descent.",
+    "duplicateOf": null
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Feet suspended in rings and grounded hands establish a stable contact sequence for the trunk hold.",
+    "duplicateOf": null
+  },
+  {
+    "n": 8,
+    "verdict": "issue",
+    "category": "target",
+    "reason": "The hinged row calls for shoulder extension and elbow flexion. Lower back is listed as a primary mover although it holds the hinge and no spinal extension is cued.",
+    "duplicateOf": null
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Two hands on one rigid bar can curl together with the upper arms still.",
+    "duplicateOf": null
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The rigid two-hand grip can move forward and upward through shoulder flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 11,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "The setup gives only a two-hand grip. A front squat needs a front-rack position that the cues never establish.",
+    "duplicateOf": null
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Bent elbows overhead allow the triceps to raise the bar without raising the upper arms.",
+    "duplicateOf": null
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Level pronated forearms let wrist extension lift the bar against gravity.",
+    "duplicateOf": null
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Standing start and soft knees distinguish a hamstring-loaded hip hinge from a squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Scapular elevation raises the held bar and loads both upper traps.",
+    "duplicateOf": null
+  },
+  {
+    "n": 16,
+    "verdict": "uncertain",
+    "category": "target",
+    "reason": "The heel lift is coherent. FRONT_CALVES as primary and BACK_CALVES as secondary is ambiguous without a muscle-map definition. Plantar flexion principally loads the posterior calf.",
+    "duplicateOf": null
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "A two-hand shoulder-level start and overhead drive match deltoid and triceps action.",
+    "duplicateOf": null
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The rear pulley opposes a single-handle inward sweep with a soft elbow, consistent with transverse chest work.",
+    "duplicateOf": null
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The rear pulley resists a chest-level press with elbow extension, distinguishing it from the fly.",
+    "duplicateOf": null
+  },
+  {
+    "n": 20,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The adjustable pulley can provide low resistance to the single-hand elbow curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "A low adjustable pulley resists upward lateral movement through frontal shoulder abduction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "A low cable can resist upward elbow extension with the upper arm overhead and one handle.",
+    "duplicateOf": null
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The high pulley and overhead handle allow a downward pull through shoulder extension and elbow flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 24,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The forward anchor opposes the backward row with elbow flexion and upper-back recruitment.",
+    "duplicateOf": null
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Forward elevation against the low cable matches sagittal shoulder flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 26,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The low cable resists an overhead press from the shoulder through a single handle.",
+    "duplicateOf": null
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "One dumbbell and a stationary upper arm allow unilateral elbow flexion against gravity.",
+    "duplicateOf": null
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The incline bench supports a prone torso while the fixed-elbow outward sweep loads the rear deltoid.",
+    "duplicateOf": null
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The flat bench supports a unilateral upward press combining horizontal adduction with elbow extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 30,
+    "verdict": "uncertain",
+    "category": "sequence",
+    "reason": "The arm must start out to the side for the stated inward lift. The setup only specifies holding a dumbbell while supine.",
+    "duplicateOf": null
+  },
+  {
+    "n": 31,
+    "verdict": "uncertain",
+    "category": "target",
+    "reason": "The hinged row is feasible, but the stated elbow flexion lacks a listed elbow flexor while triceps are credited. The intended muscle coverage is unclear.",
+    "duplicateOf": null
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Straight elbow and scapular glide distinguish the short unilateral retraction from a row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "One hand carries the load while both legs perform the squat. Bilateral leg action is consistent.",
+    "duplicateOf": null
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "A single hand holds the load while both heels rise through plantar flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "One free weight moves forward and upward in sagittal shoulder flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 36,
+    "verdict": "uncertain",
+    "category": "target",
+    "reason": "The lateral raise is feasible. Posterior deltoid primary status is unclear for pure frontal abduction, especially given the secondary label in the paired version.",
+    "duplicateOf": null
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "A single loaded shoulder elevates against gravity through upper trapezius action.",
+    "duplicateOf": null
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The hinged torso and straight elbows allow paired scapular retraction without an elbow-driven row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "A pair permits simultaneous curls with both upper arms held still.",
+    "duplicateOf": null
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Two loads rise anteriorly through bilateral shoulder flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Paired loads move out to the sides with soft elbows in frontal shoulder abduction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "One weight per hand permits bilateral elbow extension from a bent overhead start.",
+    "duplicateOf": null
+  },
+  {
+    "n": 43,
+    "verdict": "uncertain",
+    "category": "target",
+    "reason": "The press mechanics fit. BACK_DELTOIDS as a primary target of shoulder flexion is unclear without a definition distinguishing map surfaces from anatomical heads.",
+    "duplicateOf": null
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The pair loads both shoulders during scapular elevation and controlled lowering.",
+    "duplicateOf": null
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "Seated alternating pedal strokes match the stationary bike and cyclic hip and knee motion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The worn vest moves with the torso as the hips and knees extend during a bilateral squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The vest adds trunk load to the flat-bench plank with elevated hands and grounded toes.",
+    "duplicateOf": null
+  },
+  {
+    "n": 48,
+    "verdict": "ok",
+    "category": "consistent",
+    "reason": "The worn vest rises with the body during bilateral plantar flexion and controlled heel lowering.",
+    "duplicateOf": null
+  }
+]

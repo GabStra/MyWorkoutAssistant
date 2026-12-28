@@ -1,0 +1,717 @@
+{
+  "baseline": {
+    "A01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "A20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "A01": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Shrug with straight arms. Keep your shoulders up as you curl, uncurl, then release the shrug.",
+        "right": "Curl first. Keep your elbows bent as you shrug and drop the shoulders, then uncurl.",
+        "actor": "shoulder",
+        "phase": "start",
+        "axis": "order",
+        "event": "The shrug is initiated before the curl begins.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The shrug is initiated before the curl begins. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": null
+    },
+    "A02": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Rise onto the left leg, touch the right foot to the step, then return the right foot to the floor. Keep the left foot planted.",
+        "right": "Step up with the right foot to join the left. Shift onto the right leg and step back down with your left foot.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "role",
+        "event": "The left foot remains planted while the right foot moves to the step and then returns to the floor, before any transfer onto the right leg.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left foot remains planted while the right foot moves to the step and then returns to the floor, before any transfer onto the right leg. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Plant your left sole on a short platform ahead of your grounded right leg. Leave that sole in place. Drive up through it, tap the platform with the other shoe and lower the tapping foot back behind you.",
+        "right": "Stand with your left foot on a low step and your right foot on the floor behind it. Step up with the right foot to join the left. Shift onto the right leg and step back down with your left foot.",
+        "actor": "foot",
+        "phase": "transition",
+        "axis": "order",
+        "event": "After the left foot is planted on the raised platform, the left sole remains fixed while the right foot taps the platform and then lowers behind; the right foot joins the left before the left steps down.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "After the left foot is planted on the raised platform, the left sole remains fixed while the right foot taps the platform and then lowers behind; the right foot joins the left before the left steps down. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "A03": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Keep the upper arms vertical as you straighten the elbows.",
+        "right": "As you bend the elbows, tip the upper arms toward the wall behind your head. Swing them back to vertical as you straighten the elbows.",
+        "actor": "arm",
+        "phase": "return",
+        "axis": "travel",
+        "event": "The upper arms stay vertical throughout elbow straightening rather than tipping toward the wall behind the head on the return.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The upper arms stay vertical throughout elbow straightening rather than tipping toward the wall behind the head on the return. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Keep the elbows pointing at the ceiling throughout.",
+        "right": "tip the upper arms toward the wall behind your head. Swing them back to vertical as you straighten the elbows.",
+        "actor": "elbow",
+        "phase": "throughout",
+        "axis": "angle",
+        "event": "The elbows remain pointed at the ceiling while the weights lower next to the head.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The elbows remain pointed at the ceiling while the weights lower next to the head. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "A04": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Shift into a right side lunge, hold two seconds at the deepest point and rise to center without stopping on the way.",
+        "right": "Lunge right and rise smoothly without pausing low. Hold the centered standing position for two seconds.",
+        "actor": "body",
+        "phase": "hold",
+        "axis": "timing",
+        "event": "The two-second hold occurs at the deepest point of the right side lunge, before rising to center; it does not occur in the centered standing position.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The two-second hold occurs at the deepest point of the right side lunge, before rising to center; it does not occur in the centered standing position. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Stay low for a count of two before you come straight back to an even stance.",
+        "right": "Lunge right and rise smoothly without pausing low.",
+        "actor": "body",
+        "phase": "hold",
+        "axis": "timing",
+        "event": "After sitting over the right heel, the body pauses low for a count of two before rising straight back to an even stance.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "After sitting over the right heel, the body pauses low for a count of two before rising straight back to an even stance. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "A05": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Slide the right hand forward and back while the left palm stays under the shoulder.",
+        "right": "Slide both hands forward and back together while both knees remain on the mat.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "participation",
+        "event": "The left hand moves forward and back along with the right hand during the slide.",
+        "a": "excluded",
+        "b": "required",
+        "verdict": "different",
+        "reason": "The left hand moves forward and back along with the right hand during the slide. (excluded vs required)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Anchor the left cloth beneath you. Reach out along the floor with the other hand and draw it back, never lifting your knees.",
+        "right": "Slide both hands forward and back together while both knees remain on the mat.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "participation",
+        "event": "The LEFT instruction reaches and draws back with one hand while the other hand's cloth is anchored, so only one hand travels along the floor; the right instruction has both hands slide forward and back together.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The LEFT instruction reaches and draws back with one hand while the other hand's cloth is anchored, so only one hand travels along the floor; the right instruction has both hands slide forward and back together. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "A06": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Sit beside a bench with the inside edge of your right forearm resting on it, hand clear of the end, thumb up. Slowly turn the palm toward the ceiling.",
+        "right": "Sit beside a bench with the inside edge of your right forearm resting on it, hand clear of the end, thumb up. Turn the palm toward the floor.",
+        "actor": "forearm",
+        "phase": "effort",
+        "axis": "direction",
+        "event": "turn the right palm toward the ceiling from thumb up",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "turn the right palm toward the ceiling from thumb up (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "support the little-finger side of your right forearm and let the hand project past the edge. Start as if shaking hands. Rotate until the palm looks upward, then roll back to the handshake position.",
+        "right": "the inside edge of your right forearm resting on it, hand clear of the end, thumb up. Turn the palm toward the floor. Return only to thumb up.",
+        "actor": "forearm",
+        "phase": "start",
+        "axis": "contact",
+        "event": "During the starting handshake or thumb-up position, the little-finger side of the right forearm is supported by the bench on the left but the inside edge of the right forearm rests on it on the right.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the starting handshake or thumb-up position, the little-finger side of the right forearm is supported by the bench on the left but the inside edge of the right forearm rests on it on the right. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "A07": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Take two short sideways steps to the right, then retrace them.",
+        "right": "Take two short sideways steps left toward the pulley, then retrace them.",
+        "actor": "foot",
+        "phase": "transition",
+        "axis": "travel",
+        "event": "The first sideways steps travel to the right before being retraced.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The first sideways steps travel to the right before being retraced. (required vs excluded)",
+        "frames": [
+          {
+            "quote": "Hold a taut cable with both hands at chest height, with the pulley on your left. Keep the handle against your sternum. Take two short sideways steps to the right, then retrace them.",
+            "moving": "body",
+            "fixed": "hand",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "left",
+            "direction": "right",
+            "distance": "unknown"
+          },
+          {
+            "quote": "Take two short sideways steps left toward the pulley, then retrace them.",
+            "moving": "body",
+            "fixed": "unknown",
+            "movingSide": "both",
+            "fixedSide": "unknown",
+            "reference": "left",
+            "direction": "left",
+            "distance": "toward"
+          }
+        ],
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Stand to the right of a chest-level cable station, holding the grip close to your breastbone with both hands. Move farther from the stack for two side steps and come back along the same line.",
+        "right": "Hold a taut cable with both hands at chest height, with the pulley on your left. Keep the handle against your sternum. Take two short sideways steps left toward the pulley, then retrace them.",
+        "actor": "load",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Move farther from the cable stack, then return, while keeping the grip against the breastbone.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Move farther from the cable stack, then return, while keeping the grip against the breastbone. (required vs excluded)",
+        "frames": [
+          {
+            "quote": "Move farther from the stack for two side steps and come back along the same line.",
+            "moving": "leg",
+            "fixed": "arm",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "left",
+            "direction": "left",
+            "distance": "away"
+          },
+          {
+            "quote": "Take two short sideways steps left toward the pulley, then retrace them.",
+            "moving": "body",
+            "fixed": "unknown",
+            "movingSide": "both",
+            "fixedSide": "unknown",
+            "reference": "left",
+            "direction": "left",
+            "distance": "toward"
+          }
+        ],
+        "change": "reversed"
+      }
+    },
+    "A08": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Bend to the left first. While tilted, reach both hands ahead and draw them back before sitting tall.",
+        "right": "Reach both hands ahead first. Keep them out as you bend to the left and straighten, then draw them back.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "order",
+        "event": "Reaching both hands ahead occurs before bending to the left.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Reaching both hands ahead occurs before bending to the left. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Lean your ribs to the left and stay there for one complete forward press and return of the hands.",
+        "right": "Reach both hands ahead first. Keep them out as you bend to the left and straighten",
+        "actor": "hand",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The hands begin pressing forward only after the ribs have leaned to the left.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hands begin pressing forward only after the ribs have leaned to the left. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "A09": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand on the left foot with the right toes touching the ground just behind you. Hinge forward and return upright. Leave the right toes lightly planted throughout.",
+        "right": "Stand on the left foot with the right toes touching the ground just behind you. Lift the right foot before hinging. Reach the leg back in the air as you tip forward and set it down only after standing up.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "contact",
+        "event": "The right toes remain touching the ground throughout the forward hinge.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right toes remain touching the ground throughout the forward hinge. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Set most of your weight over the left leg and rest the ball of the other foot a little farther back.",
+        "right": "Stand on the left foot with the right toes touching the ground just behind you. Lift the right foot before hinging.",
+        "actor": "foot",
+        "phase": "start",
+        "axis": "support",
+        "event": "The right foot bears only light support with its ball or toes near the ground behind the body rather than lifting away before the hinge.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right foot bears only light support with its ball or toes near the ground behind the body rather than lifting away before the hinge. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "A10": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Walk forward ten steps keeping the weight at the shoulder and the trunk upright.",
+        "right": "Press it overhead before walking. Take ten steps forward with the right arm locked out, then lower the weight.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "order",
+        "event": "The right elbow stays bent with the dumbbell at the shoulder during the ten forward steps, rather than being pressed overhead before the walk.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right elbow stays bent with the dumbbell at the shoulder during the ten forward steps, rather than being pressed overhead before the walk. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Rack a single weight at your right shoulder while standing. Take ten steps ahead without letting the bell sink from that rack position or leaning to either side.",
+        "right": "Stand holding one dumbbell in the right hand with the elbow bent and the weight beside the shoulder. Press it overhead before walking. Take ten steps forward with the right arm locked out, then lower the weight.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "posture",
+        "event": "The load is held at the right shoulder with the elbow bent on the right side throughout the ten forward steps, rather than pressed overhead and locked out before stepping.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The load is held at the right shoulder with the elbow bent on the right side throughout the ten forward steps, rather than pressed overhead and locked out before stepping. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "A11": {
+      "falseVeto": null,
+      "detected": {
+        "left": "At the top, straighten and rebend the right knee, replace the foot and lower the hips.",
+        "right": "Straighten the right knee first. Keep that leg straight and off the floor while raising and lowering the hips, then rebend it.",
+        "actor": "knee",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The right knee is straightened and rebent while the hips are at the top, before the hips are lowered.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right knee is straightened and rebent while the hips are at the top, before the hips are lowered. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Stay high while you kick the right shin out and bring it back. Descend once both soles are down.",
+        "right": "Straighten the right knee first. Keep that leg straight and off the floor while raising and lowering the hips, then rebend it.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "timing",
+        "event": "The right-leg extension occurs while the pelvis is held high, not before the pelvis is lifted.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right-leg extension occurs while the pelvis is held high, not before the pelvis is lifted. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "A12": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Row with elbows close to the ribs and draw the weights toward the waist.",
+        "right": "Row with elbows flared out at shoulder level and pull toward the upper chest.",
+        "actor": "elbow",
+        "phase": "effort",
+        "axis": "angle",
+        "event": "At the rowing effort the elbows are held close to the ribs, not flared out at shoulder level.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "At the rowing effort the elbows are held close to the ribs, not flared out at shoulder level. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Support your chest on a sloped bench, arms hanging beneath you with two weights. Skim your sides with your upper arms as you pull toward your belt line.",
+        "right": "Lie chest down on an inclined bench with a dumbbell hanging in each hand. Row with elbows flared out at shoulder level and pull toward the upper chest.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The upper arms travel close to the sides toward the belt line.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The upper arms travel close to the sides toward the belt line. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "A13": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Press up as the left knee rises. Return the weight to the shoulder as the foot lands.",
+        "right": "Raise and lower the left knee first. Once both feet are back down, press the weight up and return it.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "order",
+        "event": "The left knee rises before the weight is pressed up.",
+        "a": "excluded",
+        "b": "required",
+        "verdict": "different",
+        "reason": "The left knee rises before the weight is pressed up. (excluded vs required)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Drive the bell overhead and lift the opposite thigh in one beat.",
+        "right": "Raise and lower the left knee first. Once both feet are back down, press the weight up and return it.",
+        "actor": "load",
+        "phase": "effort",
+        "axis": "order",
+        "event": "The overhead press and the opposite-thigh lift occur in the same beat, with the press not delayed until the lifted foot returns.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The overhead press and the opposite-thigh lift occur in the same beat, with the press not delayed until the lifted foot returns. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "A14": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Keep the hands planted and draw the ball toward the chest by bending both knees.",
+        "right": "Keep the knees straight. Lift the hips high to draw the ball toward the hands, then lower to plank.",
+        "actor": "knee",
+        "phase": "effort",
+        "axis": "joint",
+        "event": "Both knees bend while drawing the ball toward the chest during the effort.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both knees bend while drawing the ball toward the chest during the effort. (required vs excluded)",
+        "property": {
+          "action": "knee bend",
+          "left": {
+            "quote": "bending both knees",
+            "motion": "changing",
+            "side": "both"
+          },
+          "right": {
+            "quote": "Keep the knees straight.",
+            "motion": "fixed",
+            "side": "both"
+          }
+        },
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "A15": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Step to the left into a side lunge. Push through the left leg to return.",
+        "right": "Step to the right into a side lunge. Push through the right leg to return.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The lunge steps to the left, and the left leg pushes to return.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The lunge steps to the left, and the left leg pushes to return. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Hold one weight at your left side with your shoes touching. Lunge sideways toward the hand carrying the bell and drive back to center.",
+        "right": "Stand with a single dumbbell hanging in the left hand and feet together. Step to the right into a side lunge. Push through the right leg to return.",
+        "actor": "load",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The side lunge travels toward the left, the side carrying the load, rather than toward the right.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The side lunge travels toward the left, the side carrying the load, rather than toward the right. (required vs excluded)",
+        "frames": [
+          {
+            "quote": "Lunge sideways toward the hand carrying the bell and drive back to center.",
+            "moving": "leg",
+            "fixed": "foot",
+            "movingSide": "left",
+            "fixedSide": "both",
+            "reference": "right",
+            "direction": "left",
+            "distance": "unknown"
+          },
+          {
+            "quote": "Step to the right into a side lunge. Push through the right leg to return.",
+            "moving": "leg",
+            "fixed": "leg",
+            "movingSide": "right",
+            "fixedSide": "left",
+            "reference": "unknown",
+            "direction": "right",
+            "distance": "unknown"
+          }
+        ],
+        "change": "substituted"
+      }
+    },
+    "A16": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Keep the elbows against the ribs as the hands spread apart and return.",
+        "right": "Lift the elbows sideways to shoulder height, then rotate the forearms upward and back while the elbows stay high.",
+        "actor": "elbow",
+        "phase": "effort",
+        "axis": "placement",
+        "event": "The left keeps the elbows against the ribs during the hand-spread-and-return, while the right lifts the elbows sideways to shoulder height before rotating the forearms and then keeping the elbows high.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left keeps the elbows against the ribs during the hand-spread-and-return, while the right lifts the elbows sideways to shoulder height before rotating the forearms and then keeping the elbows high. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Face forward and hold a resistance band between your hands with elbows bent ninety degrees. Pin both upper arms to your flanks. Open your forearms like gates, then close them.",
+        "right": "Stand holding the ends of a light band in front of you, forearms forward and elbows bent to right angles. Lift the elbows sideways to shoulder height, then rotate the forearms upward and back while the elbows stay high.",
+        "actor": "upper_back",
+        "phase": "effort",
+        "axis": "assistance",
+        "event": "The upper arms are pinned to the flanks as the forearms open and close, rather than the elbows lifting to shoulder height before the forearms rotate.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The upper arms are pinned to the flanks as the forearms open and close, rather than the elbows lifting to shoulder height before the forearms rotate. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "A17": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Set the right pedal at the top. Pedal forward for six complete turns at an easy pace.",
+        "right": "Set the right pedal at the top. Pedal backward for six complete turns at an easy pace.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "After the right pedal is at top, pedaling is forward for six complete turns rather than backward.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "After the right pedal is at top, pedaling is forward for six complete turns rather than backward. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": null
+    },
+    "A18": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lower both forefeet to touch the floor, then lift them again. Do not lift the heels.",
+        "right": "Lower the forefeet to the floor and keep them planted. Lift both heels, then set the heels down.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "contact",
+        "event": "The forefeet are lowered to the floor and then lifted again while the heels remain down.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The forefeet are lowered to the floor and then lifted again while the heels remain down. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "A19": {
+      "falseVeto": null,
+      "detected": {
+        "left": "As you rise, swing the right knee forward to hip height without touching down beside the left foot.",
+        "right": "Rise and plant the right foot beside the left. Pause with both feet down before lifting the right knee to hip height.",
+        "actor": "foot",
+        "phase": "transition",
+        "axis": "contact",
+        "event": "The right foot does not touch down beside the left before the right knee is lifted to hip height.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right foot does not touch down beside the left before the right knee is lifted to hip height. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Push up and carry the trailing thigh straight through to waist level. The moving foot never lands under you between the two actions.",
+        "right": "Rise and plant the right foot beside the left. Pause with both feet down before lifting the right knee to hip height.",
+        "actor": "leg",
+        "phase": "transition",
+        "axis": "contact",
+        "event": "After pushing up, the moving foot never lands under the body before the trailing thigh is carried to waist level.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "After pushing up, the moving foot never lands under the body before the trailing thigh is carried to waist level. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "A20": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Let the knees travel together to the right, then return them to center.",
+        "right": "Reach the left arm across to the right, lifting the left shoulder blade, then return.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "role",
+        "event": "The knees are the moving body segment traveling right while the shoulders remain down, rather than the left arm reaching right while the left shoulder blade lifts.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The knees are the moving body segment traveling right while the shoulders remain down, rather than the left arm reaching right while the left shoulder blade lifts. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Roll the lower half of your trunk to the right with knees paired, then undo the roll.",
+        "right": "Reach the left arm across to the right, lifting the left shoulder blade, then return.",
+        "actor": "trunk",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The lower trunk rolls to the right, with the knees moving together, before the roll is undone.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The lower trunk rolls to the right, with the knees moving together, before the roll is undone. (required vs excluded)",
+        "change": "substituted"
+      }
+    }
+  }
+}

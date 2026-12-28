@@ -1,0 +1,416 @@
+{
+  "09950b4b-0e98-52e9-a867-ef8d06b8a9fc": {
+    "verdict": "uncertain",
+    "left": "",
+    "right": "",
+    "reason": "The right side describes a split-stance lunge with one foot stepping back, which is consistent with a unilateral lunge pattern; it does not show simultaneous symmetric leg action. The concern that observed laterality is bilateral is therefore unsupported, and the brief description does not clearly establish laterality either way."
+  },
+  "e1831a2e-2dff-5543-aef9-25202765a4d2": {
+    "verdict": "uncertain",
+    "left": "",
+    "right": "",
+    "reason": "The right explicitly has hip hinging, matching hip extension and trunk bracing. It also says 'stand tall,' which could involve knee/quad activity, but whether the quads are a primary mover or only stabilizers is not established; not enough evidence for conflict."
+  },
+  "6d439ebe-4463-568c-afd8-d8203e06a1db": {
+    "verdict": "uncertain",
+    "left": "",
+    "right": "",
+    "reason": "The row claims are compatible with the cue: bilateral grip, hinged torso, elbows driven back (shoulder extension/scapular retraction), and a held hinge implying trunk stabilization. The listed primary back/lowerBack may only reflect bracing during the row, and the text does not specify whether lowerBack is intended as a prime mover; therefore no positive conflict is established."
+  },
+  "3ce84b4e-a8dc-53d4-8b3a-a0654286f2e7": {
+    "verdict": "uncertain",
+    "left": "scapula",
+    "right": "Lower the bar under control to the lower chest with elbows tucked, then press upward to full lockout without letting wrists bend back.",
+    "reason": "The left lists scapular retraction as an action, but the right only says feet grounded and wrists stacked, with no cue about scapular retraction or fixation. The bar path implies scapular motion but does not explicitly confirm or deny the claim."
+  },
+  "4696de2d-8ad1-5136-9938-a6d9810d0fd4": {
+    "verdict": "compatible",
+    "left": "pattern: carry",
+    "right": "Walk with controlled steps while keeping the torso braced and the bar stable in the front rack.",
+    "reason": "The right describes a loaded walking carry with the torso braced against the front-rack barbell. That matches the logged carry pattern, standing position, and trunk/shoulder stabilization; lowerBack acting as a stabilizer is not contradictory."
+  },
+  "eb89dcd7-d0d8-5d64-9c4c-c5302844b6da": {
+    "verdict": "compatible",
+    "left": "laterality: unilateral",
+    "right": "Step into a lunge, lowering both knees under control, then drive through the front foot to return to standing.",
+    "reason": "A lunge is a unilateral movement performed one leg at a time; alternating sides is not stated or excluded. The right passage describes a standard lunge and does not contradict the unilateral declaration."
+  },
+  "0fd49060-c1f3-5dcf-b771-9962d8e1245a": {
+    "verdict": "compatible",
+    "left": "position: hinged",
+    "right": "Hinge at hips, torso near parallel to floor",
+    "reason": "The right describes a hip-hinged barbell row with both hands, matching the hinged position, bilateral pattern, and listed shoulder extension, elbow flexion, and scapular retraction. The lower-back role is not contradicted."
+  },
+  "59b98064-7b89-5e57-a0bc-be9d9d9ac19e": {
+    "verdict": "compatible",
+    "left": "primary: back, lowerBack",
+    "right": "Pull bar toward lower ribs by driving elbows back; squeeze shoulder blades, then lower with control while keeping torso still.",
+    "reason": "The described row shows hip stabilization and pulling with shoulder blades and elbows; hip stabilization is a consistent stabilizer role, not a contradiction."
+  },
+  "04ef9614-6cde-53cf-b777-08143d664579": {
+    "verdict": "compatible",
+    "left": "laterality: alternating",
+    "right": "Step back into a lunge, lower until the front thigh is near parallel, then drive through the front foot to return.",
+    "reason": "The right describes a single lunge but does not specify which side or that only one side is used; it is consistent with an alternating unilateral lunge."
+  },
+  "e5c85ffb-8076-5a7a-8890-51c404e9b65b": {
+    "verdict": "uncertain",
+    "left": "",
+    "right": "",
+    "reason": "The right describes a hinge-and-stand movement with hip and knee extension and trunk bracing, plus a controlling lowering phase. It does not specify whether the back is a primary mover or a stabilizer, so the back's primary-role claim is neither confirmed nor refuted."
+  },
+  "6327aee5-292b-5433-aa94-6f5a27b5afc8": {
+    "verdict": "compatible",
+    "left": "pattern: carry",
+    "right": "Walk with controlled steps while resisting side bend and rotation, keeping the trunk upright and the loaded side stable.",
+    "reason": "The right describes a unilateral loaded carry with trunk and shoulder stabilization against side bend and rotation, matching the left's standing carry and stabilization claims."
+  },
+  "00ab60ab-cfc2-5a49-b711-bc7992f1322c": {
+    "verdict": "compatible",
+    "left": "position: standing",
+    "right": "Stand tall holding a dumbbell in each hand at your sides, arms straight, shoulders set down and back, feet under the hips.",
+    "reason": "The description specifies bilateral dumbbell walking while keeping torso upright and weights steady; the isometric trunk and scapular stabilization against the load is primary, so 'stabilization' is not incidental bracing."
+  },
+  "7b5c41d3-a0ad-5fb9-9bbb-8d47032ca045": {
+    "verdict": "compatible",
+    "left": "support: bench",
+    "right": "Sit on the floor with upper back against a flat bench",
+    "reason": "The bench supports the upper back while the floor supports the hips; both are present, so 'support: bench' is not contradicted. The described hip-extension movement matches the declared pattern."
+  },
+  "c290b69f-3eef-5f38-a5a8-5e38e2e44165": {
+    "verdict": "compatible",
+    "left": "actions: [['hip', 'extension'], ['knee', 'extension']]",
+    "right": "Stand upright holding a dumbbell in each hand at your sides, feet hip-width apart, with a soft bend in the knees.",
+    "reason": "The right describes a hip hinge with a soft knee bend and hip extension on return; no fixed-knee claim or conflict with the listed hip action is established."
+  },
+  "f56fb147-770a-5b27-9f3d-2adc613f6922": {
+    "verdict": "conflict",
+    "left": "trunk extension",
+    "right": "Hinge at the hips with a flat back until the dumbbells reach mid-shin",
+    "reason": "The left claims trunk extension as a moving action, but the right prescribes keeping a flat back during the hinge, so the trunk does not extend as a separate movement."
+  },
+  "fef9a4bd-4a95-5777-a0a1-8f3f4c2f8880": {
+    "verdict": "compatible",
+    "left": "bench: flat",
+    "right": "Sit on a flat bench with back supported, hold one dumbbell with both hands vertically overhead, and brace the trunk.",
+    "reason": "The right passage explicitly specifies a flat bench, so the concern that the bench was observed upright is not supported. The seated overhead triceps extension with back support is consistent with the declared position, bilateral elbow extension, sagittal plane, and flat bench."
+  },
+  "f7a479cd-08fb-55d3-a472-94d6eabc847b": {
+    "verdict": "compatible",
+    "left": "position: standing",
+    "right": "Stand in a split stance holding one dumbbell in each hand at your sides, torso upright and front foot planted.",
+    "reason": "A split stance is standing and is performed one leg at a time, so the declared unilateral squat pattern and hip/knee extension are not contradicted. The shrug is also present, consistent with scapula elevation."
+  },
+  "1bcdaa3a-f95c-58f1-9c9c-afbf3cb3499c": {
+    "verdict": "conflict",
+    "left": "laterality: unilateral",
+    "right": "Hold a dumbbell in each hand, stand tall, and place one foot forward in a split stance.",
+    "reason": "The claim is unilateral, but the split stance with one foot forward and both dumbbells held is bilateral loading; the hip and knee extension is driven through the front leg while both arms curl."
+  },
+  "183541cd-575b-52d7-a2ed-6eac5514d05e": {
+    "verdict": "compatible",
+    "left": "laterality: unilateral",
+    "right": "Stand in split stance holding a dumbbell in each hand at shoulders, elbows forward, torso upright.",
+    "reason": "A split stance is a unilateral lower-body pattern; the dumbbell pressing is bilateral, which does not contradict the declared unilateral laterality or the listed joint actions."
+  },
+  "aa1a09bf-30d2-5f26-a61b-64e7971114ec": {
+    "verdict": "compatible",
+    "left": "primary: back, lowerBack",
+    "right": "Pull handle down toward shoulder, drive elbow back, depress shoulder blade, then control return.",
+    "reason": "The movement is a unilateral high-pulley pull matching the listed shoulder, elbow, and scapular actions. The left lists lower back as primary while only 'brace core' appears on the right, but that is an unmentioned detail rather than positive evidence of a conflict."
+  },
+  "90576c1b-0ab8-5f58-b2ee-8eac4507e84f": {
+    "verdict": "compatible",
+    "left": "Shoulder depression and scapula depression",
+    "right": "Draw the shoulder blades down, lifting the body slightly without bending the elbows, then lower under control.",
+    "reason": "The right text describes active scapular depression with straight arms, which matches the left's shoulder/scapula depression; no movement of the shoulder joint is required beyond the intended depression."
+  },
+  "e41502b2-aa93-5631-82d8-e65aacb0a790": {
+    "verdict": "compatible",
+    "left": "position: plank",
+    "right": "Brace the abs and obliques, squeeze the glutes, and hold a straight line from head to heels without sagging.",
+    "reason": "The left classifies an incline plank as an isometric hold with trunk/hip/shoulder stabilization; the right describes bracing, glute squeeze, and holding a straight line. Holding the hip fixed is intentional, not a conflict."
+  },
+  "fcb3c5ca-dfb0-5f12-a743-eb088aa0941b": {
+    "verdict": "conflict",
+    "left": "jointAction: Hip extension and knee flexion",
+    "right": "Lower the torso forward under hamstring control, then use hamstring effort to return upright without hip piking.",
+    "reason": "The left assigns hip extension and knee flexion, but the right describes torso lowering and return with hips held extended ('without hip piking'), not a hip hinge or knee motion."
+  },
+  "90382671-3e47-59be-9c91-9db9dc0b2768": {
+    "verdict": "compatible",
+    "left": "pattern: isometric",
+    "right": "hang with arms extended, engaging forearms, wrists, and shoulders to stay stable while holding",
+    "reason": "The claim is a bilateral isometric hang with forearm, wrist, and scapular stabilization. The passage describes exactly a two-handed static hang with those stabilizers engaged; no moving joint contradicts it."
+  },
+  "f2f83c15-2840-5d3f-929e-ea596fb09338": {
+    "verdict": "conflict",
+    "left": "jointAction: Hip flexion and knee flexion and ankle dorsiflexion",
+    "right": "Sit hips back and bend knees, lowering through heels while using the rings for balance",
+    "reason": "The left claims ankle dorsiflexion but the right only specifies hip and knee flexion; it also mentions rings for balance, not dorsiflexion."
+  },
+  "671fe54d-73e6-5617-b27a-ff9ba097b45f": {
+    "verdict": "compatible",
+    "left": "pattern: horizontal_press",
+    "right": "Press the handle forward across your torso by driving the upper arm inward and straightening the elbow, then return with control.",
+    "reason": "Right describes a one-arm horizontal press with the upper arm driving inward and elbow extending, matching the left's horizontal press pattern; no direct conflict with the listed actions or stance."
+  },
+  "bf92fefc-d9eb-5d28-acdc-4f5a44f12dca": {
+    "verdict": "compatible",
+    "left": "Shoulder adduction and scapula depression and elbow flexion",
+    "right": "Pull handle down toward side by driving elbow to hip; depress scapula, then control return overhead.",
+    "reason": "Driving the elbow to the hip lowers the shoulder in the frontal plane alongside scapular depression, and maintaining the grip through the pull involves elbow flexion rather than contradicting the stated actions."
+  },
+  "f722fc2e-39ee-5bea-a18b-95060e22fcc8": {
+    "verdict": "compatible",
+    "left": "laterality: unilateral",
+    "right": "Walk with controlled steps while keeping the dumbbell steady, torso upright, and hips level throughout.",
+    "reason": "Holding one dumbbell and walking while keeping it steady supports unilateral carry with forearm/shoulder/trunk stabilization; no literal movement contradicts the claimed stabilization roles."
+  },
+  "82c04e94-af7a-5b81-9fc9-e12ded71c3a0": {
+    "verdict": "compatible",
+    "left": "primary: back, lowerBack",
+    "right": "Row the dumbbell toward the hip, drive the elbow back, squeeze the shoulder blade, then lower slowly under control.",
+    "reason": "The row with chest support, elbow drive back and shoulder-blade squeeze matches the listed shoulder extension, elbow flexion and scapular retraction; back is primary. Lower-back emphasis is incidental, but the movement itself is compatible."
+  },
+  "42c1df62-a976-54fa-bb8e-b6e76e7ed331": {
+    "verdict": "conflict",
+    "left": "bench: flat",
+    "right": "Sit upright on the bench",
+    "reason": "The left declares a flat bench, but the movement instructs sitting upright on the bench. An upright seated position is not compatible with a flat bench posture."
+  },
+  "fa071f98-cd1f-5e93-93de-cb310cc15db4": {
+    "verdict": "compatible",
+    "left": "laterality: alternating",
+    "right": "Step back into a lunge, lowering the rear knee toward the floor while keeping your front shin vertical, then drive through the front foot to return to standing.",
+    "reason": "The right describes a dumbbell lunge but does not specify a side pattern; it never says both sides are performed simultaneously. Alternating sides is therefore compatible with the unilateral stepping movement."
+  },
+  "567d5772-3dee-5990-828e-7682a0259dbe": {
+    "verdict": "compatible",
+    "left": "knee flexion",
+    "right": "Hinge at the hips with a flat back",
+    "reason": "The left lists knee flexion with hip extension in a standing hinge; the right describes bracing the trunk and hinging at the hips with a flat back. Knee flexion occurs as part of the hip hinge and is not described as held fixed."
+  },
+  "2360945b-bcad-5f7b-b6c5-5873430f8c06": {
+    "verdict": "conflict",
+    "left": "primary: back, traps",
+    "right": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "reason": "The movement is driven by scapular retraction while the elbows stay straight; traps/back contribute but the primary role is not established as traps, so the trap-primary claim conflicts with the described action."
+  },
+  "ada2eedc-aeda-51db-b44b-aa298bcb6b14": {
+    "verdict": "compatible",
+    "left": "primary: abs, obliques",
+    "right": "then pull it back with your abs to return",
+    "reason": "The right side explicitly makes the abs work dynamically to return; obliques may assist as stabilizers, which is compatible with the listed primary muscles rather than contradictory."
+  },
+  "db1010fb-e1b1-5733-86fd-3fbe3a0b4e34": {
+    "verdict": "compatible",
+    "left": "laterality: unilateral",
+    "right": "rear foot on bench and front foot planted",
+    "reason": "One foot is planted forward and the other is elevated on the bench, so the movement is performed unilaterally. Alternating sides is compatible with the unilateral classification and does not contradict it."
+  },
+  "f61b85a4-3d87-5712-b687-8d11056f8187": {
+    "verdict": "compatible",
+    "left": "primary: chest, quads",
+    "right": "lower chest to the floor, press back up",
+    "reason": "The text describes a burpee-like movement: plank, chest to floor, push-up, jump feet in, stand. This loads the chest as a primary mover; quads assist with jumping/standing but are not contradicted by the text."
+  },
+  "f5835df9-4ab2-5c24-a542-f29a4282c61d": {
+    "verdict": "conflict",
+    "left": "bench: flat",
+    "right": "set bench at an incline",
+    "reason": "The declared bench is flat, but the movement specifies an incline bench, a direct equipment mismatch."
+  },
+  "8c0b164a-08fb-5e48-bc22-19f86bb74bcf": {
+    "verdict": "compatible",
+    "left": "position: plank",
+    "right": "place the forearms on the incline, and extend the legs so the feet support the body.",
+    "reason": "The right describes an incline forearm plank held isometrically with a braced trunk, consistent with the planned shoulder flexion hold and trunk anti-extension."
+  },
+  "9829506e-1903-5f3e-9662-4b5f473fb01e": {
+    "verdict": "compatible",
+    "left": "laterality: unilateral",
+    "right": "step one foot out to the side",
+    "reason": "The side-step is performed with one limb stepping and the other straight, matching a unilateral lunge pattern; alternating sides is compatible with unilateral as a unilateral action may alternate sides. Knee flexion and hip adduction in the direction of lateral hip shift are consistent; no decisive conflict, with ankle action not explicitly specified."
+  },
+  "d106ff8a-b02b-5d79-97d4-27924a2415d2": {
+    "verdict": "compatible",
+    "left": "pattern: isolation",
+    "right": "Keeping hips extended, lower torso forward under control, then use hamstrings to pull back to upright.",
+    "reason": "Kneeling keeps knee flexion fixed while the hamstrings act across the fixed knee to move the torso; the work occurs at the hip, so the planned knee-fixed isolation is compatible with the described hamstring exercise."
+  },
+  "c8459607-afb1-570a-b6b1-382ee739359f": {
+    "verdict": "conflict",
+    "left": "primary: back, lowerBack",
+    "right": "Pull chest toward rings by bending elbows and squeezing shoulder blades, then lower with control to full arm extension.",
+    "reason": "Left claims lower back as primary, but the ring row description specifies elbows bending and shoulder blades squeezing, with only torso bracing mentioned; no lower-back primary action is established."
+  },
+  "71d9a6c5-a8e3-51e9-903e-26d724fc34e6": {
+    "verdict": "compatible",
+    "left": "laterality: unilateral",
+    "right": "Lower by bending both knees and hips, keeping the front knee tracking over the foot, then drive through the front foot to return.",
+    "reason": "A staggered stance is unilateral even though both knees bend. The right side describes front-leg drive from a split stance, not a symmetric bilateral squat, so no positive contradiction is established."
+  },
+  "5ac2281f-f662-533e-8114-0bb3832859e3": {
+    "verdict": "uncertain",
+    "left": "",
+    "right": "",
+    "reason": "The cue says roll the wheel forward 'on a diagonal,' suggesting asymmetric unilateral loading, but both knees are placed symmetrically and no side is specified. Bilateral support with an alternating diagonal cannot be distinguished from truly bilateral movement, so laterality is unclear."
+  },
+  "7f8f480c-5fd5-5b9a-8abd-0eb863ccc240": {
+    "verdict": "conflict",
+    "left": "actions: [['hip', 'extension'], ['trunk', 'stabilization'], ['scapula', 'elevation'], ['shoulder', 'extension']]",
+    "right": "Hold the hinge and shrug the bar upward by elevating the scapulae, then lower under control without changing torso angle.",
+    "reason": "Left lists hip extension as an action; right instructs holding the hinge and maintaining torso angle, so the hip is fixed during the primary movement."
+  },
+  "d474bc27-dab4-515a-a8f3-a5fd4252047e": {
+    "verdict": "compatible",
+    "left": "position: hinged",
+    "right": "hinge at hips with a flat back",
+    "reason": "The left describes a hinged row with shoulder extension, elbow flexion, and scapular retraction; the right explicitly has a hip hinge, close grip, and pulling the bar toward the lower ribs while squeezing the shoulder blades."
+  },
+  "0fbc25d1-e6e5-53aa-90aa-88469321cbb0": {
+    "verdict": "compatible",
+    "left": "hip extension",
+    "right": "Dip the knees slightly, then drive through the legs to press the bar overhead",
+    "reason": "The dip and leg drive involve hip and knee extension; dynamic hip movement is not contradicted by the text, and the shoulders/triceps remain the primary movers."
+  },
+  "5a427e25-e40a-5a93-8c9e-186c6bd5da56": {
+    "verdict": "conflict",
+    "left": "bench: flat",
+    "right": "Sit on a bench with back support",
+    "reason": "The left declares a flat bench, while the right specifies a bench with back support used for a seated press; these are incompatible bench configurations."
+  },
+  "c4872df0-0c6c-5cc5-aec8-4c6c0eb5d88c": {
+    "verdict": "uncertain",
+    "left": "",
+    "right": "",
+    "reason": "The right describes a split-stance lunge but never specifies whether one or both sides work simultaneously; 'front foot' could support a unilateral set or alternating side execution. No positive evidence that the action is bilateral."
+  },
+  "79b1d032-7db5-502e-9491-b7880f2093dc": {
+    "verdict": "compatible",
+    "left": "laterality: bilateral",
+    "right": "alternate legs as desired",
+    "reason": "Alternating sides is a form of bilateral training; the claim does not require simultaneous movement, and the instruction explicitly permits alternating legs."
+  },
+  "9ee2a83e-29f6-57b3-b209-c6f6fa593ba8": {
+    "verdict": "conflict",
+    "left": "laterality: bilateral",
+    "right": "gripping a single handle with one hand",
+    "reason": "The metadata declares bilateral laterality, but the movement description specifies a single handle gripped with one hand, indicating a unilateral wrist extension."
+  },
+  "665bcac4-16a0-5dbf-8027-44da529472c8": {
+    "verdict": "compatible",
+    "left": "primary: back, traps",
+    "right": "Pull the dumbbells toward the sides of your torso by driving elbows back and squeezing shoulder blades together; lower with control.",
+    "reason": "The exercise is a supported dumbbell row: pulling elbows back and squeezing the shoulder blades matches shoulder extension, elbow flexion, and scapular retraction. Calling back/traps primary is compatible with that movement, not contradicted."
+  },
+  "0075d64c-ff73-5105-bff5-e9e33fe85e3e": {
+    "verdict": "compatible",
+    "left": "primary: back, lowerBack",
+    "right": "Pull the dumbbells toward your ribs by bending the elbows and drawing the shoulder blades together, then lower with control.",
+    "reason": "The right describes a prone dumbbell row\u2014elbow flexion and scapular retraction against load\u2014so a back emphasis is compatible; lower back may contribute isometrically, and the text does not specifically contradict that."
+  },
+  "773f4405-1351-5f3f-b3ef-8bbd9d055322": {
+    "verdict": "compatible",
+    "left": "hip stabilization",
+    "right": "hinge at the hips until the torso leans forward",
+    "reason": "The left lists hip stabilization as a secondary/incidental action, while the right describes a hip hinge as the setup posture held during the row. Stabilizing the hip hinge is compatible with the movement; it is not claimed as a primary role, so no conflict arises from lowerBack being a stabilizer."
+  },
+  "5b86c5b4-50c9-561a-af14-6c6ba6a68a56": {
+    "verdict": "conflict",
+    "left": "actions: [['elbow', 'extension'], ['shoulder', 'flexion']]",
+    "right": "Extend elbows to press dumbbells upward, then bend elbows to lower with control.",
+    "reason": "The left lists shoulder flexion as an action, but the right describes only elbow extension/ flexion with the dumbbells pressed upward; no shoulder flexion movement is instructed."
+  },
+  "f94b2c65-ac54-5a0c-82d4-13d8201ff150": {
+    "verdict": "compatible",
+    "left": "pattern: anti_rotation",
+    "right": "keep hips level and avoid twisting",
+    "reason": "The left labels the plank anti-rotation with shoulders stabilizing. The right prescribes a forearm plank with a dumbbell drag and explicitly avoiding twisting, which is consistent with an anti-rotation/stabilization demand rather than a contradiction."
+  },
+  "9d5cc9c4-f644-5c93-b10d-cfdc1c48c58e": {
+    "verdict": "compatible",
+    "left": "pattern: vertical_pull",
+    "right": "Pull the chest toward the bar by driving the elbows down, then lower with control.",
+    "reason": "The prescribed hanging pull is a vertical pull matching the claimed pattern and listed shoulder, elbow, and scapular actions; the trap stabilizer concern does not contradict the movement."
+  },
+  "10b8309f-a2ce-5622-9009-1bfa5fbdea6d": {
+    "verdict": "compatible",
+    "left": "laterality: unilateral",
+    "right": "Lower the body by bending the front knee and hip, then drive through the front foot to return to standing.",
+    "reason": "The movement is performed on one front leg at a time (alternating sides) with the rear foot elevated, so the unilateral declaration is compatible with the bilateral stance description."
+  },
+  "bb9ecfda-51c1-51ee-ae8e-0f40c35002dd": {
+    "verdict": "compatible",
+    "left": "scapula retraction",
+    "right": "drive shoulder blades together",
+    "reason": "The movement description explicitly includes drawing the shoulder blades together, which corresponds to scapular retraction; describing the traps as involving stabilization does not conflict with that action."
+  },
+  "75077c83-ed89-55f6-a9bf-e4f5acf5d6b8": {
+    "verdict": "compatible",
+    "left": "laterality: unilateral",
+    "right": "Lower chest toward one ring by bending that elbow, shifting body over it; push back to full arm extension, then alternate.",
+    "reason": "Alternating one-arm lowering is a unilateral action performed in sequence; the unilateral label is a broad classification and the alternation is not a contradiction."
+  },
+  "3150ca44-6348-5937-8bbc-95c64c553547": {
+    "verdict": "compatible",
+    "left": "pattern: isometric",
+    "right": "hold the hollow shape without letting the feet touch",
+    "reason": "The right describes an isometric hollow hold with the legs suspended near fixed hip flexion, matching the left's isometric pattern, bilateral suspension, and abs primary."
+  },
+  "4cd35550-1519-5524-9bcf-f392d15060a6": {
+    "verdict": "compatible",
+    "left": "pattern: isometric",
+    "right": "body held still",
+    "reason": "Both describe a stationary, bilateral ring-support hold: the left's isometric pattern matches the right's holding still with straight, locked arms. Shoulder and elbow are fixed, not moving joints."
+  },
+  "c818b904-6450-54aa-a150-a69263001704": {
+    "verdict": "conflict",
+    "left": "primary: back, lowerBack",
+    "right": "stand with feet hip-width, hinge at the hips until the torso is angled forward, and hold a dumbbell in one hand.",
+    "reason": "Left names lowerBack as a primary muscle. Right describes only a static hip hinge holding the torso angled forward while one arm rows; the lower back is at most an incidental stabilizer, not a primary mover."
+  },
+  "9f872e6a-12e4-5664-b69e-bf938fd68075": {
+    "verdict": "compatible",
+    "left": "pattern: row",
+    "right": "drive the dumbbell toward the hip",
+    "reason": "The right describes a unilateral plank row, matching the row pattern. The left lists elbow flexion alongside trunk anti-rotation and hip stabilization, which reads as a composite joint action rather than a claim that the elbow is fixed."
+  },
+  "5f12691b-d395-5a22-b449-465dc65c05bb": {
+    "verdict": "compatible",
+    "left": "laterality: unilateral",
+    "right": "Rotate the trunk to bring the dumbbell diagonally across the body, then return under control.",
+    "reason": "The description shows one dumbbell held with both hands and a diagonal trunk movement. Both hands on one load doesn't refute a unilateral trunk rotation assertion; laterality isn't directly specified by the movement text provided."
+  },
+  "fa667d89-a5c3-54fb-afbc-da46aa095db7": {
+    "verdict": "compatible",
+    "left": "laterality: unilateral",
+    "right": "Shift your hips sideways into one leg, bending that knee and hip while the other leg stays straight",
+    "reason": "A unilateral exercise can alternate sides; the right describes working one leg at a time without contradicting the declared laterality."
+  },
+  "cc6cca4d-6119-5201-af7e-64eceb18659f": {
+    "verdict": "uncertain",
+    "left": "",
+    "right": "",
+    "reason": "The right passage has the hands circle one dumbbell around the body, alternating directions, with the torso stable; it does not specify whether this is one arm or both hands moving together or whether sides alternate, and the left's alternating laterality and trunk-driven rotation are not clearly refuted or confirmed by the right text."
+  },
+  "fcad836f-5f51-5180-bb2b-fb84d140ad01": {
+    "verdict": "conflict",
+    "left": "laterality: bilateral",
+    "right": "holding one dumbbell at shoulder height",
+    "reason": "The left declares bilateral shoulder flexion and elbow extension, but the right specifies one dumbbell and a single arm action, which is unilateral."
+  },
+  "19be33f2-5ee4-5d98-b8c9-203525262f62": {
+    "verdict": "compatible",
+    "left": "pattern: isometric",
+    "right": "Hold the side bridge with the body aligned and the obliques braced; lower with control when the hold ends.",
+    "reason": "The right describes an isometric side bridge hold with braced obliques. Its lowerforearm support and hip lifting fit the claimed stabilization and abduction pattern without a literal contradiction."
+  },
+  "6eec0102-b75d-5a4f-8f68-13a317d1e433": {
+    "verdict": "conflict",
+    "left": "laterality: unilateral",
+    "right": "with one foot forward and one back",
+    "reason": "The right presents a split stance with one foot forward and one back, not a one-sided limb action. A split squat is staggered but bilateral, so it refutes the declared unilateral classification."
+  }
+}

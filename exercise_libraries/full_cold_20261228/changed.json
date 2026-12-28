@@ -1,0 +1,15 @@
+[
+  {
+    "n": 369,
+    "name": "Ring Row",
+    "equipment": [
+      "Rings"
+    ],
+    "tracking": "BODY_WEIGHT",
+    "setup": "Hold one ring in each hand and lean back with arms extended.",
+    "execution": "Pull chest toward the rings by flexing elbows and retracting shoulder blades.",
+    "primary": [
+      "BACK_UPPER_BACK"
+    ]
+  }
+]

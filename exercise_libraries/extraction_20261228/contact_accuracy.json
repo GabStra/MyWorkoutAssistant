@@ -1,0 +1,95 @@
+{
+  "previous": {
+    "exact": 15,
+    "totals": {
+      "tn": 374,
+      "fp": 107,
+      "tp": 71,
+      "fn": 8
+    },
+    "contacts": {
+      "back_upright": {
+        "tn": 54,
+        "fp": 24,
+        "tp": 2
+      },
+      "both_hands_gripping": {
+        "tp": 48,
+        "fn": 2,
+        "fp": 21,
+        "tn": 9
+      },
+      "external_hand_brace": {
+        "tn": 77,
+        "fp": 2,
+        "tp": 1
+      },
+      "feet_suspended": {
+        "tn": 59,
+        "fp": 21
+      },
+      "flat_surface": {
+        "tn": 38,
+        "tp": 15,
+        "fp": 27
+      },
+      "hands_suspended": {
+        "tn": 61,
+        "fp": 11,
+        "fn": 6,
+        "tp": 2
+      },
+      "legs_secured": {
+        "tn": 76,
+        "tp": 3,
+        "fp": 1
+      }
+    }
+  },
+  "roles": {
+    "exact": 48,
+    "totals": {
+      "tn": 444,
+      "fp": 37,
+      "tp": 76,
+      "fn": 3
+    },
+    "contacts": {
+      "back_upright": {
+        "tn": 74,
+        "fp": 4,
+        "tp": 2
+      },
+      "both_hands_gripping": {
+        "tp": 50,
+        "fp": 6,
+        "tn": 24
+      },
+      "external_hand_brace": {
+        "tn": 69,
+        "fp": 10,
+        "tp": 1
+      },
+      "feet_suspended": {
+        "tn": 79,
+        "fp": 1
+      },
+      "flat_surface": {
+        "tn": 59,
+        "tp": 14,
+        "fp": 6,
+        "fn": 1
+      },
+      "hands_suspended": {
+        "tn": 62,
+        "fp": 10,
+        "tp": 6,
+        "fn": 2
+      },
+      "legs_secured": {
+        "tn": 77,
+        "tp": 3
+      }
+    }
+  }
+}

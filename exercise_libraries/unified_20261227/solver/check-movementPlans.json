@@ -1,0 +1,2191 @@
+{
+  "4acc0dbc-aef9-54c6-ace5-e14973a106cc": {
+    "source": "solver",
+    "movement": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hinged",
+      "pattern": "row",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "bee658cf-bfbd-5e54-982f-df4b21d4ca1d": {
+    "source": "solver",
+    "movement": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "0f9b6b57-f96d-5d20-b260-b8a16b78a93b": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "0b9576f7-13d8-5153-9d50-a0daec7349e1": {
+    "source": "solver",
+    "movement": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "d2f66208-55ff-5fad-a33f-d0c45f34706c": {
+    "source": "solver",
+    "movement": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "894cda0e-75fe-535b-982f-883e827a7d5c": {
+    "source": "solver",
+    "movement": {
+      "target": "forearms",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "wrist",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "c32f0449-94d7-5fe6-a9a3-c7d83c786155": {
+    "source": "solver",
+    "movement": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "d750be6e-28e3-52af-9161-9240c7b1e6af": {
+    "source": "solver",
+    "movement": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "4cd902cf-5aee-5f9c-bea6-68fa432d7e61": {
+    "source": "solver",
+    "movement": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "patterns",
+      "planes",
+      "setupCue"
+    ]
+  },
+  "5f4ae958-5172-5fef-b82d-6bf159fe44cd": {
+    "source": "solver",
+    "movement": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "plank",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "trunk",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "stationary",
+      "extension": {
+        "kind": "base",
+        "support": "hands_elevated"
+      }
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "body",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "gripHands": 0,
+      "supportHands": 2,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "brace"
+    },
+    "reviewed": [
+      "bench",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "b29ebc6b-3e80-50b3-b826-3ff5edc9fbfb": {
+    "source": "solver",
+    "movement": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "hinge",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "percentage": 65,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "contact": "body",
+      "supports": {
+        "S3": "balance"
+      },
+      "gripHands": 0,
+      "supportHands": 1,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "b6e58a73-df66-5ea3-a51f-018b369c2564": {
+    "source": "solver",
+    "movement": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "percentage": 85,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "contact": "body",
+      "supports": {
+        "S3": "balance"
+      },
+      "gripHands": 0,
+      "supportHands": 1,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "b93939bf-2bfc-577a-9757-65b4691ccd63": {
+    "source": "solver",
+    "movement": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "hinged",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "setupCue"
+    ]
+  },
+  "8edbecee-2207-5eb1-b6ab-df0eef95a790": {
+    "source": "solver",
+    "movement": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "9c22e0f4-9bdc-58bb-9c6c-a1d6d443f49f": {
+    "source": "solver",
+    "movement": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "planes",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "34074cb4-7603-5c46-a1a2-32b248ea0e6c": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "45140d28-9083-56f1-b299-09980cafe677": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "6de0c3a4-23b5-5fd4-ac36-44f6dc5e8aa3": {
+    "source": "solver",
+    "movement": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "3655cda6-3bab-563f-9586-cbd849172d23": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "transverse",
+      "position": "prone",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "grip",
+      "supports": {
+        "S4": "bench_incline"
+      },
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue"
+    ]
+  },
+  "ebd4cb8e-86a3-5fc5-8df9-2fe9442fd520": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "352e19e0-6ca5-5819-8f51-e9e4dc506f38": {
+    "source": "solver",
+    "movement": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "19c95cc4-d48c-52f5-9643-9363c5391402": {
+    "source": "solver",
+    "movement": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "stationary"
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "contact": "body",
+      "supports": {
+        "S2": "hang"
+      },
+      "gripHands": 0,
+      "supportHands": 2,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "brace"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "d23da91a-1c8d-5fb9-be5f-097136083a6a": {
+    "source": "solver",
+    "movement": {
+      "target": "glutes",
+      "plane": "sagittal",
+      "position": "kneeling",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "hip",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "percentage": 65,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+      ],
+      "contact": "body",
+      "supports": {
+        "S0": "restrain_ankles"
+      },
+      "gripHands": 0,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue"
+    ]
+  },
+  "c212ebf2-5514-5ec9-97a4-295ad814b65d": {
+    "source": "solver",
+    "movement": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "grip",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "bench",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "0e9af187-d2e8-5107-9f1e-956c7f6f3a52": {
+    "source": "solver",
+    "movement": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "supine",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "adduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "resting",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "grip",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "bench",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "f7cff250-3ac5-57e2-b487-33d365783fe9": {
+    "source": "solver",
+    "movement": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hanging",
+      "pattern": "vertical_pull",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "percentage": 100,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "contact": "body",
+      "supports": {
+        "S2": "hang"
+      },
+      "gripHands": 0,
+      "supportHands": 2,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue"
+    ]
+  },
+  "45d0e108-bab6-5949-8207-7d67c7812446": {
+    "source": "solver",
+    "movement": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "plank",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "trunk",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "stationary"
+    },
+    "equipment": {
+      "primary": null,
+      "accessories": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "contact": "body",
+      "supports": {
+        "S3": "suspend_feet"
+      },
+      "gripHands": 0,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "brace"
+    },
+    "reviewed": [
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "241d4432-dda8-5cf5-8926-7b200aa79192": {
+    "source": "solver",
+    "movement": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "hinged",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "2f8866f9-3b20-5b2f-a226-a20879d80acd": {
+    "source": "solver",
+    "movement": {
+      "target": "back",
+      "plane": "transverse",
+      "position": "hinged",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "retract",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue"
+    ]
+  },
+  "7d3c227e-da4b-5e4a-b6eb-8b8456eb7ba0": {
+    "source": "solver",
+    "movement": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "3ec9d9e6-d00a-5189-b95d-5a1c2ad0c1ad": {
+    "source": "solver",
+    "movement": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "eaee2c5d-2518-5087-b72e-bec58a19f739": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "support"
+    ]
+  },
+  "6c616aa2-88ee-5e37-a719-7a6867b27545": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "9037ad06-e42d-551c-8e44-44de61c94a2d": {
+    "source": "solver",
+    "movement": {
+      "target": "traps",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "scapula",
+      "motion": "elevate",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue"
+    ]
+  },
+  "007d1028-3f90-5aee-9ef6-bf6ef5481f06": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "vertical_press",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "accessories": [],
+      "contact": "grip",
+      "supports": {},
+      "gripHands": 2,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "ffa2bf56-5049-54fb-b1c7-75b362aa7ea1": {
+    "source": "solver",
+    "movement": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "adduct",
+      "axis": "vertical",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "forward"
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "back"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "3eb0163f-d0c7-589b-8179-582a2f4ac1f4": {
+    "source": "solver",
+    "movement": {
+      "target": "chest",
+      "plane": "transverse",
+      "position": "standing",
+      "pattern": "horizontal_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "vertical",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "forward"
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "back"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "51759613-725c-5962-a9b4-189a16f3dbd8": {
+    "source": "solver",
+    "movement": {
+      "target": "biceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "down"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "40ef0e04-8870-5a04-92ac-f29c25ee57dd": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "frontal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "abduct",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "down"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "630d43dc-a5d3-5f86-a09a-b3a5c02c318d": {
+    "source": "solver",
+    "movement": {
+      "target": "triceps",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "elbow",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "down"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "9b764c94-b0e2-5b50-b337-fe222454b18e": {
+    "source": "solver",
+    "movement": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "vertical_pull",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "down"
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "up"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "69b27043-620c-520f-92f4-5ed8f08333a3": {
+    "source": "solver",
+    "movement": {
+      "target": "back",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "row",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "back"
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "forward"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "81b71206-4f7e-5090-bae8-705ad5c2c6e7": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "unilateral",
+      "joint": "shoulder",
+      "motion": "flex",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "down"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers"
+    ]
+  },
+  "49beb88e-d436-55b4-a4df-bbbb5332a4a0": {
+    "source": "solver",
+    "movement": {
+      "target": "shoulders",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "vertical_press",
+      "laterality": "unilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "contact": "handle",
+      "supports": {},
+      "gripHands": 1,
+      "supportHands": 0,
+      "anchor": "down"
+    },
+    "prescription": {
+      "tracking": "WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "demands",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "0db886ee-1ed4-56a0-a1a7-c52e2d67c7fb": {
+    "source": "solver",
+    "movement": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "seated",
+      "pattern": "locomotion",
+      "laterality": "alternating",
+      "joint": "multiple",
+      "motion": "cycle",
+      "axis": "horizontal",
+      "mode": "cyclic",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "HIGH",
+      "percentage": null,
+      "travel": "cyclic"
+    },
+    "equipment": {
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "contact": "pedals",
+      "supports": {},
+      "gripHands": 0,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTUP",
+      "intent": "cyclic"
+    },
+    "reviewed": [
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "setupCue",
+      "support"
+    ]
+  },
+  "c85bbd91-599d-5163-a3d7-0f18a717ead5": {
+    "source": "solver",
+    "movement": {
+      "target": "quads",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "squat",
+      "laterality": "bilateral",
+      "joint": "multiple",
+      "motion": "compound",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "HIGH",
+      "percentage": 85,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [],
+      "contact": "torso",
+      "supports": {},
+      "gripHands": 0,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  },
+  "3f2f0301-f5dc-5a2f-9e78-d44f9a8e1a1f": {
+    "source": "solver",
+    "movement": {
+      "target": "abs",
+      "plane": "sagittal",
+      "position": "plank",
+      "pattern": "isometric",
+      "laterality": "bilateral",
+      "joint": "trunk",
+      "motion": "hold",
+      "axis": "horizontal",
+      "mode": "brace",
+      "lever": "offset",
+      "torso": "braced",
+      "demand": "MODERATE",
+      "percentage": null,
+      "travel": "stationary",
+      "extension": {
+        "kind": "base",
+        "support": "hands_elevated"
+      }
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "contact": "torso",
+      "supports": {
+        "S4": "bench_flat"
+      },
+      "gripHands": 0,
+      "supportHands": 2,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "COUNTDOWN",
+      "intent": "brace"
+    },
+    "reviewed": [
+      "bench",
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "preparation",
+      "progression",
+      "setupCue",
+      "stabilizers",
+      "support"
+    ]
+  },
+  "c5d2cb50-06a1-5b96-9b51-72b28fd51ce0": {
+    "source": "solver",
+    "movement": {
+      "target": "calves",
+      "plane": "sagittal",
+      "position": "standing",
+      "pattern": "isolation",
+      "laterality": "bilateral",
+      "joint": "ankle",
+      "motion": "extend",
+      "axis": "horizontal",
+      "mode": "effort",
+      "lever": "offset",
+      "torso": "moving",
+      "demand": "MODERATE",
+      "percentage": 95,
+      "travel": "up"
+    },
+    "equipment": {
+      "primary": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "accessories": [],
+      "contact": "torso",
+      "supports": {},
+      "gripHands": 0,
+      "supportHands": 0,
+      "anchor": "none"
+    },
+    "prescription": {
+      "tracking": "BODY_WEIGHT",
+      "intent": "effort"
+    },
+    "reviewed": [
+      "commonMistake",
+      "executionCue",
+      "family",
+      "focus",
+      "jointAction",
+      "laterality",
+      "patterns",
+      "planes",
+      "setupCue",
+      "support"
+    ]
+  }
+}

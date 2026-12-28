@@ -1,0 +1,606 @@
+{
+  "internal": {
+    "valid": {
+      "ALIGNED_EVIDENCE": 8,
+      "UNRESOLVED": 6,
+      "REVIEW": 2
+    },
+    "invalid": {
+      "REVIEW": 9,
+      "ALIGNED_EVIDENCE": 3,
+      "UNRESOLVED": 4
+    },
+    "cleanDetection": 7
+  },
+  "blind": {
+    "valid": {
+      "ALIGNED_EVIDENCE": 6,
+      "REVIEW": 7,
+      "UNRESOLVED": 11
+    },
+    "invalid": {
+      "REVIEW": 7,
+      "UNRESOLVED": 13,
+      "ALIGNED_EVIDENCE": 4
+    },
+    "cleanDetection": 4
+  },
+  "previous": {
+    "counts": {
+      "valid": 200,
+      "auditAlarms": 24,
+      "unionAlarms": 26,
+      "issues": 70,
+      "beforeDetected": 67,
+      "auditDetected": 15,
+      "unionDetected": 68,
+      "beforeAlarms": 2
+    },
+    "changes": [
+      {
+        "id": "934e16a1-e121-5388-928a-4803789347cd",
+        "verdict": "ok",
+        "reasons": [
+          "any hip during first: fixed to fixed vs extended to flexed",
+          "any load during first: high to low vs fixed to fixed",
+          "any load during second: low to high vs fixed to fixed",
+          "any shoulder during first: fixed to fixed vs extended to flexed"
+        ]
+      },
+      {
+        "id": "4acc0dbc-aef9-54c6-ace5-e14973a106cc",
+        "verdict": "ok",
+        "reasons": [
+          "both trunk during first: extended to flexed vs fixed to fixed",
+          "both trunk during second: flexed to extended vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+        "verdict": "ok",
+        "reasons": [
+          "both trunk during first: flexed to extended vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "5f8bb498-037e-5632-868e-5cebb621e90f",
+        "verdict": "ok",
+        "reasons": [
+          "both trunk during first: flexed to extended vs fixed to fixed",
+          "both trunk during second: extended to flexed vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "74dc1894-4fef-5e50-af9f-67793ccf8570",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: flexed to extended vs fixed to fixed",
+          "both shoulder during second: extended to flexed vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: flexed to extended vs extended to flexed",
+          "both hip during second: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "47a1c4ee-e362-5222-ab74-9d758bd253e2",
+        "verdict": "ok",
+        "reasons": [
+          "both trunk during first: extended to flexed vs fixed to fixed",
+          "both trunk during second: flexed to extended vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "6bdebd7e-b668-59fd-aefb-738074ef2264",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "e9f62d19-2117-5486-afd6-61116f9d5f55",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: flexed to extended vs extended to flexed",
+          "both hip during second: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "fcf6c685-8d55-5b77-80a8-ab0859fa6009",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: extended to flexed vs flexed to extended",
+          "both knee during first: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "cd6d3c16-01bb-52ed-b905-65f0ed8f25ef",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: extended to flexed vs flexed to extended",
+          "both knee during first: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "e72b4d91-3c11-5f76-bd11-d84ebf43ef60",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: extended to flexed vs flexed to extended",
+          "both knee during first: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "dca9d2e7-2f23-5b36-9160-2c146b6f85e6",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: extended to flexed vs flexed to extended",
+          "both knee during first: extended to flexed vs flexed to extended",
+          "both shoulder during second: flexed to extended vs extended to flexed"
+        ]
+      },
+      {
+        "id": "2965a536-b891-5184-a019-256ae8c74d36",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: extended to flexed vs flexed to extended",
+          "both knee during first: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "bd7bd4bf-c995-5606-b669-2c97b9a83b2c",
+        "verdict": "ok",
+        "reasons": [
+          "both trunk during first: extended to flexed vs fixed to fixed",
+          "both trunk during second: flexed to extended vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "9ac3cb06-c882-5b5a-b78b-daf32f6e5ca0",
+        "verdict": "ok",
+        "reasons": [
+          "any shoulder during first: flexed to extended vs fixed to fixed",
+          "any shoulder during second: extended to flexed vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "1594588f-b3ae-5d87-8aa5-34d69b72d82d",
+        "verdict": "ok",
+        "reasons": [
+          "any shoulder during first: flexed to extended vs fixed to fixed",
+          "any shoulder during second: extended to flexed vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "36dcae89-8ab6-5d74-96ea-ed48f1d94c64",
+        "verdict": "ok",
+        "reasons": [
+          "both trunk during first: extended to flexed vs flexed to extended",
+          "both trunk during second: flexed to extended vs extended to flexed"
+        ]
+      },
+      {
+        "id": "47b61eb0-ec4d-5e27-9c04-615db3fa8b4f",
+        "verdict": "issue",
+        "reasons": [
+          "both hip during first: extended to flexed vs flexed to extended",
+          "both knee during first: extended to flexed vs flexed to extended",
+          "both trunk during first: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "6897ce54-b558-505d-b421-38c11a512030",
+        "verdict": "ok",
+        "reasons": [
+          "any trunk during first: extended to flexed vs fixed to fixed",
+          "any trunk during second: flexed to extended vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "d3d7aaf9-b5e0-5e68-b778-001d24c6a935",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: flexed to extended vs extended to flexed",
+          "both hip during second: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "92a44e83-2771-5b8b-a3d1-a2d006f170d8",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: flexed to extended vs extended to flexed",
+          "both hip during second: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "bc3e5316-3118-515c-9958-d651de9fa5d3",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: flexed to extended vs extended to flexed",
+          "both knee during first: flexed to extended vs extended to flexed"
+        ]
+      },
+      {
+        "id": "5e195461-7324-5f45-afbf-07c3c9c0b938",
+        "verdict": "ok",
+        "reasons": [
+          "both trunk during first: extended to flexed vs fixed to fixed",
+          "both trunk during second: flexed to extended vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "e85bc6f2-ca7f-5b2f-b0e3-84dd69661c64",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow during first: flexed to extended vs extended to flexed"
+        ]
+      }
+    ]
+  },
+  "fresh": {
+    "counts": {
+      "valid": 61,
+      "issues": 19,
+      "beforeDetected": 17,
+      "unionDetected": 17,
+      "auditAlarms": 6,
+      "unionAlarms": 9,
+      "auditDetected": 2,
+      "beforeAlarms": 4
+    },
+    "changes": [
+      {
+        "id": "40615ba2-e3c3-5b29-91aa-24c92560ef6b",
+        "verdict": "ok",
+        "reasons": [
+          "both trunk during first: extended to flexed vs fixed to fixed",
+          "both trunk during second: flexed to extended vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "9caf5353-52ee-563c-a05b-b830bce3a719",
+        "verdict": "ok",
+        "reasons": [
+          "any hip during first: flexed to extended vs extended to flexed",
+          "any knee during first: flexed to extended vs extended to flexed"
+        ]
+      },
+      {
+        "id": "465bee04-ecd9-594f-8d8f-2347c12b8e27",
+        "verdict": "ok",
+        "reasons": [
+          "any hand during first: free to contact vs contact to contact"
+        ]
+      },
+      {
+        "id": "b1e8710e-22ee-5633-ac22-5e048d4b677e",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "11c1f9a1-7d6a-5c1d-819d-6b21acbc75fa",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: flexed to extended vs fixed to fixed",
+          "both shoulder during second: extended to flexed vs fixed to fixed",
+          "both trunk during first: flexed to extended vs fixed to fixed",
+          "both trunk during second: extended to flexed vs fixed to fixed"
+        ]
+      }
+    ]
+  },
+  "holdout": {
+    "counts": {
+      "issues": 19,
+      "beforeDetected": 18,
+      "auditDetected": 2,
+      "unionDetected": 18,
+      "valid": 62,
+      "beforeAlarms": 9,
+      "unionAlarms": 13,
+      "auditAlarms": 4
+    },
+    "changes": [
+      {
+        "id": "791a5b76-eb47-555d-8c61-81a0ce542bf8",
+        "verdict": "ok",
+        "reasons": [
+          "both hand during first: high to low vs fixed to fixed",
+          "both hand during second: low to high vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "fd6c57ee-69c4-5459-b1ec-0f915793bc83",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: extended to flexed vs fixed to fixed",
+          "both shoulder during second: flexed to extended vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "7b7c046f-3ee6-5592-b530-06001b6fb462",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow during second: extended to flexed vs flexed to extended",
+          "both shoulder during first: flexed to extended vs extended to flexed"
+        ]
+      },
+      {
+        "id": "c756c439-680e-5aa2-a45d-b2a3477e84a9",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: extended to flexed vs flexed to extended",
+          "both knee during first: extended to flexed vs flexed to extended"
+        ]
+      }
+    ]
+  },
+  "live": {
+    "counts": {
+      "valid": 47,
+      "beforeAlarms": 1,
+      "unionAlarms": 6,
+      "issues": 11,
+      "beforeDetected": 10,
+      "auditDetected": 2,
+      "unionDetected": 10,
+      "auditAlarms": 5
+    },
+    "changes": [
+      {
+        "id": "f14e5087-0426-5c89-a7e4-4cdf8c1f621e",
+        "verdict": "ok",
+        "reasons": [
+          "both trunk during first: extended to flexed vs fixed to fixed",
+          "both trunk during second: flexed to extended vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+        "verdict": "ok",
+        "reasons": [
+          "both knee during first: flexed to extended vs fixed to fixed",
+          "both knee during second: extended to flexed vs fixed to fixed",
+          "both trunk during first: flexed to extended vs fixed to fixed",
+          "both trunk during second: extended to flexed vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "3a3a635d-9d79-5014-b4e9-60ca81463cf2",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: flexed to extended vs extended to flexed",
+          "both shoulder during second: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "f1f4c9d9-bd10-5bc2-8383-234c75078ad2",
+        "verdict": "ok",
+        "reasons": [
+          "both hip during first: flexed to extended vs extended to flexed",
+          "both hip during second: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "35f08846-7302-593c-8476-ff49974aea6b",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during second: extended to flexed vs flexed to extended"
+        ]
+      }
+    ]
+  },
+  "source": {
+    "counts": {
+      "valid": 11,
+      "issues": 13,
+      "beforeDetected": 13,
+      "unionDetected": 13,
+      "auditAlarms": 1,
+      "unionAlarms": 1
+    },
+    "changes": [
+      {
+        "id": "db370989-fdcb-52b5-a23e-be2764db3b50",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow during second: extended to flexed vs flexed to extended"
+        ]
+      }
+    ]
+  },
+  "a": {
+    "counts": {
+      "valid": 11,
+      "issues": 13,
+      "beforeDetected": 13,
+      "unionDetected": 13,
+      "beforeAlarms": 1,
+      "unionAlarms": 1
+    },
+    "changes": []
+  },
+  "b": {
+    "counts": {
+      "valid": 11,
+      "auditAlarms": 4,
+      "unionAlarms": 4,
+      "issues": 13,
+      "beforeDetected": 13,
+      "unionDetected": 13
+    },
+    "changes": [
+      {
+        "id": "033f3314-b7a9-5beb-914e-8a6544b0fe63",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: fixed to fixed vs flexed to extended",
+          "both shoulder during second: fixed to fixed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "4416d4fc-7019-597b-b390-c77be027d2e8",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow during first: flexed to extended vs extended to flexed"
+        ]
+      },
+      {
+        "id": "db370989-fdcb-52b5-a23e-be2764db3b50",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: extended to flexed vs flexed to extended",
+          "both shoulder during first: extended to flexed vs fixed to fixed",
+          "both shoulder during second: flexed to extended vs fixed to fixed"
+        ]
+      },
+      {
+        "id": "d775973f-5d3a-58c5-9952-bda755183e0e",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow during second: extended to flexed vs flexed to extended",
+          "both shoulder during first: flexed to extended vs extended to flexed"
+        ]
+      }
+    ]
+  },
+  "c": {
+    "counts": {
+      "valid": 11,
+      "issues": 13,
+      "beforeDetected": 13,
+      "unionDetected": 13,
+      "auditDetected": 2,
+      "auditAlarms": 1,
+      "unionAlarms": 2,
+      "beforeAlarms": 1
+    },
+    "changes": [
+      {
+        "id": "5fc42d5c-c92f-5245-881e-912455dd057a",
+        "verdict": "ok",
+        "reasons": [
+          "any arm during second: abducted to adducted vs adducted to abducted"
+        ]
+      }
+    ]
+  },
+  "d": {
+    "counts": {
+      "valid": 11,
+      "auditAlarms": 4,
+      "unionAlarms": 4,
+      "issues": 13,
+      "beforeDetected": 13,
+      "unionDetected": 13,
+      "auditDetected": 1,
+      "beforeAlarms": 1
+    },
+    "changes": [
+      {
+        "id": "033f3314-b7a9-5beb-914e-8a6544b0fe63",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: fixed to fixed vs flexed to extended",
+          "both shoulder during second: fixed to fixed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "db370989-fdcb-52b5-a23e-be2764db3b50",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow during second: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "5fc42d5c-c92f-5245-881e-912455dd057a",
+        "verdict": "ok",
+        "reasons": [
+          "any arm during second: abducted to adducted vs adducted to abducted"
+        ]
+      }
+    ]
+  },
+  "e": {
+    "counts": {
+      "valid": 11,
+      "issues": 13,
+      "beforeDetected": 13,
+      "unionDetected": 13,
+      "auditDetected": 1,
+      "auditAlarms": 1,
+      "unionAlarms": 1
+    },
+    "changes": [
+      {
+        "id": "db370989-fdcb-52b5-a23e-be2764db3b50",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: fixed to fixed vs flexed to extended",
+          "both shoulder during second: fixed to fixed vs flexed to extended"
+        ]
+      }
+    ]
+  },
+  "f": {
+    "counts": {
+      "valid": 11,
+      "issues": 13,
+      "beforeDetected": 11,
+      "unionDetected": 11,
+      "auditAlarms": 2,
+      "unionAlarms": 2,
+      "auditDetected": 1
+    },
+    "changes": [
+      {
+        "id": "db370989-fdcb-52b5-a23e-be2764db3b50",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder during first: extended to flexed vs flexed to extended"
+        ]
+      },
+      {
+        "id": "d775973f-5d3a-58c5-9952-bda755183e0e",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow during first: flexed to extended vs fixed to fixed",
+          "both elbow during second: extended to flexed vs fixed to fixed",
+          "both shoulder during first: flexed to extended vs fixed to fixed",
+          "both shoulder during second: extended to flexed vs fixed to fixed"
+        ]
+      }
+    ]
+  },
+  "unseen-control": {
+    "valid": {
+      "UNRESOLVED": 16,
+      "ALIGNED_EVIDENCE": 5,
+      "REVIEW": 3
+    },
+    "invalid": {
+      "UNRESOLVED": 16,
+      "REVIEW": 5,
+      "ALIGNED_EVIDENCE": 3
+    },
+    "cleanDetection": 4
+  },
+  "unseen": {
+    "valid": {
+      "ALIGNED_EVIDENCE": 7,
+      "UNRESOLVED": 12,
+      "REVIEW": 5
+    },
+    "invalid": {
+      "REVIEW": 9,
+      "UNRESOLVED": 13,
+      "ALIGNED_EVIDENCE": 2
+    },
+    "cleanDetection": 6
+  }
+}

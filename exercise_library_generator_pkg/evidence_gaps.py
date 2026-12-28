@@ -1,8 +1,6 @@
 """Stable review reasons shared by live checks and persisted audit replay."""
 from enum import Enum
 
-from .physical_evidence import resolve
-
 
 class Gap(str, Enum):
     """Missing evidence alone does not contradict a movement."""
@@ -48,6 +46,8 @@ _GAPS = frozenset(Gap)
 
 def reconcile(result, row=None, source=None):
     """Retire refuted premises and preserve unrelated findings."""
+    from .physical_evidence import resolve
+
     if result['status'] == 'PASS':
         return
     reasons = result['reasons']
@@ -61,5 +61,7 @@ def reconcile(result, row=None, source=None):
             result.update(status='PASS', findings=[], evidenceGaps=[])
             return
     questions = _GAPS.union(result.get('equipmentQuestions', []))
+    if question := result.get('consistencyQuestion'):
+        questions = questions.union([question])
     result['evidenceGaps'] = [r for r in reasons if r in questions]
     result['findings'] = [r for r in reasons if r not in questions]

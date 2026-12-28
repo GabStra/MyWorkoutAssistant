@@ -1,0 +1,177 @@
+{
+  "saved": {
+    "EARLY": {
+      "total": 1,
+      "incomplete": 1,
+      "target": 0,
+      "clean": 0
+    },
+    "PASS": {
+      "total": 131,
+      "ok": 108,
+      "uncertain": 19,
+      "issue": 4,
+      "target": 0,
+      "clean": 108
+    },
+    "REVIEW": {
+      "total": 73,
+      "ok": 54,
+      "incomplete": 5,
+      "uncertain": 5,
+      "issue": 9,
+      "target": 4,
+      "clean": 50
+    },
+    "all": {
+      "total": 205,
+      "ok": 162,
+      "uncertain": 24,
+      "issue": 13,
+      "incomplete": 6,
+      "target": 4,
+      "clean": 158
+    },
+    "distinctPublished": 131,
+    "equipment": {
+      "No primary implement": 13,
+      "Barbell": 21,
+      "Dumbbell Pair": 31,
+      "Cable": 17,
+      "Dumbbell": 37,
+      "Spin Bike": 1,
+      "Weight Vest": 11
+    },
+    "accessories": {
+      "Ab Wheel": 2,
+      "Squat Rack": 8,
+      "Adjustable Bench": 30,
+      "Pull-Up Station": 5,
+      "Rings": 12
+    },
+    "retained": 43,
+    "added": 51,
+    "lost": 88
+  },
+  "replay": {
+    "EARLY": {
+      "total": 1,
+      "incomplete": 1,
+      "target": 0,
+      "clean": 0
+    },
+    "PASS": {
+      "total": 144,
+      "ok": 120,
+      "uncertain": 21,
+      "issue": 3,
+      "target": 0,
+      "clean": 120
+    },
+    "REJECT": {
+      "total": 1,
+      "uncertain": 1,
+      "target": 0,
+      "clean": 0
+    },
+    "REVIEW": {
+      "total": 59,
+      "ok": 42,
+      "incomplete": 5,
+      "issue": 10,
+      "uncertain": 2,
+      "target": 4,
+      "clean": 38
+    },
+    "all": {
+      "total": 205,
+      "ok": 162,
+      "incomplete": 6,
+      "uncertain": 24,
+      "issue": 13,
+      "target": 4,
+      "clean": 158
+    },
+    "distinctPublished": 144,
+    "equipment": {
+      "No primary implement": 14,
+      "Barbell": 20,
+      "Dumbbell Pair": 36,
+      "Cable": 21,
+      "Dumbbell": 39,
+      "Spin Bike": 1,
+      "Weight Vest": 13
+    },
+    "accessories": {
+      "Ab Wheel": 3,
+      "Squat Rack": 7,
+      "Adjustable Bench": 33,
+      "Pull-Up Station": 5,
+      "Rings": 11
+    },
+    "retained": 50,
+    "added": 44,
+    "lost": 94
+  },
+  "cold": {
+    "PASS": {
+      "total": 94,
+      "ok": 77,
+      "uncertain": 12,
+      "issue": 5,
+      "target": 0,
+      "clean": 77
+    },
+    "REJECT": {
+      "total": 2,
+      "ok": 1,
+      "issue": 1,
+      "target": 0,
+      "clean": 1
+    },
+    "REVIEW": {
+      "total": 61,
+      "uncertain": 4,
+      "ok": 45,
+      "issue": 12,
+      "target": 3,
+      "clean": 43
+    },
+    "all": {
+      "total": 157,
+      "ok": 123,
+      "uncertain": 16,
+      "issue": 18,
+      "target": 3,
+      "clean": 121
+    },
+    "distinctPublished": 94,
+    "equipment": {
+      "Barbell": 19,
+      "No primary implement": 13,
+      "Cable": 11,
+      "Dumbbell Pair": 24,
+      "Dumbbell": 21,
+      "Spin Bike": 1,
+      "Weight Vest": 5
+    },
+    "accessories": {
+      "Squat Rack": 5,
+      "Adjustable Bench": 19,
+      "Rings": 9,
+      "Pull-Up Station": 3,
+      "Nordic Curl Setup": 1
+    }
+  },
+  "run": {
+    "seconds": 1434.65,
+    "requests": 2587,
+    "initial": 1288,
+    "driftedRecovery": 434,
+    "fixedRecovery": 865,
+    "status": {
+      "200": 2558,
+      "429": 29
+    }
+  }
+}

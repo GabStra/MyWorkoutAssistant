@@ -1,0 +1,860 @@
+[
+  {
+    "n": 1,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 2,
+    "verdict": "uncertain",
+    "reason": "A single rear rope needs a route clear of the inclined backrest and torso to reach both hands.",
+    "target": "Straight-arm scapular protraction primarily loads serratus anterior. The listed muscles are not its main drivers."
+  },
+  {
+    "n": 3,
+    "verdict": "uncertain",
+    "reason": "Forward reach is ambiguous when prone. Straight hanging arms and dumbbells may hit the floor on a standard flat bench.",
+    "target": ""
+  },
+  {
+    "n": 4,
+    "verdict": "uncertain",
+    "reason": "A single rear rope needs a route clear of the inclined backrest and torso to reach both hands.",
+    "target": ""
+  },
+  {
+    "n": 5,
+    "verdict": "incomplete",
+    "reason": "Missing setup and execution.",
+    "target": ""
+  },
+  {
+    "n": 6,
+    "verdict": "uncertain",
+    "reason": "Start above the shoulder may already be at lockout, yet the first action is a press. Specify bent elbows or lower first.",
+    "target": ""
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 10,
+    "verdict": "uncertain",
+    "reason": "Generic kneeling leaves the named half-kneeling stance unspecified.",
+    "target": ""
+  },
+  {
+    "n": 11,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 14,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 17,
+    "verdict": "uncertain",
+    "reason": "Forward reach is ambiguous when prone. Straight hanging arms and dumbbells may hit the floor on a standard flat bench.",
+    "target": ""
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 20,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "verdict": "issue",
+    "reason": "The setup uses one dumbbell but the linked load is a pair.",
+    "target": ""
+  },
+  {
+    "n": 23,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 24,
+    "verdict": "uncertain",
+    "reason": "The loaded arm’s open starting position and floor limit are missing before the inward sweep.",
+    "target": ""
+  },
+  {
+    "n": 25,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 26,
+    "verdict": "uncertain",
+    "reason": "The named weight vest is absent from the setup and execution.",
+    "target": ""
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 28,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 29,
+    "verdict": "incomplete",
+    "reason": "Missing setup. Lifting the torso also conflicts with a strict Pendlay row.",
+    "target": ""
+  },
+  {
+    "n": 30,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 32,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 33,
+    "verdict": "uncertain",
+    "reason": "Reaching forward on an incline can mean reaching past the head instead of hanging toward the floor under the shoulder.",
+    "target": ""
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Lower back stabilizes the hinge rather than driving the row."
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 36,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 39,
+    "verdict": "issue",
+    "reason": "The movement ends at deadlift lockout without turnover or front-rack catch.",
+    "target": ""
+  },
+  {
+    "n": 40,
+    "verdict": "uncertain",
+    "reason": "No rack or acquisition method is given for getting a loaded bar into position on the incline bench.",
+    "target": "Straight-arm scapular protraction primarily loads serratus anterior. The listed muscles are not its main drivers."
+  },
+  {
+    "n": 41,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Straight-arm scapular protraction primarily loads serratus anterior. The listed muscles are not its main drivers."
+  },
+  {
+    "n": 43,
+    "verdict": "uncertain",
+    "reason": "Only a top-down hip hinge is described, with no knee drive or bottom position distinguishing a conventional deadlift from a Romanian deadlift.",
+    "target": ""
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 45,
+    "verdict": "uncertain",
+    "reason": "Reaching forward on an incline can mean reaching past the head instead of hanging toward the floor under the shoulder.",
+    "target": ""
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 48,
+    "verdict": "issue",
+    "reason": "The loaded elbow is required to be both straight and bent at the start.",
+    "target": ""
+  },
+  {
+    "n": 49,
+    "verdict": "issue",
+    "reason": "The instruction places gripping the bar after unracking it.",
+    "target": ""
+  },
+  {
+    "n": 50,
+    "verdict": "uncertain",
+    "reason": "The hips start on the bench and need to move clear of the edge before descending.",
+    "target": ""
+  },
+  {
+    "n": 51,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 52,
+    "verdict": "uncertain",
+    "reason": "The named weight vest is absent from the setup and execution.",
+    "target": ""
+  },
+  {
+    "n": 53,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 54,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 55,
+    "verdict": "issue",
+    "reason": "Steps into the split and descends while the bar is still on the rack. Unrack and clear the hooks first.",
+    "target": ""
+  },
+  {
+    "n": 56,
+    "verdict": "uncertain",
+    "reason": "The hinge has no defined bottom position or knee action to establish the deadlift start.",
+    "target": ""
+  },
+  {
+    "n": 57,
+    "verdict": "uncertain",
+    "reason": "No rack or acquisition method is given for getting a loaded bar into position on the incline bench.",
+    "target": ""
+  },
+  {
+    "n": 58,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 59,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 60,
+    "verdict": "incomplete",
+    "reason": "Missing setup and execution.",
+    "target": ""
+  },
+  {
+    "n": 61,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 62,
+    "verdict": "uncertain",
+    "reason": "Both hands share one dumbbell but the setup does not establish a starting position clear of the seated thighs.",
+    "target": ""
+  },
+  {
+    "n": 63,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 64,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 65,
+    "verdict": "uncertain",
+    "reason": "Inward-facing palms describe a neutral grip with no turn to the supinated chin-up grip.",
+    "target": ""
+  },
+  {
+    "n": 66,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 67,
+    "verdict": "uncertain",
+    "reason": "A single rear pulley feeding both hands in front needs a rope path clear of the torso and head.",
+    "target": ""
+  },
+  {
+    "n": 68,
+    "verdict": "issue",
+    "reason": "Suspended heels and shoulders over hands provide neither the foot support nor the lean underneath the rings required for this row.",
+    "target": ""
+  },
+  {
+    "n": 69,
+    "verdict": "uncertain",
+    "reason": "Both hands must converge under or beyond the inclined pad. No grip position clearing the pad and frame is given.",
+    "target": ""
+  },
+  {
+    "n": 70,
+    "verdict": "uncertain",
+    "reason": "The bar can rest on the thighs before the arms hang freely. Specify how to maintain clearance and load the shrug.",
+    "target": ""
+  },
+  {
+    "n": 71,
+    "verdict": "uncertain",
+    "reason": "Only a top-down hip hinge is described, with no knee drive or bottom position distinguishing a conventional deadlift from a Romanian deadlift.",
+    "target": ""
+  },
+  {
+    "n": 72,
+    "verdict": "uncertain",
+    "reason": "Forward reach is ambiguous when prone. Straight hanging arms and dumbbells may hit the floor on a standard flat bench.",
+    "target": ""
+  },
+  {
+    "n": 73,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 74,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 75,
+    "verdict": "issue",
+    "reason": "Tall kneeling conflicts with the half-kneeling title.",
+    "target": ""
+  },
+  {
+    "n": 76,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 77,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 78,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 79,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 80,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 81,
+    "verdict": "uncertain",
+    "reason": "Straight elbows and fixed hands require a defined body path. It is unclear whether to depress the scapulae or rotate toward a front lever.",
+    "target": ""
+  },
+  {
+    "n": 82,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 83,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 84,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 85,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 86,
+    "verdict": "uncertain",
+    "reason": "A single rear pulley feeding both hands in front needs a rope path clear of the torso and head.",
+    "target": "Straight-arm scapular protraction primarily loads serratus anterior. The listed muscles are not its main drivers."
+  },
+  {
+    "n": 87,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 88,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 89,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 90,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 91,
+    "verdict": "uncertain",
+    "reason": "A single rear pulley feeding both hands in front needs a rope path clear of the torso and head.",
+    "target": "Straight-arm scapular protraction primarily loads serratus anterior. The listed muscles are not its main drivers."
+  },
+  {
+    "n": 92,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 93,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 94,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Straight-arm scapular protraction primarily loads serratus anterior. The listed muscles are not its main drivers."
+  },
+  {
+    "n": 95,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 96,
+    "verdict": "incomplete",
+    "reason": "Missing execution.",
+    "target": ""
+  },
+  {
+    "n": 97,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 98,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Straight-arm scapular protraction primarily loads serratus anterior. The listed muscles are not its main drivers."
+  },
+  {
+    "n": 99,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 100,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 101,
+    "verdict": "incomplete",
+    "reason": "Missing setup and execution.",
+    "target": ""
+  },
+  {
+    "n": 102,
+    "verdict": "uncertain",
+    "reason": "The catch depth is unspecified, so the movement does not distinguish a power catch from a full squat clean.",
+    "target": ""
+  },
+  {
+    "n": 103,
+    "verdict": "incomplete",
+    "reason": "Missing execution.",
+    "target": ""
+  },
+  {
+    "n": 104,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 105,
+    "verdict": "incomplete",
+    "reason": "Missing setup and execution.",
+    "target": ""
+  },
+  {
+    "n": 106,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 107,
+    "verdict": "issue",
+    "reason": "The setup uses one dumbbell but the linked load is a pair.",
+    "target": ""
+  },
+  {
+    "n": 108,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 109,
+    "verdict": "issue",
+    "reason": "Facing square to the anchor contradicts the side-on anti-rotation stance.",
+    "target": ""
+  },
+  {
+    "n": 110,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 111,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 112,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Calves alone are an implausible primary target for a loaded farmer’s carry. Grip and trunk stabilization are central."
+  },
+  {
+    "n": 113,
+    "verdict": "uncertain",
+    "reason": "The seated thighs block a conventional full barbell curl. Specify the lap start and limited return.",
+    "target": ""
+  },
+  {
+    "n": 114,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 115,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Rear deltoids are not primary movers in an overhead press."
+  },
+  {
+    "n": 116,
+    "verdict": "uncertain",
+    "reason": "The grip is left arbitrary, so the named chin-up is indistinguishable from other ring pull-ups.",
+    "target": ""
+  },
+  {
+    "n": 117,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Straight-arm scapular protraction primarily loads serratus anterior. The listed muscles are not its main drivers."
+  },
+  {
+    "n": 118,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 119,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 120,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 121,
+    "verdict": "uncertain",
+    "reason": "No rack or method of getting the loaded bar above the chest from the floor is given.",
+    "target": ""
+  },
+  {
+    "n": 122,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 123,
+    "verdict": "uncertain",
+    "reason": "The loaded arm’s open starting position and floor limit are missing before the inward sweep.",
+    "target": ""
+  },
+  {
+    "n": 124,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 125,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 126,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 127,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 128,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 129,
+    "verdict": "uncertain",
+    "reason": "The catch depth is unspecified, so the movement does not distinguish a power catch from a full squat clean.",
+    "target": ""
+  },
+  {
+    "n": 130,
+    "verdict": "uncertain",
+    "reason": "Adjustable height leaves the pulley and starting arm elevation unspecified for a downward resisted sweep.",
+    "target": ""
+  },
+  {
+    "n": 131,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Straight-arm scapular protraction primarily loads serratus anterior. The listed muscles are not its main drivers."
+  },
+  {
+    "n": 132,
+    "verdict": "uncertain",
+    "reason": "The bar starts on hooks over the eyes. Unracking and moving over the chest are omitted before lowering.",
+    "target": ""
+  },
+  {
+    "n": 133,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 134,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 135,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 136,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 137,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 138,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 139,
+    "verdict": "issue",
+    "reason": "A hang below the rings cannot descend into a dip. Begin in straight-arm support above the rings.",
+    "target": ""
+  },
+  {
+    "n": 140,
+    "verdict": "uncertain",
+    "reason": "Forward reach is ambiguous when prone. Straight hanging arms and dumbbells may hit the floor on a standard flat bench.",
+    "target": ""
+  },
+  {
+    "n": 141,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 142,
+    "verdict": "uncertain",
+    "reason": "A single rear rope needs a route clear of the inclined backrest and torso to reach both hands.",
+    "target": ""
+  },
+  {
+    "n": 143,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  }
+]

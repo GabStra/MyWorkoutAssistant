@@ -13,6 +13,16 @@ def gear(item_id, kind, *capabilities):
     return dict(id=item_id, type=kind, name=item_id.title(), capabilities=list(capabilities))
 
 
+def closed_trace(data):
+    from test_movement_trace import phase, trace
+    return json.dumps({k: trace(phase(), phase(action='lower', elbows='bent')) for k in data['slots']})
+
+
+def proposal_plan(contact):
+    return dict(position='standing', bearing='none', pattern='isolation', laterality='bilateral',
+                target='chest', contact=contact, actions=[['elbow', 'flexion']], prescription='repetitions')
+
+
 def test_requirements_bind_to_distinct_supports_and_one_cable():
     equipment = dict(equipments=[
         gear('bar', 'BARBELL'), gear('cable', 'PLATELOADEDCABLE', 'ADJUSTABLE_PULLEY'),
@@ -22,7 +32,11 @@ def test_requirements_bind_to_distinct_supports_and_one_cable():
     assert {'Incline Barbell Bench Press', 'Cable Rope Pushdown'}.isdisjoint(x['name'] for x in matches)
     assert any(x['missing'] == ['RACKED_BAR_SUPPORT'] for x in excluded)
     equipment['accessoryEquipments'].append(gear('rack', 'ACCESSORY', 'RACKED_BAR_SUPPORT'))
-    equipment['equipments'][1]['capabilities'].append('ROPE_ATTACHMENT')
+    station = equipment['equipments'][1]['capabilities']
+    station.append('ROPE_ATTACHMENT')
+    matches, _ = discover(equipment)
+    assert {'Cable Rope Pushdown', 'Cable Hammer Curl'}.isdisjoint(x['name'] for x in matches)
+    station.extend(['HIGH_PULLEY', 'LOW_PULLEY'])
     matches, _ = discover(equipment)
     by_name = {row['name']: row for row in matches}
     assert by_name['Incline Barbell Bench Press']['requiredAccessoryEquipmentIds'] == ['bench', 'rack']
@@ -179,16 +193,51 @@ def test_cli_publishes_separate_coverage_report_and_reuses_drafts(monkeypatch, t
             return _definition_response(messages, lambda row: dict(row, muscleGroups=['FRONT_CHEST'],
                                                                    secondaryMuscleGroups=[]))
         data = json.loads(prompt)
+        if 'verdict' in data.get('fields', {}):
+            calls.append('planning')
+            return json.dumps({'M0': dict(verdict='uncertain', left='', right='', reason='Unclear comparison')})
+        if 'slots' in data:
+            calls.append('planning')
+            return closed_trace(data)
         if 'movements' in data:
             calls.append('planning')
             cues = dict(setupCue='Grip the rings.', executionCue='Move under control.')
-            return json.dumps({key: list(cues) if 'proposals' in data else cues for key in data['movements']})
+            if 'requiredCues' in data:
+                return json.dumps({'M0': dict.fromkeys(data['requiredCues'], 'ok')})
+            if 'proposals' in data:
+                return json.dumps({key: list(cues) for key in data['movements']})
+            return json.dumps({key: dict(cues, executionCue=slot['name'] + ' and return.', movementPlan=dict(
+                position='hanging', bearing='hang', contact='body', pattern='vertical_pull',
+                laterality='bilateral', target='chest', actions=[['elbow', 'flexion']],
+                prescription=slot['planChoices']['prescription'][-1])) for key, slot in data['movements'].items()})
         calls.append('review')
         return _generator_review_response(client, messages, '', show_loading=False)
 
     def run(*args, **kwargs):
         return generate_library(*args, **kwargs, inventory_call=offline, reasoner_call=offline, chat_call=offline)
 
+    def strict(client, messages, *, output_schema, **kwargs):
+        if set(output_schema['properties']) <= {'grip', 'placement'}:
+            assert set(json.loads(messages[-1]['content'])) == {'name'}
+            return json.dumps(dict.fromkeys(output_schema['properties'], 'unknown')), None, None
+        assert set(json.loads(messages[-1]['content'])) == {'setupCue', 'executionCue'}
+        calls.append('planning')
+        if 'events' in output_schema['properties']:
+            return json.dumps({k: [] if k == 'events' else field['enum'][0]
+                               for k, field in output_schema['properties'].items()}), None, None
+        if 'actions' in output_schema['properties']:
+            result = dict(actions=['shoulder.extension'], fixed=[], drivers=['chest'], braces=[],
+                          pattern='vertical_pull', position='hanging', laterality='bilateral',
+                          support='suspended', bench='unknown', grip='unknown', stance='unknown', loadSite='body')
+            return json.dumps(result), None, None
+        result = json.loads(closed_trace({'slots': {'M0': {}}}))['M0']
+        for phase, role in zip(result['phases'], ('effort', 'return')):
+            phase.update(role=role, travel='unknown', supportHands='2', handoff='no')
+        from jsonschema import validate
+        validate(result, output_schema)
+        return json.dumps(result), None, None
+
+    monkeypatch.setattr('workout_generator_pkg.api_client.call_model', strict)
     monkeypatch.setattr(g, 'generate_exercise_library', run)
     monkeypatch.setattr(g, 'json_call_chat_max_with_loading', offline)
     monkeypatch.setattr(g, 'json_call_reasoner_only_with_loading', offline)
@@ -207,7 +256,7 @@ def test_cli_publishes_separate_coverage_report_and_reuses_drafts(monkeypatch, t
     assert calls == []  # Validated drafts, decisions and profiles all match.
 
 
-def test_discovery_checks_actual_planning_output_before_publication():
+def test_discovery_checks_actual_planning_output_before_publication(monkeypatch):
     equipment = dict(equipments=[gear('db', 'DUMBBELL')], accessoryEquipments=[])
     def inventory(client, messages, *args, **kwargs):
         names = ['Dumbbell Curl', 'Dumbbell Push Press'] if 'exact equipmentId db' in messages[-1]['content'] else []
@@ -215,11 +264,16 @@ def test_discovery_checks_actual_planning_output_before_publication():
             requiredAccessoryEquipmentIds=[], bodyWeightPercentage=None) for name in names]})
 
     def propose(_, messages, *args, **kwargs):
-        return json.dumps({'M0': {'setupCue': 'Hold one dumbbell.', 'executionCue': 'Bend your elbow.'},
-                           'M1': {'setupCue': 'Hold dumbbells at both shoulders.', 'executionCue': 'Press overhead.'}})
+        return json.dumps({'M0': {'movementPlan': proposal_plan('grip'), 'setupCue': 'Hold one dumbbell.', 'executionCue': 'Bend your elbow.'},
+                           'M1': {'movementPlan': proposal_plan('grip'), 'setupCue': 'Hold dumbbells at both shoulders.', 'executionCue': 'Press overhead.'}})
 
     def review(_, messages, *args, **kwargs):
-        return json.dumps(dict.fromkeys(('M0', 'M1'), ['setupCue', 'executionCue']))
+        data = json.loads(messages[-1]['content'])
+        if 'slots' in data:
+            return closed_trace(data)
+        if 'requiredCues' in data:
+            return json.dumps({'M0': dict.fromkeys(data['requiredCues'], 'ok')})
+        return json.dumps(dict.fromkeys(data['proposals'], ['setupCue', 'executionCue']))
 
     report = {}
     snapshots = []
@@ -232,6 +286,23 @@ def test_discovery_checks_actual_planning_output_before_publication():
     assert snapshots[-1]['reviewStatus'] == 'COMPLETE'
     assert snapshots[-1]['exerciseDefinitions'] == result['exerciseDefinitions']
     assert len(result['exerciseDefinitions']) == 1
+
+    monkeypatch.setattr('exercise_library_generator_pkg.discovery.discover', lambda _: ([], []))
+    replay = {}
+
+    def reword(_, messages, *args, **kwargs):
+        slot = json.loads(messages[-1]['content'])['movements']['M0']
+        assert slot['fixedPlan'] == proposal_plan('grip')
+        return json.dumps({'M0': dict(movementPlan=proposal_plan('pedals'),
+                                     setupCue='Grip the dumbbell.', executionCue='Bend and straighten the elbow.')})
+
+    regenerated = generate(equipment, lambda *a, **kw: '{"exercises":[]}', audit_passes=0,
+                           movement_inventory=result, inventory_archives=[('checked', report)],
+                           planning_calls=(reword, review), coverage_report=replay)
+    row, = regenerated['exerciseDefinitions']
+    assert replay['movementPlans'][row['id']]['equipment']['contact'] == 'grip'
+    assert row['planningProfile']['inferred']['setupCue'] == 'Grip the dumbbell.'
+
 
 
 def test_publication_requires_explicit_cable_attachment_without_optional_audit():
@@ -246,10 +317,14 @@ def test_publication_requires_explicit_cable_attachment_without_optional_audit()
 
     def planning(_, messages, *args, **kwargs):
         data = json.loads(messages[-1]['content'])
+        if 'slots' in data:
+            return closed_trace(data)
+        if 'requiredCues' in data:
+            return json.dumps({'M0': dict.fromkeys(data['requiredCues'], 'ok')})
         if 'proposals' in data:
             return json.dumps({key: list(v) for key, v in data['proposals'].items()})
         setups = {'Cable Curl': 'Grip the straight bar.', 'Cable Row': 'Grip the handle.'}
-        return json.dumps({key: dict(setupCue=setups[row['name']], executionCue='Pull under control.')
+        return json.dumps({key: dict(movementPlan=proposal_plan('handle'), setupCue=setups[row['name']], executionCue='Pull under control.')
                            for key, row in data['movements'].items()})
 
     report = {}

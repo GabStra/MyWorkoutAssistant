@@ -1,0 +1,56 @@
+{
+  "live": {
+    "total": 69,
+    "requests": 461,
+    "labels": {
+      "ok": 39,
+      "issue": 19,
+      "uncertain": 11
+    },
+    "caught": 8,
+    "missed": 11,
+    "falseAlarms": 9
+  },
+  "revised": {
+    "total": 70,
+    "requests": 475,
+    "labels": {
+      "ok": 42,
+      "issue": 17,
+      "uncertain": 11
+    },
+    "caught": 6,
+    "missed": 11,
+    "falseAlarms": 9
+  },
+  "gained": [
+    "Weight Vest Dip"
+  ],
+  "lost": [],
+  "frozen": {
+    "previous": {
+      "total": 296,
+      "changed": 0
+    },
+    "fresh": {
+      "total": 85,
+      "changed": 0
+    },
+    "holdout": {
+      "total": 85,
+      "changed": 0
+    },
+    "live": {
+      "total": 64,
+      "changed": 0
+    },
+    "blind": {
+      "total": 85,
+      "changed": 0
+    },
+    "unseen": {
+      "total": 112,
+      "changed": 0
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "total": {
+    "ok": 232,
+    "issue": 136,
+    "uncertain": 32
+  },
+  "originalPublished": 400,
+  "retained": 375,
+  "retainedVerdicts": {
+    "ok": 232,
+    "issue": 113,
+    "uncertain": 30
+  },
+  "missedByIssue": {
+    "mechanics": 44,
+    "duplicate": 17,
+    "metadata": 26,
+    "identity": 12,
+    "equipment": 14
+  },
+  "oldAlerts": {
+    "issue": 46,
+    "uncertain": 12,
+    "ok": 31
+  },
+  "held": {
+    "issue": 23,
+    "uncertain": 2
+  },
+  "newlyHeldFromPass": {
+    "issue": 12,
+    "uncertain": 1
+  },
+  "alertsOrHeld": {
+    "ok": 47,
+    "issue": 60,
+    "uncertain": 13
+  },
+  "byIssue": {
+    "mechanics": 15,
+    "equipment": 2,
+    "duplicate": 5,
+    "tracking": 1
+  },
+  "inventory": {
+    "eligible": 253,
+    "solver": 69,
+    "proposal": 126
+  },
+  "matchedRepeatedEffort": {
+    "eligible": 129,
+    "withoutPaths": 55,
+    "withPaths": 125
+  },
+  "mutationTotals": {
+    "pairs": 1516,
+    "controlFailures": 17,
+    "mutationsBlocked": 1500,
+    "newDetections": 1485
+  },
+  "mutations": {
+    "truncate after first stroke": {
+      "pairs": 319,
+      "controlFailures": 4,
+      "mutationsBlocked": 319,
+      "newDetections": 315
+    },
+    "reverse only return path": {
+      "pairs": 311,
+      "controlFailures": 3,
+      "mutationsBlocked": 301,
+      "newDetections": 298
+    },
+    "renamed duplicate": {
+      "pairs": 400,
+      "controlFailures": 0,
+      "mutationsBlocked": 400,
+      "newDetections": 400
+    },
+    "elbow plantarflexion": {
+      "pairs": 58,
+      "controlFailures": 0,
+      "mutationsBlocked": 58,
+      "newDetections": 58
+    },
+    "elbow invalid_action": {
+      "pairs": 58,
+      "controlFailures": 0,
+      "mutationsBlocked": 58,
+      "newDetections": 58
+    },
+    "repeat effort instead of reverse": {
+      "pairs": 131,
+      "controlFailures": 2,
+      "mutationsBlocked": 127,
+      "newDetections": 125
+    },
+    "change held object count": {
+      "pairs": 145,
+      "controlFailures": 8,
+      "mutationsBlocked": 143,
+      "newDetections": 137
+    },
+    "invalid lever": {
+      "pairs": 33,
+      "controlFailures": 0,
+      "mutationsBlocked": 33,
+      "newDetections": 33
+    },
+    "reversed load travel": {
+      "pairs": 33,
+      "controlFailures": 0,
+      "mutationsBlocked": 33,
+      "newDetections": 33
+    },
+    "replace hold with movement": {
+      "pairs": 19,
+      "controlFailures": 0,
+      "mutationsBlocked": 19,
+      "newDetections": 19
+    },
+    "two grips on one handle": {
+      "pairs": 9,
+      "controlFailures": 0,
+      "mutationsBlocked": 9,
+      "newDetections": 9
+    }
+  }
+}

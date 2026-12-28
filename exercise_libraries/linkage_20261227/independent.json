@@ -1,0 +1,219 @@
+[
+  {
+    "group": "previous",
+    "names": [
+      "Ring Inverted Row",
+      "Ring Row"
+    ],
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "9582ca0e-b5a4-5118-b365-9bc2343b6fa8"
+    ],
+    "classification": "equivalent",
+    "evidence": "Both brace the feet and pull a rigid torso toward suspended rings by driving both elbows back. Neutral grip and a pull-up bar anchor are specified only on the first. Neither cue specifies an incompatible grip or body angle.",
+    "linkageConsiderations": "Preserve the extra anchor requirement and reconcile 55% versus 60% body-weight accounting.",
+    "bindings": [
+      {
+        "equipmentId": null,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b",
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ],
+        "exerciseType": "BODY_WEIGHT",
+        "bodyWeightPercentage": 55.0
+      },
+      {
+        "equipmentId": null,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "exerciseType": "BODY_WEIGHT",
+        "bodyWeightPercentage": 60.0
+      }
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Weighted Vest Ring Dip Hold",
+      "Weighted Vest Ring Support Hold"
+    ],
+    "ids": [
+      "b06dd97d-a2b3-507c-aa17-70dee2df7e66",
+      "0cb43ef7-6664-59d8-9e82-69f9c56722d0"
+    ],
+    "classification": "uncertain",
+    "evidence": "Both use the same vest and rings for a timed straight-elbow hold with depressed shoulders and downward pressure. The first says to hang from the rings. It does not clearly establish whether the hands are overhead or beside the hips. The second describes lifting the feet with the arms straight in support.",
+    "linkageConsiderations": "Confirm whether the first hold is above the rings or hanging below them before linking.",
+    "bindings": [
+      {
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "exerciseType": "COUNTDOWN",
+        "bodyWeightPercentage": null
+      },
+      {
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "exerciseType": "COUNTDOWN",
+        "bodyWeightPercentage": null
+      }
+    ]
+  },
+  {
+    "group": "previous",
+    "names": [
+      "Weighted Vest Ring Inverted Row",
+      "Weighted Vest Ring Row"
+    ],
+    "ids": [
+      "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+      "6db89623-99c9-523a-91f1-5d3a1be768d9"
+    ],
+    "classification": "equivalent",
+    "evidence": "Both use the vest and rings for a rigid, foot-supported bilateral row with elbows driven back. Only the second specifies overhand grip. Neither prescribes an incompatible grip or target torso inclination.",
+    "linkageConsiderations": "Resolve WEIGHT versus BODY_WEIGHT with 64% before merging tracked loads.",
+    "bindings": [
+      {
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "exerciseType": "WEIGHT",
+        "bodyWeightPercentage": null
+      },
+      {
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "exerciseType": "BODY_WEIGHT",
+        "bodyWeightPercentage": 64.0
+      }
+    ]
+  },
+  {
+    "group": "fresh",
+    "names": [
+      "Spin Bike Tempo Interval",
+      "Steady-State Spin Cycling"
+    ],
+    "ids": [
+      "32046cee-9942-59f1-abfc-2a162abe6056",
+      "88a65600-ccbc-5ae4-86dd-7464f345eb86"
+    ],
+    "classification": "equivalent",
+    "evidence": "Both use the same spin bike with feet secured and steady, smooth pedaling. The first specifies moderate cadence but gives no interval, recovery or varying resistance. Both legs participate in alternating pedal strokes.",
+    "linkageConsiderations": "The interval title lacks an interval prescription. The bilateral and alternating tags describe different aspects of the same leg use.",
+    "bindings": [
+      {
+        "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseType": "COUNTUP",
+        "bodyWeightPercentage": null
+      },
+      {
+        "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseType": "COUNTUP",
+        "bodyWeightPercentage": null
+      }
+    ]
+  },
+  {
+    "group": "fresh",
+    "names": [
+      "Dumbbell Row",
+      "Single Dumbbell Bench-Supported Row"
+    ],
+    "ids": [
+      "6e23c777-9667-5e2e-9dac-1b2fdb53d1d7",
+      "217276ff-8702-5840-9b16-1bbd6b4212a6"
+    ],
+    "classification": "equivalent",
+    "evidence": "Both setup and execution cues describe one hand and one knee braced on a flat bench, one hanging dumbbell and a unilateral pull along the ribs toward the hip. The supporting hand is not available for a second dumbbell.",
+    "linkageConsiderations": "Reconcile the pair versus single equipment IDs and per-hand versus total load. The first joint summary incorrectly calls the pull elbow extension.",
+    "bindings": [
+      {
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "exerciseType": "WEIGHT",
+        "bodyWeightPercentage": null
+      },
+      {
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "exerciseType": "WEIGHT",
+        "bodyWeightPercentage": null
+      }
+    ]
+  },
+  {
+    "group": "fresh",
+    "names": [
+      "Ab Wheel Plank",
+      "Ab Wheel Kneeling Rollout"
+    ],
+    "ids": [
+      "8f3774f8-b14b-585a-a4cd-920525380030",
+      "d644523e-e9bd-588e-b18a-33c6d7743b39"
+    ],
+    "classification": "equivalent",
+    "evidence": "Both kneel with the wheel beneath the shoulders, roll forward under tension and return. The first gives no sustained static hold despite its title. The wheel accessory is identical.",
+    "linkageConsiderations": "Choose whether the first entry should actually be a hold or a rollout. COUNTDOWN and BODY_WEIGHT with 50% are different tracking contracts.",
+    "bindings": [
+      {
+        "equipmentId": null,
+        "requiredAccessoryEquipmentIds": [
+          "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+        ],
+        "exerciseType": "COUNTDOWN",
+        "bodyWeightPercentage": null
+      },
+      {
+        "equipmentId": null,
+        "requiredAccessoryEquipmentIds": [
+          "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+        ],
+        "exerciseType": "BODY_WEIGHT",
+        "bodyWeightPercentage": 50
+      }
+    ]
+  },
+  {
+    "group": "live",
+    "names": [
+      "Spin Bike Alternate-Leg Drive",
+      "Steady-State Spin Bike Ride"
+    ],
+    "ids": [
+      "c47bad1e-3b69-51b3-8185-b6b960ce8cd1",
+      "1ce4cd3b-034e-5d52-98ae-f612a456ca08"
+    ],
+    "classification": "equivalent",
+    "evidence": "Both use the same spin bike and timed continuous pedaling. Alternating downstrokes and steady cadence are compatible. No cue prescribes a one-leg-only phase, changing effort, resistance or a special drill.",
+    "linkageConsiderations": "Keep the ball-of-foot cue. Alternating and bilateral participation are compatible here.",
+    "bindings": [
+      {
+        "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseType": "COUNTUP",
+        "bodyWeightPercentage": null
+      },
+      {
+        "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseType": "COUNTUP",
+        "bodyWeightPercentage": null
+      }
+    ]
+  }
+]

@@ -1,12 +1,16 @@
 """Check ordered movement claims against execution cues and the typed load path."""
 import re
 
-from .motion_evidence import Motion
+from .motion_evidence import Motion, phase_inputs
+
+
+def _cues(facts):
+    return tuple((facts.get(k) or '').casefold().replace('-', ' ')
+                 for k in ('setupCue', 'executionCue', 'jointAction'))
 
 
 def phase_conflicts(facts, decision):
-    setup, execution, joint = ((facts.get(k) or '').casefold().replace('-', ' ')
-                               for k in ('setupCue', 'executionCue', 'jointAction'))
+    setup, execution, joint = _cues(facts)
     # Do not infer simultaneity from a list of actions spanning the whole repetition.
     for phase in re.split(r'\b(?:then|followed by|before|after|subsequently)\b|[.;]', joint):
         if (re.search(r'\b(?:knees?|hips?)\b.{0,24}\bextend(?:s|ing)?\b|\b(?:hip|knee) extension\b', phase)
@@ -42,12 +46,8 @@ def observed_conflicts(row, decision, trace, motion=None):
     from .physical_evidence import SUPPORT, target_conflict
 
     facts = _facts(row)
-    setup, execution, joint = ((facts.get(k) or '').casefold().replace('-', ' ')
-                               for k in ('setupCue', 'executionCue', 'jointAction'))
-    phase = (decision.get('physicalModel') or {}).get('phase') or {}
-    hands = decision.get('contactConstraints') or {}
-    requirements = (decision.get('contract') or {}).get('requirements') or {}
-    profile = decision.get('profile') or {}
+    setup, execution, joint = _cues(facts)
+    phase, hands, profile, requirements = phase_inputs(decision)
     motion = motion or Motion.read(trace, decision, joint)
     contacts = motion.contacts
     steps = trace['phases']

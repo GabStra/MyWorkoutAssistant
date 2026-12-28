@@ -1,0 +1,8 @@
+{
+  "planning.json": "5dbc07697d2e841c32b3009a22b284cec514863429e543a3a1ba659b288782dd",
+  "library.coverage.json": "d06b8751b4688e54be8da12b66ae4a8835abb317f5c070ccdd76e8e17d6243e7",
+  "audited.json": "845778861e713e2b17bac1fcb328b279176bd451be9183d2ddc418230ee22c8b",
+  "equipment.json": "320baf882d55483b071e11f4084bf7ceacf116c980378978bf7e8cfedc1fabcb",
+  "../full_cold_20261228/architecture/after/reference.json": "583d9c486054f83e6ed396709edfb333f993e55f5e76d52d97ca1aa27d57f22d",
+  "../extraction_20261228/resume/library.coverage.json": "43f8e1ba96c134cafc041b44917ffa12b2b900d60beb38f1b8bdc30c4ece51b3"
+}

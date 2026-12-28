@@ -1,0 +1,261 @@
+[
+  {
+    "n": 7,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "The name suggests supination but the instructions do not distinguish this grip from #19.",
+    "duplicateOf": null
+  },
+  {
+    "n": 21,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Confirm underhand orientation or ring rotation to distinguish the chin-up from the other ring pull.",
+    "duplicateOf": null
+  },
+  {
+    "n": 34,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The same upper-back bar, backward step, lowered knee and front-leg drive as #64.",
+    "duplicateOf": 64
+  },
+  {
+    "n": 45,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "The endpoint or upper-arm angle might distinguish this from #69. Neither is specified.",
+    "duplicateOf": null
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The front-rack walk is coherent. Steps can be counted as repetitions with load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 70,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Hands outside the knees do not establish snatch width. Clarify grip span.",
+    "duplicateOf": null
+  },
+  {
+    "n": 72,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Knee position and depth do not establish the distinction from the barbell hinge in #66.",
+    "duplicateOf": null
+  },
+  {
+    "n": 73,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The single-sided walk resists trunk bending. Steps can be counted as loaded repetitions.",
+    "duplicateOf": null
+  },
+  {
+    "n": 76,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Putting both hands under the bar while it rests in both elbow creases conflicts with the bent-arm cradle.",
+    "duplicateOf": null
+  },
+  {
+    "n": 96,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Chest alone misidentifies the straight-arm scapular reach. The primary action is serratus-driven protraction, which lacks a dedicated tag.",
+    "duplicateOf": null
+  },
+  {
+    "n": 110,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Chest alone misidentifies the straight-arm scapular reach. The primary action is serratus-driven protraction, which lacks a dedicated tag.",
+    "duplicateOf": null
+  },
+  {
+    "n": 140,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Chest alone misidentifies the straight-arm scapular reach. The primary action is serratus-driven protraction, which lacks a dedicated tag.",
+    "duplicateOf": null
+  },
+  {
+    "n": 156,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Chest alone misidentifies the straight-arm scapular reach. The primary action is serratus-driven protraction, which lacks a dedicated tag.",
+    "duplicateOf": null
+  },
+  {
+    "n": 158,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Chest alone misidentifies the straight-arm scapular reach. The primary action is serratus-driven protraction, which lacks a dedicated tag.",
+    "duplicateOf": null
+  },
+  {
+    "n": 129,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Clarify whether the legs and shoulders hover to distinguish the hollow hold from the ordinary floor press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 130,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "Outward rotation lifts the load only over part of the arc in this position. Specify the start and end of the forearm path.",
+    "duplicateOf": null
+  },
+  {
+    "n": 183,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The leg drive leads to lockout and a shoulder reset. Both shoulder display tags also represent lateral deltoid.",
+    "duplicateOf": null
+  },
+  {
+    "n": 192,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Standing overhead press with full return. The paired display tags can represent anterior and lateral deltoid.",
+    "duplicateOf": null
+  },
+  {
+    "n": 201,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "Confirm the elbows start bent. Weights already overhead may leave little room for the first extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 261,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "All contacts remain on the floor, so the movement never uses the named bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 263,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The forearm and feet remain on the floor with no bench support to distinguish the named variant.",
+    "duplicateOf": null
+  },
+  {
+    "n": 264,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The same one-foot ascent and lowering as #265. The bench rating also needs verification.",
+    "duplicateOf": 265
+  },
+  {
+    "n": 265,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "One foot leads each ascent, which conflicts with bilateral execution. Bench rating for stepping is unknown.",
+    "duplicateOf": null
+  },
+  {
+    "n": 269,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Both hangs mention shoulder engagement. Clarify active scapular depression to distinguish this from #20.",
+    "duplicateOf": null
+  },
+  {
+    "n": 271,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A fixed straight-knee lever and overhand grip narrow the unspecified hanging leg raise.",
+    "duplicateOf": null
+  },
+  {
+    "n": 275,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Shoulder rotation alone does not explain the transition from hanging through inversion to the extended-shoulder position.",
+    "duplicateOf": null
+  },
+  {
+    "n": 276,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The hands grip low rings while the feet hover between them and the lower back remains grounded.",
+    "duplicateOf": null
+  },
+  {
+    "n": 283,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Reversing at inversion omits passing the legs through into the extended-shoulder hang.",
+    "duplicateOf": null
+  },
+  {
+    "n": 284,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The hands support the body below the shoulders, conflicting with overhead stability.",
+    "duplicateOf": null
+  },
+  {
+    "n": 303,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "Confirm the forward lean provides clearance for a rigid bar to pass the knees while seated.",
+    "duplicateOf": null
+  },
+  {
+    "n": 311,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Elbow flexion and shoulder elevation lift the bar. The shoulder region tag also covers lateral deltoid.",
+    "duplicateOf": null
+  },
+  {
+    "n": 330,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The torso is fully prone on a flat bench. The title implies a bent-over stance rather than prone support.",
+    "duplicateOf": null
+  },
+  {
+    "n": 342,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Abduction alone sweeps along the floor in this position. The lift needs horizontal abduction or external rotation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 365,
+    "verdict": "uncertain",
+    "category": "metadata",
+    "reason": "Clarify the intended scapular contribution to the diagonal reach. The shoulder region is broad and trapezius is secondary.",
+    "duplicateOf": null
+  },
+  {
+    "n": 366,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The described elbow bend and extension lacks the pressing path toward the upper chest that distinguishes this movement.",
+    "duplicateOf": null
+  },
+  {
+    "n": 368,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The task drags one dumbbell while the linked implementation tracks a pair.",
+    "duplicateOf": null
+  },
+  {
+    "n": 397,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Step direction is unspecified. Confirm whether the movement repeats a forward or backward lunge.",
+    "duplicateOf": null
+  }
+]

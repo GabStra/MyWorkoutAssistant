@@ -31,12 +31,12 @@
     "id": "F03",
     "valid": {
       "setupCue": "Lie on your right side with your legs straight and a small gap between your ankles. Keep your top kneecap facing forward.",
-      "executionCue": "Lead with the left heel to open the gap farther without rolling your pelvis. Slowly close the gap to its starting width.",
+      "executionCue": "Keep the lower leg still and lead with the left heel to open the gap farther without rolling your pelvis. Slowly close the gap to its starting width.",
       "jointAction": "The left leg abducts as the ankles separate."
     },
     "invalid": {
       "setupCue": "Lie on your right side with your legs straight and a small gap between your ankles. Keep your top kneecap facing forward.",
-      "executionCue": "Lead with the left heel to open the gap farther without rolling your pelvis. Slowly close the gap to its starting width.",
+      "executionCue": "Keep the lower leg still and lead with the left heel to open the gap farther without rolling your pelvis. Slowly close the gap to its starting width.",
       "jointAction": "The left leg adducts as the ankles separate."
     },
     "reason": "The upper leg travels away from the midline in the frontal plane."
@@ -59,12 +59,12 @@
     "id": "F05",
     "valid": {
       "setupCue": "Sit with your right elbow pinned to your side, bent to a square angle. Hold a band in that hand with your forearm pointing straight ahead. The anchor is to your left.",
-      "executionCue": "Keeping the elbow tucked, swing the right hand out to the right in a level arc. Ease it back to center.",
+      "executionCue": "Keeping your torso square and the elbow tucked, swing the right hand out to the right in a level arc. Ease it back to center.",
       "jointAction": "The right shoulder rotates externally on the outward sweep."
     },
     "invalid": {
       "setupCue": "Sit with your right elbow pinned to your side, bent to a square angle. Hold a band in that hand with your forearm pointing straight ahead. The anchor is to your left.",
-      "executionCue": "Keeping the elbow tucked, swing the right hand out to the right in a level arc. Ease it back to center.",
+      "executionCue": "Keeping your torso square and the elbow tucked, swing the right hand out to the right in a level arc. Ease it back to center.",
       "jointAction": "The right shoulder rotates internally on the outward sweep."
     },
     "reason": "The tucked upper arm turns outward as the forearm swings away from the abdomen."
@@ -115,12 +115,12 @@
     "id": "F09",
     "valid": {
       "setupCue": "Rest your left forearm palm up along your thigh, hand beyond the knee and fingers curled around a light dumbbell. Begin with the wrist straight.",
-      "executionCue": "Keep the forearm down as you bring the palm toward its inner surface. Lower the hand back into line with the forearm.",
+      "executionCue": "Keep the forearm down as you curl the palm up toward the inside of the forearm. Lower the hand back into line with the forearm.",
       "jointAction": "The left wrist flexes when the dumbbell rises."
     },
     "invalid": {
       "setupCue": "Rest your left forearm palm up along your thigh, hand beyond the knee and fingers curled around a light dumbbell. Begin with the wrist straight.",
-      "executionCue": "Keep the forearm down as you bring the palm toward its inner surface. Lower the hand back into line with the forearm.",
+      "executionCue": "Keep the forearm down as you curl the palm up toward the inside of the forearm. Lower the hand back into line with the forearm.",
       "jointAction": "The left wrist extends when the dumbbell rises."
     },
     "reason": "A palm-up hand curling toward the inside of the forearm moves into wrist flexion."
@@ -157,12 +157,12 @@
     "id": "F12",
     "valid": {
       "setupCue": "Kneel facing a high cable with a rope in both hands, arms reaching diagonally overhead. Keep a small, unchanging bend at each elbow.",
-      "executionCue": "Sweep the rope down in a wide arc to the fronts of the thighs. Let it rise back along the same arc without rocking.",
+      "executionCue": "Sweep the rope down in a broad forward arc, keeping the hands shoulder-width apart, to the fronts of the thighs. Let it rise back along the same arc without rocking.",
       "jointAction": "The shoulders extend as the rope descends."
     },
     "invalid": {
       "setupCue": "Kneel facing a high cable with a rope in both hands, arms reaching diagonally overhead. Keep a small, unchanging bend at each elbow.",
-      "executionCue": "Sweep the rope down in a wide arc to the fronts of the thighs. Let it rise back along the same arc without rocking.",
+      "executionCue": "Sweep the rope down in a broad forward arc, keeping the hands shoulder-width apart, to the fronts of the thighs. Let it rise back along the same arc without rocking.",
       "jointAction": "The shoulders flex as the rope descends."
     },
     "reason": "The upper arms move from in front of the head toward the sides of the torso in the sagittal plane."
@@ -268,12 +268,12 @@
   {
     "id": "F20",
     "valid": {
-      "setupCue": "Stand in chest-deep water holding a rail, legs together and knees straight.",
+      "setupCue": "Support yourself on a pool rail with both feet clear of the bottom, legs together and knees straight.",
       "executionCue": "Keeping the knees straight throughout, sweep both legs apart to form a wide V and then bring them back together.",
       "jointAction": "Both knees stay extended while the legs spread."
     },
     "invalid": {
-      "setupCue": "Stand in chest-deep water holding a rail, legs together and knees straight.",
+      "setupCue": "Support yourself on a pool rail with both feet clear of the bottom, legs together and knees straight.",
       "executionCue": "Keeping the knees straight throughout, sweep both legs apart to form a wide V and then bring them back together.",
       "jointAction": "Both knees flex while the legs spread."
     },
@@ -310,12 +310,12 @@
   {
     "id": "F23",
     "valid": {
-      "setupCue": "Stand a short step behind a low platform with your right foot on top and your left foot on the floor.",
+      "setupCue": "Stand a short step behind a low platform with your right knee bent, right foot on top and left foot on the floor.",
       "executionCue": "Drive through the right sole to stand tall on the platform, leaving the left foot in the air. Lower back until the left foot touches the floor.",
       "jointAction": "The right knee extends to lift the body and flexes to lower it."
     },
     "invalid": {
-      "setupCue": "Stand a short step behind a low platform with your right foot on top and your left foot on the floor.",
+      "setupCue": "Stand a short step behind a low platform with your right knee bent, right foot on top and left foot on the floor.",
       "executionCue": "Drive through the right sole to stand tall on the platform, leaving the left foot in the air. Lower back until the left foot touches the floor.",
       "jointAction": "The right knee flexes to lift the body and extends to lower it."
     },

@@ -1,0 +1,7290 @@
+{
+  "saved": [
+    {
+      "id": "8f3774f8-b14b-585a-a4cd-920525380030",
+      "status": "PASS",
+      "setup": [
+        "ab wheel plank",
+        "COUNTDOWN",
+        null,
+        [
+          "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+        ]
+      ],
+      "rawCue": false,
+      "n": 143
+    },
+    {
+      "id": "9824bb25-4674-5fb4-a449-3b5ff017d71c",
+      "status": "PASS",
+      "setup": [
+        "barbell back squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 178
+    },
+    {
+      "id": "d48ece7b-9e5e-56a0-bd18-85d6cb2a2922",
+      "status": "PASS",
+      "setup": [
+        "barbell bent over row",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 35
+    },
+    {
+      "id": "dfda3127-187a-577b-a5d2-b81c502e27e0",
+      "status": "PASS",
+      "setup": [
+        "barbell close grip bench press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 359
+    },
+    {
+      "id": "c4ac43d8-9867-598c-9445-19afaedf8abe",
+      "status": "PASS",
+      "setup": [
+        "barbell curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 205
+    },
+    {
+      "id": "c14f555b-4288-57f2-8ea9-d680a20a15e5",
+      "status": "PASS",
+      "setup": [
+        "barbell deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 174
+    },
+    {
+      "id": "57dacaf8-a2b4-59cf-98be-74044bf49ad4",
+      "status": "PASS",
+      "setup": [
+        "barbell front raise",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 109
+    },
+    {
+      "id": "b1f7d581-a559-515b-99a2-0b8259ceaad8",
+      "status": "PASS",
+      "setup": [
+        "barbell front squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 24
+    },
+    {
+      "id": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+      "status": "PASS",
+      "setup": [
+        "barbell glute bridge",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 86
+    },
+    {
+      "id": "f81fe880-37cb-59bd-ad8e-42130833e0a4",
+      "status": "PASS",
+      "setup": [
+        "barbell good morning",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 272
+    },
+    {
+      "id": "d94dec53-3a06-5492-8d32-5e1fc0e72e3e",
+      "status": "PASS",
+      "setup": [
+        "barbell hack squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 294
+    },
+    {
+      "id": "6cb04e62-d3f1-593c-b1b6-b01daefd6086",
+      "status": "PASS",
+      "setup": [
+        "barbell overhead press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 185
+    },
+    {
+      "id": "f3f348ec-c800-5fb6-beb9-6f2d1173ebeb",
+      "status": "PASS",
+      "setup": [
+        "barbell overhead triceps extension",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 156
+    },
+    {
+      "id": "4e58364e-a57f-574b-a292-3222774c5fc7",
+      "status": "PASS",
+      "setup": [
+        "barbell reverse lunge",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 208
+    },
+    {
+      "id": "5927d32e-0c83-5b18-be18-a1bf9e410daf",
+      "status": "PASS",
+      "setup": [
+        "barbell skull crusher",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 177
+    },
+    {
+      "id": "bc095e45-b949-57d3-aa8d-b3235a575ff1",
+      "status": "PASS",
+      "setup": [
+        "barbell standing calf raise",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 170
+    },
+    {
+      "id": "f895cb71-9ebf-5248-a186-a484fa087f9d",
+      "status": "PASS",
+      "setup": [
+        "barbell sumo deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 75
+    },
+    {
+      "id": "9425385b-a1fe-57d3-b108-203dbc9491b5",
+      "status": "PASS",
+      "setup": [
+        "barbell z press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 264
+    },
+    {
+      "id": "885e2ff5-a3ed-54b9-bfae-c17526d90e3e",
+      "status": "PASS",
+      "setup": [
+        "bent over dumbbell scapular retraction",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 249
+    },
+    {
+      "id": "fe87940d-089b-522a-a1a7-f79adea03b9c",
+      "status": "PASS",
+      "setup": [
+        "cable crunch",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 287
+    },
+    {
+      "id": "63ff6397-3750-51e6-aee1-014ab41176f4",
+      "status": "PASS",
+      "setup": [
+        "cable face pull",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 21
+    },
+    {
+      "id": "c4ec5a7d-2fee-5283-8eae-efe11f63262b",
+      "status": "PASS",
+      "setup": [
+        "chin up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 283
+    },
+    {
+      "id": "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+      "status": "PASS",
+      "setup": [
+        "dumbbell biceps curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 318
+    },
+    {
+      "id": "8ff8191a-6612-50ce-b56b-f246cee5adeb",
+      "status": "PASS",
+      "setup": [
+        "dumbbell curl to overhead press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 160
+    },
+    {
+      "id": "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+      "status": "PASS",
+      "setup": [
+        "dumbbell floor press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 275
+    },
+    {
+      "id": "e748a3ed-02ae-5bd5-8a44-85f8be69f68c",
+      "status": "PASS",
+      "setup": [
+        "dumbbell fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 336
+    },
+    {
+      "id": "efa72a97-f7aa-5b2c-9232-3d966ecee67e",
+      "status": "PASS",
+      "setup": [
+        "dumbbell front raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 127
+    },
+    {
+      "id": "096eeeaa-50ce-574c-a1d5-45e0b89bb5a6",
+      "status": "PASS",
+      "setup": [
+        "dumbbell front squat",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 118
+    },
+    {
+      "id": "7d17ea69-484c-5e1a-8951-7628051f028a",
+      "status": "PASS",
+      "setup": [
+        "dumbbell hammer curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 319
+    },
+    {
+      "id": "2fc73dcd-2b09-5fad-b474-9814087b0870",
+      "status": "PASS",
+      "setup": [
+        "dumbbell incline curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 1
+    },
+    {
+      "id": "b95b909b-21e6-5407-b9be-6f0ce8d5c306",
+      "status": "PASS",
+      "setup": [
+        "dumbbell incline fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 66
+    },
+    {
+      "id": "eb394730-6df7-5cd4-ad18-f69ade45bbbc",
+      "status": "PASS",
+      "setup": [
+        "dumbbell incline row",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 34
+    },
+    {
+      "id": "8d1eb1d6-9acc-564f-bfb9-7c9e918ab3d0",
+      "status": "PASS",
+      "setup": [
+        "dumbbell lateral lunge",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 219
+    },
+    {
+      "id": "e79641ae-0dfa-556f-a86f-c6b0ccc98891",
+      "status": "PASS",
+      "setup": [
+        "dumbbell lateral raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 70
+    },
+    {
+      "id": "4c2a8ef5-2ffd-5140-a384-58016c830edc",
+      "status": "PASS",
+      "setup": [
+        "dumbbell overhead triceps extension",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 102
+    },
+    {
+      "id": "b9924762-cef6-52a3-8ec9-051517076edc",
+      "status": "PASS",
+      "setup": [
+        "dumbbell pullover",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 106
+    },
+    {
+      "id": "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45",
+      "status": "PASS",
+      "setup": [
+        "dumbbell rear delt fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 140
+    },
+    {
+      "id": "419bdf0d-cdd6-5a19-814f-1834ba66bc59",
+      "status": "PASS",
+      "setup": [
+        "dumbbell reverse curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 57
+    },
+    {
+      "id": "3d291227-2b73-5cbd-bc25-facf9814049d",
+      "status": "PASS",
+      "setup": [
+        "dumbbell romanian deadlift to biceps curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 101
+    },
+    {
+      "id": "853602ed-f15b-5bb8-8743-3d48f8382516",
+      "status": "PASS",
+      "setup": [
+        "dumbbell romanian deadlift to shrug",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 92
+    },
+    {
+      "id": "8600a516-939d-553b-8af2-19ee6d9ca23f",
+      "status": "PASS",
+      "setup": [
+        "dumbbell shrug",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 81
+    },
+    {
+      "id": "a9291cac-2f94-543e-ade2-b12897c5c1e2",
+      "status": "PASS",
+      "setup": [
+        "dumbbell side bend",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 94
+    },
+    {
+      "id": "9b615e89-2c78-59e7-b465-19786e1cfc5a",
+      "status": "PASS",
+      "setup": [
+        "dumbbell skull crusher",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 190
+    },
+    {
+      "id": "1d96cf74-0224-5edb-a624-19bd372a4e74",
+      "status": "PASS",
+      "setup": [
+        "dumbbell split squat to overhead press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 25
+    },
+    {
+      "id": "e4d4305d-c2f0-507c-aa71-d0c2fa2e8b5a",
+      "status": "PASS",
+      "setup": [
+        "dumbbell thruster",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 320
+    },
+    {
+      "id": "0e282510-7de6-5b44-992c-f7aa4b98a34c",
+      "status": "PASS",
+      "setup": [
+        "dumbbell walking lunge",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 43
+    },
+    {
+      "id": "c02de53b-b400-5b49-8828-c1a9ccaacd46",
+      "status": "PASS",
+      "setup": [
+        "half kneeling right arm cable straight arm pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 248
+    },
+    {
+      "id": "fe15d2d6-639a-536c-ae2c-f3e7ee4f801a",
+      "status": "PASS",
+      "setup": [
+        "half kneeling single arm dumbbell overhead press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 12
+    },
+    {
+      "id": "81383f3d-353e-54dd-8906-c16cdc92d9d1",
+      "status": "PASS",
+      "setup": [
+        "hanging knee raise",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 202
+    },
+    {
+      "id": "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+      "status": "PASS",
+      "setup": [
+        "incline barbell bench press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 307
+    },
+    {
+      "id": "af488d28-07d9-587b-babb-3a3c33007802",
+      "status": "PASS",
+      "setup": [
+        "incline bench dumbbell rear delt fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 233
+    },
+    {
+      "id": "0c7a41b4-874e-5da2-b94f-5fe926123eb6",
+      "status": "PASS",
+      "setup": [
+        "incline bench single arm cable pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 141
+    },
+    {
+      "id": "2998f5b3-9f08-56a5-b7ed-1dcd5df33f2b",
+      "status": "PASS",
+      "setup": [
+        "incline dumbbell bench press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 274
+    },
+    {
+      "id": "6f0afa8e-9bcd-5c9c-b596-a489e21e82b6",
+      "status": "PASS",
+      "setup": [
+        "incline dumbbell serratus punch",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 90
+    },
+    {
+      "id": "2af85c9a-ee11-5fb2-a71f-d7cb8f0de200",
+      "status": "PASS",
+      "setup": [
+        "ipsilateral dumbbell split squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 27
+    },
+    {
+      "id": "f937cbac-c88d-5bf9-b72b-2bc2d086f784",
+      "status": "PASS",
+      "setup": [
+        "kneeling barbell overhead press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 306
+    },
+    {
+      "id": "dbdfe697-8627-5992-9323-c25455d5cc0e",
+      "status": "PASS",
+      "setup": [
+        "kneeling cable pallof hold",
+        "COUNTDOWN",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 151
+    },
+    {
+      "id": "5ae95ac2-c7b0-5f14-a42e-95fc75c28c37",
+      "status": "PASS",
+      "setup": [
+        "kneeling cable rotation to the right",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 110
+    },
+    {
+      "id": "a86b45b2-cf32-518c-b708-ffd509ccf9ff",
+      "status": "PASS",
+      "setup": [
+        "prone dumbbell scapular retraction",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 200
+    },
+    {
+      "id": "5674631c-b0e8-591d-b766-f3b2a026ed4a",
+      "status": "PASS",
+      "setup": [
+        "prone dumbbell scapular retraction",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 3
+    },
+    {
+      "id": "934815e2-2a2b-5475-baa2-01886d9ff4f6",
+      "status": "PASS",
+      "setup": [
+        "pull up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 93
+    },
+    {
+      "id": "88b6cfc0-9da1-514c-b5da-82a41c75cd02",
+      "status": "PASS",
+      "setup": [
+        "ring chin up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 341
+    },
+    {
+      "id": "7fad1963-47c4-5dd5-a7ef-59de5825d9f4",
+      "status": "PASS",
+      "setup": [
+        "ring push up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 48
+    },
+    {
+      "id": "9582ca0e-b5a4-5118-b365-9bc2343b6fa8",
+      "status": "PASS",
+      "setup": [
+        "ring row",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 350
+    },
+    {
+      "id": "5935470d-b9f3-5745-b092-1b74f7248cc6",
+      "status": "PASS",
+      "setup": [
+        "ring assisted single leg calf raise",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 237
+    },
+    {
+      "id": "0c95e248-c5bd-5c57-b0c4-951a0701b89f",
+      "status": "PASS",
+      "setup": [
+        "ring assisted single leg romanian deadlift",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 225
+    },
+    {
+      "id": "01e914ca-06b4-56e7-9d28-9f6503778c33",
+      "status": "PASS",
+      "setup": [
+        "ring assisted split squat",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 32
+    },
+    {
+      "id": "87ca641a-f3b9-553d-b83b-363eddd7085f",
+      "status": "PASS",
+      "setup": [
+        "ring assisted squat",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 173
+    },
+    {
+      "id": "5f741d31-eb75-5945-81cc-c7b6524620c1",
+      "status": "PASS",
+      "setup": [
+        "seated barbell reverse wrist curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 227
+    },
+    {
+      "id": "d28d0b37-080d-522d-8775-f0f6408a59b6",
+      "status": "PASS",
+      "setup": [
+        "seated barbell wrist curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 15
+    },
+    {
+      "id": "a11f1539-819a-5c86-bdb9-208e219e3430",
+      "status": "PASS",
+      "setup": [
+        "seated dumbbell shoulder press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 158
+    },
+    {
+      "id": "34df76d4-9ed2-5a0d-a8ef-a9f8a0b6e4f9",
+      "status": "PASS",
+      "setup": [
+        "seated incline bench cable rope scapular retraction",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 168
+    },
+    {
+      "id": "c4592f5b-252d-5322-9e3a-c58784216e0b",
+      "status": "PASS",
+      "setup": [
+        "seated incline bench single arm cable fly",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 5
+    },
+    {
+      "id": "7848cdef-ebd9-5d97-85d3-12f4092d0f0d",
+      "status": "PASS",
+      "setup": [
+        "seated single arm dumbbell front raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 263
+    },
+    {
+      "id": "5a66d8de-93e2-5f68-90e9-94b34834ec82",
+      "status": "PASS",
+      "setup": [
+        "seated single arm dumbbell reverse wrist curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 194
+    },
+    {
+      "id": "a411a5e4-b535-5ad9-b738-902d23b60ea1",
+      "status": "PASS",
+      "setup": [
+        "seated spin bike cycling",
+        "COUNTUP",
+        "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        []
+      ],
+      "rawCue": false,
+      "n": 157
+    },
+    {
+      "id": "2e158e39-1c7e-5691-8ac2-cf6e8226e304",
+      "status": "PASS",
+      "setup": [
+        "seated two handed dumbbell front raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 179
+    },
+    {
+      "id": "dcc563a8-071c-5394-97ad-1fcc4099b1bd",
+      "status": "PASS",
+      "setup": [
+        "single arm bent over dumbbell reverse fly",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 115
+    },
+    {
+      "id": "f941b4db-ffb8-5694-a81d-c6e73c36fec7",
+      "status": "PASS",
+      "setup": [
+        "single arm cable pallof hold",
+        "COUNTDOWN",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 310
+    },
+    {
+      "id": "2b2b4846-1577-5c24-91db-57ea6f7d955e",
+      "status": "PASS",
+      "setup": [
+        "single arm cable straight arm pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 150
+    },
+    {
+      "id": "37e37309-5f47-5fb0-897e-9b3740bd9d00",
+      "status": "PASS",
+      "setup": [
+        "single arm cable triceps pushdown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 215
+    },
+    {
+      "id": "33d1391d-867a-545e-81b2-c7fe57134887",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell bent over row",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 188
+    },
+    {
+      "id": "8de092d3-b561-5728-9d0f-08dabb7a2717",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 99
+    },
+    {
+      "id": "4603c6b4-9b41-559c-9df0-dc50dd1bd9d2",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell curl to overhead press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 51
+    },
+    {
+      "id": "04852e79-4ba5-5e95-8a08-1d6d5f69d967",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell flat bench fly",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 38
+    },
+    {
+      "id": "ba5bcb01-c166-543b-a7a3-17fb9822e281",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell hammer curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 96
+    },
+    {
+      "id": "4e4b47fd-894e-587d-b9d7-a6851f5945c6",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell overhead press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 308
+    },
+    {
+      "id": "f0c3410e-a83b-5282-959b-d2598be32659",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell romanian deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 195
+    },
+    {
+      "id": "1cf9173d-60ef-56a1-af5c-d4da9a6b0c4e",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell romanian deadlift to curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 360
+    },
+    {
+      "id": "6eeb435d-fa46-56d4-bdeb-46bf722e7880",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell romanian deadlift to shrug",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 299
+    },
+    {
+      "id": "0de708c2-fdc6-582a-9f31-799c929a966d",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell row",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 335
+    },
+    {
+      "id": "1469c32c-f7dc-5210-9084-9611e19e6095",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell shrug",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 23
+    },
+    {
+      "id": "822b8bea-7e36-5e55-9b4c-3a8200e084af",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell split squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 226
+    },
+    {
+      "id": "75868679-7db3-5bdb-883a-400be2cd5220",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell thruster",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 344
+    },
+    {
+      "id": "3872c112-40cb-56da-aa4c-5230e7b47a0f",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell triceps kickback",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 356
+    },
+    {
+      "id": "b7833c17-b91f-534d-967c-95d587b88215",
+      "status": "PASS",
+      "setup": [
+        "single arm incline dumbbell bench press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 28
+    },
+    {
+      "id": "d9d1841e-72c4-56d9-bcdd-6326395231f5",
+      "status": "PASS",
+      "setup": [
+        "single arm incline dumbbell fly",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 234
+    },
+    {
+      "id": "7f45be32-a80a-582e-8e48-99010980be0f",
+      "status": "PASS",
+      "setup": [
+        "single arm seated cable lat pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 82
+    },
+    {
+      "id": "63c820a9-2e6f-5ea0-8428-9343245a27e2",
+      "status": "PASS",
+      "setup": [
+        "dumbbell deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 343
+    },
+    {
+      "id": "ba923bdf-7782-5410-b3bf-faa6f9729dc6",
+      "status": "PASS",
+      "setup": [
+        "dumbbell front raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 30
+    },
+    {
+      "id": "7b8c12d7-4fee-5ec0-90ff-40dd1f95a791",
+      "status": "PASS",
+      "setup": [
+        "dumbbell lateral raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 284
+    },
+    {
+      "id": "5efc5431-2ba9-50de-a63e-1414783c76e2",
+      "status": "PASS",
+      "setup": [
+        "dumbbell shrug",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 268
+    },
+    {
+      "id": "e0e3776a-9f28-5bde-aa15-0f612944da40",
+      "status": "PASS",
+      "setup": [
+        "single leg dumbbell calf raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 162
+    },
+    {
+      "id": "ff0cc0f0-383f-500d-b4d9-06a47427d55c",
+      "status": "PASS",
+      "setup": [
+        "single leg dumbbell romanian deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 261
+    },
+    {
+      "id": "885b08a6-6311-5c04-8252-1ca58c1014cd",
+      "status": "PASS",
+      "setup": [
+        "single leg dumbbell calf raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 260
+    },
+    {
+      "id": "83b21050-0130-5eeb-b6fa-3846a7b04245",
+      "status": "PASS",
+      "setup": [
+        "standing cable trunk rotation",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 235
+    },
+    {
+      "id": "7a7c2f49-599b-5419-b3d9-82bd211ad667",
+      "status": "PASS",
+      "setup": [
+        "standing calf raise with one hand ring support",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 216
+    },
+    {
+      "id": "a319e5c1-8585-572e-93cc-d76c195133a4",
+      "status": "PASS",
+      "setup": [
+        "standing dumbbell calf raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 181
+    },
+    {
+      "id": "4ec16e86-c0ab-5fcf-803a-d2b068593340",
+      "status": "PASS",
+      "setup": [
+        "standing dumbbell overhead press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 269
+    },
+    {
+      "id": "3f7d86f9-eaf9-5c16-8c9e-03216116fa8d",
+      "status": "PASS",
+      "setup": [
+        "standing dumbbell palms up wrist curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 297
+    },
+    {
+      "id": "cc6b9f2c-27f7-5249-a8dc-73df82087fc8",
+      "status": "PASS",
+      "setup": [
+        "standing dumbbell wrist extension",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 349
+    },
+    {
+      "id": "f9075a64-2b87-57ce-958e-f3acf96a5d35",
+      "status": "PASS",
+      "setup": [
+        "standing overhead dumbbell triceps extension",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 6
+    },
+    {
+      "id": "ffa2bf56-5049-54fb-b1c7-75b362aa7ea1",
+      "status": "PASS",
+      "setup": [
+        "standing single arm cable chest fly",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 50
+    },
+    {
+      "id": "72d03cfb-73e0-5e2c-af43-e4bd42409d09",
+      "status": "PASS",
+      "setup": [
+        "standing single arm cable reverse fly",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 80
+    },
+    {
+      "id": "90f54e69-612a-5ff2-a767-5a5679cced84",
+      "status": "PASS",
+      "setup": [
+        "standing single arm cable row",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 265
+    },
+    {
+      "id": "7a677d39-f4d3-55a9-9de3-4360201c0036",
+      "status": "PASS",
+      "setup": [
+        "standing single arm dumbbell overhead triceps extension",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 331
+    },
+    {
+      "id": "5ac24960-513a-5f58-9856-68fb00d2b62e",
+      "status": "PASS",
+      "setup": [
+        "standing single arm high to low cable row",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 88
+    },
+    {
+      "id": "9e5377f6-a4b4-54df-8aba-79dc22adb477",
+      "status": "PASS",
+      "setup": [
+        "straight arm pull up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 192
+    },
+    {
+      "id": "472fb2b1-344c-51bf-8045-d5fb21070416",
+      "status": "PASS",
+      "setup": [
+        "two handed bent over dumbbell row",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 245
+    },
+    {
+      "id": "c9ef19e2-a1cc-5436-87d9-3c088f7952fe",
+      "status": "PASS",
+      "setup": [
+        "two handed dumbbell bench press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 243
+    },
+    {
+      "id": "5899d1dd-fc16-53ec-88b4-4127f86902d8",
+      "status": "PASS",
+      "setup": [
+        "weighted vest ab wheel plank",
+        "COUNTDOWN",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+        ]
+      ],
+      "rawCue": false,
+      "n": 165
+    },
+    {
+      "id": "df397a68-57bf-5b8d-b17b-a8604c52b78b",
+      "status": "PASS",
+      "setup": [
+        "weighted vest high plank with feet in rings",
+        "COUNTDOWN",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 312
+    },
+    {
+      "id": "8c0b164a-08fb-5e48-bc22-19f86bb74bcf",
+      "status": "PASS",
+      "setup": [
+        "weighted vest incline plank",
+        "COUNTDOWN",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 137
+    },
+    {
+      "id": "36c06cff-959b-5345-a2ee-5e77479b267e",
+      "status": "PASS",
+      "setup": [
+        "weighted vest push up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 10
+    },
+    {
+      "id": "7d40e02e-595f-5bab-a603-191ea85cf7b2",
+      "status": "PASS",
+      "setup": [
+        "weighted vest ring pull up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 325
+    },
+    {
+      "id": "357931a5-0add-5b8c-9fdc-442185c4a766",
+      "status": "PASS",
+      "setup": [
+        "weighted vest ring push up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 183
+    },
+    {
+      "id": "b5189a83-5734-588a-bd4b-29b268b62c2e",
+      "status": "PASS",
+      "setup": [
+        "weighted vest ring straight arm pull up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 163
+    },
+    {
+      "id": "052d0fa6-50bb-5dc4-98f3-267d587665f8",
+      "status": "PASS",
+      "setup": [
+        "weighted vest single leg romanian deadlift",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 286
+    },
+    {
+      "id": "22d617dc-4e37-510a-b356-6f0017b880c0",
+      "status": "PASS",
+      "setup": [
+        "weighted vest squat",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 112
+    },
+    {
+      "id": "00639b23-bbf1-5c75-99f3-e1f0f723a8d7",
+      "status": "PASS",
+      "setup": [
+        "weighted vest standing calf raise",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 53
+    },
+    {
+      "id": "3a98fab7-ae36-59d0-82fb-f7124f5f4109",
+      "status": "PASS",
+      "setup": [
+        "weighted vest straight arm pull up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 108
+    },
+    {
+      "id": "0ffdcdcf-105f-5be3-8417-dda4be01aae9",
+      "status": "REVIEW",
+      "setup": [
+        "barbell bench press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 169
+    },
+    {
+      "id": "801e38c5-376c-54f9-a510-3e7607238596",
+      "status": "REVIEW",
+      "setup": [
+        "barbell clean",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 113
+    },
+    {
+      "id": "4a67e826-043c-5a28-8956-371e1ccd54e2",
+      "status": "REVIEW",
+      "setup": [
+        "barbell floor press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 354
+    },
+    {
+      "id": "43876a73-3e7e-5455-babe-3067ae11ca86",
+      "status": "REVIEW",
+      "setup": [
+        "barbell pendlay row",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 129
+    },
+    {
+      "id": "7e03eeda-b1f3-581a-be7b-3dc632bcf6c6",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell bent over row",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 238
+    },
+    {
+      "id": "ae05c2d9-8bf3-550d-9360-a7242e3a22eb",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell bulgarian split squat",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 49
+    },
+    {
+      "id": "c37cc38b-5299-570c-9ffa-d2caa3021be9",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell farmer s walk",
+        "COUNTUP",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 326
+    },
+    {
+      "id": "a5532c5d-3c0f-56aa-965f-b25fe14d977f",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell prone bench row",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": true,
+      "n": 135
+    },
+    {
+      "id": "13403b29-79ba-52c1-9799-e45bf4e108ca",
+      "status": "REVIEW",
+      "setup": [
+        "elevated ring row",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 209
+    },
+    {
+      "id": "3f44da01-e928-5a61-b7ef-ae515f03ceda",
+      "status": "REVIEW",
+      "setup": [
+        "incline push up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 311
+    },
+    {
+      "id": "acf15d7e-866a-5a31-8beb-4d5382af6ee2",
+      "status": "REVIEW",
+      "setup": [
+        "ring dip",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 230
+    },
+    {
+      "id": "8747571c-1848-5e75-a412-9f388f3d0b1e",
+      "status": "REVIEW",
+      "setup": [
+        "single arm cable scapular protraction",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 104
+    },
+    {
+      "id": "262e0833-4d3a-5ec2-9fc3-d15076b63fa3",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell farmer s carry",
+        "COUNTUP",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 76
+    },
+    {
+      "id": "11a1e216-dd60-5255-bf87-6986cca2569c",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell serratus punch",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 98
+    },
+    {
+      "id": "86878d4d-9a7e-57ee-bf02-8b1d13ed8d46",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell hip thrust",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 128
+    },
+    {
+      "id": "a26bced5-9bf3-5beb-9e6e-c56ef09e39d2",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell split squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 277
+    },
+    {
+      "id": "b16cf39e-af5d-5bae-8713-433e9421a9d3",
+      "status": "REVIEW",
+      "setup": [
+        "standing single arm cable lat pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 89
+    },
+    {
+      "id": "56c31e54-9aec-5e68-a6a7-ef567a666a36",
+      "status": "REVIEW",
+      "setup": [
+        "supine dumbbell scapular protraction",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 258
+    },
+    {
+      "id": "36a1c0b4-8a95-5452-b873-1255e8b545db",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest nordic hamstring curl",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+        ]
+      ],
+      "rawCue": true,
+      "n": 120
+    },
+    {
+      "id": "9257d401-55b5-56c6-854e-fa792f86b857",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest ring dip",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 279
+    },
+    {
+      "id": "fedad881-86d9-59a8-b93c-08f30f24fd5e",
+      "status": "REVIEW",
+      "setup": [
+        "ab wheel rollout",
+        "BODY_WEIGHT",
+        null,
+        [
+          "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+        ]
+      ],
+      "rawCue": false,
+      "n": 132
+    },
+    {
+      "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+      "status": "REVIEW",
+      "setup": [
+        "barbell hip thrust",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 332
+    },
+    {
+      "id": "fc061f5c-8d8c-5187-b3d0-7d94c877a9d7",
+      "status": "REVIEW",
+      "setup": [
+        "barbell power clean",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 47
+    },
+    {
+      "id": "5b51f9d2-ee48-5b95-9588-39c0ea3b823f",
+      "status": "REVIEW",
+      "setup": [
+        "barbell reverse curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 100
+    },
+    {
+      "id": "683216a5-72dd-5200-9fb9-8e0ece4b969d",
+      "status": "REVIEW",
+      "setup": [
+        "barbell romanian deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 327
+    },
+    {
+      "id": "063b29f4-cdb0-510a-8d2c-3d484d3c53be",
+      "status": "REVIEW",
+      "setup": [
+        "barbell shrug",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 2
+    },
+    {
+      "id": "c4872df0-0c6c-5cc5-aec8-4c6c0eb5d88c",
+      "status": "REVIEW",
+      "setup": [
+        "barbell split squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 240
+    },
+    {
+      "id": "c9773f5d-1a36-5570-840f-66c316bc6742",
+      "status": "REVIEW",
+      "setup": [
+        "barbell stiff legged deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 271
+    },
+    {
+      "id": "a10b4ab0-b575-5da6-967f-ebbc922689d1",
+      "status": "REVIEW",
+      "setup": [
+        "bench dip",
+        "BODY_WEIGHT",
+        null,
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 357
+    },
+    {
+      "id": "6185f6f0-4204-5a00-b8b5-1ffaef2e123e",
+      "status": "REVIEW",
+      "setup": [
+        "bulgarian split squat",
+        "BODY_WEIGHT",
+        null,
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 368
+    },
+    {
+      "id": "ede0d4b6-fe4c-5661-a8c6-8162b4630cbe",
+      "status": "REVIEW",
+      "setup": [
+        "cable pallof press",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 352
+    },
+    {
+      "id": "c547ede2-5422-5b85-a2cd-5702104c6c49",
+      "status": "REVIEW",
+      "setup": [
+        "cable rope pushdown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 41
+    },
+    {
+      "id": "18a304e8-5ccb-54bc-a43a-a93924ebffb7",
+      "status": "REVIEW",
+      "setup": [
+        "cable straight arm pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 244
+    },
+    {
+      "id": "336e1e9f-e6fd-5ec2-b9cf-afe06b7957b0",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell bench press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 214
+    },
+    {
+      "id": "9d6bcd5d-220f-561d-b6a5-acb6392b88a5",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell calf raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 114
+    },
+    {
+      "id": "514d2978-a4fe-5177-ace8-244b0a5bc734",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell deadlift",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 337
+    },
+    {
+      "id": "c9340178-3df2-52d1-b25e-8ee148563e48",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell floor fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 280
+    },
+    {
+      "id": "5d79b519-7a68-50cb-8775-9147ac8f23bb",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell hip thrust",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 64
+    },
+    {
+      "id": "bd6a937c-edf5-567e-93be-841cdcbfda8d",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell push press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 36
+    },
+    {
+      "id": "f6947aa4-b4d6-5494-9457-56433b328812",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell reverse lunge",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 97
+    },
+    {
+      "id": "2458d512-6bbf-5e83-bcf9-745c9ba5735d",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell romanian deadlift",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 242
+    },
+    {
+      "id": "26641c20-3c79-5245-9fe9-a18d66ef59eb",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell split squat",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 46
+    },
+    {
+      "id": "acb25b57-c353-538b-b93c-567ed5becd99",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell squat to curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 358
+    },
+    {
+      "id": "81019e30-29c9-50aa-9e74-12e78dc03476",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell suitcase squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 252
+    },
+    {
+      "id": "be0799e4-9f8a-5d5f-b53d-a788ca0dd429",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell turkish get up",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 196
+    },
+    {
+      "id": "ede3e5fd-4c4b-5298-9fff-5514c1fdd563",
+      "status": "REVIEW",
+      "setup": [
+        "goblet squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 218
+    },
+    {
+      "id": "cb0c835f-bed6-5a67-a1a0-a8595052ebbc",
+      "status": "REVIEW",
+      "setup": [
+        "hanging l sit",
+        "COUNTDOWN",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 293
+    },
+    {
+      "id": "ba9bde07-8fb0-5831-a2bf-6b71d58d16ab",
+      "status": "REVIEW",
+      "setup": [
+        "hanging leg curl hold on rings",
+        "COUNTDOWN",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 296
+    },
+    {
+      "id": "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043",
+      "status": "REVIEW",
+      "setup": [
+        "hanging leg raise",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 144
+    },
+    {
+      "id": "c43df18d-b03e-5c4c-8554-c720c7b2ae19",
+      "status": "REVIEW",
+      "setup": [
+        "nordic hamstring curl",
+        "BODY_WEIGHT",
+        null,
+        [
+          "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+        ]
+      ],
+      "rawCue": false,
+      "n": 105
+    },
+    {
+      "id": "4c8724ee-208f-59ae-ac28-a6851f91a91e",
+      "status": "REVIEW",
+      "setup": [
+        "prone incline dumbbell reverse fly",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 305
+    },
+    {
+      "id": "c72c89b9-6f30-538b-9b08-2fc16acfbb37",
+      "status": "REVIEW",
+      "setup": [
+        "ring pull up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 281
+    },
+    {
+      "id": "320ec842-d7a6-53f4-b00f-9b83554884d4",
+      "status": "REVIEW",
+      "setup": [
+        "seated incline bench single arm cable serratus punch",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 221
+    },
+    {
+      "id": "98f0d53e-4c6e-5154-9750-41372ec215a5",
+      "status": "REVIEW",
+      "setup": [
+        "seated incline dumbbell overhead triceps extension",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 79
+    },
+    {
+      "id": "f8533db6-1c55-5ccd-b553-a84a1570466c",
+      "status": "REVIEW",
+      "setup": [
+        "seated single arm dumbbell lateral raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 119
+    },
+    {
+      "id": "565ce126-153e-5fa9-920c-305b8210d4c4",
+      "status": "REVIEW",
+      "setup": [
+        "seated single arm dumbbell palms up wrist curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 207
+    },
+    {
+      "id": "a41f25f8-0328-544d-b568-524e3acd5624",
+      "status": "REVIEW",
+      "setup": [
+        "single arm cable scapular retraction",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 255
+    },
+    {
+      "id": "75ae2524-1d4f-5bd6-9028-5c996aa78c9d",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell bench press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 40
+    },
+    {
+      "id": "4a7f0ff4-9819-5584-8c90-6a99e979d8b5",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell floor press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 292
+    },
+    {
+      "id": "692f7e72-497c-57cb-baee-dc85c351e646",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell bulgarian split squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 212
+    },
+    {
+      "id": "800844b9-34df-5381-b5de-c77112f08ea0",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell lateral lunge",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 180
+    },
+    {
+      "id": "f7907253-1e40-53ac-910e-4911795f81e9",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell reverse lunge",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 288
+    },
+    {
+      "id": "290865db-3ee9-52d5-997a-3c9a90310f30",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell romanian deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 250
+    },
+    {
+      "id": "cb839e99-10d5-5853-9e22-86f896f67cd0",
+      "status": "REVIEW",
+      "setup": [
+        "standing single arm cable chest press",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 186
+    },
+    {
+      "id": "c1b310cf-94d1-5f24-98c8-63b9f650368a",
+      "status": "REVIEW",
+      "setup": [
+        "standing single arm cable trunk rotation",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 44
+    },
+    {
+      "id": "dfad5b40-9a54-5a3e-88cf-d1c1b765c824",
+      "status": "REVIEW",
+      "setup": [
+        "standing single arm high to low cable chest press",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 7
+    },
+    {
+      "id": "a6566abc-2ff7-5a08-9479-9b45abd240ec",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest good morning",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 14
+    },
+    {
+      "id": "8e10c4dd-12dc-56a6-8dcc-45a3ee44109d",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest kneeling good morning",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+        ]
+      ],
+      "rawCue": false,
+      "n": 67
+    },
+    {
+      "id": "da57e98f-b00c-555f-8c1c-c5261b7a8a46",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest pull up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 59
+    },
+    {
+      "id": "b5da15c0-a175-52dc-a9e7-b0940fde64a5",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest reverse lunge",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 197
+    },
+    {
+      "id": "227b3769-802f-5b48-a5a9-8e22d59acf1f",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest ring row",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 339
+    },
+    {
+      "id": "dff65451-2e8a-5575-b552-0530a3776a97",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest split squat",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 298
+    },
+    {
+      "id": "281d6d1d-b191-564c-b88e-1d23a8ca523a",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest walk",
+        "COUNTUP",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 20
+    },
+    {
+      "id": "a3f60761-0a7d-5a88-bce4-20046e4d279f",
+      "status": "EARLY",
+      "setup": [
+        "seated barbell overhead press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 322
+    }
+  ],
+  "replay": [
+    {
+      "id": "8f3774f8-b14b-585a-a4cd-920525380030",
+      "status": "PASS",
+      "setup": [
+        "ab wheel plank",
+        "COUNTDOWN",
+        null,
+        [
+          "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+        ]
+      ],
+      "rawCue": false,
+      "n": 143
+    },
+    {
+      "id": "fedad881-86d9-59a8-b93c-08f30f24fd5e",
+      "status": "PASS",
+      "setup": [
+        "ab wheel rollout",
+        "BODY_WEIGHT",
+        null,
+        [
+          "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+        ]
+      ],
+      "rawCue": false,
+      "n": 132
+    },
+    {
+      "id": "9824bb25-4674-5fb4-a449-3b5ff017d71c",
+      "status": "PASS",
+      "setup": [
+        "barbell back squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 178
+    },
+    {
+      "id": "0ffdcdcf-105f-5be3-8417-dda4be01aae9",
+      "status": "REVIEW",
+      "setup": [
+        "barbell bench press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 169
+    },
+    {
+      "id": "d48ece7b-9e5e-56a0-bd18-85d6cb2a2922",
+      "status": "PASS",
+      "setup": [
+        "barbell bent over row",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 35
+    },
+    {
+      "id": "801e38c5-376c-54f9-a510-3e7607238596",
+      "status": "REVIEW",
+      "setup": [
+        "barbell clean",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 113
+    },
+    {
+      "id": "dfda3127-187a-577b-a5d2-b81c502e27e0",
+      "status": "PASS",
+      "setup": [
+        "barbell close grip bench press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 359
+    },
+    {
+      "id": "c4ac43d8-9867-598c-9445-19afaedf8abe",
+      "status": "PASS",
+      "setup": [
+        "barbell curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 205
+    },
+    {
+      "id": "c14f555b-4288-57f2-8ea9-d680a20a15e5",
+      "status": "REVIEW",
+      "setup": [
+        "barbell deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 174
+    },
+    {
+      "id": "4a67e826-043c-5a28-8956-371e1ccd54e2",
+      "status": "REVIEW",
+      "setup": [
+        "barbell floor press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 354
+    },
+    {
+      "id": "57dacaf8-a2b4-59cf-98be-74044bf49ad4",
+      "status": "PASS",
+      "setup": [
+        "barbell front raise",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 109
+    },
+    {
+      "id": "b1f7d581-a559-515b-99a2-0b8259ceaad8",
+      "status": "PASS",
+      "setup": [
+        "barbell front squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 24
+    },
+    {
+      "id": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+      "status": "PASS",
+      "setup": [
+        "barbell glute bridge",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 86
+    },
+    {
+      "id": "f81fe880-37cb-59bd-ad8e-42130833e0a4",
+      "status": "PASS",
+      "setup": [
+        "barbell good morning",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 272
+    },
+    {
+      "id": "d94dec53-3a06-5492-8d32-5e1fc0e72e3e",
+      "status": "REVIEW",
+      "setup": [
+        "barbell hack squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 294
+    },
+    {
+      "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+      "status": "REVIEW",
+      "setup": [
+        "barbell hip thrust",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 332
+    },
+    {
+      "id": "6cb04e62-d3f1-593c-b1b6-b01daefd6086",
+      "status": "PASS",
+      "setup": [
+        "barbell overhead press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 185
+    },
+    {
+      "id": "f3f348ec-c800-5fb6-beb9-6f2d1173ebeb",
+      "status": "PASS",
+      "setup": [
+        "barbell overhead triceps extension",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 156
+    },
+    {
+      "id": "43876a73-3e7e-5455-babe-3067ae11ca86",
+      "status": "REVIEW",
+      "setup": [
+        "barbell pendlay row",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 129
+    },
+    {
+      "id": "fc061f5c-8d8c-5187-b3d0-7d94c877a9d7",
+      "status": "REVIEW",
+      "setup": [
+        "barbell power clean",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 47
+    },
+    {
+      "id": "5b51f9d2-ee48-5b95-9588-39c0ea3b823f",
+      "status": "REVIEW",
+      "setup": [
+        "barbell reverse curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 100
+    },
+    {
+      "id": "4e58364e-a57f-574b-a292-3222774c5fc7",
+      "status": "PASS",
+      "setup": [
+        "barbell reverse lunge",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 208
+    },
+    {
+      "id": "683216a5-72dd-5200-9fb9-8e0ece4b969d",
+      "status": "PASS",
+      "setup": [
+        "barbell romanian deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 327
+    },
+    {
+      "id": "063b29f4-cdb0-510a-8d2c-3d484d3c53be",
+      "status": "PASS",
+      "setup": [
+        "barbell shrug",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 2
+    },
+    {
+      "id": "5927d32e-0c83-5b18-be18-a1bf9e410daf",
+      "status": "PASS",
+      "setup": [
+        "barbell skull crusher",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 177
+    },
+    {
+      "id": "c4872df0-0c6c-5cc5-aec8-4c6c0eb5d88c",
+      "status": "REVIEW",
+      "setup": [
+        "barbell split squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 240
+    },
+    {
+      "id": "bc095e45-b949-57d3-aa8d-b3235a575ff1",
+      "status": "PASS",
+      "setup": [
+        "barbell standing calf raise",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 170
+    },
+    {
+      "id": "c9773f5d-1a36-5570-840f-66c316bc6742",
+      "status": "REVIEW",
+      "setup": [
+        "barbell stiff legged deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 271
+    },
+    {
+      "id": "f895cb71-9ebf-5248-a186-a484fa087f9d",
+      "status": "PASS",
+      "setup": [
+        "barbell sumo deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 75
+    },
+    {
+      "id": "9425385b-a1fe-57d3-b108-203dbc9491b5",
+      "status": "PASS",
+      "setup": [
+        "barbell z press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 264
+    },
+    {
+      "id": "a10b4ab0-b575-5da6-967f-ebbc922689d1",
+      "status": "REVIEW",
+      "setup": [
+        "bench dip",
+        "BODY_WEIGHT",
+        null,
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 357
+    },
+    {
+      "id": "885e2ff5-a3ed-54b9-bfae-c17526d90e3e",
+      "status": "PASS",
+      "setup": [
+        "bent over dumbbell scapular retraction",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 249
+    },
+    {
+      "id": "6185f6f0-4204-5a00-b8b5-1ffaef2e123e",
+      "status": "PASS",
+      "setup": [
+        "bulgarian split squat",
+        "BODY_WEIGHT",
+        null,
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 368
+    },
+    {
+      "id": "fe87940d-089b-522a-a1a7-f79adea03b9c",
+      "status": "PASS",
+      "setup": [
+        "cable crunch",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 287
+    },
+    {
+      "id": "63ff6397-3750-51e6-aee1-014ab41176f4",
+      "status": "PASS",
+      "setup": [
+        "cable face pull",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 21
+    },
+    {
+      "id": "ede0d4b6-fe4c-5661-a8c6-8162b4630cbe",
+      "status": "PASS",
+      "setup": [
+        "cable pallof press",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 352
+    },
+    {
+      "id": "c547ede2-5422-5b85-a2cd-5702104c6c49",
+      "status": "PASS",
+      "setup": [
+        "cable rope pushdown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 41
+    },
+    {
+      "id": "18a304e8-5ccb-54bc-a43a-a93924ebffb7",
+      "status": "PASS",
+      "setup": [
+        "cable straight arm pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 244
+    },
+    {
+      "id": "c4ec5a7d-2fee-5283-8eae-efe11f63262b",
+      "status": "PASS",
+      "setup": [
+        "chin up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 283
+    },
+    {
+      "id": "336e1e9f-e6fd-5ec2-b9cf-afe06b7957b0",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell bench press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 214
+    },
+    {
+      "id": "7e03eeda-b1f3-581a-be7b-3dc632bcf6c6",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell bent over row",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 238
+    },
+    {
+      "id": "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+      "status": "PASS",
+      "setup": [
+        "dumbbell biceps curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 318
+    },
+    {
+      "id": "ae05c2d9-8bf3-550d-9360-a7242e3a22eb",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell bulgarian split squat",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 49
+    },
+    {
+      "id": "9d6bcd5d-220f-561d-b6a5-acb6392b88a5",
+      "status": "PASS",
+      "setup": [
+        "dumbbell calf raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 114
+    },
+    {
+      "id": "8ff8191a-6612-50ce-b56b-f246cee5adeb",
+      "status": "PASS",
+      "setup": [
+        "dumbbell curl to overhead press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 160
+    },
+    {
+      "id": "514d2978-a4fe-5177-ace8-244b0a5bc734",
+      "status": "PASS",
+      "setup": [
+        "dumbbell deadlift",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 337
+    },
+    {
+      "id": "c37cc38b-5299-570c-9ffa-d2caa3021be9",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell farmer s walk",
+        "COUNTUP",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 326
+    },
+    {
+      "id": "c9340178-3df2-52d1-b25e-8ee148563e48",
+      "status": "PASS",
+      "setup": [
+        "dumbbell floor fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 280
+    },
+    {
+      "id": "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+      "status": "PASS",
+      "setup": [
+        "dumbbell floor press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 275
+    },
+    {
+      "id": "e748a3ed-02ae-5bd5-8a44-85f8be69f68c",
+      "status": "PASS",
+      "setup": [
+        "dumbbell fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 336
+    },
+    {
+      "id": "efa72a97-f7aa-5b2c-9232-3d966ecee67e",
+      "status": "PASS",
+      "setup": [
+        "dumbbell front raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 127
+    },
+    {
+      "id": "096eeeaa-50ce-574c-a1d5-45e0b89bb5a6",
+      "status": "PASS",
+      "setup": [
+        "dumbbell front squat",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 118
+    },
+    {
+      "id": "7d17ea69-484c-5e1a-8951-7628051f028a",
+      "status": "PASS",
+      "setup": [
+        "dumbbell hammer curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 319
+    },
+    {
+      "id": "5d79b519-7a68-50cb-8775-9147ac8f23bb",
+      "status": "REJECT",
+      "setup": [
+        "dumbbell hip thrust",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 64
+    },
+    {
+      "id": "2fc73dcd-2b09-5fad-b474-9814087b0870",
+      "status": "PASS",
+      "setup": [
+        "dumbbell incline curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 1
+    },
+    {
+      "id": "b95b909b-21e6-5407-b9be-6f0ce8d5c306",
+      "status": "PASS",
+      "setup": [
+        "dumbbell incline fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 66
+    },
+    {
+      "id": "eb394730-6df7-5cd4-ad18-f69ade45bbbc",
+      "status": "PASS",
+      "setup": [
+        "dumbbell incline row",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 34
+    },
+    {
+      "id": "8d1eb1d6-9acc-564f-bfb9-7c9e918ab3d0",
+      "status": "PASS",
+      "setup": [
+        "dumbbell lateral lunge",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 219
+    },
+    {
+      "id": "e79641ae-0dfa-556f-a86f-c6b0ccc98891",
+      "status": "PASS",
+      "setup": [
+        "dumbbell lateral raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 70
+    },
+    {
+      "id": "4c2a8ef5-2ffd-5140-a384-58016c830edc",
+      "status": "PASS",
+      "setup": [
+        "dumbbell overhead triceps extension",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 102
+    },
+    {
+      "id": "a5532c5d-3c0f-56aa-965f-b25fe14d977f",
+      "status": "PASS",
+      "setup": [
+        "dumbbell prone bench row",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 135
+    },
+    {
+      "id": "b9924762-cef6-52a3-8ec9-051517076edc",
+      "status": "PASS",
+      "setup": [
+        "dumbbell pullover",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 106
+    },
+    {
+      "id": "bd6a937c-edf5-567e-93be-841cdcbfda8d",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell push press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 36
+    },
+    {
+      "id": "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45",
+      "status": "PASS",
+      "setup": [
+        "dumbbell rear delt fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 140
+    },
+    {
+      "id": "419bdf0d-cdd6-5a19-814f-1834ba66bc59",
+      "status": "PASS",
+      "setup": [
+        "dumbbell reverse curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 57
+    },
+    {
+      "id": "f6947aa4-b4d6-5494-9457-56433b328812",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell reverse lunge",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 97
+    },
+    {
+      "id": "2458d512-6bbf-5e83-bcf9-745c9ba5735d",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell romanian deadlift",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 242
+    },
+    {
+      "id": "3d291227-2b73-5cbd-bc25-facf9814049d",
+      "status": "PASS",
+      "setup": [
+        "dumbbell romanian deadlift to biceps curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 101
+    },
+    {
+      "id": "853602ed-f15b-5bb8-8743-3d48f8382516",
+      "status": "PASS",
+      "setup": [
+        "dumbbell romanian deadlift to shrug",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 92
+    },
+    {
+      "id": "8600a516-939d-553b-8af2-19ee6d9ca23f",
+      "status": "PASS",
+      "setup": [
+        "dumbbell shrug",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 81
+    },
+    {
+      "id": "a9291cac-2f94-543e-ade2-b12897c5c1e2",
+      "status": "PASS",
+      "setup": [
+        "dumbbell side bend",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 94
+    },
+    {
+      "id": "9b615e89-2c78-59e7-b465-19786e1cfc5a",
+      "status": "PASS",
+      "setup": [
+        "dumbbell skull crusher",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 190
+    },
+    {
+      "id": "26641c20-3c79-5245-9fe9-a18d66ef59eb",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell split squat",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 46
+    },
+    {
+      "id": "1d96cf74-0224-5edb-a624-19bd372a4e74",
+      "status": "PASS",
+      "setup": [
+        "dumbbell split squat to overhead press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 25
+    },
+    {
+      "id": "acb25b57-c353-538b-b93c-567ed5becd99",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell squat to curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 358
+    },
+    {
+      "id": "81019e30-29c9-50aa-9e74-12e78dc03476",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell suitcase squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 252
+    },
+    {
+      "id": "e4d4305d-c2f0-507c-aa71-d0c2fa2e8b5a",
+      "status": "PASS",
+      "setup": [
+        "dumbbell thruster",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 320
+    },
+    {
+      "id": "be0799e4-9f8a-5d5f-b53d-a788ca0dd429",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell turkish get up",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 196
+    },
+    {
+      "id": "0e282510-7de6-5b44-992c-f7aa4b98a34c",
+      "status": "PASS",
+      "setup": [
+        "dumbbell walking lunge",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 43
+    },
+    {
+      "id": "13403b29-79ba-52c1-9799-e45bf4e108ca",
+      "status": "REVIEW",
+      "setup": [
+        "elevated ring row",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 209
+    },
+    {
+      "id": "ede3e5fd-4c4b-5298-9fff-5514c1fdd563",
+      "status": "PASS",
+      "setup": [
+        "goblet squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 218
+    },
+    {
+      "id": "c02de53b-b400-5b49-8828-c1a9ccaacd46",
+      "status": "PASS",
+      "setup": [
+        "half kneeling right arm cable straight arm pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 72
+    },
+    {
+      "id": "fe15d2d6-639a-536c-ae2c-f3e7ee4f801a",
+      "status": "PASS",
+      "setup": [
+        "half kneeling single arm dumbbell overhead press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 12
+    },
+    {
+      "id": "81383f3d-353e-54dd-8906-c16cdc92d9d1",
+      "status": "PASS",
+      "setup": [
+        "hanging knee raise",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 202
+    },
+    {
+      "id": "cb0c835f-bed6-5a67-a1a0-a8595052ebbc",
+      "status": "PASS",
+      "setup": [
+        "hanging l sit",
+        "COUNTDOWN",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 293
+    },
+    {
+      "id": "ba9bde07-8fb0-5831-a2bf-6b71d58d16ab",
+      "status": "REVIEW",
+      "setup": [
+        "hanging leg curl hold on rings",
+        "COUNTDOWN",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 296
+    },
+    {
+      "id": "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043",
+      "status": "REVIEW",
+      "setup": [
+        "hanging leg raise",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 144
+    },
+    {
+      "id": "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+      "status": "REVIEW",
+      "setup": [
+        "incline barbell bench press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 307
+    },
+    {
+      "id": "af488d28-07d9-587b-babb-3a3c33007802",
+      "status": "PASS",
+      "setup": [
+        "incline bench dumbbell rear delt fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 233
+    },
+    {
+      "id": "0c7a41b4-874e-5da2-b94f-5fe926123eb6",
+      "status": "REVIEW",
+      "setup": [
+        "incline bench single arm cable pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 4
+    },
+    {
+      "id": "2998f5b3-9f08-56a5-b7ed-1dcd5df33f2b",
+      "status": "PASS",
+      "setup": [
+        "incline dumbbell bench press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 274
+    },
+    {
+      "id": "6f0afa8e-9bcd-5c9c-b596-a489e21e82b6",
+      "status": "PASS",
+      "setup": [
+        "incline dumbbell serratus punch",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 90
+    },
+    {
+      "id": "3f44da01-e928-5a61-b7ef-ae515f03ceda",
+      "status": "REVIEW",
+      "setup": [
+        "incline push up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 311
+    },
+    {
+      "id": "2af85c9a-ee11-5fb2-a71f-d7cb8f0de200",
+      "status": "PASS",
+      "setup": [
+        "ipsilateral dumbbell split squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 27
+    },
+    {
+      "id": "f937cbac-c88d-5bf9-b72b-2bc2d086f784",
+      "status": "PASS",
+      "setup": [
+        "kneeling barbell overhead press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 306
+    },
+    {
+      "id": "dbdfe697-8627-5992-9323-c25455d5cc0e",
+      "status": "PASS",
+      "setup": [
+        "kneeling cable pallof hold",
+        "COUNTDOWN",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 151
+    },
+    {
+      "id": "5ae95ac2-c7b0-5f14-a42e-95fc75c28c37",
+      "status": "PASS",
+      "setup": [
+        "kneeling cable rotation to the right",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 110
+    },
+    {
+      "id": "c43df18d-b03e-5c4c-8554-c720c7b2ae19",
+      "status": "REVIEW",
+      "setup": [
+        "nordic hamstring curl",
+        "BODY_WEIGHT",
+        null,
+        [
+          "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+        ]
+      ],
+      "rawCue": false,
+      "n": 105
+    },
+    {
+      "id": "a86b45b2-cf32-518c-b708-ffd509ccf9ff",
+      "status": "PASS",
+      "setup": [
+        "prone dumbbell scapular retraction",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 200
+    },
+    {
+      "id": "4c8724ee-208f-59ae-ac28-a6851f91a91e",
+      "status": "REVIEW",
+      "setup": [
+        "prone incline dumbbell reverse fly",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 305
+    },
+    {
+      "id": "5674631c-b0e8-591d-b766-f3b2a026ed4a",
+      "status": "PASS",
+      "setup": [
+        "prone dumbbell scapular retraction",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 3
+    },
+    {
+      "id": "934815e2-2a2b-5475-baa2-01886d9ff4f6",
+      "status": "REVIEW",
+      "setup": [
+        "pull up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 93
+    },
+    {
+      "id": "88b6cfc0-9da1-514c-b5da-82a41c75cd02",
+      "status": "REVIEW",
+      "setup": [
+        "ring chin up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 341
+    },
+    {
+      "id": "acf15d7e-866a-5a31-8beb-4d5382af6ee2",
+      "status": "REVIEW",
+      "setup": [
+        "ring dip",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 230
+    },
+    {
+      "id": "c72c89b9-6f30-538b-9b08-2fc16acfbb37",
+      "status": "REVIEW",
+      "setup": [
+        "ring pull up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 281
+    },
+    {
+      "id": "7fad1963-47c4-5dd5-a7ef-59de5825d9f4",
+      "status": "PASS",
+      "setup": [
+        "ring push up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 48
+    },
+    {
+      "id": "9582ca0e-b5a4-5118-b365-9bc2343b6fa8",
+      "status": "PASS",
+      "setup": [
+        "ring row",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 350
+    },
+    {
+      "id": "5935470d-b9f3-5745-b092-1b74f7248cc6",
+      "status": "PASS",
+      "setup": [
+        "ring assisted single leg calf raise",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 237
+    },
+    {
+      "id": "0c95e248-c5bd-5c57-b0c4-951a0701b89f",
+      "status": "PASS",
+      "setup": [
+        "ring assisted single leg romanian deadlift",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 225
+    },
+    {
+      "id": "01e914ca-06b4-56e7-9d28-9f6503778c33",
+      "status": "PASS",
+      "setup": [
+        "ring assisted split squat",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 32
+    },
+    {
+      "id": "87ca641a-f3b9-553d-b83b-363eddd7085f",
+      "status": "PASS",
+      "setup": [
+        "ring assisted squat",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 173
+    },
+    {
+      "id": "5f741d31-eb75-5945-81cc-c7b6524620c1",
+      "status": "PASS",
+      "setup": [
+        "seated barbell reverse wrist curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 227
+    },
+    {
+      "id": "d28d0b37-080d-522d-8775-f0f6408a59b6",
+      "status": "PASS",
+      "setup": [
+        "seated barbell wrist curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 15
+    },
+    {
+      "id": "a11f1539-819a-5c86-bdb9-208e219e3430",
+      "status": "PASS",
+      "setup": [
+        "seated dumbbell shoulder press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 158
+    },
+    {
+      "id": "34df76d4-9ed2-5a0d-a8ef-a9f8a0b6e4f9",
+      "status": "PASS",
+      "setup": [
+        "seated incline bench cable rope scapular retraction",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 168
+    },
+    {
+      "id": "c4592f5b-252d-5322-9e3a-c58784216e0b",
+      "status": "PASS",
+      "setup": [
+        "seated incline bench single arm cable fly",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 87
+    },
+    {
+      "id": "320ec842-d7a6-53f4-b00f-9b83554884d4",
+      "status": "PASS",
+      "setup": [
+        "seated incline bench single arm cable serratus punch",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 221
+    },
+    {
+      "id": "98f0d53e-4c6e-5154-9750-41372ec215a5",
+      "status": "PASS",
+      "setup": [
+        "seated incline dumbbell overhead triceps extension",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 79
+    },
+    {
+      "id": "7848cdef-ebd9-5d97-85d3-12f4092d0f0d",
+      "status": "PASS",
+      "setup": [
+        "seated single arm dumbbell front raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 263
+    },
+    {
+      "id": "f8533db6-1c55-5ccd-b553-a84a1570466c",
+      "status": "PASS",
+      "setup": [
+        "seated single arm dumbbell lateral raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 119
+    },
+    {
+      "id": "565ce126-153e-5fa9-920c-305b8210d4c4",
+      "status": "REVIEW",
+      "setup": [
+        "seated single arm dumbbell palms up wrist curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 207
+    },
+    {
+      "id": "5a66d8de-93e2-5f68-90e9-94b34834ec82",
+      "status": "PASS",
+      "setup": [
+        "seated single arm dumbbell reverse wrist curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 194
+    },
+    {
+      "id": "a411a5e4-b535-5ad9-b738-902d23b60ea1",
+      "status": "PASS",
+      "setup": [
+        "seated spin bike cycling",
+        "COUNTUP",
+        "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        []
+      ],
+      "rawCue": false,
+      "n": 157
+    },
+    {
+      "id": "2e158e39-1c7e-5691-8ac2-cf6e8226e304",
+      "status": "PASS",
+      "setup": [
+        "seated two handed dumbbell front raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 179
+    },
+    {
+      "id": "dcc563a8-071c-5394-97ad-1fcc4099b1bd",
+      "status": "PASS",
+      "setup": [
+        "single arm bent over dumbbell reverse fly",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 115
+    },
+    {
+      "id": "f941b4db-ffb8-5694-a81d-c6e73c36fec7",
+      "status": "PASS",
+      "setup": [
+        "single arm cable pallof hold",
+        "COUNTDOWN",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 310
+    },
+    {
+      "id": "8747571c-1848-5e75-a412-9f388f3d0b1e",
+      "status": "REVIEW",
+      "setup": [
+        "single arm cable scapular protraction",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 104
+    },
+    {
+      "id": "a41f25f8-0328-544d-b568-524e3acd5624",
+      "status": "REVIEW",
+      "setup": [
+        "single arm cable scapular retraction",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 255
+    },
+    {
+      "id": "2b2b4846-1577-5c24-91db-57ea6f7d955e",
+      "status": "PASS",
+      "setup": [
+        "single arm cable straight arm pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 189
+    },
+    {
+      "id": "37e37309-5f47-5fb0-897e-9b3740bd9d00",
+      "status": "PASS",
+      "setup": [
+        "single arm cable triceps pushdown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 220
+    },
+    {
+      "id": "75ae2524-1d4f-5bd6-9028-5c996aa78c9d",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell bench press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 40
+    },
+    {
+      "id": "33d1391d-867a-545e-81b2-c7fe57134887",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell bent over row",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 188
+    },
+    {
+      "id": "8de092d3-b561-5728-9d0f-08dabb7a2717",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 99
+    },
+    {
+      "id": "4603c6b4-9b41-559c-9df0-dc50dd1bd9d2",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell curl to overhead press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 51
+    },
+    {
+      "id": "262e0833-4d3a-5ec2-9fc3-d15076b63fa3",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell farmer s carry",
+        "COUNTUP",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 76
+    },
+    {
+      "id": "04852e79-4ba5-5e95-8a08-1d6d5f69d967",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell flat bench fly",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 38
+    },
+    {
+      "id": "4a7f0ff4-9819-5584-8c90-6a99e979d8b5",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell floor press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 292
+    },
+    {
+      "id": "ba5bcb01-c166-543b-a7a3-17fb9822e281",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell hammer curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 96
+    },
+    {
+      "id": "4e4b47fd-894e-587d-b9d7-a6851f5945c6",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell overhead press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 308
+    },
+    {
+      "id": "f0c3410e-a83b-5282-959b-d2598be32659",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell romanian deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 195
+    },
+    {
+      "id": "1cf9173d-60ef-56a1-af5c-d4da9a6b0c4e",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell romanian deadlift to curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 360
+    },
+    {
+      "id": "6eeb435d-fa46-56d4-bdeb-46bf722e7880",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell romanian deadlift to shrug",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 299
+    },
+    {
+      "id": "0de708c2-fdc6-582a-9f31-799c929a966d",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell row",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 335
+    },
+    {
+      "id": "11a1e216-dd60-5255-bf87-6986cca2569c",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell serratus punch",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 98
+    },
+    {
+      "id": "1469c32c-f7dc-5210-9084-9611e19e6095",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell shrug",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 23
+    },
+    {
+      "id": "822b8bea-7e36-5e55-9b4c-3a8200e084af",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell split squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 226
+    },
+    {
+      "id": "75868679-7db3-5bdb-883a-400be2cd5220",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell thruster",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 344
+    },
+    {
+      "id": "3872c112-40cb-56da-aa4c-5230e7b47a0f",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell triceps kickback",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 356
+    },
+    {
+      "id": "b7833c17-b91f-534d-967c-95d587b88215",
+      "status": "PASS",
+      "setup": [
+        "single arm incline dumbbell bench press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 28
+    },
+    {
+      "id": "d9d1841e-72c4-56d9-bcdd-6326395231f5",
+      "status": "PASS",
+      "setup": [
+        "single arm incline dumbbell fly",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 234
+    },
+    {
+      "id": "7f45be32-a80a-582e-8e48-99010980be0f",
+      "status": "PASS",
+      "setup": [
+        "single arm seated cable lat pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 142
+    },
+    {
+      "id": "692f7e72-497c-57cb-baee-dc85c351e646",
+      "status": "PASS",
+      "setup": [
+        "dumbbell bulgarian split squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 212
+    },
+    {
+      "id": "63c820a9-2e6f-5ea0-8428-9343245a27e2",
+      "status": "PASS",
+      "setup": [
+        "dumbbell deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 343
+    },
+    {
+      "id": "ba923bdf-7782-5410-b3bf-faa6f9729dc6",
+      "status": "PASS",
+      "setup": [
+        "dumbbell front raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 30
+    },
+    {
+      "id": "86878d4d-9a7e-57ee-bf02-8b1d13ed8d46",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell hip thrust",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 128
+    },
+    {
+      "id": "800844b9-34df-5381-b5de-c77112f08ea0",
+      "status": "PASS",
+      "setup": [
+        "dumbbell lateral lunge",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 180
+    },
+    {
+      "id": "7b8c12d7-4fee-5ec0-90ff-40dd1f95a791",
+      "status": "PASS",
+      "setup": [
+        "dumbbell lateral raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 284
+    },
+    {
+      "id": "f7907253-1e40-53ac-910e-4911795f81e9",
+      "status": "PASS",
+      "setup": [
+        "dumbbell reverse lunge",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 288
+    },
+    {
+      "id": "290865db-3ee9-52d5-997a-3c9a90310f30",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell romanian deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 250
+    },
+    {
+      "id": "5efc5431-2ba9-50de-a63e-1414783c76e2",
+      "status": "PASS",
+      "setup": [
+        "dumbbell shrug",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 268
+    },
+    {
+      "id": "a26bced5-9bf3-5beb-9e6e-c56ef09e39d2",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell split squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 277
+    },
+    {
+      "id": "e0e3776a-9f28-5bde-aa15-0f612944da40",
+      "status": "PASS",
+      "setup": [
+        "single leg dumbbell calf raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 162
+    },
+    {
+      "id": "ff0cc0f0-383f-500d-b4d9-06a47427d55c",
+      "status": "PASS",
+      "setup": [
+        "single leg dumbbell romanian deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 261
+    },
+    {
+      "id": "885b08a6-6311-5c04-8252-1ca58c1014cd",
+      "status": "PASS",
+      "setup": [
+        "single leg dumbbell calf raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 260
+    },
+    {
+      "id": "83b21050-0130-5eeb-b6fa-3846a7b04245",
+      "status": "PASS",
+      "setup": [
+        "standing cable trunk rotation",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 235
+    },
+    {
+      "id": "7a7c2f49-599b-5419-b3d9-82bd211ad667",
+      "status": "PASS",
+      "setup": [
+        "standing calf raise with one hand ring support",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 216
+    },
+    {
+      "id": "a319e5c1-8585-572e-93cc-d76c195133a4",
+      "status": "PASS",
+      "setup": [
+        "standing dumbbell calf raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 181
+    },
+    {
+      "id": "4ec16e86-c0ab-5fcf-803a-d2b068593340",
+      "status": "PASS",
+      "setup": [
+        "standing dumbbell overhead press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 269
+    },
+    {
+      "id": "3f7d86f9-eaf9-5c16-8c9e-03216116fa8d",
+      "status": "PASS",
+      "setup": [
+        "standing dumbbell palms up wrist curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 297
+    },
+    {
+      "id": "cc6b9f2c-27f7-5249-a8dc-73df82087fc8",
+      "status": "PASS",
+      "setup": [
+        "standing dumbbell wrist extension",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 349
+    },
+    {
+      "id": "f9075a64-2b87-57ce-958e-f3acf96a5d35",
+      "status": "PASS",
+      "setup": [
+        "standing overhead dumbbell triceps extension",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 6
+    },
+    {
+      "id": "ffa2bf56-5049-54fb-b1c7-75b362aa7ea1",
+      "status": "REVIEW",
+      "setup": [
+        "standing single arm cable chest fly",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 107
+    },
+    {
+      "id": "cb839e99-10d5-5853-9e22-86f896f67cd0",
+      "status": "PASS",
+      "setup": [
+        "standing single arm cable chest press",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 186
+    },
+    {
+      "id": "b16cf39e-af5d-5bae-8713-433e9421a9d3",
+      "status": "REVIEW",
+      "setup": [
+        "standing single arm cable lat pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 121
+    },
+    {
+      "id": "72d03cfb-73e0-5e2c-af43-e4bd42409d09",
+      "status": "PASS",
+      "setup": [
+        "standing single arm cable reverse fly",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 29
+    },
+    {
+      "id": "90f54e69-612a-5ff2-a767-5a5679cced84",
+      "status": "PASS",
+      "setup": [
+        "standing single arm cable row",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 345
+    },
+    {
+      "id": "c1b310cf-94d1-5f24-98c8-63b9f650368a",
+      "status": "PASS",
+      "setup": [
+        "standing single arm cable trunk rotation",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 44
+    },
+    {
+      "id": "7a677d39-f4d3-55a9-9de3-4360201c0036",
+      "status": "PASS",
+      "setup": [
+        "standing single arm dumbbell overhead triceps extension",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 331
+    },
+    {
+      "id": "dfad5b40-9a54-5a3e-88cf-d1c1b765c824",
+      "status": "REVIEW",
+      "setup": [
+        "standing single arm high to low cable chest press",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": true,
+      "n": 7
+    },
+    {
+      "id": "5ac24960-513a-5f58-9856-68fb00d2b62e",
+      "status": "PASS",
+      "setup": [
+        "standing single arm high to low cable row",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 88
+    },
+    {
+      "id": "9e5377f6-a4b4-54df-8aba-79dc22adb477",
+      "status": "PASS",
+      "setup": [
+        "straight arm pull up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 192
+    },
+    {
+      "id": "56c31e54-9aec-5e68-a6a7-ef567a666a36",
+      "status": "REVIEW",
+      "setup": [
+        "supine dumbbell scapular protraction",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 258
+    },
+    {
+      "id": "472fb2b1-344c-51bf-8045-d5fb21070416",
+      "status": "PASS",
+      "setup": [
+        "two handed bent over dumbbell row",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 245
+    },
+    {
+      "id": "c9ef19e2-a1cc-5436-87d9-3c088f7952fe",
+      "status": "REVIEW",
+      "setup": [
+        "two handed dumbbell bench press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": true,
+      "n": 243
+    },
+    {
+      "id": "5899d1dd-fc16-53ec-88b4-4127f86902d8",
+      "status": "PASS",
+      "setup": [
+        "weighted vest ab wheel plank",
+        "COUNTDOWN",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+        ]
+      ],
+      "rawCue": false,
+      "n": 165
+    },
+    {
+      "id": "a6566abc-2ff7-5a08-9479-9b45abd240ec",
+      "status": "PASS",
+      "setup": [
+        "weighted vest good morning",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 14
+    },
+    {
+      "id": "df397a68-57bf-5b8d-b17b-a8604c52b78b",
+      "status": "PASS",
+      "setup": [
+        "weighted vest high plank with feet in rings",
+        "COUNTDOWN",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 312
+    },
+    {
+      "id": "8c0b164a-08fb-5e48-bc22-19f86bb74bcf",
+      "status": "PASS",
+      "setup": [
+        "weighted vest incline plank",
+        "COUNTDOWN",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 137
+    },
+    {
+      "id": "8e10c4dd-12dc-56a6-8dcc-45a3ee44109d",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest kneeling good morning",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+        ]
+      ],
+      "rawCue": false,
+      "n": 67
+    },
+    {
+      "id": "36a1c0b4-8a95-5452-b873-1255e8b545db",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest nordic hamstring curl",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+        ]
+      ],
+      "rawCue": false,
+      "n": 120
+    },
+    {
+      "id": "da57e98f-b00c-555f-8c1c-c5261b7a8a46",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest pull up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 59
+    },
+    {
+      "id": "36c06cff-959b-5345-a2ee-5e77479b267e",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest push up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 10
+    },
+    {
+      "id": "b5da15c0-a175-52dc-a9e7-b0940fde64a5",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest reverse lunge",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 197
+    },
+    {
+      "id": "9257d401-55b5-56c6-854e-fa792f86b857",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest ring dip",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 279
+    },
+    {
+      "id": "7d40e02e-595f-5bab-a603-191ea85cf7b2",
+      "status": "PASS",
+      "setup": [
+        "weighted vest ring pull up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 325
+    },
+    {
+      "id": "357931a5-0add-5b8c-9fdc-442185c4a766",
+      "status": "PASS",
+      "setup": [
+        "weighted vest ring push up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 183
+    },
+    {
+      "id": "227b3769-802f-5b48-a5a9-8e22d59acf1f",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest ring row",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 339
+    },
+    {
+      "id": "b5189a83-5734-588a-bd4b-29b268b62c2e",
+      "status": "PASS",
+      "setup": [
+        "weighted vest ring straight arm pull up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 163
+    },
+    {
+      "id": "052d0fa6-50bb-5dc4-98f3-267d587665f8",
+      "status": "PASS",
+      "setup": [
+        "weighted vest single leg romanian deadlift",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 286
+    },
+    {
+      "id": "dff65451-2e8a-5575-b552-0530a3776a97",
+      "status": "PASS",
+      "setup": [
+        "weighted vest split squat",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 298
+    },
+    {
+      "id": "22d617dc-4e37-510a-b356-6f0017b880c0",
+      "status": "PASS",
+      "setup": [
+        "weighted vest squat",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 112
+    },
+    {
+      "id": "00639b23-bbf1-5c75-99f3-e1f0f723a8d7",
+      "status": "PASS",
+      "setup": [
+        "weighted vest standing calf raise",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 53
+    },
+    {
+      "id": "3a98fab7-ae36-59d0-82fb-f7124f5f4109",
+      "status": "PASS",
+      "setup": [
+        "weighted vest straight arm pull up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 108
+    },
+    {
+      "id": "281d6d1d-b191-564c-b88e-1d23a8ca523a",
+      "status": "PASS",
+      "setup": [
+        "weighted vest walk",
+        "COUNTUP",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 20
+    },
+    {
+      "id": "a3f60761-0a7d-5a88-bce4-20046e4d279f",
+      "status": "EARLY",
+      "setup": [
+        "seated barbell overhead press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 322
+    }
+  ],
+  "cold": [
+    {
+      "id": "5a3c600f-c999-55d6-84b5-752d6578a3a4",
+      "status": "PASS",
+      "setup": [
+        "barbell back squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 340
+    },
+    {
+      "id": "3ef8d9f3-3fb0-54b6-acf5-2421413d01b6",
+      "status": "PASS",
+      "setup": [
+        "barbell bent over row",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 253
+    },
+    {
+      "id": "bee658cf-bfbd-5e54-982f-df4b21d4ca1d",
+      "status": "PASS",
+      "setup": [
+        "barbell curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 55
+    },
+    {
+      "id": "57dacaf8-a2b4-59cf-98be-74044bf49ad4",
+      "status": "PASS",
+      "setup": [
+        "barbell front raise",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 109
+    },
+    {
+      "id": "3587afed-8596-5d3e-8b1d-ec9bb3bbddbb",
+      "status": "PASS",
+      "setup": [
+        "barbell front squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 123
+    },
+    {
+      "id": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+      "status": "PASS",
+      "setup": [
+        "barbell glute bridge",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 130
+    },
+    {
+      "id": "998c5861-389f-5531-8d0b-8dc7ecf7c489",
+      "status": "PASS",
+      "setup": [
+        "barbell good morning",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 348
+    },
+    {
+      "id": "e1db9991-1948-5a20-acfd-3c946d844ad1",
+      "status": "PASS",
+      "setup": [
+        "barbell overhead triceps extension",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 91
+    },
+    {
+      "id": "d71151b5-e7fa-5317-95b8-a8d8c8fc081b",
+      "status": "PASS",
+      "setup": [
+        "barbell reverse curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 117
+    },
+    {
+      "id": "04ef9614-6cde-53cf-b777-08143d664579",
+      "status": "PASS",
+      "setup": [
+        "barbell reverse lunge",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 256
+    },
+    {
+      "id": "a0b73509-3da9-57c4-bb5d-99309cefbb48",
+      "status": "PASS",
+      "setup": [
+        "barbell romanian deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 367
+    },
+    {
+      "id": "78e6adf7-bc1a-59d1-9811-7dad4fd39021",
+      "status": "PASS",
+      "setup": [
+        "barbell shrug",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 171
+    },
+    {
+      "id": "a86b8a15-b4ed-533f-9036-6f806311ce5e",
+      "status": "PASS",
+      "setup": [
+        "barbell skull crusher",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 314
+    },
+    {
+      "id": "c4872df0-0c6c-5cc5-aec8-4c6c0eb5d88c",
+      "status": "PASS",
+      "setup": [
+        "barbell split squat",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 254
+    },
+    {
+      "id": "eb0c14e2-c9b3-59da-a67f-f8722b170a66",
+      "status": "PASS",
+      "setup": [
+        "bent over barbell scapular retraction",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 78
+    },
+    {
+      "id": "1e53db1f-fb0c-5826-a27e-fcdc1c5fbd37",
+      "status": "PASS",
+      "setup": [
+        "bulgarian split squat",
+        "BODY_WEIGHT",
+        null,
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 11
+    },
+    {
+      "id": "fe87940d-089b-522a-a1a7-f79adea03b9c",
+      "status": "PASS",
+      "setup": [
+        "cable crunch",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 346
+    },
+    {
+      "id": "01cb7569-906f-5ff1-b895-fbe8863f7bba",
+      "status": "PASS",
+      "setup": [
+        "cable face pull",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 22
+    },
+    {
+      "id": "c547ede2-5422-5b85-a2cd-5702104c6c49",
+      "status": "PASS",
+      "setup": [
+        "cable rope pushdown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 232
+    },
+    {
+      "id": "cd60b39f-0d82-5d3f-8899-5f171d5b81d7",
+      "status": "PASS",
+      "setup": [
+        "cable rope scapular retraction",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 210
+    },
+    {
+      "id": "1f021c86-1a7a-5254-b90e-62e5a8204b72",
+      "status": "PASS",
+      "setup": [
+        "cable single arm reverse fly",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 166
+    },
+    {
+      "id": "b1b54e5e-9be1-5d07-829a-23e94bfac392",
+      "status": "PASS",
+      "setup": [
+        "cable single arm scapular protraction",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 74
+    },
+    {
+      "id": "b140665d-0372-54e2-b77d-98df6efcabfd",
+      "status": "PASS",
+      "setup": [
+        "cable single arm scapular retraction",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 223
+    },
+    {
+      "id": "16608df1-1a48-5491-82e6-d7d6a5ad5fb9",
+      "status": "PASS",
+      "setup": [
+        "cable single arm lat pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 155
+    },
+    {
+      "id": "081905b6-f172-5262-b723-16cb250ceed4",
+      "status": "PASS",
+      "setup": [
+        "cable single arm row",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 236
+    },
+    {
+      "id": "dd9ad448-63e6-5a56-8441-2b8fa8473afd",
+      "status": "PASS",
+      "setup": [
+        "dumbbell bench press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 276
+    },
+    {
+      "id": "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+      "status": "PASS",
+      "setup": [
+        "dumbbell biceps curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 266
+    },
+    {
+      "id": "eaab1254-b288-583e-aa4e-5bb5323732d6",
+      "status": "PASS",
+      "setup": [
+        "dumbbell calf raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 193
+    },
+    {
+      "id": "664308c6-59ea-5008-97bd-1cc8742a1fc3",
+      "status": "PASS",
+      "setup": [
+        "dumbbell deadlift",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 147
+    },
+    {
+      "id": "6325f62a-3a61-565a-a573-48445afa4625",
+      "status": "PASS",
+      "setup": [
+        "dumbbell fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 363
+    },
+    {
+      "id": "ad78541c-6d52-5fa1-a043-c74716e3b22b",
+      "status": "PASS",
+      "setup": [
+        "dumbbell front squat",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 206
+    },
+    {
+      "id": "2fc73dcd-2b09-5fad-b474-9814087b0870",
+      "status": "PASS",
+      "setup": [
+        "dumbbell incline curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 26
+    },
+    {
+      "id": "b95b909b-21e6-5407-b9be-6f0ce8d5c306",
+      "status": "PASS",
+      "setup": [
+        "dumbbell incline fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 153
+    },
+    {
+      "id": "324d51ae-189e-5ed4-94aa-9926ff2d3d6d",
+      "status": "PASS",
+      "setup": [
+        "dumbbell lateral raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 136
+    },
+    {
+      "id": "3da631fa-14e1-541d-b74c-7e4d3d97387e",
+      "status": "PASS",
+      "setup": [
+        "dumbbell overhead triceps extension",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 262
+    },
+    {
+      "id": "23a41f70-d332-525c-9dee-3ab3576387fd",
+      "status": "PASS",
+      "setup": [
+        "dumbbell pullover",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 228
+    },
+    {
+      "id": "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45",
+      "status": "PASS",
+      "setup": [
+        "dumbbell rear delt fly",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 330
+    },
+    {
+      "id": "89de8f96-a3fc-56a3-a05e-00af0ff8a86c",
+      "status": "PASS",
+      "setup": [
+        "dumbbell reverse lunge",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 251
+    },
+    {
+      "id": "dd4f8532-1dd1-5b84-b72b-21fcfc372109",
+      "status": "PASS",
+      "setup": [
+        "dumbbell scapular retraction",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 323
+    },
+    {
+      "id": "fc640723-0d6f-5036-bbb6-9219f186c3a7",
+      "status": "PASS",
+      "setup": [
+        "dumbbell shoulder press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 291
+    },
+    {
+      "id": "a9291cac-2f94-543e-ade2-b12897c5c1e2",
+      "status": "PASS",
+      "setup": [
+        "dumbbell side bend",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 116
+    },
+    {
+      "id": "b5036e3d-9296-5d17-b037-d5d181c3956b",
+      "status": "PASS",
+      "setup": [
+        "dumbbell skull crusher",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 17
+    },
+    {
+      "id": "ab86ee9b-60db-5524-85bb-4173a14bad9c",
+      "status": "PASS",
+      "setup": [
+        "dumbbell squat to biceps curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 259
+    },
+    {
+      "id": "7f9c11f3-6f65-56c9-a0c9-c59f34bb9597",
+      "status": "PASS",
+      "setup": [
+        "dumbbell walking lunge",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 302
+    },
+    {
+      "id": "c899563b-5ff8-51a0-b11d-d40084644d60",
+      "status": "PASS",
+      "setup": [
+        "dumbbell wrist extension",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 239
+    },
+    {
+      "id": "13403b29-79ba-52c1-9799-e45bf4e108ca",
+      "status": "PASS",
+      "setup": [
+        "elevated ring row",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 316
+    },
+    {
+      "id": "34cc3c71-0d9f-5644-a49d-c6c72a78e5d3",
+      "status": "PASS",
+      "setup": [
+        "goblet squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 60
+    },
+    {
+      "id": "8567a5f9-9f37-53cb-989f-686eefa5a982",
+      "status": "PASS",
+      "setup": [
+        "hanging knee hold",
+        "COUNTDOWN",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 231
+    },
+    {
+      "id": "bd7bd4bf-c995-5606-b669-2c97b9a83b2c",
+      "status": "PASS",
+      "setup": [
+        "hanging knee raise",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 213
+    },
+    {
+      "id": "771204c2-571a-5ed6-9fc4-ba48c65a7aeb",
+      "status": "PASS",
+      "setup": [
+        "incline bench dumbbell front raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 184
+    },
+    {
+      "id": "333f2b02-8543-582b-ab9c-a128a4ee6d3e",
+      "status": "PASS",
+      "setup": [
+        "incline bench dumbbell shrug",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 65
+    },
+    {
+      "id": "7abbaf07-ebd6-5c50-914f-d6a7316daa82",
+      "status": "PASS",
+      "setup": [
+        "incline dumbbell bench press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 9
+    },
+    {
+      "id": "67479744-4556-5590-9d67-3764fd934b0d",
+      "status": "PASS",
+      "setup": [
+        "incline dumbbell overhead triceps extension",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 13
+    },
+    {
+      "id": "0f5b9001-7e5b-5588-888f-6781ee33a25f",
+      "status": "PASS",
+      "setup": [
+        "incline dumbbell shoulder press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 33
+    },
+    {
+      "id": "3f44da01-e928-5a61-b7ef-ae515f03ceda",
+      "status": "PASS",
+      "setup": [
+        "incline push up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 148
+    },
+    {
+      "id": "26f13caf-5e60-5af2-b5da-981a3daddca8",
+      "status": "PASS",
+      "setup": [
+        "kneeling barbell overhead press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 306
+    },
+    {
+      "id": "21c13d65-d271-53f5-8172-1903a81cfeda",
+      "status": "PASS",
+      "setup": [
+        "kneeling cable rope overhead triceps extension",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 282
+    },
+    {
+      "id": "65fc3bf7-7fb3-5896-ba23-1c9606e03ab6",
+      "status": "PASS",
+      "setup": [
+        "nordic hamstring curl",
+        "BODY_WEIGHT",
+        null,
+        [
+          "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+        ]
+      ],
+      "rawCue": false,
+      "n": 8
+    },
+    {
+      "id": "869e9d0e-0909-57f6-8e44-0e012e683d3b",
+      "status": "PASS",
+      "setup": [
+        "prone dumbbell row",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 145
+    },
+    {
+      "id": "82197050-fb95-5a07-ba3a-7b9d7ae97722",
+      "status": "PASS",
+      "setup": [
+        "pull up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 199
+    },
+    {
+      "id": "f91a3eaf-6813-56a8-916c-b9d2cfed16ab",
+      "status": "PASS",
+      "setup": [
+        "ring dip",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 146
+    },
+    {
+      "id": "05accf28-56b0-5f2c-a30f-de23f81c5803",
+      "status": "PASS",
+      "setup": [
+        "ring plank",
+        "COUNTDOWN",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 329
+    },
+    {
+      "id": "ad9a550d-081c-5cf1-a9ca-c6d63bd0c75e",
+      "status": "PASS",
+      "setup": [
+        "ring pull up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 18
+    },
+    {
+      "id": "e79a8b5f-2bfa-54d4-98fd-99ba37979bf1",
+      "status": "PASS",
+      "setup": [
+        "ring push up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 37
+    },
+    {
+      "id": "e61e90da-4718-5021-923c-d16f6c7321ab",
+      "status": "PASS",
+      "setup": [
+        "ring assisted squat",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 173
+    },
+    {
+      "id": "7bd4e94e-078f-5a51-bec7-39cb3e29e5ea",
+      "status": "PASS",
+      "setup": [
+        "seated barbell wrist extension",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 351
+    },
+    {
+      "id": "4587f8f6-3e72-5eb2-bcc7-1a0399e322f0",
+      "status": "PASS",
+      "setup": [
+        "single arm cable diagonal chest press",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 201
+    },
+    {
+      "id": "75ae2524-1d4f-5bd6-9028-5c996aa78c9d",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell bench press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 366
+    },
+    {
+      "id": "8de092d3-b561-5728-9d0f-08dabb7a2717",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 95
+    },
+    {
+      "id": "0942accb-125c-5919-862c-f8370c20d36d",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell floor fly",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 278
+    },
+    {
+      "id": "4a7f0ff4-9819-5584-8c90-6a99e979d8b5",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell floor press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 290
+    },
+    {
+      "id": "b8d5f4ed-8bde-5338-b138-4e3317f8da1d",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell hammer curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 361
+    },
+    {
+      "id": "a4c7c13a-6440-5d4a-b4a6-7600c9d0d270",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell overhead press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 342
+    },
+    {
+      "id": "d098ae56-f5da-55a6-bec9-cb78682207d1",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell reverse wrist curl",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 198
+    },
+    {
+      "id": "9345a46d-4991-58d2-9d17-74a2b874764e",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell scapular protraction",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 313
+    },
+    {
+      "id": "7c97cb7d-7572-56ff-abfa-7d7beb86880e",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell scapular retraction",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 31
+    },
+    {
+      "id": "614edcaf-1ca2-52c3-bea9-1d9576cd2125",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell shrug",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 71
+    },
+    {
+      "id": "91025975-feeb-5890-bf4b-98a304b3c050",
+      "status": "PASS",
+      "setup": [
+        "single arm dumbbell triceps kickback",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 309
+    },
+    {
+      "id": "ba923bdf-7782-5410-b3bf-faa6f9729dc6",
+      "status": "PASS",
+      "setup": [
+        "dumbbell front raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 241
+    },
+    {
+      "id": "86878d4d-9a7e-57ee-bf02-8b1d13ed8d46",
+      "status": "PASS",
+      "setup": [
+        "dumbbell hip thrust",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 211
+    },
+    {
+      "id": "5009b201-630f-5dff-9698-0f6fc51b7ad3",
+      "status": "PASS",
+      "setup": [
+        "dumbbell lateral raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 103
+    },
+    {
+      "id": "f7907253-1e40-53ac-910e-4911795f81e9",
+      "status": "PASS",
+      "setup": [
+        "dumbbell reverse lunge",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 182
+    },
+    {
+      "id": "d4e3cc69-946a-5ed3-87ca-01aa5c574b55",
+      "status": "PASS",
+      "setup": [
+        "single leg dumbbell calf raise",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 45
+    },
+    {
+      "id": "6955b3ed-6ec1-52ed-bb03-56451fc7eb3b",
+      "status": "PASS",
+      "setup": [
+        "single leg dumbbell romanian deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 353
+    },
+    {
+      "id": "88edbb17-51ae-505f-96ae-fabdaf802734",
+      "status": "PASS",
+      "setup": [
+        "single leg standing calf raise with ring support",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 324
+    },
+    {
+      "id": "f633f0f2-c6cc-5478-ad2f-6480fcb3d8ef",
+      "status": "PASS",
+      "setup": [
+        "standing barbell calf raise",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 222
+    },
+    {
+      "id": "bfca187f-4528-57fc-8488-eb50961e25e0",
+      "status": "PASS",
+      "setup": [
+        "standing barbell reverse wrist curl",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 133
+    },
+    {
+      "id": "a1a601d9-8707-5368-b5d2-c1f596c5a019",
+      "status": "PASS",
+      "setup": [
+        "standing overhead dumbbell triceps extension",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 338
+    },
+    {
+      "id": "80516b5c-50ca-537d-a520-dbd7899e97ee",
+      "status": "PASS",
+      "setup": [
+        "stationary bike pedaling",
+        "COUNTUP",
+        "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        []
+      ],
+      "rawCue": false,
+      "n": 285
+    },
+    {
+      "id": "a7fcd388-e91a-580f-a767-cc100ebfb322",
+      "status": "PASS",
+      "setup": [
+        "weighted vest pull up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 364
+    },
+    {
+      "id": "357931a5-0add-5b8c-9fdc-442185c4a766",
+      "status": "PASS",
+      "setup": [
+        "weighted vest ring push up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 154
+    },
+    {
+      "id": "01df43cd-01ba-5dba-b212-5b045b37ce30",
+      "status": "PASS",
+      "setup": [
+        "weighted vest single leg calf raise",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 317
+    },
+    {
+      "id": "22d617dc-4e37-510a-b356-6f0017b880c0",
+      "status": "PASS",
+      "setup": [
+        "weighted vest squat",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 122
+    },
+    {
+      "id": "6640e18a-cda2-542b-9e8f-895b965116b1",
+      "status": "PASS",
+      "setup": [
+        "weighted vest standing calf raise",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 126
+    },
+    {
+      "id": "0fae6124-4c0c-50c0-8c4d-2dca3429ec0b",
+      "status": "REVIEW",
+      "setup": [
+        "cable wood chop",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": true,
+      "n": 370
+    },
+    {
+      "id": "c71c48d5-9913-5260-8154-8331ec376dfd",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell farmer s walk",
+        "COUNTUP",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 69
+    },
+    {
+      "id": "5d79b519-7a68-50cb-8775-9147ac8f23bb",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell hip thrust",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 333
+    },
+    {
+      "id": "92f256a4-f03e-5d59-b895-47ea012eff34",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell farmer s carry",
+        "COUNTUP",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 19
+    },
+    {
+      "id": "a2c159a1-f901-57d6-b709-05de9a85515b",
+      "status": "REVIEW",
+      "setup": [
+        "ab wheel rollout",
+        "BODY_WEIGHT",
+        null,
+        [
+          "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+        ]
+      ],
+      "rawCue": false,
+      "n": 16
+    },
+    {
+      "id": "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+      "status": "REVIEW",
+      "setup": [
+        "barbell bench press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 270
+    },
+    {
+      "id": "22e9ec10-c5af-5c7e-a13c-b6d6953face8",
+      "status": "REVIEW",
+      "setup": [
+        "barbell clean",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 176
+    },
+    {
+      "id": "dbeece2c-d785-5ac3-b533-da8fc60f4272",
+      "status": "REVIEW",
+      "setup": [
+        "barbell close grip bench press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 172
+    },
+    {
+      "id": "b0450fe4-7dec-50ba-a48c-158cabec6313",
+      "status": "REVIEW",
+      "setup": [
+        "barbell deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 365
+    },
+    {
+      "id": "1b2210ea-2995-5be7-ae85-e50f46301fc2",
+      "status": "REVIEW",
+      "setup": [
+        "barbell floor press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 62
+    },
+    {
+      "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+      "status": "REVIEW",
+      "setup": [
+        "barbell hip thrust",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 175
+    },
+    {
+      "id": "6f599dad-81a0-505c-85d6-ae149b207809",
+      "status": "REVIEW",
+      "setup": [
+        "barbell overhead press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac"
+        ]
+      ],
+      "rawCue": false,
+      "n": 167
+    },
+    {
+      "id": "2c803472-fe55-50d1-8eff-62aada140aa5",
+      "status": "REVIEW",
+      "setup": [
+        "barbell pendlay row",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 204
+    },
+    {
+      "id": "0cb57bcb-3b48-56d3-b3de-c75408056544",
+      "status": "REVIEW",
+      "setup": [
+        "barbell power clean",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 42
+    },
+    {
+      "id": "305b692d-f2e1-594f-bb9b-cc7c416ad4f5",
+      "status": "REVIEW",
+      "setup": [
+        "barbell romanian deadlift to shrug",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 152
+    },
+    {
+      "id": "c66f06ee-e0f9-5c68-b953-95cd9ab06a13",
+      "status": "REVIEW",
+      "setup": [
+        "barbell squat to shrug",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 63
+    },
+    {
+      "id": "6172703d-1330-5e6b-8d96-dea2531cc49c",
+      "status": "REVIEW",
+      "setup": [
+        "barbell stiff legged deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 328
+    },
+    {
+      "id": "5bdb1555-ca0b-5624-b1fe-916af4a7bd36",
+      "status": "REVIEW",
+      "setup": [
+        "barbell sumo deadlift",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        []
+      ],
+      "rawCue": false,
+      "n": 68
+    },
+    {
+      "id": "b17a9840-3835-5769-8baf-7a88e728e3dc",
+      "status": "REVIEW",
+      "setup": [
+        "cable pallof press",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 73
+    },
+    {
+      "id": "69516dc1-1cc6-5891-8ccd-4e82866ad422",
+      "status": "REVIEW",
+      "setup": [
+        "cable single arm chest fly",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 347
+    },
+    {
+      "id": "0c232a29-bc5b-5216-93b3-9bfd309f6cc6",
+      "status": "REVIEW",
+      "setup": [
+        "cable straight arm pulldown",
+        "WEIGHT",
+        "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        []
+      ],
+      "rawCue": false,
+      "n": 134
+    },
+    {
+      "id": "2de23b4f-9f1f-5961-befc-910b7db518f2",
+      "status": "REVIEW",
+      "setup": [
+        "chin up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 301
+    },
+    {
+      "id": "46a083d1-6ec7-512c-b9c5-4ef1171a65a0",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell bent over row",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 303
+    },
+    {
+      "id": "032e99d4-0e82-592c-af42-63a0f1fddff5",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell bulgarian split squat",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 362
+    },
+    {
+      "id": "a307142e-15b6-5a36-b70e-0ece08d6190d",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell floor press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 131
+    },
+    {
+      "id": "34074cb4-7603-5c46-a1a2-32b248ea0e6c",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell front raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 139
+    },
+    {
+      "id": "f34c6c15-232e-529d-b80f-990a2a0d3179",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell hammer curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 191
+    },
+    {
+      "id": "19a2e4c1-6f61-566f-a061-1bff69c995f4",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell incline row",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 187
+    },
+    {
+      "id": "8d1eb1d6-9acc-564f-bfb9-7c9e918ab3d0",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell lateral lunge",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 56
+    },
+    {
+      "id": "1a2b1318-eb78-5762-8647-6eedf0218dd9",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell push press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 54
+    },
+    {
+      "id": "f61dfdde-7a22-57e4-9990-181c57fcb0ac",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell reverse curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 229
+    },
+    {
+      "id": "bc69b8ce-9497-54fb-8bdd-68d29b9a500a",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell romanian deadlift",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 61
+    },
+    {
+      "id": "77b0f5f5-14d1-5070-81fe-ccad798fff5d",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell shrug",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 124
+    },
+    {
+      "id": "26641c20-3c79-5245-9fe9-a18d66ef59eb",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell split squat",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 52
+    },
+    {
+      "id": "3d7de50c-c54c-5202-bdc7-5f8ccd54e6c1",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell split squat to curl",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 85
+    },
+    {
+      "id": "9e4570b5-219f-58ca-84e6-85ba9ddc0a48",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell split squat to shoulder press",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 355
+    },
+    {
+      "id": "df6dee5d-f7fd-581f-8e21-38133d055597",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell split squat to shrug",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 149
+    },
+    {
+      "id": "5b6f8a5a-23e4-5a8a-863f-abdfcc908518",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell squat to shrug",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 77
+    },
+    {
+      "id": "0542932b-bd8a-5a37-97d8-1fa6ce09c117",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell turkish get up",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 289
+    },
+    {
+      "id": "f623c2ff-885c-5194-8207-53a8eef70597",
+      "status": "REVIEW",
+      "setup": [
+        "hanging leg raise",
+        "BODY_WEIGHT",
+        null,
+        [
+          "49405aae-8e6d-4364-8bd5-cb551fb97631"
+        ]
+      ],
+      "rawCue": false,
+      "n": 267
+    },
+    {
+      "id": "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+      "status": "REVIEW",
+      "setup": [
+        "incline barbell bench press",
+        "WEIGHT",
+        "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        [
+          "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 334
+    },
+    {
+      "id": "dd71ea1b-6133-57fa-83e0-f8a5748d0a3e",
+      "status": "REVIEW",
+      "setup": [
+        "incline bench dumbbell lateral raise",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 138
+    },
+    {
+      "id": "6e513a7b-6c1e-5eea-bc97-b097d9f0b2a9",
+      "status": "REVIEW",
+      "setup": [
+        "ring chin up",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 224
+    },
+    {
+      "id": "1cfaa6c0-a74a-57cb-991f-012d64869668",
+      "status": "REVIEW",
+      "setup": [
+        "ring row",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 369
+    },
+    {
+      "id": "78711939-7d0a-57e2-b1d7-abdde06c3ab5",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell reverse fly",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 273
+    },
+    {
+      "id": "56cb00c5-f640-5eab-8937-28b420bc5daf",
+      "status": "REVIEW",
+      "setup": [
+        "single arm dumbbell row",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 257
+    },
+    {
+      "id": "39baa9e4-24c5-522f-a435-81336b3df02d",
+      "status": "REVIEW",
+      "setup": [
+        "single arm incline dumbbell bench press",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 321
+    },
+    {
+      "id": "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell bulgarian split squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 164
+    },
+    {
+      "id": "e5acde5a-8bdd-5701-874a-634e3d0ff4f5",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 295
+    },
+    {
+      "id": "fa667d89-a5c3-54fb-afbc-da46aa095db7",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell lateral lunge",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 315
+    },
+    {
+      "id": "5f3fba25-52f9-57f7-a262-de968cd82708",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell romanian deadlift",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 217
+    },
+    {
+      "id": "a26bced5-9bf3-5beb-9e6e-c56ef09e39d2",
+      "status": "REVIEW",
+      "setup": [
+        "dumbbell split squat",
+        "WEIGHT",
+        "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        []
+      ],
+      "rawCue": false,
+      "n": 84
+    },
+    {
+      "id": "cb88e5a7-b1bb-55a6-abe2-23368e719a0b",
+      "status": "REVIEW",
+      "setup": [
+        "single leg dumbbell romanian deadlift",
+        "WEIGHT",
+        "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        []
+      ],
+      "rawCue": false,
+      "n": 161
+    },
+    {
+      "id": "7e33369b-06db-518d-be1c-7293917429af",
+      "status": "REVIEW",
+      "setup": [
+        "single leg romanian deadlift with ring support",
+        "BODY_WEIGHT",
+        null,
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 159
+    },
+    {
+      "id": "f51f896a-9dca-590d-a15b-c5ae97462637",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest hip hinge",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 58
+    },
+    {
+      "id": "36c06cff-959b-5345-a2ee-5e77479b267e",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest push up",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 39
+    },
+    {
+      "id": "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest reverse lunge",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 203
+    },
+    {
+      "id": "227b3769-802f-5b48-a5a9-8e22d59acf1f",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest ring row",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 300
+    },
+    {
+      "id": "aa646575-3b9a-5fe6-bf5d-53192fa86e48",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest single leg hip hinge",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 304
+    },
+    {
+      "id": "23321348-95ae-5d32-88e7-46ae9825f2b0",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest split squat",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 298
+    },
+    {
+      "id": "ccffddeb-770d-577b-b215-874f84b31510",
+      "status": "REVIEW",
+      "setup": [
+        "weighted vest walk",
+        "COUNTUP",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        []
+      ],
+      "rawCue": false,
+      "n": 246
+    },
+    {
+      "id": "1842a4bc-82f1-5c0c-9e31-e117cd638355",
+      "status": "REJECT",
+      "setup": [
+        "bench dip",
+        "BODY_WEIGHT",
+        null,
+        [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ]
+      ],
+      "rawCue": false,
+      "n": 83
+    },
+    {
+      "id": "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c",
+      "status": "REJECT",
+      "setup": [
+        "weighted vest ring dip",
+        "BODY_WEIGHT",
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ]
+      ],
+      "rawCue": false,
+      "n": 247
+    }
+  ]
+}

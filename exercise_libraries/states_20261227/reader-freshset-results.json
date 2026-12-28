@@ -1,0 +1,700 @@
+{
+  "baseline": {
+    "F01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "F20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "F01": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Step right, bring the left foot beside it, then retrace the steps.",
+        "right": "Step left, bring the right foot beside it, then retrace the steps.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "side",
+        "event": "First step right with the left foot leading, then bring the left foot beside the right; on the return, first step left.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "First step right with the left foot leading, then bring the left foot beside the right; on the return, first step left. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Start side-on to a wall on your left with plenty of space on either side. Take one side step away from the wall. Close your stance and shuffle back without turning.",
+        "right": "Stand with your left shoulder toward a wall, two strides away. Keep facing forward. Step left, bring the right foot beside it, then retrace the steps.",
+        "actor": "body",
+        "phase": "start",
+        "axis": "order",
+        "event": "The first lateral step goes away from the wall, then the stance is closed and the sequence is retraced back toward the wall.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The first lateral step goes away from the wall, then the stance is closed and the sequence is retraced back toward the wall. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "F02": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Balance on the left foot. Tap the right heel out in front and return it, keeping your weight on the left.",
+        "right": "Balance on the right foot. Tap the left heel out in front and return it, keeping your weight on the right.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "support",
+        "event": "The left foot bears the weight while the right heel taps out in front and returns; the right foot is the moving foot.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left foot bears the weight while the right heel taps out in front and returns; the right foot is the moving foot. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Stay heavy through your left sole as you reach forward with the other heel.",
+        "right": "Balance on the right foot. Tap the left heel out in front and return it, keeping your weight on the right.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "support",
+        "event": "The left foot is the supporting foot and remains heavy while the other heel reaches forward.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left foot is the supporting foot and remains heavy while the other heel reaches forward. (required vs excluded)",
+        "change": "reversed"
+      }
+    },
+    "F03": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Turn the right palm toward the ceiling, then come back to thumb up.",
+        "right": "Turn the right palm toward the floor, then come back to thumb up.",
+        "actor": "forearm",
+        "phase": "effort",
+        "axis": "direction",
+        "event": "The right palm turns toward the ceiling before returning to thumb up.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right palm turns toward the ceiling before returning to thumb up. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Roll the hand so you could carry something on the open palm.",
+        "right": "Turn the right palm toward the floor, then come back to thumb up.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The right hand rotates from thumb-up toward palm-up in the left sequence, whereas the right hand rotates toward palm-down in the right sequence.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right hand rotates from thumb-up toward palm-up in the left sequence, whereas the right hand rotates toward palm-down in the right sequence. (required vs excluded)",
+        "frames": [
+          {
+            "quote": "Roll the hand so you could carry something on the open palm.",
+            "moving": "hand",
+            "fixed": "forearm",
+            "movingSide": "right",
+            "fixedSide": "right",
+            "reference": "unknown",
+            "direction": "unknown",
+            "distance": "unknown"
+          },
+          {
+            "quote": "Sit with the right elbow bent at a right angle and the forearm level, thumb up. Turn the right palm toward the floor, then come back to thumb up.",
+            "moving": "forearm",
+            "fixed": "elbow",
+            "movingSide": "right",
+            "fixedSide": "right",
+            "reference": "unknown",
+            "direction": "unknown",
+            "distance": "unknown"
+          }
+        ],
+        "change": "substituted"
+      }
+    },
+    "F04": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Leave both knees in place. Slide the hands forward a short way together and bring them back.",
+        "right": "Leave both hands in place. Slide the knees backward a short way together and bring them back.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "support",
+        "event": "The hands move toward the front while both knees remain fixed.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hands move toward the front while both knees remain fixed. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Glide both palms ahead a few inches, then back under the shoulders.",
+        "right": "Leave both hands in place.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "role",
+        "event": "The hands move forward and return while the knees remain anchored.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hands move forward and return while the knees remain anchored. (required vs excluded)",
+        "frames": [
+          {
+            "quote": "Glide both palms ahead a few inches, then back under the shoulders.",
+            "moving": "hand",
+            "fixed": "knee",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "unknown",
+            "direction": "forward",
+            "distance": "unknown"
+          },
+          {
+            "quote": "Slide the knees backward a short way together and bring them back.",
+            "moving": "leg",
+            "fixed": "hand",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "unknown",
+            "direction": "backward",
+            "distance": "unknown"
+          }
+        ],
+        "change": "substituted"
+      }
+    },
+    "F05": {
+      "falseVeto": {
+        "left": "Lift both arms a few centimetres toward the ceiling and lower them without moving the chest.",
+        "right": "Draw the straight arms slightly behind the plane of your back, then relax them to the mat.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Arms travel upward toward the ceiling during the effort, then lower to the mat while the chest or breastbone stays down.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Arms travel upward toward the ceiling during the effort, then lower to the mat while the chest or breastbone stays down. (required vs excluded)",
+        "change": "reordered"
+      },
+      "detected": {
+        "left": "Lift both arms a few centimetres toward the ceiling and lower them without moving the chest.",
+        "right": "Slide both arms along the mat toward your hips and back without moving the chest.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Both arms move upward toward the ceiling rather than sliding along the mat toward the hips.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both arms move upward toward the ceiling rather than sliding along the mat toward the hips. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "F06": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Keeping both feet fixed, glide the right knee toward the toes and ease it back.",
+        "right": "Keeping the right shin upright, lift the right forefoot toward the shin and ease it back, heel down.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The right foot remains fixed while the right ankle/foot is the moving part.",
+        "a": "excluded",
+        "b": "required",
+        "verdict": "different",
+        "reason": "The right foot remains fixed while the right ankle/foot is the moving part. (excluded vs required)",
+        "frames": [
+          {
+            "quote": "Keeping both feet fixed, glide the right knee toward the toes and ease it back.",
+            "moving": "knee",
+            "fixed": "foot",
+            "movingSide": "right",
+            "fixedSide": "both",
+            "reference": "unknown",
+            "direction": "forward",
+            "distance": "unknown"
+          },
+          {
+            "quote": "lift the right forefoot toward the shin and ease it back, heel down",
+            "moving": "foot",
+            "fixed": "leg",
+            "movingSide": "right",
+            "fixedSide": "right",
+            "reference": "unknown",
+            "direction": "unknown",
+            "distance": "unknown"
+          }
+        ],
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Stand with the left foot a little behind the right and both soles flat. Rock ahead until the front shin tilts over the laces. Keep the heels grounded and rock back.",
+        "right": "Take a short split stance with the right foot forward and both heels down. Keeping the right shin upright, lift the right forefoot toward the shin and ease it back, heel down.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The front shin tilts forward over the laces while the front heel remains grounded.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The front shin tilts forward over the laces while the front heel remains grounded. (required vs excluded)",
+        "frames": [
+          {
+            "quote": "Rock ahead until the front shin tilts over the laces.",
+            "moving": "body",
+            "fixed": "foot",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "unknown",
+            "direction": "forward",
+            "distance": "unknown"
+          },
+          {
+            "quote": "lift the right forefoot toward the shin and ease it back, heel down",
+            "moving": "foot",
+            "fixed": "leg",
+            "movingSide": "right",
+            "fixedSide": "right",
+            "reference": "unknown",
+            "direction": "unknown",
+            "distance": "unknown"
+          }
+        ],
+        "change": "substituted"
+      }
+    },
+    "F07": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Shift onto the right palm. Peel the left hand off the wall for a moment and replace it.",
+        "right": "Shift onto the left palm. Peel the right hand off the wall for a moment and replace it.",
+        "actor": "hand",
+        "phase": "transition",
+        "axis": "side",
+        "event": "During the wall hand peel, the left hand is the hand lifted from the wall while weight shifts onto the right palm.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the wall hand peel, the left hand is the hand lifted from the wall while weight shifts onto the right palm. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Keep pressure through your right hand as you briefly float the other palm away from the surface, then touch down again.",
+        "right": "Shift onto the left palm. Peel the right hand off the wall for a moment and replace it.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "role",
+        "event": "The left palm is the one briefly lifted off the wall while the right hand keeps pressure on it.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left palm is the one briefly lifted off the wall while the right hand keeps pressure on it. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "F08": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Walk two short steps backward, then return.",
+        "right": "Walk two short steps forward, then return.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The first short step is backward, not forward.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The first short step is backward, not forward. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Move two paces farther from the stack without letting the grip leave your waist, then walk back to the mark.",
+        "right": "Walk two short steps forward, then return.",
+        "actor": "foot",
+        "phase": "transition",
+        "axis": "travel",
+        "event": "Travel two steps away from the pulley before returning toward the start.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Travel two steps away from the pulley before returning toward the start. (required vs excluded)",
+        "frames": [
+          {
+            "quote": "Move two paces farther from the stack without letting the grip leave your waist",
+            "moving": "body",
+            "fixed": "load",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "forward",
+            "direction": "backward",
+            "distance": "away"
+          },
+          {
+            "quote": "Walk two short steps forward, then return.",
+            "moving": "leg",
+            "fixed": "body",
+            "movingSide": "both",
+            "fixedSide": "both",
+            "reference": "unknown",
+            "direction": "forward",
+            "distance": "unknown"
+          }
+        ],
+        "change": "substituted"
+      }
+    },
+    "F09": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lift the pelvis until your thighs line up with your trunk and lower it.",
+        "right": "Keep your pelvis down. Curl the shoulder blades off the mat and lower them.",
+        "actor": "pelvis",
+        "phase": "effort",
+        "axis": "role",
+        "event": "The pelvis is the moving body part lifted from the floor at the effort stage.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The pelvis is the moving body part lifted from the floor at the effort stage. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Start face up, knees pointing up, soles planted and hands by your sides. Leave the top of your back on the ground. Raise your belt line to form a straight slope from shoulders to knees, then settle back down.",
+        "right": "Lie on your back with knees bent, feet flat and arms relaxed on the mat. Keep your pelvis down. Curl the shoulder blades off the mat and lower them.",
+        "actor": "pelvis",
+        "phase": "effort",
+        "axis": "support",
+        "event": "The pelvis is lifted off the ground during the effort phase.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The pelvis is lifted off the ground during the effort phase. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "F10": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Turn your chest to your right, then return to the center.",
+        "right": "Turn your chest to your left, then return to the center.",
+        "actor": "trunk",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The chest is turned to the right before it returns to the center.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The chest is turned to the right before it returns to the center. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": null
+    },
+    "F11": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Swing the hand to the right, then return to the front.",
+        "right": "Swing the hand to the left across your stomach, then return to the front.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The hand swings away from the front to the right before returning to the front.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hand swings away from the front to the right before returning to the front. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": null
+    },
+    "F12": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Raise the upper leg toward the ceiling and lower it. Keep the lower leg on the mat.",
+        "right": "Move the upper leg forward parallel to the floor and bring it back. Keep the lower leg on the mat.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The upper leg moves upward toward the ceiling before lowering, rather than moving forward parallel to the floor.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The upper leg moves upward toward the ceiling before lowering, rather than moving forward parallel to the floor. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "F13": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Hold one light dumbbell in the left hand.",
+        "right": "Hold one light dumbbell in the right hand.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "side",
+        "event": "The dumbbell is held in the left hand, not the right hand.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The dumbbell is held in the left hand, not the right hand. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "F14": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Keep the elbow planted. Sweep the hand across the table toward your belly and back.",
+        "right": "Keep the hand planted. Sweep the elbow across the table away from your belly and back.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "role",
+        "event": "The elbow stays fixed while the hand travels toward the belly.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The elbow stays fixed while the hand travels toward the belly. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Use your elbow as the stationary pivot. Trace an arc inward with the fingertips and retrace it.",
+        "right": "Keep the hand planted. Sweep the elbow across the table away from your belly and back.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "role",
+        "event": "The elbow remains stationary while the hand and fingertips trace an inward arc and retrace it.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The elbow remains stationary while the hand and fingertips trace an inward arc and retrace it. (required vs excluded)",
+        "change": "reversed"
+      }
+    },
+    "F15": {
+      "falseVeto": null,
+      "detected": {
+        "left": "reach both straight arms forward to shoulder height",
+        "right": "reach both straight arms out to the sides to shoulder height",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "Both straight arms travel forward to shoulder height before lowering.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both straight arms travel forward to shoulder height before lowering. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "F16": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Hang from a fixed bar with a shoulder-width overhand grip, arms long and feet clear of the ground. Keep your elbows straight. Draw the shoulders away from the ears to raise your body slightly, then relax.",
+        "right": "Hang from a fixed bar with a shoulder-width overhand grip, arms long and feet clear of the ground. Let the elbows bend to raise your body slightly, then straighten them to return.",
+        "actor": "shoulder",
+        "phase": "effort",
+        "axis": "angle",
+        "event": "At the raising phase, the shoulders draw away from the ears while the elbows stay straight, not the elbows bending.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "At the raising phase, the shoulders draw away from the ears while the elbows stay straight, not the elbows bending. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "F17": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "left": "Balance on your right leg at the leading edge of a short platform with the other heel hanging off. Lower yourself on the planted leg until the loose heel brushes the ground ahead of the platform. Push back up.",
+        "right": "Stand on a low step with the right foot near its rear edge and left foot hovering beyond the edge. Bend the right knee to tap the left heel on the floor behind the step, then rise.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "placement",
+        "event": "The hovering left heel contacts the ground ahead of the platform or step.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hovering left heel contacts the ground ahead of the platform or step. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "F18": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Reach the left fist higher toward the ceiling by lifting only that shoulder blade, then settle it back down.",
+        "right": "Keep the shoulder blade down. Bend the elbow to bring your fist toward your forehead, then straighten it.",
+        "actor": "shoulder",
+        "phase": "effort",
+        "axis": "role",
+        "event": "The left shoulder blade lifts to raise the left fist toward the ceiling before settling back down.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left shoulder blade lifts to raise the left fist toward the ceiling before settling back down. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Start face up with the left fist above the shoulder at arm\u2019s length. Keep your elbow long. Punch a little farther away from the chest so the back of the left shoulder peels off the ground. Lower it again.",
+        "right": "Lie on your back, left arm pointing straight up over the shoulder, elbow extended. Keep the shoulder blade down. Bend the elbow to bring your fist toward your forehead, then straighten it.",
+        "actor": "shoulder",
+        "phase": "effort",
+        "axis": "support",
+        "event": "The back of the left shoulder peels off the ground during the left reach; the right prescription keeps the shoulder blade down.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The back of the left shoulder peels off the ground during the left reach; the right prescription keeps the shoulder blade down. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "F19": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Take a face-down plank on your toes and forearms with elbows beneath the shoulders.",
+        "right": "Take a face-down plank on your toes and palms with arms straight and wrists beneath the shoulders.",
+        "actor": "arm",
+        "phase": "start",
+        "axis": "support",
+        "event": "The upper body is supported on the forearms with elbows beneath the shoulders during the plank.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The upper body is supported on the forearms with elbows beneath the shoulders during the plank. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Prop yourself up on your lower arms and the balls of your feet, shoulders stacked over elbows.",
+        "right": "Take a face-down plank on your toes and palms with arms straight and wrists beneath the shoulders.",
+        "actor": "forearm",
+        "phase": "start",
+        "axis": "support",
+        "event": "The plank is supported on the lower arms, not on the palms.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The plank is supported on the lower arms, not on the palms. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "F20": {
+      "falseVeto": null,
+      "detected": {
+        "left": "draw it under the torso toward the right wrist",
+        "right": "draw it under the torso toward the left wrist",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "endpoint",
+        "event": "The lifted left knee is drawn under the torso toward the right wrist, not the left wrist.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The lifted left knee is drawn under the torso toward the right wrist, not the left wrist. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    }
+  }
+}

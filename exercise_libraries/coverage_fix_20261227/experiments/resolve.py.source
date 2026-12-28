@@ -1,0 +1,52 @@
+from pathlib import Path
+src=Path('exercise_library_generator_pkg')
+p=src/'planning_profiles.py'
+s=p.read_text()
+a=s.index('    return accepted, reviews')
+s=s[:a]+'''    # Read the finished instructions without the proposal's explanation of what they meant.
+    # Incomplete pairs already go through the independent check after repair.
+    pairs = {k: dict(name=slot['name'], implement=slot['implement'], accessories=slot['accessories'],
+                     cues={field: accepted[k][field] for field in INSTRUCTIONS})
+             for k, slot in slots.items() if 'movementPlan' in slot and all(f in accepted[k] for f in INSTRUCTIONS)}
+    if pairs:
+        checks = _response(calls[1], client, _VERIFY_PAIR + '\\n' + _CHECK_WORK,
+                           dict(movements=pairs, requiredCues=list(INSTRUCTIONS)), pairs)
+        for key, fields in checks.items():
+            for field, decision in fields.items():
+                if decision != 'ok':
+                    accepted[key].pop(field)
+''' + s[a:]
+s=s.replace('stages. Withhold an instruction', '''stages. Compare the reached body position before reversal against the complete named task.
+A restrained segment cannot travel through its restraint. Check every object used in the setup
+against the inventory, including secondary accessories. Withhold an instruction''')
+p.write_bytes(s.replace('\n','\r\n').encode())
+p=src/'plan_metadata.py'
+s=p.read_text()
+a=s.index('def record_plans')
+s=s[:a]+'''def coalesce_protocols(rows, report):
+    """Collapse only fully specified identical machine cycles. Preserve the timer choices."""
+    import json
+    seen = {}
+    for row in rows:
+        plan = row['planningProfile'].get('movementPlan', {})
+        if (plan.get('contact') == 'pedals' and plan.get('prescription') == 'continuous'
+                and all(plan.get(k) not in (None, 'unspecified') for k in ('effort', 'cadence', 'resistance'))):
+            key = (row['equipmentId'], tuple(sorted(row['requiredAccessoryEquipmentIds'])),
+                   json.dumps(plan, sort_keys=True))
+            prior = seen.setdefault(key, row)
+            if prior is not row:
+                report.setdefault('equivalentProtocols', []).append(dict(
+                    retained=prior['id'], alternate=row['id'], name=row['name'], tracking=row['exerciseType']))
+                continue
+        yield row
+
+
+''' +s[a:]
+p.write_text(s)
+p=src/'generator.py'
+s=p.read_text().replace('planning-intent-v2','planning-intent-v3')
+s=s.replace('        from .plan_metadata import record_plans\n','''        from .plan_metadata import coalesce_protocols, record_plans
+        if requested_candidates is None:
+            supported = list(coalesce_protocols(supported, report))
+''')
+p.write_bytes(s.replace('\n','\r\n').encode())

@@ -1,0 +1,29 @@
+[
+  {
+    "n": 35,
+    "name": "Standing Single-Arm Cable Chest Fly",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with arm open to the side at chest height and the pulley behind you.",
+    "execution": "Bring your arm inward over your chest with a soft elbow, moving the load forward, then return with control."
+  },
+  {
+    "n": 36,
+    "name": "Standing Single-Arm Cable Pulldown",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+    "execution": "Draw your elbow down toward your side, moving the load down, then return with control."
+  },
+  {
+    "n": 37,
+    "name": "Standing Single-Arm Cable Reverse Fly",
+    "gear": [
+      "Cable"
+    ],
+    "setup": "Stand gripping the cable handle with one hand with arm reaching forward at chest height and the pulley in front.",
+    "execution": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control."
+  }
+]

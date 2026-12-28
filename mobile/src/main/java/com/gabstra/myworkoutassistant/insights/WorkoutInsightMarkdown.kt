@@ -900,12 +900,8 @@ private fun buildMetricAllowListEvidence(
             append('\n')
         }
     append(toolContext.markdown)
-    if (toolContext is WorkoutInsightsToolContext.WorkoutSession) {
-        append('\n')
-        append(toolContext.historySessionSummaries.joinToString("\n"))
-        append('\n')
-        append(toolContext.retrievedHistorySessionDetails.values.joinToString("\n"))
-    }
+    append('\n')
+    append(toolContext.retrievedEvidence.joinToString("\n"))
 }
 
 private fun String.evidenceSectionForMetricAllowList(): String {

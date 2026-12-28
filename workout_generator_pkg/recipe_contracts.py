@@ -231,7 +231,7 @@ def apply_reviewed_exercise_annotations(payload):
         if 'planningProfile' in definition:
             # The input binding was validated above. Reconcile only the derived
             # view after reviewed roles, including changes within the same parent.
-            from .library_profiles import binding, muscle_participation
+            from .library_profiles import binding, muscle_participation, review_revision
             profile = definition['planningProfile']
             profile['binding'] = binding(definition, inventory)
             muscles = muscle_participation(definition)
@@ -239,6 +239,8 @@ def apply_reviewed_exercise_annotations(payload):
             if 'focus' in profile['inferred'] and (correction or not set(profile['inferred']['focus']) <= set(muscles['primary'])):
                 profile['inferred'].pop('focus')
                 profile['unresolved'] = sorted(set(profile['unresolved']) | {'focus'})
+            if 'revision' in profile:
+                profile['revision'] = review_revision(profile)
             validate_profile(profile, definition, inventory)
     return result
 

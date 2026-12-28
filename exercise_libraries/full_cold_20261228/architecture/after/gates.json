@@ -1,0 +1,267 @@
+{
+  "cold": {
+    "full": {
+      "passed": {
+        "total": 94,
+        "clean": 77,
+        "target": 0,
+        "ok": 77,
+        "uncertain": 12,
+        "issue": 5
+      },
+      "gained": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      },
+      "lost": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      }
+    },
+    "noSpatial": {
+      "passed": {
+        "total": 94,
+        "clean": 77,
+        "target": 0,
+        "ok": 77,
+        "uncertain": 12,
+        "issue": 5
+      },
+      "gained": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      },
+      "lost": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      }
+    },
+    "noTitle": {
+      "passed": {
+        "total": 95,
+        "clean": 78,
+        "target": 0,
+        "ok": 78,
+        "uncertain": 12,
+        "issue": 5
+      },
+      "gained": {
+        "total": 1,
+        "clean": 1,
+        "target": 0,
+        "ok": 1
+      },
+      "lost": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      }
+    },
+    "noIdentityLinks": {
+      "passed": {
+        "total": 96,
+        "clean": 79,
+        "target": 0,
+        "ok": 79,
+        "uncertain": 12,
+        "issue": 5
+      },
+      "gained": {
+        "total": 2,
+        "clean": 2,
+        "target": 0,
+        "ok": 2
+      },
+      "lost": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      }
+    },
+    "noMetadata": {
+      "passed": {
+        "total": 92,
+        "clean": 76,
+        "target": 0,
+        "ok": 76,
+        "uncertain": 11,
+        "issue": 5
+      },
+      "gained": {
+        "total": 1,
+        "clean": 1,
+        "target": 0,
+        "ok": 1
+      },
+      "lost": {
+        "total": 3,
+        "clean": 2,
+        "target": 0,
+        "ok": 2,
+        "uncertain": 1
+      }
+    },
+    "noCycle": {
+      "passed": {
+        "total": 121,
+        "clean": 95,
+        "target": 0,
+        "ok": 95,
+        "uncertain": 14,
+        "issue": 12
+      },
+      "gained": {
+        "total": 27,
+        "clean": 18,
+        "target": 0,
+        "ok": 18,
+        "uncertain": 2,
+        "issue": 7
+      },
+      "lost": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      }
+    }
+  },
+  "replay": {
+    "full": {
+      "passed": {
+        "total": 144,
+        "clean": 120,
+        "target": 0,
+        "ok": 120,
+        "uncertain": 21,
+        "issue": 3
+      },
+      "gained": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      },
+      "lost": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      }
+    },
+    "noSpatial": {
+      "passed": {
+        "total": 147,
+        "clean": 123,
+        "target": 0,
+        "ok": 123,
+        "uncertain": 21,
+        "issue": 3
+      },
+      "gained": {
+        "total": 3,
+        "clean": 3,
+        "target": 0,
+        "ok": 3
+      },
+      "lost": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      }
+    },
+    "noTitle": {
+      "passed": {
+        "total": 148,
+        "clean": 121,
+        "target": 0,
+        "ok": 121,
+        "uncertain": 22,
+        "issue": 5
+      },
+      "gained": {
+        "total": 4,
+        "clean": 1,
+        "target": 0,
+        "ok": 1,
+        "issue": 2,
+        "uncertain": 1
+      },
+      "lost": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      }
+    },
+    "noIdentityLinks": {
+      "passed": {
+        "total": 150,
+        "clean": 124,
+        "target": 0,
+        "ok": 124,
+        "uncertain": 21,
+        "issue": 5
+      },
+      "gained": {
+        "total": 6,
+        "clean": 4,
+        "target": 0,
+        "ok": 4,
+        "issue": 2
+      },
+      "lost": {
+        "total": 0,
+        "clean": 0,
+        "target": 0
+      }
+    },
+    "noMetadata": {
+      "passed": {
+        "total": 141,
+        "clean": 119,
+        "target": 0,
+        "ok": 119,
+        "uncertain": 19,
+        "issue": 3
+      },
+      "gained": {
+        "total": 2,
+        "clean": 2,
+        "target": 0,
+        "ok": 2
+      },
+      "lost": {
+        "total": 5,
+        "clean": 3,
+        "target": 0,
+        "ok": 3,
+        "uncertain": 2
+      }
+    },
+    "noCycle": {
+      "passed": {
+        "total": 156,
+        "clean": 129,
+        "target": 0,
+        "ok": 129,
+        "uncertain": 22,
+        "issue": 5
+      },
+      "gained": {
+        "total": 13,
+        "clean": 10,
+        "target": 0,
+        "ok": 10,
+        "issue": 2,
+        "uncertain": 1
+      },
+      "lost": {
+        "total": 1,
+        "clean": 1,
+        "target": 0,
+        "ok": 1
+      }
+    }
+  }
+}

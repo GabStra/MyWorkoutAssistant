@@ -41,12 +41,12 @@ def generation(monkeypatch, equipment, definition):
         "exerciseDefinitions": [copy.deepcopy(definition)], "semanticDiscards": [],
     })
 
-    def run(snapshots):
+    def run(snapshots, workers=1):
         def unexpected_call(*args, **kwargs):
             pytest.fail("Unexpected model call")
 
         return g.generate_exercise_library(
-            None, equipment, audit_passes=0, max_workers=1,
+            None, equipment, audit_passes=0, max_workers=workers,
             scope_inventory_by_equipment=False,
             semantic_review_call=unexpected_call, chat_call=unexpected_call,
             reasoner_call=unexpected_call, review_checkpoint_callback=snapshots.append,
@@ -317,3 +317,15 @@ def test_accessory_order_does_not_create_duplicate_candidates():
         {**base, "requiredAccessoryEquipmentIds": ["belt", "bar"]},
     ]}), equipment)
     assert len(parsed) == 1
+
+def test_parallel_failure_snapshots_include_completed_muscle_review(generation, monkeypatch, definition):
+    def fail(*args, progress_callback, **kwargs):
+        progress_callback(dict(exerciseDefinitions=[], reviewStatus="FAILED"))
+        raise ValueError("feasibility failed")
+
+    monkeypatch.setattr(g, "review_library_feasibility", fail)
+    snapshots = []
+    with pytest.raises(ValueError, match="feasibility failed"):
+        generation(snapshots, workers=2)
+    assert snapshots[-1]["reviewStatus"] == "FAILED"
+    assert snapshots[-1]["exerciseDefinitions"] == [definition]

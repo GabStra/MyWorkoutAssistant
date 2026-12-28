@@ -1,0 +1,522 @@
+[
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Push hips back, hinge torso forward with neutral spine, then drive hips forward to stand.",
+        "right": "Push the hips back and slide the weights down the thighs, then drive the hips forward to stand tall.",
+        "reason": "Both describe the same hip-hinge dumbbell movement with slight knee bend, weights in front of thighs, hip-back initiation, and hip-forward return. The added 'slide the weights down the thighs' is a cue for the same path, not a different action."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Stand tall holding a dumbbell pair in front of the thighs, feet about hip width, knees slightly bent.",
+        "right": "Stand with feet hip-width, hold dumbbells in front of thighs, knees slightly bent.",
+        "reason": "Both use dumbbells held in front of the thighs, hip-width stance, slight knee bend, and a hip-back hinge to standing. The right's neutral-spine torso hinge is compatible with the left's described movement; no material equipment, load, or action difference appears."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Dumbbell Hip Hinge",
+      "Dumbbell Romanian Deadlift"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Set rings at chest height and hang beneath with body straight",
+        "right": "Grip rings at chest height, body straight and suspended, feet braced forward.",
+        "reason": "Both prescribe a rigid-body pull from a chest-height ring hang, bringing the chest toward the rings with shoulder-blade retraction and elbow flexion. The foot bracing is a support detail, not a different load or path."
+      },
+      "reverse": {
+        "verdict": "different",
+        "left": "feet braced forward",
+        "right": "hang beneath with body straight",
+        "reason": "Left has feet braced forward creating an angled body; right hangs straight beneath rings. Different stance and body angle change load and mechanics, so not interchangeable despite both being ring rows with chest-to-ring pulling."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Bodyweight Inverted Row",
+      "Ring Row"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Stand over bar, hinge to grip, set bar behind legs before lifting.",
+        "right": "Stand with the barbell behind the legs, hinge and squat to grip the bar with hands behind the body.",
+        "reason": "Both establish a behind-the-legs bar position via hip hinge/squat grip, then lift by extending hips and knees with the bar kept close; grip height and starting stance are equivalent."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "hinge and squat to grip the bar with hands behind the body.",
+        "right": "set bar behind legs before lifting.",
+        "reason": "Both use a barbell held behind the legs, hinge-and-squat to grip, and lift by extending hips and knees together while keeping the bar close; the cues describe the same movement despite different names."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Barbell Hack Squat",
+      "Barbell Behind-the-Back Deadlift"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "extra",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Stand tall with the vest snug, feet hip-width, and take a controlled step back so the lead foot is flat.",
+        "right": "Wear the weighted vest securely; stand facing away from a flat or incline bench with feet hip-width apart.",
+        "reason": "Both prescribe a weighted-vest reverse lunge with hip-width stance, rear knee lowering toward the floor, and return through the front heel; bench presence is an unused prop."
+      },
+      "reverse": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "Both describe a vest-loaded reverse lunge with rear knee lowering and drive through the lead heel; left additionally faces away from a bench, but neither excerpt states its role, so interchangeability is not established."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Weighted Vest Bench Lunge",
+      "Weighted Vest Reverse Lunge"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "different",
+        "left": "Hang rings from the pull-up bar at a height allowing straight-arm hang with feet supported",
+        "right": "Grip rings at chest height, body straight and suspended, feet braced forward",
+        "reason": "Left supports feet with rings low enough for a straight-arm hang; right suspends the body with feet braced forward at chest-height rings. Support height and loading differ materially."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Ring Inverted Row",
+      "Ring Row"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "neighbors"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Kneel with the wheel under the shoulders, spine neutral, and ribs stacked over the pelvis.",
+        "right": "Kneel on the floor, grip the ab wheel handles, and set the wheel under the shoulders.",
+        "reason": "Both prescribe the same ab-wheel rollout: kneel with wheel under shoulders, brace the trunk, roll forward, and pull back with neutral/stacked spine and no arching. Wording differences do not change load, path, range, or tempo."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Kneel on the floor, grip the ab wheel handles, and set the wheel under the shoulders.",
+        "right": "Kneel with the wheel under the shoulders, spine neutral, and ribs stacked over the pelvis.",
+        "reason": "Both prescribe a kneeling ab-wheel rollout from the shoulders, with braced trunk and aligned/neutral spine, rolling forward then pulling back. The right adds rib-stacking and anti-arch emphasis, but no material change in equipment, grip, stance, direction, range, or sequence."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Ab Wheel Kneeling Rollout",
+      "Ab Wheel Rollout"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Drive working leg back by squeezing glute",
+        "right": "Drive thigh back by squeezing glute",
+        "reason": "Both prescribe a standing face-cable hip extension/backward thigh drive with glute squeeze and neutral/no-arch trunk; strap attachment and support are equivalent."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Attach ankle strap, face cable, brace trunk and hold support.",
+        "right": "Face cable with ankle strap attached and standing leg stable.",
+        "reason": "Both use cable with ankle strap, facing cable, stable stance, and hip extension by glute squeeze without arching; keeping pelvis neutral and bracing trunk are interchangeable stability cues."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Cable Kickback",
+      "Cable Glute Kickback"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Extend elbows fully, pushing rope down and slightly apart; keep upper arms stationary.",
+        "right": "Extend elbows fully, split rope ends at bottom, return controlled.",
+        "reason": "Both prescribe the same rope pushdown: elbows tucked at sides, full elbow extension with rope ends apart at the bottom, upper arms stationary. The right's controlled return is a normal part of the movement, not a different prescription."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Attach rope to high pulley, face stack, elbows tucked at sides.",
+        "right": "Stand facing cable machine, grasp rope with both hands, elbows flexed and tucked at sides.",
+        "reason": "Both use a high-pulley rope, facing the stack/machine, elbows tucked at sides, and extend the elbows fully with the rope ends separating. The names differ, but the cues show the same elbow-extension pushdown with no material difference in equipment, stance, or action."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Cable Reverse Rope Pushdown",
+      "Cable Rope Pushdown"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {},
+    "group": "previous",
+    "names": [
+      "Weighted Vest Squat Rack Row",
+      "Weighted Vest Inverted Row"
+    ],
+    "linked": true,
+    "stages": [
+      "neighbors",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Grip the rings with arms straight and vest secure before lifting feet.",
+        "right": "Hang from rings with arms locked out, shoulders depressed, and body steady.",
+        "reason": "Both establish a straight-arm ring support with active, depressed shoulders and a steady body; the vest mention and feet detail are not a material load, grip, or support difference."
+      },
+      "reverse": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "Left specifies a hang with arms locked out and body steady; right specifies straight arms, elbows locked, and feet lifted. Both use rings and a vest and address scapular depression, but the excerpts do not establish whether the same support/hold position is intended."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Weighted Vest Ring Dip Hold",
+      "Weighted Vest Ring Support Hold"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Place a bar on the squat rack and position the body at an incline with feet forward and hands gripping the bar",
+        "right": "Set a bar on the squat rack at a height where hanging arms can grip it with the body inclined underneath",
+        "reason": "Both prescribe an inclined bar row setup with the bar on a squat rack, feet forward/body inclined, and hands gripping; the pull and controlled lowering match."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Set a bar on the squat rack at a height where hanging arms can grip it with the body inclined underneath",
+        "right": "Place a bar on the squat rack and position the body at an incline with feet forward and hands gripping the bar",
+        "reason": "Both place a bar on a squat rack and pull the inclined body toward it by scapular retraction and elbow flexion, for the same training purpose. Cue wording differs but no material distinction is identified."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Rack Australian Pull-Up",
+      "Rack Incline Row"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "different",
+        "left": "Set rings at chest height, hold with an overhand grip, and lean back with a straight body and stable feet.",
+        "right": "Pull chest to rings by driving elbows back, then lower with control.",
+        "reason": "The left starts leaned back with rings at chest height; the right starts upright with arms extended. The left also emphasizes squeezing shoulder blades and keeping hips/trunk aligned, which differs in grip/contact and execution detail."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Weighted Vest Ring Inverted Row",
+      "Weighted Vest Ring Row"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "neighbors"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Hinge at the hips with a flat back, arms hanging below the chest, and elbows slightly bent.",
+        "right": "Hinge at the hips with a flat back, holding dumbbells below the shoulders.",
+        "reason": "Both prescribe a hinged flat-back start with dumbbells low and elbows bent, then lead with the elbows to raise the dumbbells out to the sides and lower under control; the wording differences are equivalent."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Hinge at the hips with a flat back, holding dumbbells below the shoulders.",
+        "right": "Hinge at the hips with a flat back, arms hanging below the chest, and elbows slightly bent.",
+        "reason": "Both use dumbbells, a hip hinge with flat back, and raise the arms out to the sides leading with the elbows; the elbow-bend cue is visible only on the right but does not establish a different equipment, load, trajectory, or purpose."
+      }
+    },
+    "group": "previous",
+    "names": [
+      "Dumbbell Reverse Fly",
+      "Dumbbell Rear Delt Fly"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Adjust saddle and handlebar height; secure feet; grip bars lightly",
+        "right": "Adjust saddle and handlebars for comfortable reach; sit with hips level and feet secured on pedals.",
+        "reason": "Both prescribe the same bike setup and steady pedaling with stable trunk/knee alignment; differences in wording don't change the physical task."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Adjust saddle and handlebars for comfortable reach; sit with hips level and feet secured on pedals.",
+        "right": "Adjust saddle and handlebar height; secure feet; grip bars lightly",
+        "reason": "Both prescribe spin-bike saddle/handlebar fit, secured feet, and steady smooth pedaling; height/reach and hips-level/trunk-stable wording describe the same setup and posture without a material difference."
+      }
+    },
+    "group": "fresh",
+    "names": [
+      "Spin Bike Tempo Interval",
+      "Steady-State Spin Cycling"
+    ],
+    "linked": false,
+    "stages": [
+      "alternatingVsBilateral",
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "signatureBlocked"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Place one knee and one hand on a flat bench, brace the trunk, and let the dumbbell hang below the shoulder",
+        "right": "Place one knee and hand on a flat bench, other foot on floor, dumbbell hanging beneath shoulder.",
+        "reason": "Both describe the same single-arm dumbbell row setup: one knee and hand supported on a bench, trunk stabilized, dumbbell hanging below the shoulder. The extra foot placement and lowering details do not change the loaded action."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Place one knee and hand on a flat bench, other foot on floor, dumbbell hanging beneath shoulder.",
+        "right": "Place one knee and one hand on a flat bench, brace the trunk, and let the dumbbell hang below the shoulder",
+        "reason": "Both are single-arm bench-supported dumbbell rows: one knee and hand on bench, other foot on floor, elbow pulled back toward hip with scapular squeeze and controlled lowering. Grip, stance, direction, and training purpose are interchangeable."
+      }
+    },
+    "group": "fresh",
+    "names": [
+      "Dumbbell Row",
+      "Single Dumbbell Bench-Supported Row"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "differentLoad",
+      "extra",
+      "reverse",
+      "reverseSame"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Kneel with hands gripping the wheel beneath shoulders, body straight and core braced.",
+        "right": "Kneel with ab wheel beneath shoulders; brace core and engage glutes before moving.",
+        "reason": "Both prescribe the same kneeling ab-wheel rollout: wheel under shoulders, braced core and straight body while rolling out and pulling back. Glute engagement and rib/back cues are equivalent postural cues, not a different action or load."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Kneel with ab wheel beneath shoulders; brace core and engage glutes before moving.",
+        "right": "Kneel with hands gripping the wheel beneath shoulders, body straight and core braced.",
+        "reason": "Both prescribe a kneeling ab-wheel rollout: wheel under shoulders, braced core, body held straight, roll forward and pull back with core tension. Name differences do not change the action."
+      }
+    },
+    "group": "fresh",
+    "names": [
+      "Ab Wheel Plank",
+      "Ab Wheel Kneeling Rollout"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "differentLoad",
+      "extra",
+      "reverse",
+      "reverseSame"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Kneel with the ab wheel under your shoulders, grip the handles, brace your core, and keep your hips aligned with your torso.",
+        "right": "Kneel with ab wheel beneath shoulders; brace core and engage glutes before moving.",
+        "reason": "Both prescribe kneeling with the wheel under the shoulders, bracing the core, and rolling forward and back under control with a neutral/aligned torso; the added glute cue does not materially change the movement."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Kneel with ab wheel beneath shoulders; brace core and engage glutes before moving.",
+        "right": "Kneel with the ab wheel under your shoulders, grip the handles, brace your core, and keep your hips aligned with your torso.",
+        "reason": "Both use an ab wheel from a kneel with the wheel under the shoulders, braced core and flat/neutral back, rolling forward slowly and pulling back to start. The right's grip and hip-alignment cues add detail but do not change the exercise."
+      }
+    },
+    "group": "fresh",
+    "names": [
+      "Ab Wheel Rollout",
+      "Ab Wheel Kneeling Rollout"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "same",
+        "left": "Roll the wheel forward while keeping the pelvis tucked and ribs down, then pull back to the start.",
+        "right": "Roll forward only as far as you can keep the ribs down and back flat.",
+        "reason": "Both prescribe kneeling abdominal-wheel rollouts with a braced trunk and limited forward range controlled by keeping ribs down/back flat; the right side simply adds a stop point rather than changing the movement."
+      },
+      "reverse": {
+        "verdict": "same",
+        "left": "Kneel behind the wheel, grip handles, and brace the trunk before moving.",
+        "right": "Kneel with the ab wheel under the shoulders, elbows bladed slightly and the trunk braced.",
+        "reason": "Both prescribe a kneeling ab-wheel rollout with trunk bracing and controlled roll out and back; the right's under-shoulder setup and elbow position do not state a conflicting grip, range, or sequence."
+      }
+    },
+    "group": "holdout",
+    "names": [
+      "Kneeling Ab Wheel Rollout",
+      "Ab Wheel Rollout"
+    ],
+    "linked": true,
+    "stages": [
+      "confirm",
+      "confirmSame",
+      "neighbors",
+      "reverse",
+      "reverseSame",
+      "reviewed"
+    ]
+  },
+  {
+    "proof": {
+      "confirm": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "Both describe cycling with alternating pedal strokes, but the left prescribes setup plus cadence/smoothness, while the right gives positioning and foot drive; no clear material difference in load, range, or tempo is established."
+      }
+    },
+    "group": "live",
+    "names": [
+      "Spin Bike Alternate-Leg Drive",
+      "Steady-State Spin Bike Ride"
+    ],
+    "linked": false,
+    "stages": [
+      "confirm",
+      "neighbors"
+    ]
+  }
+]

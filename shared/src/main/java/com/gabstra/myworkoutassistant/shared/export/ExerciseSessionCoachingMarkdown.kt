@@ -98,7 +98,7 @@ internal suspend fun loadComparableExerciseSessions(
     }
 }
 
-internal fun List<SetHistory>.filterForInsightComparisonSets(): List<SetHistory> {
+fun List<SetHistory>.filterForInsightComparisonSets(): List<SetHistory> {
     return filterNot { setHistory ->
         when (val setData = setHistory.setData) {
             is RestSetData -> true
@@ -550,7 +550,7 @@ internal fun SetHistory.timedExecutedSeconds(): Int? {
 
 private const val EARLY_STOP_TOLERANCE_SECONDS = 5
 
-internal fun extractActualDurationSeconds(
+fun extractActualDurationSeconds(
     setData: SetData,
 ): Int? = when (setData) {
     is TimedDurationSetData -> extractTimedDurationSeconds(setData)

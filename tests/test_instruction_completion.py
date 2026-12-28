@@ -4,7 +4,7 @@ import pytest
 
 from exercise_library_generator_pkg.inventory_cache import InventoryCache
 from exercise_library_generator_pkg.planning_profiles import complete_instructions, enrich_library
-from test_catalogue_discovery import gear, generate
+from test_catalogue_discovery import gear, generate, proposal_plan
 from test_library_planning_profiles import catalog
 
 
@@ -16,12 +16,15 @@ def test_repair_only_missing_fields_and_publish_only_confirmed_pairs(tmp_path):
 
     def planning(_, messages, *args, **kwargs):
         data = json.loads(messages[-1]['content'])
+        if 'slots' in data:
+            from test_catalogue_discovery import closed_trace
+            return closed_trace(data)
         if 'requested' in data:
             assert data['requested'] == ['executionCue']
             slot, = data['movements'].values()
             assert slot['cues']['setupCue'] == 'Secure the vest.'
             repaired.append(slot['name'])
-            return json.dumps({'M0': dict(setupCue='Ignore this change.', executionCue='Move under control.')})
+            return json.dumps({'M0': dict(setupCue='Ignore this change.', executionCue=slot['name'] + ' and return.')})
         if 'requiredCues' in data:
             slot = data['movements']['M0']
             assert slot['cues']['setupCue'] == 'Secure the vest.'
@@ -29,7 +32,7 @@ def test_repair_only_missing_fields_and_publish_only_confirmed_pairs(tmp_path):
             return json.dumps({'M0': dict(setupCue='ok', executionCue=reason)})
         if 'proposals' in data:
             return json.dumps({k: ['setupCue'] for k in data['proposals']})
-        return json.dumps({k: dict(setupCue='Secure the vest.', executionCue='Unconfirmed.')
+        return json.dumps({k: dict(movementPlan=proposal_plan('torso'), setupCue='Secure the vest.', executionCue='Unconfirmed.')
                            for k in data['movements']})
 
     def run():
@@ -39,7 +42,7 @@ def test_repair_only_missing_fields_and_publish_only_confirmed_pairs(tmp_path):
     assert len(repaired) == 3 and len(result['exerciseDefinitions']) == 2
     assert 'Unsupported motion' in report['semanticDiscards'][0]
     for row in result['exerciseDefinitions']:
-        assert row['planningProfile']['inferred'] == dict(setupCue='Secure the vest.', executionCue='Move under control.')
+        assert row['planningProfile']['inferred'] == dict(setupCue='Secure the vest.', executionCue=row['name'] + ' and return.')
     repaired.clear()
     assert run() == result
     assert len(repaired) == 1
@@ -71,3 +74,49 @@ def test_echoed_cues_are_not_review_decisions(repeat):
     else:
         assert decisions == dict.fromkeys(cues, 'ok')
         assert row['planningProfile']['inferred'] == cues
+
+
+def test_complete_proposals_still_check_the_published_cues_and_claims():
+    row, = enrich_library(catalog())['exerciseDefinitions']
+    profile = row['planningProfile']
+    profile.update(movementPlan=proposal_plan('body'),
+                   inferred=dict(setupCue='Stand.', executionCue='Hold still.', patterns=['hinge']))
+
+    def verify(_, messages, *args, **kwargs):
+        slot = json.loads(messages[-1]['content'])['movements']['M0']
+        assert slot['claims'] == {'patterns': ['hinge']}
+        assert 'movementPlan' not in slot
+        return json.dumps({'M0': dict(setupCue='ok', executionCue='No hip movement')})
+
+    assert complete_instructions(row, {}, None, (None, verify))['executionCue'] == 'No hip movement'
+
+
+def test_prior_evidence_is_reserved_for_verification_after_fresh_generation():
+    origin = dict(patterns=['isometric'], setupCue='Original stance.', executionCue='Original hold.',
+                  jointAction='Trunk stabilization')
+    plan = dict(proposal_plan('body'), pattern='isometric', actions=[['trunk', 'stabilization']],
+                prescription='hold', target='abs')
+
+    def propose(_, messages, *args, **kwargs):
+        data = json.loads(messages[-1]['content'])
+        assert 'Original' not in messages[-1]['content']
+        if 'requested' in data:
+            return json.dumps({'M0': dict(executionCue='Bend forward.')})
+        assert data['movements']['M0']['origin'] == dict(patterns=['isometric'])
+        return json.dumps({'M0': dict(movementPlan=plan, setupCue='Stand upright.')})
+
+    def review(_, messages, *args, **kwargs):
+        data = json.loads(messages[-1]['content'])
+        if 'proposals' in data:
+            return json.dumps({'M0': ['setupCue']})
+        slot = data['movements']['M0']
+        assert slot['origin'] == origin
+        assert slot['requiredSetup'] == dict(position='standing', bearing='none', contact='body')
+        assert slot['requiredWork']['actions'] == plan['actions']
+        assert slot['cues']['executionCue'] == 'Bend forward.'
+        return json.dumps({'M0': dict(setupCue='ok', executionCue='Motion replaces a static hold')})
+
+    calls = (propose, review)
+    row, = enrich_library(catalog(), calls=calls, origins={'first': origin}, generated=True)['exerciseDefinitions']
+    assert complete_instructions(row, {}, None, calls, origin=origin)['executionCue'] != 'ok'
+    assert 'executionCue' not in row['planningProfile']['inferred']

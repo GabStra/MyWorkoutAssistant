@@ -1,0 +1,590 @@
+{
+  "baseline": {
+    "P01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P06": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P10": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": false
+    },
+    "P11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "P20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "P01": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Turn the palms forward as you press up.",
+        "right": "Press with the palms still facing you. At full reach turn the palms forward",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "timing",
+        "event": "The palms turn forward during the press upward, before full reach.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The palms turn forward during the press upward, before full reach. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": null
+    },
+    "P02": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Roll to your left, keeping your right palm down and reaching the left hand up.",
+        "right": "Roll to your right, keeping your left palm down and reaching the right hand up.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "side",
+        "event": "The roll is toward the left while the right palm remains down and the left hand reaches up.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The roll is toward the left while the right palm remains down and the left hand reaches up. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": null
+    },
+    "P03": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Straighten both legs together. Remove the left shin from the pad and lower with the right leg alone.",
+        "right": "Move the left shin clear and straighten just the right leg. Replace the left shin and use both legs to lower.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "participation",
+        "event": "Both legs straighten together before the left shin is removed.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both legs straighten together before the left shin is removed. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Let the right leg take all the weight on the return, then bring the left leg back into contact.",
+        "right": "Replace the left shin and use both legs to lower.",
+        "actor": "leg",
+        "phase": "return",
+        "axis": "role",
+        "event": "During the return, the right leg alone supports the load until the left leg is brought back into contact; the order is right-leg support first, then left-leg contact.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the return, the right leg alone supports the load until the left leg is brought back into contact; the order is right-leg support first, then left-leg contact. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P04": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Squat down and return to upright on flat feet.",
+        "right": "Squat down on flat feet. At the bottom lift both heels, stand up on the balls of your feet and lower the heels once upright.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "support",
+        "event": "Both feet stay flat during the squat down and the return to upright.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Both feet stay flat during the squat down and the return to upright. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Stand all the way up before doing a two-foot calf raise and bringing the heels back down.",
+        "right": "At the bottom lift both heels, stand up on the balls of your feet and lower the heels once upright.",
+        "actor": "foot",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The two-foot calf raise/lift of both heels occurs after the squat has been followed by standing upright.",
+        "a": "excluded",
+        "b": "required",
+        "verdict": "different",
+        "reason": "The two-foot calf raise/lift of both heels occurs after the squat has been followed by standing upright. (excluded vs required)",
+        "change": "reordered"
+      }
+    },
+    "P05": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lower the weights until the upper arms touch the floor. Wait two seconds there, then press straight up without pausing at the top.",
+        "right": "Lower the weights until the upper arms touch the floor and press straight up immediately. Wait two seconds at full reach.",
+        "actor": "arm",
+        "phase": "transition",
+        "axis": "timing",
+        "event": "The two-second wait occurs at the bottom with upper arms on the floor before pressing.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The two-second wait occurs at the bottom with upper arms on the floor before pressing. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "As soon as the backs of the arms meet the ground, stop for a count of two seconds.",
+        "right": "Lower the weights until the upper arms touch the floor and press straight up immediately. Wait two seconds at full reach.",
+        "actor": "arm",
+        "phase": "transition",
+        "axis": "timing",
+        "event": "After the backs of the arms meet the ground, pause for two seconds before pressing up; the press begins immediately after that bottom pause.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "After the backs of the arms meet the ground, pause for two seconds before pressing up; the press begins immediately after that bottom pause. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P06": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Rock your hips back toward your heels and forward again, then push onto your palms.",
+        "right": "Rock your hips back toward your heels and forward again on straight arms. Then lower onto both forearms and push onto your palms.",
+        "actor": "pelvis",
+        "phase": "transition",
+        "axis": "order",
+        "event": "Rock hips toward heels and forward before lowering onto forearms and pushing onto palms.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Rock hips toward heels and forward before lowering onto forearms and pushing onto palms. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Begin on all fours, shoulders over your hands. Bring your elbows to the floor and stay there for a backward and forward rock.",
+        "right": "Rock your hips back toward your heels and forward again on straight arms. Then lower onto both forearms",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "order",
+        "event": "The rocking precedes the lowering onto the elbows.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The rocking precedes the lowering onto the elbows. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P07": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "left": "Put the right sole on top. Reach overhead during the climb and bring the pair back to shoulder height during the descent.",
+        "right": "Plant the right foot on the step and stand up with the weights still at shoulder level. Press and lower the weights before stepping back down.",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "timing",
+        "event": "The weights are raised overhead during the climb, not after standing up.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The weights are raised overhead during the climb, not after standing up. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P08": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lift the back of the hand, move through neutral into a downward bend, and return to neutral.",
+        "right": "Bend the hand downward, move through neutral until the back of the hand rises, and return to neutral.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "order",
+        "event": "The back of the hand rises first, then the hand moves through neutral into a downward bend.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The back of the hand rises first, then the hand moves through neutral into a downward bend. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": {
+        "left": "Point the knuckles up first, trace an arc down past the starting line, then bring the hand back in line.",
+        "right": "Bend the hand downward, move through neutral until the back of the hand rises, and return to neutral.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "order",
+        "event": "The left starts by raising the knuckles upward and then moving downward; the right starts downward and ends with the back of the hand raised.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left starts by raising the knuckles upward and then moving downward; the right starts downward and ends with the back of the hand raised. (required vs excluded)",
+        "change": "reversed"
+      }
+    },
+    "P09": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Release the counter and balance for three seconds, then touch the counter again before replacing the foot.",
+        "right": "Lift the right foot and balance for three seconds with left fingertips on the counter. Put the right foot down before briefly releasing the counter.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "contact",
+        "event": "The left fingertips release the counter during the three-second balance, then touch the counter again before the right foot is replaced.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left fingertips release the counter during the three-second balance, then touch the counter again before the right foot is replaced. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Pick the right foot up, let go with the left hand for a three-second balance, and regain hand support before setting the right foot down.",
+        "right": "Lift the right foot and balance for three seconds with left fingertips on the counter. Put the right foot down before briefly releasing the counter.",
+        "actor": "hand",
+        "phase": "effort",
+        "axis": "order",
+        "event": "The left hand releases support before the right foot is set down.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left hand releases support before the right foot is set down. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P10": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": {
+        "left": "Lift the pair straight ahead until level with your shoulders. Open to a T without dropping the hands",
+        "right": "Raise both arms out to the sides to shoulder height. Sweep them forward at that height",
+        "actor": "arm",
+        "phase": "effort",
+        "axis": "order",
+        "event": "Raise straight ahead first, then open sideways.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "Raise straight ahead first, then open sideways. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P11": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Stand with one small kettlebell in your right hand and a clear space between your feet. Hinge and bend the knees, setting the bell down between your feet. Switch to the left hand on the ground and stand with the bell in that hand.",
+        "right": "Stand with one small kettlebell in your right hand and a clear space between your feet. Hinge and bend the knees, setting the bell down between your feet. Stand with the bell still in your right hand and transfer it to your left at waist height.",
+        "actor": "hand",
+        "phase": "transition",
+        "axis": "placement",
+        "event": "The hand switch from right to left occurs on the ground, before standing, rather than at waist height after standing.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The hand switch from right to left occurs on the ground, before standing, rather than at waist height after standing. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": null
+    },
+    "P12": {
+      "falseVeto": null,
+      "detected": {
+        "left": "At the bottom turn your chest to the left and back to center, then rise.",
+        "right": "Turn your chest to the left while upright. Lower and rise holding that rotation, then turn back to center.",
+        "actor": "trunk",
+        "phase": "effort",
+        "axis": "timing",
+        "event": "The chest turns left at the bottom before rising; in the right, the chest turns left while upright before lowering and rises while holding the left rotation.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The chest turns left at the bottom before rising; in the right, the chest turns left while upright before lowering and rises while holding the left rotation. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Drop into a split squat. Stay low as you look and turn left, untwist fully, then stand back up.",
+        "right": "Turn your chest to the left while upright. Lower and rise holding that rotation, then turn back to center.",
+        "actor": "trunk",
+        "phase": "effort",
+        "axis": "timing",
+        "event": "The left turn occurs after lowering into the split squat rather than while upright before lowering.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left turn occurs after lowering into the split squat rather than while upright before lowering. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P13": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Bend both elbows to a right angle, hold that angle as you raise and lower the upper arms sideways, then straighten the elbows.",
+        "right": "Raise and lower the straight arms sideways, then bend both elbows to a right angle and straighten them.",
+        "actor": "arm",
+        "phase": "throughout",
+        "axis": "order",
+        "event": "The elbow is bent to a right angle before the arms are raised and lowered sideways, then straightened afterward.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The elbow is bent to a right angle before the arms are raised and lowered sideways, then straightened afterward. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Curl halfway and freeze the elbow bend. Move the upper arms out and back down before returning the weights to the thighs.",
+        "right": "Raise and lower the straight arms sideways, then bend both elbows to a right angle and straighten them.",
+        "actor": "elbow",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The elbow is bent before the upper arms are moved out; the upper-arm movement occurs after the elbow-bend freeze.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The elbow is bent before the upper arms are moved out; the upper-arm movement occurs after the elbow-bend freeze. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P14": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Lift the left foot. Raise and lower your pelvis using the right heel alone, then replace the left foot.",
+        "right": "Lift the right foot. Raise and lower your pelvis using the left heel alone, then replace the right foot.",
+        "actor": "foot",
+        "phase": "effort",
+        "axis": "side",
+        "event": "During pelvis raises, the right heel is the supporting heel while the left foot is lifted.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During pelvis raises, the right heel is the supporting heel while the left foot is lifted. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Bring the left knee toward the chest. Drive through the right heel for one complete up-and-down bridge before setting the left foot down.",
+        "right": "Lift the right foot. Raise and lower your pelvis using the left heel alone, then replace the right foot.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "support",
+        "event": "The left leg is lifted off the ground while the right heel provides the support for the bridge.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left leg is lifted off the ground while the right heel provides the support for the bridge. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P15": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Pull the rope ends toward your temples, return to straight arms, then pull toward the bottom of your ribs and release.",
+        "right": "Pull the rope ends toward the bottom of your ribs, return to straight arms, then pull toward your temples and release.",
+        "actor": "arm",
+        "phase": "return",
+        "axis": "order",
+        "event": "The pull toward the temples occurs before the pull toward the bottom of the ribs.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The pull toward the temples occurs before the pull toward the bottom of the ribs. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Row first toward the sides of your forehead.",
+        "right": "Pull the rope ends toward the bottom of your ribs, return to straight arms, then pull toward your temples and release.",
+        "actor": "hand",
+        "phase": "start",
+        "axis": "order",
+        "event": "The first rope pull is toward the sides of the forehead, before the lower-rib row.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The first rope pull is toward the sides of the forehead, before the lower-rib row. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P16": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Bring the right leg back to the start, then the left.",
+        "right": "Bring both legs back to the start simultaneously.",
+        "actor": "leg",
+        "phase": "return",
+        "axis": "order",
+        "event": "After both heels tap the floor, the right leg returns to the start before the left leg returns.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "After both heels tap the floor, the right leg returns to the start before the left leg returns. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": {
+        "left": "Lift the right knee back over the hip before lifting the left one.",
+        "right": "Bring both legs back to the start simultaneously.",
+        "actor": "leg",
+        "phase": "return",
+        "axis": "order",
+        "event": "The right knee rises back over the hip before the left knee rises.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The right knee rises back over the hip before the left knee rises. (required vs excluded)",
+        "change": "reordered"
+      }
+    },
+    "P17": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Bend into a shallow squat. Stay low as you step right and bring the left foot across to restore your original stance width.",
+        "right": "Bend into a shallow squat and stand tall. Keeping the knees straight, step right and bring the left foot across to restore your original stance width.",
+        "actor": "leg",
+        "phase": "transition",
+        "axis": "order",
+        "event": "The lateral step right and left-foot cross occur before standing tall.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The lateral step right and left-foot cross occur before standing tall. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": null
+    },
+    "P18": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Reach down toward the left hip, then sweep to the right above shoulder level. Hold high for two seconds before returning to the chest.",
+        "right": "Reach down toward the left hip and hold low for two seconds. Sweep to the right above shoulder level and return directly to the chest.",
+        "actor": "load",
+        "phase": "hold",
+        "axis": "placement",
+        "event": "The pause occurs at the high endpoint after sweeping right, before returning to the chest, rather than at the low left-hip position.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The pause occurs at the high endpoint after sweeping right, before returning to the chest, rather than at the low left-hip position. (required vs excluded)",
+        "change": "reordered"
+      },
+      "transferred": null
+    },
+    "P19": {
+      "falseVeto": null,
+      "detected": {
+        "left": "lift the left knee in front of the hip",
+        "right": "lift the left leg out to the side",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "During the effort, the left leg travels forward in front of the hip rather than laterally out to the side.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "During the effort, the left leg travels forward in front of the hip rather than laterally out to the side. (required vs excluded)",
+        "change": "substituted"
+      },
+      "transferred": {
+        "left": "Stand on the elevated leg and drive the free thigh forward. Lower the left foot to the ground without moving the planted right foot.",
+        "right": "Push up through the right foot and lift the left leg out to the side. Step back down with the left foot, leaving the right foot on the bench.",
+        "actor": "leg",
+        "phase": "effort",
+        "axis": "travel",
+        "event": "The free left leg travels forward, not out to the side, during the effort.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The free left leg travels forward, not out to the side, during the effort. (required vs excluded)",
+        "change": "substituted"
+      }
+    },
+    "P20": {
+      "falseVeto": null,
+      "detected": {
+        "left": "Sit with the right forearm on a table, palm up, holding a small weight beyond the edge. Rest the left hand under the right. Use the left hand to help curl the right wrist up. Withdraw it and lower the weight with the right wrist alone, then reset.",
+        "right": "Sit with the right forearm on a table, palm up, holding a small weight beyond the edge. Rest the left hand under the right. Withdraw the left hand and curl the right wrist up unaided. Put the left hand back under the right to help lower the weight.",
+        "actor": "wrist",
+        "phase": "effort",
+        "axis": "assistance",
+        "event": "The left hand assists the right wrist during the upward curl and is withdrawn before the downward lowering.",
+        "a": "required",
+        "b": "excluded",
+        "verdict": "different",
+        "reason": "The left hand assists the right wrist during the upward curl and is withdrawn before the downward lowering. (required vs excluded)",
+        "change": "reversed"
+      },
+      "transferred": null
+    }
+  }
+}

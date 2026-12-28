@@ -1,0 +1,14 @@
+[
+  {
+    "group": "previous",
+    "id": "10601db6-7156-508e-a9a9-779a94f5143f",
+    "name": "Dumbbell Hip Hinge",
+    "expected": "Same paired thigh-level start, soft knees, hips back and return as the Romanian deadlift in 48.",
+    "reasons": [
+      "Possible duplicate of Dumbbell Romanian Deadlift. Both use dumbbells held in front of the thighs, hip-width stance, slight knee bend, and a hip-back hinge to standing. The right's neutral-spine torso hinge is compatible with the left's described movement; no material equipment, load, or action difference appears."
+    ],
+    "duplicateOf": "24fd1933-173e-5699-84d2-ab504c056255",
+    "match": "",
+    "note": ""
+  }
+]

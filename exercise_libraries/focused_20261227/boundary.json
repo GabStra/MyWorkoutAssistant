@@ -1,0 +1,1629 @@
+[
+  {
+    "id": "934e16a1-e121-5388-928a-4803789347cd",
+    "name": "Ab Wheel Rollout",
+    "label": "ok",
+    "before": [
+      "any hip during first: fixed to fixed vs extended to flexed",
+      "any load during first: high to low vs fixed to fixed",
+      "any load during second: low to high vs fixed to fixed",
+      "any shoulder during first: fixed to fixed vs extended to flexed"
+    ],
+    "after": [],
+    "status": "UNRESOLVED",
+    "execution": []
+  },
+  {
+    "id": "4acc0dbc-aef9-54c6-ace5-e14973a106cc",
+    "name": "Barbell Bent-Over Row",
+    "label": "ok",
+    "before": [
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "after": [
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "trunk",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "trunk",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+    "name": "Barbell Glute Bridge",
+    "label": "ok",
+    "before": [
+      "both trunk during first: flexed to extended vs fixed to fixed"
+    ],
+    "after": [
+      "both trunk during first: flexed to extended vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "trunk",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "5f8bb498-037e-5632-868e-5cebb621e90f",
+    "name": "Barbell Hip Thrust",
+    "label": "ok",
+    "before": [
+      "both trunk during first: flexed to extended vs fixed to fixed",
+      "both trunk during second: extended to flexed vs fixed to fixed"
+    ],
+    "after": [],
+    "status": "UNRESOLVED",
+    "execution": []
+  },
+  {
+    "id": "74dc1894-4fef-5e50-af9f-67793ccf8570",
+    "name": "Barbell Scapular Retraction",
+    "label": "ok",
+    "before": [
+      "both shoulder during first: flexed to extended vs fixed to fixed",
+      "both shoulder during second: extended to flexed vs fixed to fixed"
+    ],
+    "after": [],
+    "status": "ALIGNED_EVIDENCE",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "constant",
+        "actor": "shoulder",
+        "start": "fixed",
+        "end": "fixed"
+      }
+    ]
+  },
+  {
+    "id": "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e",
+    "name": "Barbell Stiff-Legged Deadlift",
+    "label": "ok",
+    "before": [
+      "both hip during first: flexed to extended vs extended to flexed",
+      "both hip during second: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both hip during first: flexed to extended vs extended to flexed",
+      "both hip during second: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "47a1c4ee-e362-5222-ab74-9d758bd253e2",
+    "name": "Bulgarian Split Squat",
+    "label": "ok",
+    "before": [
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "after": [
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "trunk",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "trunk",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "6bdebd7e-b668-59fd-aefb-738074ef2264",
+    "name": "Chin-Up",
+    "label": "ok",
+    "before": [
+      "both shoulder during first: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both shoulder during first: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "e9f62d19-2117-5486-afd6-61116f9d5f55",
+    "name": "Dumbbell Deadlift",
+    "label": "ok",
+    "before": [
+      "both hip during first: flexed to extended vs extended to flexed",
+      "both hip during second: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both hip during first: flexed to extended vs extended to flexed",
+      "both hip during second: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "fcf6c685-8d55-5b77-80a8-ab0859fa6009",
+    "name": "Dumbbell Split Squat and Shrug",
+    "label": "ok",
+    "before": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "cd6d3c16-01bb-52ed-b905-65f0ed8f25ef",
+    "name": "Dumbbell Split Squat Curl",
+    "label": "ok",
+    "before": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "e72b4d91-3c11-5f76-bd11-d84ebf43ef60",
+    "name": "Dumbbell Split Squat to Biceps Curl",
+    "label": "ok",
+    "before": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "dca9d2e7-2f23-5b36-9160-2c146b6f85e6",
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "label": "ok",
+    "before": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended",
+      "both shoulder during second: flexed to extended vs extended to flexed"
+    ],
+    "after": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended",
+      "both shoulder during second: flexed to extended vs extended to flexed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "2965a536-b891-5184-a019-256ae8c74d36",
+    "name": "Dumbbell Squat to Shrug",
+    "label": "ok",
+    "before": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "bd7bd4bf-c995-5606-b669-2c97b9a83b2c",
+    "name": "Hanging Knee Raise",
+    "label": "ok",
+    "before": [
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "after": [
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "pelvis",
+        "start": "low",
+        "end": "high"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "pelvis",
+        "start": "high",
+        "end": "low"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "trunk",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "trunk",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "constant",
+        "actor": "hand",
+        "start": "contact",
+        "end": "contact"
+      }
+    ]
+  },
+  {
+    "id": "9ac3cb06-c882-5b5a-b78b-daf32f6e5ca0",
+    "name": "Single-Arm Cable Scapular Elevation",
+    "label": "ok",
+    "before": [
+      "any shoulder during first: flexed to extended vs fixed to fixed",
+      "any shoulder during second: extended to flexed vs fixed to fixed"
+    ],
+    "after": [
+      "any shoulder during first: flexed to extended vs fixed to fixed",
+      "any shoulder during second: extended to flexed vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "1594588f-b3ae-5d87-8aa5-34d69b72d82d",
+    "name": "Single-Arm Dumbbell Shrug",
+    "label": "ok",
+    "before": [
+      "any shoulder during first: flexed to extended vs fixed to fixed",
+      "any shoulder during second: extended to flexed vs fixed to fixed"
+    ],
+    "after": [
+      "any shoulder during first: flexed to extended vs fixed to fixed",
+      "any shoulder during second: extended to flexed vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "36dcae89-8ab6-5d74-96ea-ed48f1d94c64",
+    "name": "Ab Wheel Standing Rollout",
+    "label": "ok",
+    "before": [
+      "both trunk during first: extended to flexed vs flexed to extended",
+      "both trunk during second: flexed to extended vs extended to flexed"
+    ],
+    "after": [
+      "both trunk during first: extended to flexed vs flexed to extended",
+      "both trunk during second: flexed to extended vs extended to flexed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "trunk",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "trunk",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "47b61eb0-ec4d-5e27-9c04-615db3fa8b4f",
+    "name": "Barbell Atlas Stone Lift",
+    "label": "issue",
+    "before": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended",
+      "both trunk during first: extended to flexed vs flexed to extended"
+    ],
+    "after": [],
+    "status": "ALIGNED_EVIDENCE",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "trunk",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "6897ce54-b558-505d-b421-38c11a512030",
+    "name": "Barbell Pistol Squat",
+    "label": "ok",
+    "before": [
+      "any trunk during first: extended to flexed vs fixed to fixed",
+      "any trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "after": [],
+    "status": "UNRESOLVED",
+    "execution": []
+  },
+  {
+    "id": "d3d7aaf9-b5e0-5e68-b778-001d24c6a935",
+    "name": "Barbell Zercher Good Morning",
+    "label": "ok",
+    "before": [
+      "both hip during first: flexed to extended vs extended to flexed",
+      "both hip during second: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both hip during first: flexed to extended vs extended to flexed",
+      "both hip during second: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "92a44e83-2771-5b8b-a3d1-a2d006f170d8",
+    "name": "Cable Romanian Deadlift",
+    "label": "ok",
+    "before": [
+      "both hip during first: flexed to extended vs extended to flexed",
+      "both hip during second: extended to flexed vs flexed to extended"
+    ],
+    "after": [],
+    "status": "UNRESOLVED",
+    "execution": []
+  },
+  {
+    "id": "bc3e5316-3118-515c-9958-d651de9fa5d3",
+    "name": "Cable Squat",
+    "label": "ok",
+    "before": [
+      "both hip during first: flexed to extended vs extended to flexed",
+      "both knee during first: flexed to extended vs extended to flexed"
+    ],
+    "after": [],
+    "status": "ALIGNED_EVIDENCE",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "5e195461-7324-5f45-afbf-07c3c9c0b938",
+    "name": "Ring Squat",
+    "label": "ok",
+    "before": [
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "after": [
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "ankle",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "ankle",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "trunk",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "trunk",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "e85bc6f2-ca7f-5b2f-b0e3-84dd69661c64",
+    "name": "Weighted Vest Ring Row with Feet Elevated",
+    "label": "ok",
+    "before": [
+      "both elbow during first: flexed to extended vs extended to flexed"
+    ],
+    "after": [],
+    "status": "ALIGNED_EVIDENCE",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "40615ba2-e3c3-5b29-91aa-24c92560ef6b",
+    "name": "Barbell Bent-Over Row",
+    "label": "ok",
+    "before": [
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "after": [],
+    "status": "UNRESOLVED",
+    "execution": []
+  },
+  {
+    "id": "9caf5353-52ee-563c-a05b-b830bce3a719",
+    "name": "Barbell Bulgarian Split Squat",
+    "label": "ok",
+    "before": [
+      "any hip during first: flexed to extended vs extended to flexed",
+      "any knee during first: flexed to extended vs extended to flexed"
+    ],
+    "after": [
+      "any hip during first: flexed to extended vs extended to flexed",
+      "any knee during first: flexed to extended vs extended to flexed",
+      "any ankle during first: flexed to extended vs extended to flexed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "any",
+        "phase": "first",
+        "actor": "ankle",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "any",
+        "phase": "second",
+        "actor": "ankle",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "465bee04-ecd9-594f-8d8f-2347c12b8e27",
+    "name": "Barbell Deadlift",
+    "label": "ok",
+    "before": [
+      "any hand during first: free to contact vs contact to contact"
+    ],
+    "after": [],
+    "status": "UNRESOLVED",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "trunk",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "b1e8710e-22ee-5633-ac22-5e048d4b677e",
+    "name": "Pull-Up",
+    "label": "ok",
+    "before": [
+      "both shoulder during first: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both shoulder during first: fixed to fixed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "constant",
+        "actor": "shoulder",
+        "start": "fixed",
+        "end": "fixed"
+      }
+    ]
+  },
+  {
+    "id": "11c1f9a1-7d6a-5c1d-819d-6b21acbc75fa",
+    "name": "Ring Row",
+    "label": "ok",
+    "before": [
+      "both shoulder during first: flexed to extended vs fixed to fixed",
+      "both shoulder during second: extended to flexed vs fixed to fixed",
+      "both trunk during first: flexed to extended vs fixed to fixed",
+      "both trunk during second: extended to flexed vs fixed to fixed"
+    ],
+    "after": [
+      "both shoulder during first: flexed to extended vs fixed to fixed",
+      "both shoulder during second: extended to flexed vs fixed to fixed",
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "trunk",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "trunk",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "791a5b76-eb47-555d-8c61-81a0ce542bf8",
+    "name": "Decline Push-Up",
+    "label": "ok",
+    "before": [
+      "both hand during first: high to low vs fixed to fixed",
+      "both hand during second: low to high vs fixed to fixed"
+    ],
+    "after": [
+      "both hand during first: high to low vs fixed to fixed",
+      "both hand during second: low to high vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hand",
+        "start": "high",
+        "end": "low"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hand",
+        "start": "low",
+        "end": "high"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "fd6c57ee-69c4-5459-b1ec-0f915793bc83",
+    "name": "Dumbbell Bench Press",
+    "label": "ok",
+    "before": [
+      "both shoulder during first: extended to flexed vs fixed to fixed",
+      "both shoulder during second: flexed to extended vs fixed to fixed"
+    ],
+    "after": [
+      "both shoulder during first: extended to flexed vs fixed to fixed",
+      "both shoulder during second: flexed to extended vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "7b7c046f-3ee6-5592-b530-06001b6fb462",
+    "name": "Dumbbell Single-Arm Overhead Press",
+    "label": "ok",
+    "before": [
+      "both elbow during second: extended to flexed vs flexed to extended",
+      "both shoulder during first: flexed to extended vs extended to flexed"
+    ],
+    "after": [
+      "both elbow during second: extended to flexed vs flexed to extended",
+      "both shoulder during first: flexed to extended vs extended to flexed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "c756c439-680e-5aa2-a45d-b2a3477e84a9",
+    "name": "Weighted Jump Squat",
+    "label": "ok",
+    "before": [
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both knee during first: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both knee during first: extended to flexed vs flexed to extended",
+      "both hip during first: extended to flexed vs flexed to extended",
+      "both ankle during first: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "ankle",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "ankle",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "id": "f14e5087-0426-5c89-a7e4-4cdf8c1f621e",
+    "name": "Barbell Front Squat",
+    "label": "ok",
+    "before": [
+      "both trunk during first: extended to flexed vs fixed to fixed",
+      "both trunk during second: flexed to extended vs fixed to fixed"
+    ],
+    "after": [],
+    "status": "ALIGNED_EVIDENCE",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "constant",
+        "actor": "trunk",
+        "start": "fixed",
+        "end": "fixed"
+      }
+    ]
+  },
+  {
+    "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+    "name": "Barbell Hip Thrust",
+    "label": "ok",
+    "before": [
+      "both knee during first: flexed to extended vs fixed to fixed",
+      "both knee during second: extended to flexed vs fixed to fixed",
+      "both trunk during first: flexed to extended vs fixed to fixed",
+      "both trunk during second: extended to flexed vs fixed to fixed"
+    ],
+    "after": [
+      "both knee during first: flexed to extended vs fixed to fixed",
+      "both knee during second: extended to flexed vs fixed to fixed",
+      "both trunk during first: flexed to extended vs fixed to fixed",
+      "both trunk during second: extended to flexed vs fixed to fixed"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "trunk",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "trunk",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "3a3a635d-9d79-5014-b4e9-60ca81463cf2",
+    "name": "Dumbbell Overhead Press",
+    "label": "ok",
+    "before": [
+      "both shoulder during first: flexed to extended vs extended to flexed",
+      "both shoulder during second: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both shoulder during first: flexed to extended vs extended to flexed",
+      "both shoulder during second: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "elbow",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "elbow",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "f1f4c9d9-bd10-5bc2-8383-234c75078ad2",
+    "name": "Dumbbell Romanian Deadlift",
+    "label": "ok",
+    "before": [
+      "both hip during first: flexed to extended vs extended to flexed",
+      "both hip during second: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both hip during first: flexed to extended vs extended to flexed",
+      "both hip during second: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "id": "35f08846-7302-593c-8476-ff49974aea6b",
+    "name": "Weighted Ring Row",
+    "label": "ok",
+    "before": [
+      "both shoulder during second: extended to flexed vs flexed to extended"
+    ],
+    "after": [
+      "both shoulder during second: extended to flexed vs flexed to extended"
+    ],
+    "status": "REVIEW",
+    "execution": [
+      {
+        "side": "both",
+        "phase": "first",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "both",
+        "phase": "second",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  }
+]

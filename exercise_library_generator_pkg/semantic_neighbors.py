@@ -49,3 +49,19 @@ def shortlist(rows, limit=4):
             ranked.append((-(overlap + (float(cosine[i, j]) if cosine is not None else 0)), peer))
         result[key] = [peer for _, peer in sorted(ranked)[:limit]]
     return result
+
+
+def inventory_pairs(proposals):
+    """Reciprocal semantic neighbors can recover differently encoded transitions."""
+    if len(proposals) < 2:
+        return
+    keys, values = zip(*proposals)
+    scores = similarities([name + ' ' + re.sub('[-_]', ' ', key) for name, key in values])
+    if scores is None:
+        return
+    nearest = [sorted((j for j in range(len(keys)) if j != i), key=lambda j: -row[j])[:2]
+               for i, row in enumerate(scores)]
+    for i, others in enumerate(nearest):
+        for j in others:
+            if i < j and i in nearest[j]:
+                yield keys[i], keys[j]

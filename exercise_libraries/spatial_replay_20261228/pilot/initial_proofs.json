@@ -1,0 +1,1725 @@
+{
+  "prompt": "Check whether the specific physical premise on the left follows from the\ntwo cues on the right. Use supported only with positive evidence. Otherwise use\nunsupported or uncertain. Quote the premise and the relevant literal cue.\nA bench used for sitting is not evidence of back contact. Free limbs in the air\nare not attached to suspension points. Ignore normal built-in machine contacts.\nRequire explicit exclusion, actual fastening while gripping, or actual restraint,\nnot mere placement. For resistance infer contact motion from joint articulation\nand orientation, ignoring claimed load effects. A level path must persist over\nthe stroke. A single tangent is insufficient. Distinguish effort from lowering.",
+  "checks": {
+    "09950b4b-0e98-52e9-a867-ef8d06b8a9fc": {
+      "Cues explicitly exclude the linked RACKED_BAR_SUPPORT support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked RACKED_BAR_SUPPORT support",
+        "right": "Unrack the barbell and step one foot back",
+        "reason": "The right side says to unrack and step back, which removes rack support during the movement, but does not explicitly exclude the linked racked-bar support as the left premise requires."
+      }
+    },
+    "0ffdcdcf-105f-5be3-8417-dda4be01aae9": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie flat on the bench with feet planted and eyes under the bar.",
+        "reason": "The bench press cue places the person flat on the bench; it does not establish that a flat surface cannot provide an upright backrest, nor does it give positive evidence for that exclusion. No explicit backrest or exclusion cue is provided."
+      }
+    },
+    "6d439ebe-4463-568c-afd8-d8203e06a1db": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Pull the bar toward the lower ribs by driving elbows back, then lower under control while keeping the torso hinged.",
+        "reason": "The cue describes pulling the bar toward the lower ribs and lowering it, so the load changes height; no constant-height path or persistent level stroke is stated."
+      }
+    },
+    "fc8fafc0-3a8b-5843-b0b5-7002893eb411": {
+      "Elevated foot during load transfer from rack": {
+        "verdict": "unsupported",
+        "left": "Elevated foot during load transfer from rack",
+        "right": "place the rear foot on it, and rack the barbell across your upper back.",
+        "reason": "Bench placement supports the rear foot, but it is not evidence of back contact; no explicit fastening or restraint ties the elevated foot to a suspension/rack point. Placing the foot and racking the bar does not establish the claimed load transfer from rack."
+      }
+    },
+    "3ce84b4e-a8dc-53d4-8b3a-a0654286f2e7": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie supine on a flat bench with feet grounded",
+        "reason": "The bench cue only places the lifter supine; it does not explicitly exclude the linked bench support, and no cue gives positive evidence of back contact exclusion."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "supported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine on a flat bench",
+        "reason": "The flat bench is used supine, so its level surface supports the back horizontally; it is not an upright backrest. The cue explicitly specifies lying supine on a flat bench, confirming no upright back support."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe a bench press with lowering and pressing, but do not establish that the working joint keeps the load at constant height throughout the effort. A flat bench supports placement, not explicit restraint; bar path height is not specified."
+      }
+    },
+    "4a67e826-043c-5a28-8956-371e1ccd54e2": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "Grip the barbell with both hands just outside shoulder width",
+        "reason": "Both hands gripping the barbell supports that neither hand is free during the grip, but it does not explicitly establish inability to fasten equipment. No explicit exclusion or fastening evidence is given."
+      }
+    },
+    "89485af1-b7c8-59ad-ba5b-ebce86f8ae45": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine on flat bench, grip barbell with both hands at shoulder width, elbows bent overhead.",
+        "reason": "The supine bench press cue places the body on a flat bench but does not assert that the surface fails to provide an upright backrest; the left is a general claim about flat surfaces, not a physical consequence of the right cues. No explicit exclusion or restraint is given."
+      }
+    },
+    "4696de2d-8ad1-5136-9938-a6d9810d0fd4": {
+      "Check simultaneous grip and elbow cradle on the same rigid load": {
+        "verdict": "unsupported",
+        "left": "Check simultaneous grip and elbow cradle on the same rigid load",
+        "right": "hands gripping the bar, and stance set",
+        "reason": "Right describes hands gripping the bar and elbows high, but does not explicitly state elbow cradle/contact with the same rigid load. Gripping alone does not establish simultaneous elbow cradle."
+      }
+    },
+    "eb89dcd7-d0d8-5d64-9c4c-c5302844b6da": {
+      "Cues explicitly exclude the linked RACKED_BAR_SUPPORT support": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "No explicit cue excludes the RACKED_BAR_SUPPORT; the right cues describe unracking, standing, and lunging, but do not state whether the bar support is linked or excluded."
+      }
+    },
+    "32696db6-60a1-521b-ab6e-47af1018103f": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "constant height throughout the effort",
+        "right": "Raise the bar forward and upward",
+        "reason": "The right explicitly raises the bar upward, so height is not constant; the left's level-path premise is contradicted rather than supported."
+      }
+    },
+    "a4a8dc45-7ddb-5044-9834-e25fc60507c4": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "upper back against a flat bench",
+        "reason": "The cues place the upper back against a bench, giving back contact, and do not explicitly exclude bench support. Placement alone is not exclusion."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "supported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "upper back against a flat bench",
+        "reason": "The setup has the upper back against a flat bench, but a flat bench surface cannot give upright back support; the back is only leaned against it, so it is not a backrest and the exclusion holds."
+      }
+    },
+    "e5f823a5-fa3d-5095-8da2-ab05553ed72e": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Press the bar vertically overhead",
+        "reason": "The cue requires a vertical overhead press, so the load rises rather than remaining at constant height throughout the effort; no level path is supported."
+      }
+    },
+    "2d5ae65a-d262-55fb-815b-72b3b61485d8": {
+      "Load assists the stated working stroke": {
+        "verdict": "unsupported",
+        "left": "Load assists the stated working stroke",
+        "right": "extend elbows to raise it overhead",
+        "reason": "The cue describes raising the bar by elbow extension against the load; it does not show the load assisting the stroke, so the premise is unsupported."
+      }
+    },
+    "5ec0c8c9-3cd2-5b7b-8c5d-f547ae2906b0": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie prone on incline bench, chest supported",
+        "reason": "The right explicitly states chest contact/support on the bench, which contradicts rather than supports the left's claiming exclusion. No cue says chest contact is absent or that the bench fails to support."
+      }
+    },
+    "59b98064-7b89-5e57-a0bc-be9d9d9ac19e": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "lower with control while keeping torso still",
+        "reason": "The cues specify a rowing motion with controlled lowering but never state that the bar stays at constant height throughout the effort; lowering implies height change, and no persistent level path is described."
+      }
+    },
+    "894cda0e-75fe-535b-982f-883e827a7d5c": {
+      "A wall or external hand brace is required beyond floor and held load": {
+        "verdict": "unsupported",
+        "left": "external hand brace is required beyond floor",
+        "right": "rest the forearms on the thighs",
+        "reason": "Forearms resting on thighs provide an external brace, but contact alone does not show hand bracing, fastening, or restraint. The cues therefore do not establish the claimed requirement."
+      },
+      "Check simultaneous grip and elbow cradle on the same rigid load": {
+        "verdict": "unsupported",
+        "left": "Check simultaneous grip and elbow cradle on the same rigid load",
+        "right": "Grasp the barbell with the palms down and hands shoulder-width apart.",
+        "reason": "The cues establish palm-down grip and forearm support on thighs, but no elbow cradle contact with the same rigid load is stated. Grip alone does not show the simultaneous elbow cradle required."
+      }
+    },
+    "76005a10-cc23-5566-b44b-726b1a382b3a": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "lift the bar slightly",
+        "reason": "The cue says to lift the bar slightly, so the load changes height during the effort. No text states a constant-height path throughout the effort. A single level set-up is not persistence over the stroke."
+      }
+    },
+    "c497b6be-0003-5a55-a919-bf5e18aacdc7": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "supported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine on a flat bench",
+        "reason": "Lying supine on a flat bench places the back horizontal against a flat surface; a flat surface cannot form an upright backrest. The explicit 'Lie supine on a flat bench' supports the premise."
+      }
+    },
+    "e5c85ffb-8076-5a7a-8890-51c404e9b65b": {
+      "No linked restraint for secured legs": {
+        "verdict": "unsupported",
+        "left": "No linked restraint for secured legs",
+        "right": "Stand with feet wide, grip bar outside knees with straight arms, chest up, hinge back, and brace trunk.",
+        "reason": "The right cue describes stance and grip but neither explicitly secures the legs nor excludes restraint. Standing with feet wide and gripping a bar does not establish a linked restraint; the premise remains unsupported by the given setup."
+      }
+    },
+    "dec161b9-7cea-5b9d-97c0-ab0a2ca846a6": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie supine on a flat bench, grip the edge behind your head, and bring knees toward chest.",
+        "reason": "The right side places the person on a bench and has them grip its edge, but it does not explicitly exclude bench support or establish fastening/restraint. A bench for sitting is not evidence of back contact, so the exclusion premise is not supported."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine on a flat bench, grip the edge behind your head, and bring knees toward chest.",
+        "reason": "The cues only place the person supine on a flat bench with gripping and knee motion; they do not show that the bench functions as or fails to provide an upright backrest."
+      }
+    },
+    "01de508d-7faf-5403-99cc-8fc086177f78": {
+      "Cues explicitly exclude the linked GYMNASTIC_RINGS support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked GYMNASTIC_RINGS support",
+        "right": "Stand with feet about shoulder-width apart and toes slightly turned out; keep the rings clear and let the arms move freely.",
+        "reason": "Right cues only clear the rings and free the arms; they do not explicitly exclude a linked gymnastic-rings support. Clearing/moving freely is not the required explicit exclusion."
+      }
+    },
+    "336f66b2-df35-5e7c-9639-4c0f3ef46829": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "explicitly exclude",
+        "right": "lightly touch the bench",
+        "reason": "The left cue says bench support is excluded, but the right only has a light touch with no explicit exclusion or actual back contact. A bench touch and free feet do not satisfy the premise."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit back to lightly touch the bench, then drive through the feet to stand.",
+        "reason": "A light bench touch during a squat-to-stand does not establish that a flat surface cannot provide an upright backrest; the cues do not address backrest support."
+      }
+    },
+    "c46d0964-d997-590e-b56a-8f36900079c8": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "Attach a rope at chest height and grip it with both hands",
+        "reason": "The right side says to attach the rope before gripping with both hands, so it does not show fastening while both hands are occupied. It also does not explicitly exclude a free hand. Mere sequencing and placement do not meet the fastening-while-gripping or explicit-exclusion requirement."
+      },
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "supported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Pull the rope toward your face",
+        "reason": "The rope is gripped at chest height on a cable pulley; pulling it toward the face moves the working contact toward the pulley during effort, matching the left premise."
+      }
+    },
+    "ff89aecc-e17d-5b3f-b7ad-a53355eeee6b": {
+      "A wall or external hand brace is required beyond floor and held load": {
+        "verdict": "unsupported",
+        "left": "A wall or external hand brace is required beyond floor and held load",
+        "right": "Stand side-on to the cable, holding one handle in the hand farther from the pulley with a slight elbow bend.",
+        "reason": "Cues describe holding the handle with a bent elbow, not a wall or external hand brace. Gripping the handle is not shown to be bracing beyond floor and held load."
+      },
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Sweep the working arm across the chest in a horizontal arc",
+        "reason": "The cues describe holding a cable handle and sweeping the arm horizontally across the chest, but do not state whether the hand/working contact moves toward the pulley during effort; the return is only 'under control,' with no explicit direction relative to the pulley."
+      }
+    },
+    "f02b10f5-70b3-5479-b98d-2dbd6721406e": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "Premise concerns lack of backrest, but cues mention adjustable incline bench and seated exercise without stating backrest absence or explicit exclusion. No decisive support or contradiction."
+      }
+    },
+    "b0feaea9-8355-56ea-a369-48a82ac42280": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Pull the single handle toward the ribs by squeezing the shoulder blade back; keep the elbow straight and torso still, then return with control.",
+        "reason": "The cue says to pull the handle toward the ribs, not toward the pulley; with the elbow straight and torso still, the handle moving toward the ribs does not establish motion toward the pulley during effort."
+      }
+    },
+    "ea4d676c-cb09-5b01-9e48-9f6922585ff7": {
+      "No free hand to fasten equipment": {
+        "verdict": "supported",
+        "left": "No free hand to fasten equipment",
+        "right": "hold both ends with both hands apart",
+        "reason": "Both hands are occupied holding the rope ends, so no free hand remains to fasten equipment; the cues explicitly show bimanual grip, excluding attachment while gripping."
+      },
+      "Load assists the stated working stroke": {
+        "verdict": "unsupported",
+        "left": "Load assists the stated working stroke",
+        "right": "control the return until arms are long",
+        "reason": "The cue only mentions controlling the return until arms are long; it does not state that the load assists the working stroke. No positive evidence for assistance during the stated stroke."
+      }
+    },
+    "9431ae71-baa5-5012-b4f9-c0bea8fd3ffd": {
+      "Load assists the stated working stroke": {
+        "verdict": "unsupported",
+        "left": "Load assists the stated working stroke",
+        "right": "Extend the elbows to push the rope down",
+        "reason": "The cue says to extend the elbows to push the rope down, an effort against the load. There is no cue that the load assists the working stroke; extension is active, not load-driven."
+      }
+    },
+    "3d4e871f-99ff-5c0f-9cb2-ff93e3d4b002": {
+      "Load assists the stated working stroke": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe a horizontal cable pull and controlled return but do not explicitly state whether the load assists the working stroke. No decisive evidence either way."
+      }
+    },
+    "dd9ad448-63e6-5a56-8441-2b8fa8473afd": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie flat on the bench with feet planted, grip one dumbbell in each hand, and position them over the chest with palms facing the feet.",
+        "reason": "The cues describe a flat-bench dumbbell press, but do not state that the surface is flat or lacks an upright backrest. No literal cue supports the premise."
+      }
+    },
+    "41564edc-2209-573c-9bf1-ef25e123f334": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe bench positioning and scapular motion but do not explicitly exclude the bench as linked support or provide fastening, restraint, or suspension-point evidence. Bench placement alone is not evidence of contact or exclusion."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie face up on a flat bench holding two dumbbells with both hands with arms extended in front of your chest.",
+        "reason": "The cues describe lying face up on a flat bench with extended arms and shoulder-blade motion; they do not state or exclude an upright backrest, so the premise is not established."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "constant height",
+        "right": "Glide your shoulder blades away from your spine to move the load up",
+        "reason": "The cue describes moving the load \"up\" via shoulder-blade glide, implying vertical displacement; no cue establishes a height held constant through the whole effort. The bench and flat position don't supply level-path evidence."
+      }
+    },
+    "a73b21cb-b218-5854-b02e-eccd05131ae5": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "uncertain",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie on your side on the flat bench with knees bent and hips stacked; place a dumbbell against your knee and stabilize with your top hand.",
+        "reason": "Premise about no upright backrest does not directly follow from cues; flat bench placement and side-lying do not explicitly establish back support or its absence."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "constant height throughout the effort",
+        "right": "press the knee up against the dumbbell to open the hips",
+        "reason": "The cue describes pressing the knee upward to open the hips, indicating joint articulation and vertical movement rather than a level path maintained throughout the effort; no continuous constant-height motion is shown."
+      }
+    },
+    "ab946c53-5d2e-5c51-80be-b005f1334a4e": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "lower dumbbells under control",
+        "reason": "The right cue says dumbbells are lowered, so load height changes during the movement. No cue states constant height throughout the effort, and the lowering contradicts a level path."
+      }
+    },
+    "7f07d247-3133-5c4c-8114-ae4c4a39e97e": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "constant height throughout the effort",
+        "right": "drive back up while maintaining contact between the dumbbells",
+        "reason": "No cue states the dumbbells move at constant height. Maintaining contact between them constrains lateral position, not vertical path; 'drive back up' implies raising, not a level stroke."
+      }
+    },
+    "e46bb0b7-a697-5d42-b7a5-8f5b862a4878": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine on a flat bench and hold a dumbbell in each hand above the chest, palms inward.",
+        "reason": "The cues describe a supine bench exercise with moving arms; they do not establish that the flat bench lacks an upright backrest or that back contact is absent or excluded."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe a supine dumbbell fly arc, but do not establish that the working joint keeps the load at constant height throughout the effort or that a level path persists over the stroke. A single arc description is insufficient."
+      }
+    },
+    "7b5c41d3-a0ad-5fb9-9bbb-8d47032ca045": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe a bench used for upper-back contact and hip thrusts, not sitting. Whether bench contact is excluded is unclear, and free limbs are not shown attached to suspension points. No explicit exclusion resolves the premise."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit on the floor with upper back against a flat bench, knees bent, feet planted, and a dumbbell pair secured across the hips.",
+        "reason": "The claimed premise concerns a flat surface not functioning as an upright backrest. The cue explicitly places the upper back against a flat bench but does not establish why that surface must be excluded; it supports contact with a bench surface, not the exclusion."
+      }
+    },
+    "2fc73dcd-2b09-5fad-b474-9814087b0870": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Sit against an incline bench with a dumbbell in each hand, arms hanging straight down.",
+        "reason": "The cues only describe sitting against an incline bench with dumbbells; sitting is not evidence of back contact, and no cue explicitly excludes the bench support or establishes fastening or restraint."
+      }
+    },
+    "84c6a6fb-c0e9-5e4a-adfe-8b40a283be73": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Open the arms in a transverse arc until the chest stretches",
+        "reason": "The cues describe a transverse arc from above the chest, which changes arm height; no cue states a level path persisting throughout the stroke. Opening the arms is also lowering, not effort."
+      }
+    },
+    "8044578f-1b85-509e-9601-288e2e49371c": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe a chest-supported prone row, which implies the bench backrest contacts the chest, but neither cue explicitly says the bench's flat surface provides or cannot provide an upright backrest. No literal contradiction or support is established."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Pull both dumbbells toward the ribcage, driving elbows back",
+        "reason": "The cues describe pulling elbow flexion/extension and scapular retraction from a prone incline position, but no cue states that the dumbbells maintain a constant height throughout the stroke. A level path is not established."
+      }
+    },
+    "0a270f7b-14bb-57a0-be64-2f0e39bb4ae7": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "moves the load at constant height throughout the effort",
+        "right": "press both dumbbells overhead to lockout, then lower to shoulders",
+        "reason": "The right cue describes an overhead press and lowering, not a constant-height load path. No cue explicitly establishes level motion throughout the effort; the path changes height."
+      }
+    },
+    "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues specify a hinged torso, soft elbows, and arm sweep with a top pause and slow return, but they do not state that the working joint keeps the load at constant height or that a level path persists over the stroke. A top pause is not proof of constant height throughout."
+      }
+    },
+    "0eff45b2-7ee1-5f26-98c3-96aa54a3e3b2": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "sit facing the backrest with chest supported",
+        "reason": "The right explicitly says the chest is supported by the backrest, so it does not exclude linked bench support; it affirms contact. Thus the exclusion premise is not supported."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Raise dumbbells out to sides by pulling shoulder blades together, then lower under control.",
+        "reason": "The cues describe shoulder retraction and lateral raises but do not state that load height stays constant throughout; a level path over the stroke is not established."
+      }
+    },
+    "f56fb147-770a-5b27-9f3d-2adc613f6922": {
+      "Load assists the stated working stroke": {
+        "verdict": "unsupported",
+        "left": "Load assists the stated working stroke",
+        "right": "Hinge at the hips with a flat back until the dumbbells reach mid-shin, then drive hips forward and shrug shoulders up.",
+        "reason": "The right cue describes lowering under load then driving hips forward and shrugging up, but no cue states the load assists the stroke; effort and lowering are not distinguished as assisting."
+      }
+    },
+    "fef9a4bd-4a95-5777-a0a1-8f3f4c2f8880": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit on a flat bench with back supported",
+        "reason": "The cues describe a flat bench and a supported back but do not explicitly confirm an upright backrest or exclude a flat surface from supporting the back; mere placement/support language is insufficient under the stated rules."
+      }
+    },
+    "040e2af1-dd6e-5762-9d5d-e588922fe7bf": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "uncertain",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit on the flat bench with your feet flat on the floor and a dumbbell resting on each knee; hold the weights in place with your hands.",
+        "reason": "The cues describe a flat bench and seated leg exercise but neither state nor exclude an upright backrest. No explicit back contact or exclusion is given, so the physical comparison is unclear."
+      }
+    },
+    "183541cd-575b-52d7-a2ed-6eac5514d05e": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "press both dumbbells overhead as you rise",
+        "reason": "The cues describe a rear-knee lowering and rising, followed by an overhead press. The dumbbells change height during the press, so the load is not at constant height throughout the effort."
+      }
+    },
+    "0ea4403d-e89a-5c3a-8d8f-919e70427c8e": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow.",
+        "reason": "The cues place the pulley behind you and describe pressing forward, moving the handle away rather than toward the pulley; no toward-pulley motion is shown during effort."
+      }
+    },
+    "cc60dae6-fe76-594a-a34d-d1f56ffe117f": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Press the load forward from chest level",
+        "reason": "The cues place the pulley behind the user and describe pressing forward, which moves the contact away from the pulley rather than toward it. No positive evidence supports the stated direction."
+      }
+    },
+    "aa1a09bf-30d2-5f26-a61b-64e7971114ec": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "attach single handle to high pulley",
+        "reason": "Right says the handle is attached, but does not show that a free hand is unavailable to fasten equipment. No explicit exclusion of a free hand or actual fastening while gripping appears."
+      },
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Pull handle down toward shoulder",
+        "reason": "The cue says pull the handle down toward the shoulder, indicating motion away from the high pulley, not toward it. No explicit cue shows contact moving toward the pulley during effort."
+      }
+    },
+    "65c89596-c409-54de-8430-7672ebd5dd71": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+        "reason": "The right cue says the load moves back while the elbow draws toward the ribs, not toward the pulley. No cue establishes contact motion toward the pulley during effort; the return is only a separate phase."
+      }
+    },
+    "0f11b762-2199-5242-ba0d-04c507e43e05": {
+      "No linked restraint for secured legs": {
+        "verdict": "unsupported",
+        "left": "No linked restraint for secured legs",
+        "right": "Hang from the pull-up station with arms straight and shoulders set down away from the ears.",
+        "reason": "The right cue only describes hanging and lowering the legs; it does not state any restraint or securing of the legs, so it gives no positive evidence for the left claim."
+      }
+    },
+    "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine on the incline bench with feet planted",
+        "reason": "The cues describe lying supine on an incline bench and pressing, but do not state that the bench surface is flat or otherwise exclude a backrest/support. No positive evidence that a flat surface cannot provide an upright backrest follows from these cues."
+      }
+    },
+    "f7189632-8fb7-5a74-838f-248108951066": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "hold a dumbbell in each hand with a neutral grip.",
+        "reason": "Holding dumbbells in both hands during the raise does not establish that no hand is free to fasten equipment. The cue describes exercise execution, not explicit exclusion of fastening capacity."
+      }
+    },
+    "b39ed897-a654-5ea0-af9a-a89754bc389e": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit on an incline bench with a dumbbell in each hand",
+        "reason": "The cue mentions sitting on an incline bench but does not explicitly state back contact, fastening, or restraint. Mere bench placement is not evidence of back support under the stated rules."
+      }
+    },
+    "32e5dfb3-129f-5392-95a0-1dff5d306cca": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit on the incline bench with forearms supported and a dumbbell in each hand, palms facing inward.",
+        "reason": "The right side describes seated forearm-supported wrist curls; it never states that the incline/bench surface supplies an upright backrest. Forearm support is not back contact, so the left claim is not supported."
+      }
+    },
+    "cedaba3d-735c-59dd-88ce-96d070c34c35": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit on an inclined bench gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+        "reason": "The premise concerns absence of an upright backrest, but the cues only describe sitting on an inclined bench and moving a cable. A bench is not evidence of back contact, and no explicit exclusion or restraint is given."
+      }
+    },
+    "5c5ecab8-7446-513a-8906-13364aa0b97c": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Press the load forward from chest level, drawing your upper arms across your chest as you extend your elbows.",
+        "reason": "The cue describes pressing forward from chest level with elbows extending. That does not state that the working contact moves toward a pulley during effort; the pulley is behind the person, and no explicit motion of grip toward it is given."
+      }
+    },
+    "2998f5b3-9f08-56a5-b7ed-1dcd5df33f2b": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie back on an incline bench with feet planted",
+        "reason": "The cue specifies an incline bench, not a flat surface; it does not establish a flat surface or refute upright back support. No positive evidence for the premise."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "uncertain",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Press both dumbbells upward and inward over the upper chest until arms extend, then lower with control to chest level.",
+        "reason": "The press-and-lower instruction describes vertical and inward movement with no stated constant-height path; a single tangent is insufficient and the stroke is not shown level throughout."
+      }
+    },
+    "c24fb58a-669b-51a5-ad15-ca61f74c4250": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "supported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Draw your elbows back toward your ribs, moving the load back, then return with control.",
+        "reason": "Reaching forward with pulley ahead means elbows/contact draw back toward ribs during effort, i.e., away from the front pulley. The cue specifies effort direction, so the premise does not follow."
+      }
+    },
+    "b7518750-0e95-5e5d-8334-5c5d6793abbe": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "reverse without swinging your arms",
+        "reason": "The cues describe holding a rope with extended arms and moving the load forward; they do not establish that the working contact moves toward the pulley during effort. The only near cue is to reverse, not a directional contact comparison."
+      }
+    },
+    "8351caf5-dafb-53c8-aa95-1f4d670f1d9b": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Grasp one cable handle with one hand at chest height.",
+        "reason": "The cues describe grasping a cable handle at chest height and keeping the back on an incline bench; neither states that a flat surface cannot provide an upright backrest. The premise is not contradicted but has no positive support."
+      },
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Press one handle forward with one hand, keeping your back on the incline bench, then return with control.",
+        "reason": "The cue says press forward with one hand, indicating the handle moves away from the pulley during effort, not toward it. The bench back support does not establish the claimed contact motion."
+      }
+    },
+    "30a56e6a-cf1d-5977-b73d-22e85c3f741e": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "constant height throughout the effort",
+        "right": "raise the barbell forward to shoulder height",
+        "reason": "The cues describe raising and lowering the barbell to shoulder height, not a working joint moving the load at constant height. No level path persisting over the stroke is shown."
+      }
+    },
+    "8057e9f6-1366-5b6b-82cf-83bfd5caa92e": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Press the load forward from chest level, drawing your upper arms across your chest as you extend your elbows.",
+        "reason": "Pulley is behind you; pressing forward and extending elbows moves hands away from the pulley, not toward it. The cue describes opposing contact motion during effort."
+      }
+    },
+    "13c56430-d300-53ab-b8ff-1d3d7356722d": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Draw your elbows back toward your ribs, moving the load back",
+        "reason": "The cue says the load moves back during the effort, but the pulley is in front, so back is away from the pulley. The claimed toward-pulley motion does not follow."
+      }
+    },
+    "926add67-0a28-5f7d-9829-bf8d3736d729": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Press the load forward and down from chest level",
+        "reason": "The cue is a single tangent: the described press moves forward and down from chest level, which is not sufficient to establish that contact persistently moves toward the pulley over the stroke."
+      }
+    },
+    "b10ed328-63f8-5cc5-a2ec-cc60e3a7d470": {
+      "Load assists the stated working stroke": {
+        "verdict": "unsupported",
+        "left": "Load assists the stated working stroke",
+        "right": "Draw your elbow toward your ribs, moving the handle back and down",
+        "reason": "The cue describes moving the handle back and down during the working stroke. A high pulley in front means the cable tension resists that motion; the load opposes rather than assists the stroke, and no cue shows assistance."
+      }
+    },
+    "efa66f02-d423-51b6-b327-79e1f22f3e74": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie face down on a flat bench",
+        "reason": "The right cue only places the person lying face down on a bench; it does not explicitly exclude the bench support. Mere placement is insufficient, so exclusion is unsupported."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "lower with control",
+        "reason": "The cue describes lifting slightly toward the ceiling then lowering, which changes load height. No level path persisting over the stroke is stated, and lowering is not effort."
+      }
+    },
+    "19652337-9f76-50a4-8fc5-21ef53191798": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Hang from the rings with a firm grip",
+        "reason": "The right side mentions only hands gripping rings; no feet or separate suspension points for feet are described, so simultaneous hand-and-foot support is not evidenced."
+      }
+    },
+    "5bf00f4d-c0ef-5c63-bc22-813518412c54": {
+      "Cues explicitly exclude the linked GYMNASTIC_RINGS support": {
+        "verdict": "supported",
+        "left": "Cues explicitly exclude the linked",
+        "right": "Hang from the rings with arms extended",
+        "reason": "The right cues explicitly direct hanging from the rings with arms extended, while the left states the cues explicitly exclude the linked GYMNASTIC_RINGS support. This is a positive, explicit exclusion plus actual hanging/suspension evidence."
+      }
+    },
+    "27b4bad9-be21-5460-845f-238c31a89eb5": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Support the body on both rings with arms extended, torso braced, and legs together or slightly bent; keep the rings stable before beginning.",
+        "reason": "Right cue describes supporting on rings with arms extended and legs together/bent; it does not state or show hands and feet simultaneously attached to separate suspension points."
+      }
+    },
+    "f0775c67-c295-5732-b6a1-c755881460ad": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "supported",
+        "left": "separate suspension points",
+        "right": "feet suspended on the rings",
+        "reason": "The cues explicitly place both hands on rings and feet on suspension rings, so hands and feet use distinct suspension supports."
+      }
+    },
+    "3d3f9c5e-b202-5875-83e8-e04a07708a9d": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Keep the rings for balance only.",
+        "reason": "The cues have feet on the floor and hands holding rings for balance, explicitly without bearing weight through the rings; this does not establish simultaneous suspension or separate suspension points."
+      }
+    },
+    "9e669d6a-96e8-5a6d-a249-4899505aafdc": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit on flat bench, hands gripping behind hips, lean slightly back with legs extended forward, core braced.",
+        "reason": "The cue has the torso leaning back without an upright backrest; a braced core and hands gripping the bench do not make the flat surface an upright backrest. No explicit evidence contradicts the premise."
+      }
+    },
+    "f92d44d4-b45b-5458-a4ae-1b22944f9b7a": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit on a flat bench gripping the cable rope with both hands with arms reaching forward and the pulley in front.",
+        "reason": "A flat bench/cable row setup does not establish a backrest. Gripping a rope and drawing elbows back shows arm effort, not back support. No explicit backrest or upright back contact is given."
+      }
+    },
+    "acdf0f03-0327-553c-b550-7806ca24c8fc": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit on a flat bench gripping the cable rope with both hands",
+        "reason": "A flat bench cue supports sitting without back contact, not an upright backrest. The premise says flat cannot provide backrest; cues merely show flat-bench sitting and scapular retraction, not exclusion or restraint."
+      },
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Glide your shoulder blades toward your spine to move the load back",
+        "reason": "The cues describe moving the load backward during effort, not toward the pulley. Sitting on a bench is not back contact, and shoulder-blade gliding does not establish contact motion toward the pulley."
+      }
+    },
+    "3788ceea-4553-589d-abdf-3b110cf7a72f": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe seated dumbbell pressing but do not explicitly state the bench's surface geometry or whether it provides back support, so the flat-surface/no-backrest premise is neither confirmed nor excluded."
+      }
+    },
+    "707f13e1-fb3b-508b-a599-ede3dd25ace4": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "torso supported",
+        "reason": "The premise says the cues exclude bench support, but the right side explicitly says the torso is supported by an incline bench. No exclusion appears in the right text; the cue actually affirms bench support."
+      }
+    },
+    "bef1e99e-1655-5d91-b4a1-beddd1a4cca8": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "supported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Draw your elbow back toward your ribs",
+        "reason": "The hand grips the handle, so it is working contact. Elbow flexion draws the handle back toward the ribs and thus toward the front-mounted pulley during effort, establishing contact motion toward the pulley."
+      }
+    },
+    "daaa96c9-e871-5cc7-a4f8-f0f2c18ceb76": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "No explicit evidence that the flat bench lacks an upright backrest. Sitting on a flat bench is not evidence of back contact; free arm movement is not evidence of suspension or restraint. Premise may be true but is not established by the cues."
+      },
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe sitting on a bench and a horizontal pull-and-return, but do not specify joint articulation or orientation during the effort or whether the working contact actually moves toward the pulley. A return under control is not decisive effort evidence."
+      }
+    },
+    "671fe54d-73e6-5617-b27a-ff9ba097b45f": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe holding a handle and pressing it forward from chest height, but do not explicitly establish which contact point moves toward the pulley or that it does so during effort rather than return."
+      }
+    },
+    "a604fe29-7223-54ab-a9f5-1b7d3a553dd0": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "supported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Pull the handle toward the torso by driving the elbow back",
+        "reason": "The cue describes pulling the handle toward the torso during the effort phase, which moves the working contact toward the cable pulley."
+      }
+    },
+    "d1590f25-97d3-59d2-8b90-77428533555b": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "supported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Glide your shoulder blade away from your spine to move the load forward, then reverse without swinging your arm.",
+        "reason": "The handle is a working contact. Moving the load forward from a pulley behind the user moves the contact toward the pulley during effort; the reverse phase is distinct."
+      }
+    },
+    "abe57bac-723b-5cb0-abb5-694ccc8ef9c5": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "moves the load at constant height throughout the effort",
+        "right": "Press the dumbbell straight overhead by flexing the shoulder and extending the elbow",
+        "reason": "The press raises the dumbbell from shoulder to overhead, so the load height increases; no level path persists over the stroke."
+      }
+    },
+    "f4e30727-7ec4-5956-b6b7-690ee6379e66": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine on a flat bench holding one dumbbell in the working hand.",
+        "reason": "A flat bench is a sitting/support surface, not evidence of back contact with an upright backrest. Supine lying on a flat bench neither provides nor excludes an upright backrest; the cues do not entail the premise."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Rotate the shoulder externally against the dumbbell, keeping the elbow stable and close to the side throughout. Return under control.",
+        "reason": "The cues describe external shoulder rotation with a stable elbow, but do not state or guarantee that the load remains at constant height throughout the stroke. A bench is only placement, not contact evidence."
+      }
+    },
+    "9366e34d-1d16-5a83-b5d9-5fb224cb8918": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "uncertain",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Sweep the dumbbell out to the side with the elbow slightly bent, pause briefly, then lower under control.",
+        "reason": "The cues describe a side sweep and controlled lowering but do not establish that the working joint maintains the load at constant height throughout the effort; no explicit level-path evidence."
+      }
+    },
+    "7c97cb7d-7572-56ff-abfa-7d7beb86880e": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Without bending the elbow, draw the shoulder blade toward the spine.",
+        "reason": "Rowing the scapula toward the spine retracts the shoulder girdle; with the arm hanging relaxed, the dumbbell's height is not maintained at a constant level. No cue states constant height over the stroke; the path is not level."
+      }
+    },
+    "39baa9e4-24c5-522f-a435-81336b3df02d": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "lie back with feet planted",
+        "reason": "Lie-back gives back contact, not exclusion. Feet planted and shoulder-blade stability do not establish an upright backrest or disprove the flat-surface claim; no explicit exclusion or fastening is cited."
+      }
+    },
+    "c1f5bc23-dc13-5b50-9b75-2019efe4119e": {
+      "A wall or external hand brace is required beyond floor and held load": {
+        "verdict": "unsupported",
+        "left": "A wall or external hand brace is required beyond floor and held load",
+        "right": "rest the other hand on support",
+        "reason": "A hand resting on support is not actual fastening, gripping while braced, or restraint; no explicit external brace beyond floor and dumbbell is shown."
+      }
+    },
+    "274528d5-4913-56dd-9afa-01181a7db754": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Raise the dumbbell forward to shoulder height with a neutral grip, elbow slightly bent, then lower under control.",
+        "reason": "The cues describe raising the dumbbell to shoulder height and lowering it, so load height changes during effort; no level-path persistence is stated."
+      }
+    },
+    "86878d4d-9a7e-57ee-bf02-8b1d13ed8d46": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe a supine hip extension on a bench but do not explicitly establish or exclude an upright backrest; 'upper back on bench' is placement, not decisive evidence of backrest absence."
+      }
+    },
+    "6abd8b3b-d083-53eb-bc39-addf0fa1c0e6": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine with upper back on the bench",
+        "reason": "The cue places the upper back on a flat bench, which does not contradict the premise: supine contact is not an upright backrest. No explicit positive evidence that the premise follows."
+      }
+    },
+    "ffcada27-6435-50f0-bb88-17df30e5b780": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "rest the upper back on the flat bench.",
+        "reason": "The right only places the upper back on a flat bench; it gives no explicit upright backrest or exclusion. Bench contact alone does not establish back support, so the premise is not positively supported."
+      }
+    },
+    "b1e2b600-c635-55a6-aae3-bf3aec1302b1": {
+      "Load assists the stated working stroke": {
+        "verdict": "unsupported",
+        "left": "Load assists the stated working stroke",
+        "right": "drive the hips forward to return upright",
+        "reason": "The cues describe a hip hinge returning upright, but provide no explicit cue that the dumbbell load assists that stroke; placement and motion alone do not establish load assistance."
+      }
+    },
+    "b1ec1e67-d904-5b05-a35f-229f44da1b8e": {
+      "No free hand to fasten equipment": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe seated cycling setup and posture but do not state whether a free hand is available to fasten equipment or explicitly exclude one. No positive evidence establishes or refutes the premise."
+      }
+    },
+    "a829d1d9-6cf9-58a6-9619-5af1fe428045": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "supported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Draw your elbows back toward your ribs",
+        "reason": "Elbow retraction toward ribs moves the gripping hands back from the forward-reaching pulley position, so the working contact moves away from the pulley during effort, not toward it; the cues support the opposite motion."
+      }
+    },
+    "9b87f948-6cba-5d71-9ccd-f2afa41cc068": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load back, then reverse without swinging your arms.",
+        "reason": "The cue moves the load back by scapular retraction with straight elbows; it does not show the gripping contact moving toward the pulley during effort. Reversal is lowering, and no joint articulation toward the pulley is given."
+      }
+    },
+    "9895d505-f90b-53b0-b88d-03657b7b16f5": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "supported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Draw your elbow toward your ribs, moving the handle back and down.",
+        "reason": "During effort, the handle (working contact) moves back and down, toward the body where the high pulley's cable is drawn; this is motion toward the pulley rather than away from it. The reversal is lowering, not effort."
+      }
+    },
+    "2360945b-bcad-5f7b-b6c5-5873430f8c06": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+        "reason": "The cue describes moving the load \"up\" via scapular glide; neither cue states constant height or a level path persisting over the stroke. Actual upward motion contradicts an inferred constant-height trajectory."
+      }
+    },
+    "518cab7a-20a0-5566-92e1-a76e80dc01e8": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie face down on an inclined bench holding one dumbbell with both hands with arms reaching forward.",
+        "reason": "The cues place a person on an inclined bench and describe dumbbell elbow retraction, but there is no explicit exclusion of bench support; mere bench placement is not positive evidence."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Draw your elbows back toward your ribs, moving the load up, then return with control.",
+        "reason": "The right cue describes moving the load up and returning, not maintaining constant height. A single directional cue during the effort does not establish a level path across the full stroke; no persistent constant-height motion is shown."
+      }
+    },
+    "ccb23c79-9b14-50e4-a991-33557a655e10": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Glide your shoulder blades away from your spine to move the load up",
+        "reason": "The right cue says the load moves up, which contradicts the left's constant-height requirement. No cue establishes a level path over the stroke; upward motion is explicit."
+      }
+    },
+    "82fa5f38-8fcb-5451-8d14-0af030e623de": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "Put on the weight vest, place forearms under shoulders, extend legs with toes on floor, and align head, hips, and heels straight.",
+        "reason": "Right gives only placement and body alignment, not explicit fastening while gripping; 'Put on' implies donning, not evidence of fastening equipment without a free hand."
+      }
+    },
+    "b915141e-3abb-5794-a6ac-bee8d82600b1": {
+      "No linked restraint for secured legs": {
+        "verdict": "unsupported",
+        "left": "No linked restraint for secured legs",
+        "right": "feet secured",
+        "reason": "Feet being 'secured' states placement/securing, but the cues never say the legs are linked by a restraint that prevents motion; no explicit fastening while gripping or actual restraint is given."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Wear the weight vest and lie supine on a flat bench with hips near the edge and feet secured.",
+        "reason": "Supine lying on a flat bench does not establish an upright backrest or that a flat surface cannot serve as one. Feet secured is restraint, but not back contact or backrest exclusion."
+      }
+    },
+    "8e6fe8a3-e6fd-5c8c-908e-05d916549e9a": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "supported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit back to light contact with the bench",
+        "reason": "Light bench contact only, with no upright backrest described; a flat bench used for sitting does not supply back support."
+      }
+    },
+    "f61b85a4-3d87-5712-b687-8d11056f8187": {
+      "No linked restraint for secured legs": {
+        "verdict": "unsupported",
+        "left": "No linked restraint for secured legs",
+        "right": "Stand upright wearing the weight vest, feet hip-width apart and arms relaxed at your sides.",
+        "reason": "Standing feet apart and unweighted arms do not fasten or restrain the legs; the plank and jump-to-stand are movement cues, not linked restraint or actual fastening while gripping."
+      }
+    },
+    "f5835df9-4ab2-5c24-a542-f29a4282c61d": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe a floor push-up with feet on an elevated bench; hands contact the floor while the bench supports the feet. Nothing explicitly excludes a linked bench support, and the bench is not used for sitting or back contact, so the premise is not decisively addressed."
+      },
+      "No free hand to fasten equipment": {
+        "verdict": "supported",
+        "left": "No free hand to fasten equipment",
+        "right": "place both feet on the elevated bench with hands on the floor shoulder-width apart",
+        "reason": "Both hands are explicitly placed on the floor, so no free hand is available to fasten equipment; the cue directly supports the premise."
+      }
+    },
+    "fd147039-83e1-5b0d-bfe2-d19e763f66ee": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "Wear the weight vest, grip the pull-up station, and hang with arms straight and body controlled.",
+        "reason": "The cues say to wear the vest and grip the station before hanging. No cue states that a hand is unavailable to fasten equipment or that fastening is prevented; gripping the station does not establish lack of a free hand."
+      }
+    },
+    "ea1c9cb9-aa4d-54bf-94fb-0e4a2aa04da2": {
+      "No free hand to fasten equipment": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe hands placed on a bench edge and elbow bending to lower the chest, but do not explicitly state whether either hand/gripper is free or whether fastening occurs only while gripping. Mere bench contact and lowering are not sufficient for exclusion or restraint."
+      }
+    },
+    "4f1149cd-9a9b-5745-b1e6-3bd6f5684d07": {
+      "No free hand to fasten equipment": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe a plank and push-up with hands bearing load, but no explicit fastening, gripping restraint, or statement that the hand is free or unavailable beyond the left's claim. Positive support is missing."
+      }
+    },
+    "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "Wear weighted vest, grip both rings in support with feet suspended, torso upright.",
+        "reason": "The cue says to wear a weighted vest and grip both rings; it does not show a free hand fastening equipment or address that exclusion. Wearing the vest is pre-existing, not gripping while fastening."
+      }
+    },
+    "0f37de12-1391-58ac-bd35-a8863961ca15": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "strap on the weight vest, then hang",
+        "reason": "Right says to strap on the vest then hang; it does not state that both hands are gripping rings during fastening. The later grip cue applies to the hang, not the vest strap-on, so no actual restriction on fastening is established."
+      },
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "feet clear of the floor",
+        "reason": "Cue says feet are clear of the floor, not suspended or attached to separate points. No actual fastening or restraint of feet is shown; only hands grip rings."
+      }
+    },
+    "357931a5-0add-5b8c-9fdc-442185c4a766": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Wear vest and grip rings in plank with arms extended, hands aligned under shoulders and body straight.",
+        "reason": "The cues describe gripping rings and pressing up, but do not state or exclude separate suspension points for the feet; no explicit fastening or restraint is given."
+      }
+    },
+    "c8459607-afb1-570a-b6b1-382ee739359f": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "Hang from rings with arms extended, body angled back and feet supported; keep vest snug and torso braced.",
+        "reason": "The cue mentions keeping the vest snug and torso braced while hanging from rings, but it does not state that hands are occupied/free or that fastening equipment occurs without a free hand. No positive evidence for the premise."
+      }
+    },
+    "8c73e24c-02ee-5c88-b92b-0684d33c3792": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "suspend your feet on the bench",
+        "reason": "The right explicitly uses the bench to support the feet, so it does not exclude the linked bench support; the premise is contradicted rather than supported."
+      },
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "hold both rings",
+        "reason": "Holding both rings occupies both hands, but this does not explicitly establish that equipment cannot be fastened; no positive cue shows an actual fastening action or restriction."
+      }
+    },
+    "56c2788d-9ab2-594f-8efb-7dbcee29e79b": {
+      "A wall or external hand brace is required beyond floor and held load": {
+        "verdict": "supported",
+        "left": "A wall or external hand brace is required beyond floor and held load",
+        "right": "Stand with back against wall",
+        "reason": "The right cues explicitly use a wall for the seated lowering and held position, matching the premise that a wall or external brace is required beyond floor and held load."
+      }
+    },
+    "d474bc27-dab4-515a-a8f3-a5fd4252047e": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "moves the load at constant height throughout the effort",
+        "right": "Pull the bar toward the lower ribs",
+        "reason": "The cue describes pulling the bar toward the lower ribs, a vertical change in load height rather than a constant-height path. No cue supports persistence of a level path over the stroke."
+      }
+    },
+    "cbdbdbf8-9f0c-59d5-8bb7-2a8e35904078": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "supported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "chest supported",
+        "reason": "The right cue explicitly states chest support on the incline bench, which directly contradicts the left's explicit exclusion of bench support; the physical premise of no linked bench contact cannot hold."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "uncertain",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Pull the barbell toward your lower chest by extending the shoulders, flexing the elbows, and retracting the scapulae; lower with control.",
+        "reason": "The cues describe a chest-supported row with shoulder, elbow, and scapular motion but do not establish that the load stays at constant height throughout the effort; a level path is not explicitly stated."
+      }
+    },
+    "7badf561-ed37-5f94-8ba5-b011c7a408b0": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "constant height throughout the effort",
+        "right": "Drive the bar overhead through a full range",
+        "reason": "The cues describe moving the bar overhead through a full range, not a level path persisting at constant height across the stroke. A full-range overhead drive and lowering is not evidence of constant-height motion."
+      }
+    },
+    "0ac85589-5a72-5bda-95d2-2758b9b68aad": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Row the barbell toward the lower chest by flexing the elbows and retracting the scapulae, then lower under control.",
+        "reason": "The cues describe a prone bench row with elbow flexion/retraction and lowering; they do not establish that the load stays at constant height over the full effort stroke."
+      }
+    },
+    "96c05c78-b9b4-559d-9f5f-0af16cd0a3a3": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine on a flat bench, grip the barbell with hands shoulder-width apart, and hold it over the chest with elbows slightly flexed.",
+        "reason": "The cues describe lying supine and shoulder motion; they do not state anything about an upright backrest or back contact. A bench used for sitting is not evidence of back contact, and no explicit exclusion or restraint is given."
+      }
+    },
+    "1eb83e08-64a6-586c-8485-c74b1ec52700": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie supine on a flat bench gripping a barbell over the chest with straight arms.",
+        "reason": "The premise asserts an explicit exclusion of bench support, but the right describes lying supine on a flat bench with no cue excluding or negating that bench contact. Bench sitting alone does not imply back contact, and no actual fastening or restraint is stated."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine on a flat bench gripping a barbell over the chest with straight arms.",
+        "reason": "The cues describe lying supine on a flat bench and moving a barbell; they neither state nor imply that a flat surface cannot provide an upright backrest. No positive evidence supports the premise."
+      }
+    },
+    "0fbc25d1-e6e5-53aa-90aa-88469321cbb0": {
+      "Cues explicitly exclude the linked RACKED_BAR_SUPPORT support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked RACKED_BAR_SUPPORT support",
+        "right": "Stand with feet hip-width apart, barbell racked on the front of the shoulders, elbows slightly forward.",
+        "reason": "The right side says the barbell is racked on the front of the shoulders but never explicitly excludes the RACKED_BAR_SUPPORT; placement alone does not satisfy the required explicit exclusion."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "drive through the legs to press the bar overhead",
+        "reason": "The cue describes pressing overhead, so load height increases; no constant-height path is shown. A single overhead press tangent cannot establish a level path over the stroke."
+      }
+    },
+    "5b543808-208b-5c15-8847-959cafdd5800": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "Kneel grip fixed on bar with ab wheel attachment mounted; brace trunk before rolling.",
+        "reason": "The right describes gripping a fixed, mounted ab wheel and bracing the trunk, then rolling and pulling back. It never explicitly states that both hands are occupied or that fastening is impossible; mounted attachment alone does not establish no free hand to fasten equipment."
+      }
+    },
+    "5a427e25-e40a-5a93-8c9e-186c6bd5da56": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Sit on a bench with back support",
+        "reason": "The right cue explicitly provides back support from the bench, contradicting rather than supporting exclusion. Placement on a supportive bench is evidence of back contact, not an exclusion requiring actual restraint or fastening."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe seated barbell pressing on a bench with back support but neither confirm nor deny that the flat sitting surface provides the upright backrest. The exclusion 'flat surface cannot provide an upright backrest' is not directly tested by the text."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Press the bar overhead until arms are extended",
+        "reason": "The cues describe a press from shoulders to overhead extension, so the load's height changes; they do not establish a constant-height working-joint path, and a single tangent would not suffice anyway."
+      }
+    },
+    "14f78d53-767a-57e2-be65-7c5f6ecf5e19": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues do not state a constant-height joint path; elbows driving back suggest horizontal shoulder extension, but lowering and bar path may vary. Without explicit level-path evidence over the stroke, the premise is not supported."
+      }
+    },
+    "11b0f55a-dbfa-505d-86bc-65a9cf274735": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "rest forearms on thighs",
+        "reason": "Resting forearms on thighs is not a backrest; the cues show no upright back support and no explicit exclusion involving back contact."
+      }
+    },
+    "edc2537d-5847-5b15-af24-f81bfb2a7fd2": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Stand facing a flat bench with a barbell across the upper back, one foot planted on the bench.",
+        "reason": "The right says a barbell is across the upper back and a foot is planted on a bench. It does not state that the flat surface provides an upright backrest; the bench contact is with a foot, and the upper-back contact is with a barbell."
+      }
+    },
+    "1fb0bfb8-9814-56f2-be6a-484b83c442fa": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues show a flat bench and supine posture but do not explicitly state whether it has a backrest; flat surface alone does not establish absence of an upright backrest."
+      }
+    },
+    "6e49f7d8-4eea-5a14-b71a-5a38e1e332d8": {
+      "Cues explicitly exclude the linked RACKED_BAR_SUPPORT support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked RACKED_BAR_SUPPORT support",
+        "right": "Rack the barbell at upper-chest height, grip just outside the shoulders, and step back to a stable standing stance.",
+        "reason": "The right side describes racking and pressing the barbell but gives no explicit exclusion of the RACKED_BAR_SUPPORT; the left premise is merely stated, not evidenced by the cues."
+      },
+      "A wall or external hand brace is required beyond floor and held load": {
+        "verdict": "uncertain",
+        "left": "A wall or external hand brace is required beyond floor and held load",
+        "right": "step back to a stable standing stance",
+        "reason": "The cues describe racking, gripping, stepping back to a stable stance, and a squat-drive press; none explicitly states or excludes a wall or external hand brace, so the premise is neither established nor refuted."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Squat down, then extend the hips and knees to drive up, using that momentum to press the bar overhead.",
+        "reason": "The cues describe a squat and press-overhead effort, not a working joint moving the load at constant height. No explicit constant-height path over the stroke is given."
+      }
+    },
+    "06802758-1eac-5ec4-a146-3616b2bca4c5": {
+      "No linked restraint for secured legs": {
+        "verdict": "unsupported",
+        "left": "No linked restraint for secured legs",
+        "right": "hands gripping it securely",
+        "reason": "The grip is on a bar, not a restraint linking the secured legs. No explicit fastening while gripping or restraint of the legs is shown."
+      },
+      "Load assists the stated working stroke": {
+        "verdict": "unsupported",
+        "left": "Load assists the stated working stroke",
+        "right": "lower until front knee bends near a right angle",
+        "reason": "The cues describe lowering under the bar and then driving up. The load resists the lowering and the drive; no cue shows it assisting the working stroke."
+      }
+    },
+    "f51aba31-dfc5-5dac-9d3f-0e75b3d1438d": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Pull the bar toward the lower ribs by driving the elbows back, then lower it under control to the hanging position.",
+        "reason": "Right describes a row that raises then lowers the bar, so load height changes during the effort; it does not establish a constant-height level path throughout the stroke."
+      }
+    },
+    "6ca341c3-e956-55f4-88aa-21065d27c182": {
+      "Check simultaneous grip and elbow cradle on the same rigid load": {
+        "verdict": "supported",
+        "left": "simultaneous grip and elbow cradle on the same rigid load",
+        "right": "Cradle the barbell in the crooks of the elbows against the torso, hands gripping the bar",
+        "reason": "The cue explicitly instructs both gripping the barbell with the hands and cradling it in the elbow crooks, establishing simultaneous grip and elbow cradle on the same rigid load."
+      },
+      "Load assists the stated working stroke": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe cradling and securing the bar against the torso, but neither states whether the load assists or resists the lunge stroke. No explicit cue establishes assistance, so the premise is not supported and not contradicted."
+      }
+    },
+    "96bb2579-dc16-5a9d-80e4-088069de73fc": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Place the rear foot on the bench with toes down and the front foot forward.",
+        "reason": "The cues describe a split squat with rear foot elevated, not sitting against or resting on a backrest. A bench used as a foot support does not establish upright back support."
+      }
+    },
+    "fa005776-08ae-542f-8132-5c82a0dd6258": {
+      "No linked restraint for secured legs": {
+        "verdict": "unsupported",
+        "left": "No linked restraint for secured legs",
+        "right": "legs secured",
+        "reason": "Right asserts legs are secured, and the prone setup with trunk over the edge implies hip support, but it never explicitly links the leg securing to restraint of the trunk. Mere mention of secured legs is not decisive evidence of a linked restraint."
+      }
+    },
+    "398b9665-f804-5522-ac9d-bbfa75a35675": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "feet on adjustable bench behind you",
+        "reason": "The premise claims explicit exclusion of BENCH support, but the right side only places feet on an adjustable bench. There is no explicit exclusion cue; feet on a bench does not itself exclude the bench as support."
+      }
+    },
+    "79547801-8d90-5a60-9e35-30fb7a7ac4a3": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "supported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie supine on the floor with knees bent, feet flat, and arms resting beside the body.",
+        "reason": "The right cue places the person supine on the floor with no upright backrest or back contact support. This directly matches the left premise that a flat surface cannot supply an upright backrest."
+      }
+    },
+    "bb0d1c8e-409f-5247-9a3e-3995483e76bb": {
+      "No linked restraint for secured legs": {
+        "verdict": "unsupported",
+        "left": "No linked restraint for secured legs",
+        "right": "Lie on one side with forearm on the floor under the shoulder, legs extended, and feet stacked.",
+        "reason": "The cue describes lying on one side with stacked feet, but does not explicitly restrain or fasten the legs. Placement alone is not enough to support the premise."
+      }
+    },
+    "79b1d032-7db5-502e-9491-b7880f2093dc": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The premise concerns explicit exclusion of linked BENCH support. The cues describe a step-up exercise using the bench surface but give neither explicit exclusion of linked support nor explicit confirmation of normal built-in contact."
+      }
+    },
+    "7d3f54a2-9523-5001-8234-db00d678bafa": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "supported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "place hands on bench edge beside hips with fingers forward",
+        "reason": "The right cue has the hands on the bench edge, not the linked bench support; no back contact or fastening is described. The left explicitly excludes the linked bench support, so the premise follows."
+      },
+      "No linked restraint for secured legs": {
+        "verdict": "unsupported",
+        "left": "No linked restraint for secured legs",
+        "right": "place hands on bench edge beside hips",
+        "reason": "Bench contact and hand placement do not establish linked restraint of the legs; no fastening or restraint is shown. The cues do not support the exclusion claim."
+      }
+    },
+    "fe87940d-089b-522a-a1a7-f79adea03b9c": {
+      "A wall or external hand brace is required beyond floor and held load": {
+        "verdict": "unsupported",
+        "left": "A wall or external hand brace is required beyond floor and held load",
+        "right": "hold a rope attachment with both hands beside your head",
+        "reason": "The cues describe kneeling and gripping a rope, but neither excludes a wall or hand brace nor states that it is required. Holding the rope is not evidence of external bracing beyond the floor and load."
+      },
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Flex your trunk to curl your shoulders toward your pelvis, then return under control without shifting your hips.",
+        "reason": "The right cue specifies trunk flexion toward the pelvis and controlled return but gives no pulley direction or cable travel during effort, so motion toward the pulley is not established."
+      }
+    },
+    "bfb826b3-c59e-5aac-879c-2918734129aa": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "unsupported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Rotate your forearm outward away from your torso while keeping your elbow fixed",
+        "reason": "Forearm rotation away from torso with elbow fixed does not show the grip moving toward the pulley. No cue establishes contact motion toward the pulley during effort."
+      }
+    },
+    "a0f9b20b-8490-5998-9fe3-e49c3f1ea32b": {
+      "Working contact moves toward the pulley during effort": {
+        "verdict": "supported",
+        "left": "Working contact moves toward the pulley during effort",
+        "right": "Pull the rope upward near chest height",
+        "reason": "Gripping the rope and pulling it upward near chest height moves the working contact toward the overhead pulley during effort; the lowering phase is separately described."
+      }
+    },
+    "e0af491e-3cbc-5520-9f73-d0d9baa8e458": {
+      "Load assists the stated working stroke": {
+        "verdict": "unsupported",
+        "left": "Load assists the stated working stroke",
+        "right": "Extend the elbow to push the handle downward while keeping the upper arm fixed, then return under control.",
+        "reason": "The cue describes a controlled downward pushing stroke and return; it does not state that the load assists the working stroke. No explicit load-assist evidence."
+      }
+    },
+    "cf16f958-31b6-5c3c-8a9f-b45ab9ed05ba": {
+      "No linked restraint for secured legs": {
+        "verdict": "supported",
+        "left": "No linked restraint for secured legs",
+        "right": "feet secured",
+        "reason": "The premise explicitly states there is no linked restraint for the secured legs, and the cue says feet are secured, providing matching physical evidence of restraint without identifying a linked restraint."
+      }
+    },
+    "665bcac4-16a0-5dbf-8027-44da529472c8": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie face down on a flat bench with chest supported",
+        "reason": "The right side only says the chest is supported on a bench. A flat-bench chest support cue does not explicitly exclude that support, and the left's claim of explicit exclusion is therefore not established."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Lie face down on a flat bench with chest supported and a dumbbell in each hand hanging beneath the bench.",
+        "reason": "The cues describe a prone row and controlled lowering, but neither states that the load stays at constant height over the stroke. Bench support does not establish level-path motion."
+      }
+    },
+    "45a5ceaf-24ec-5cd1-ae0b-5b920b9ae8d2": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "constant height throughout the effort",
+        "right": "Rotate thigh upward against dumbbell",
+        "reason": "Rotation about the hip raises the thigh and loaded dumbbell through an arc; height is not constant. No cue establishes a level path over the stroke."
+      }
+    },
+    "2570d0d3-5302-53e8-a999-9c9ab1dfc453": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie prone on a flat bench with chest supported",
+        "reason": "The cues place the chest on a flat bench, but say nothing about excluding that bench support. Mere chest placement is not explicit exclusion, and the bench is not a suspension point; no restraint or fastening is stated."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "supported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie prone on a flat bench with chest supported",
+        "reason": "A flat bench provides only horizontal chest support; it has no upright backrest. The prone lying position confirms the surface is flat, so the claimed lack of an upright backrest follows."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "moves the load at constant height throughout the effort",
+        "right": "Pull the dumbbell toward the ribcage by driving the elbow back and retracting the scapula",
+        "reason": "The cues describe a row: the dumbbell moves from hanging below the bench toward the ribcage and back. No cue states that the load stays at constant height over the stroke; a single level tangent or path is insufficient."
+      }
+    },
+    "bcfc90e3-a3c0-522d-a8d0-0577f32683ca": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Press the dumbbells upward until elbows extend, then lower under control until upper arms lightly touch the floor",
+        "reason": "Cue describes pressing up then lowering with elbow extension, not a joint keeping the load at constant height throughout effort. Floor contact is only a light touch, not a level-path constraint, so the premise does not follow."
+      }
+    },
+    "773f4405-1351-5f3f-b3ef-8bbd9d055322": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Pull the dumbbells toward your waist by bending the elbows",
+        "reason": "The cue is a bent-over row: elbow flexion moves dumbbells toward the waist, and no cue states the load stays at constant height throughout the effort."
+      }
+    },
+    "d1f4436c-dd62-5816-86f5-c3f22c6d8986": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "supported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "With chest supported, raise both dumbbells out to the sides in a Y",
+        "reason": "The right cue explicitly states 'chest supported' on the bench, so the bench is linked to chest support and is not merely seating; this directly contradicts the left's claim that the linked bench support is excluded."
+      }
+    },
+    "cf57d47a-1b9e-5b07-865e-3b34da211a86": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "uncertain",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie flat on the bench with a dumbbell in each hand, arms extended over the chest, palms facing each other, and feet flat on the floor.",
+        "reason": "The cues place the person lying flat on a bench but do not explicitly exclude linked BENCH support or corroborate it; the bench and floor contacts are placement, not fastening or restraint."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "supported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Lie flat on the bench",
+        "reason": "The cue specifies lying flat on the bench, and a flat bench surface does not supply an upright backrest; thus the premise's physical implication follows directly."
+      }
+    },
+    "f1a5d89e-4b3f-541c-b783-be86cf166c4c": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie on a flat bench with a dumbbell in each hand, palms facing toward your head, wrists stacked over elbows.",
+        "reason": "The bench cue says lying on a flat bench; it does not explicitly exclude bench support or back contact. A bench for sitting is not back-contact evidence, and no explicit exclusion or fastening/restraint is given."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "constant height throughout the effort",
+        "right": "Press the dumbbells upward until arms extend",
+        "reason": "The right cue describes pressing upward, so arm extension raises the dumbbells. That contradicts a level path maintained throughout the effort; no persistent constant-height motion is shown."
+      }
+    },
+    "ee31b6bd-e863-5281-b744-e0664f560afb": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit upright on a flat bench holding a dumbbell in each hand at shoulder height, palms facing inward.",
+        "reason": "A flat bench and upright posture do not establish or exclude a backrest; the right cue only describes sitting upright, and a bench used for sitting is not evidence of back contact."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "constant height throughout the effort",
+        "right": "Raise the dumbbells out to the sides to shoulder height",
+        "reason": "The cues describe raising dumbbells and lowering them under control; they do not state a joint that moves the load at constant height throughout the effort. No level stroke is specified."
+      }
+    },
+    "0f4c4dea-d951-583e-876e-2c12db5f7546": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit upright on a flat bench holding a dumbbell in each hand.",
+        "reason": "The cue only places the person upright on a flat bench; it does not state that the flat surface supplies a backrest or that no back support exists, so the exclusion is not supported."
+      },
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Rotate the forearms outward around the elbows",
+        "reason": "Forearm rotation around the elbows does not establish a level load path. The bench shows sitting, not a constraint; upper arms being still does not make the load height constant. No explicit level-path persistence over the stroke is given."
+      }
+    },
+    "75077c83-ed89-55f6-a9bf-e4f5acf5d6b8": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "grip each ring and extend arms into a plank with feet suspended",
+        "reason": "The cue describes both hands already gripping rings while feet are suspended; it does not state that a hand fastens equipment or that fastening is excluded. Gripping rings is not evidence of a free hand or of actual fastening."
+      }
+    },
+    "30610bde-46a5-5661-a479-3d72f2c0b770": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Hang from the rings with arms straight",
+        "reason": "The right cue describes hands hanging from rings and elbow flexion/extension for lowering and pressing. It never mentions feet or actual fastening/restraint at separate points, so the premise about simultaneous hands and feet needing separate suspension points is not established."
+      }
+    },
+    "b89637f7-775c-5b59-adbb-49e66ebe834b": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Grip both rings and hang with arms straight",
+        "reason": "The cues describe gripping two rings and hanging with arms straight, but do not address feet, simultaneous hand-foot suspension, or separate suspension points. No positive evidence for the premise."
+      }
+    },
+    "3150ca44-6348-5937-8bbc-95c64c553547": {
+      "Cues explicitly exclude the linked GYMNASTIC_RINGS support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked GYMNASTIC_RINGS support",
+        "right": "Grip a ring in each hand, set hands by the hips, and lift the legs and shoulders off the floor with feet suspended between the rings.",
+        "reason": "The right side describes gripping rings and a hollow hold but does not explicitly exclude or address the linked GYMNASTIC_RINGS support; no literal exclusion cue is present."
+      }
+    },
+    "8a57071d-dfe6-5daf-a831-7885ee3f66d9": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "feet in straps",
+        "reason": "The right cue mentions only feet in straps, not hands and feet simultaneously suspended from separate points; no explicit fastening or suspension of both extremities is shown."
+      }
+    },
+    "ecaa56ad-6020-5f16-9df5-6aa6ff77bbf1": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Hang from rings with arms straight, shoulders depressed, body controlled and facing forward.",
+        "reason": "The cues describe a ring hang with shoulder depression and a leg lift while holding rings steady. Neither states that hands and feet are simultaneously suspended or that separate suspension points are required; the feet are lifted while the hands grip the rings."
+      }
+    },
+    "2f982e61-ecbf-5fc5-b30d-d5d1cf1e5146": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "require separate suspension points",
+        "right": "Grip both rings with two hands, arms straight, body hanging with feet off the floor",
+        "reason": "Hands grip rings while feet are off the floor; this does not show feet attached to or requiring separate suspension points. Mere airborne limbs are not attached to suspension points."
+      }
+    },
+    "6cf934bc-25fc-5bab-b330-9910ce0d8d7f": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "supported",
+        "left": "simultaneously require separate suspension points",
+        "right": "Hang from rings",
+        "reason": "Hanging from rings means hands grip ring suspension points while shoulders/body hang, showing hands are suspended at distinct suspension points; the cue gives actual hanging, not mere placement."
+      }
+    },
+    "ce367a93-2cc5-501c-b227-db0bb1bbba25": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Hang from rings with arms straight and legs together, maintaining a firm grip.",
+        "reason": "The cues describe a straight hang and controlled inversion on rings; they do not state that hands and feet are simultaneously suspended from separate points. Ring suspension and firm grip are present, but no distinct foot attachment is indicated."
+      }
+    },
+    "4cd35550-1519-5524-9bcf-f392d15060a6": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Press up on the rings with arms straight, hands turned out, and body held still.",
+        "reason": "The cues describe only hands gripping rings in a straight-arm support hold; no feet, second suspension point, or simultaneous hand-and-foot suspension is stated."
+      }
+    },
+    "dc651ded-b884-59a4-b233-04ae4f76657c": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "use rings only as needed for balance",
+        "reason": "The rings are used only for balance, not as verified distinct suspension points while hands and feet are simultaneously suspended; the cues do not establish that physical requirement."
+      }
+    },
+    "bee072e2-a792-5d0a-bb52-7b6beb7d6901": {
+      "Hands and feet simultaneously require separate suspension points": {
+        "verdict": "unsupported",
+        "left": "Hands and feet simultaneously require separate suspension points",
+        "right": "Stand on one leg holding a ring in each hand for balance; keep the other leg long.",
+        "reason": "The cues describe one planted foot and hands on rings, but no simultaneous foot suspension, and no explicit separate suspension points for feet. Placement alone is not fastening."
+      }
+    },
+    "3f5b9290-84f2-53ba-afcf-3eb8534aef2e": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "Lie prone on flat bench, chest supported, one arm hanging with dumbbell neutral grip.",
+        "reason": "The cues do not explicitly exclude bench support; they say chest supported, which does not satisfy the required explicit exclusion. The hanging arm and abduction likewise do not establish a supported inference."
+      }
+    },
+    "2d05f93b-b3d3-567e-b409-7bdc5bbd9c01": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "Sit on the bench and brace the working upper arm against the inner thigh",
+        "reason": "Sitting on a bench and bracing against the thigh does not show back contact or an upright backrest; the cues concern arm support, not backrest exclusion."
+      }
+    },
+    "6b740177-3451-5bdd-8368-b3cc298abd4a": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Sweep the dumbbell out to the side",
+        "reason": "Sweeping a hanging dumbbell out to the side is a rotational arc; no cue states the load stays at constant height throughout the effort, and the bench contact does not support it."
+      }
+    },
+    "84c642fb-899e-562c-86c4-15058ebd1028": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "uncertain",
+        "left": "",
+        "right": "",
+        "reason": "The cues describe a rowing motion but never state constant height throughout the stroke. The bench is for support, not proof of back contact, and a single pull/lower cycle does not establish a persistent level path."
+      }
+    },
+    "9f872e6a-12e4-5664-b69e-bf938fd68075": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "drive the dumbbell toward the hip",
+        "reason": "A dumbbell row toward the hip does not establish a constant-height path throughout the effort, and no level path persisting over the stroke is given. One cue shows motion toward the hip, not a maintained horizontal plane."
+      }
+    },
+    "7dee8502-0bf8-50f3-96e8-7d5616ae810d": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "Working joint moves the load at constant height throughout the effort",
+        "right": "Lift the dumbbell off the floor by abducting the shoulder, keeping the elbow bent and the trunk still",
+        "reason": "The cues describe lifting a dumbbell off the floor, so the load changes height; no cue shows a constant-height path throughout the effort."
+      }
+    },
+    "5d660145-cdd3-592c-b025-e6994d55728a": {
+      "Working joint moves the load at constant height throughout the effort": {
+        "verdict": "unsupported",
+        "left": "moves the load at constant height throughout the effort",
+        "right": "Rotate the upper arm outward so the forearm moves away from the body, then return with control. Keep the elbow fixed.",
+        "reason": "The cues describe rotating the upper arm with a fixed elbow, which changes forearm position rather than showing a constant-height path throughout the effort. No explicit level-path evidence is given."
+      }
+    },
+    "c599e0d0-e3c1-50b7-8fde-8d0e04c493f7": {
+      "Cues explicitly exclude the linked BENCH support": {
+        "verdict": "unsupported",
+        "left": "Cues explicitly exclude the linked BENCH support",
+        "right": "rest the forearm on the bench with the wrist at the edge",
+        "reason": "No explicit exclusion of bench support; resting the forearm on a bench is normal contact, not exclusion of linked support. A bench used for sitting is not evidence of back contact."
+      },
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "unsupported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "rest the forearm on the bench with the wrist at the edge",
+        "reason": "The cue only places the forearm on the bench; it does not address back support. A flat bench cannot supply an upright backrest, but absence of back contact is not evidence for or against the lever premise here."
+      }
+    },
+    "d41b8ad6-bb80-5a41-848d-54c75c66ea08": {
+      "Load assists the stated working stroke": {
+        "verdict": "uncertain",
+        "left": "Load assists the stated working stroke",
+        "right": "Rise onto the ball of the working foot by plantarflexing the ankle, then lower under control without letting the heel slam down.",
+        "reason": "No explicit cue states whether the dumbbell's load assists or resists ankle plantarflexion; the text only gives body position and controlled lowering."
+      }
+    },
+    "1ac6144f-7b66-5eb0-b35f-6b44675898ec": {
+      "Vertical force cannot resist this level stroke or vertical-axis rotation": {
+        "verdict": "unsupported",
+        "left": "Vertical force cannot resist this level stroke or vertical-axis rotation",
+        "right": "Lift dumbbell out to side by moving upper arm horizontally",
+        "reason": "The cues describe a lateral raise and controlled lowering, not a claim about vertical-force resistance to a level stroke or rotation. No explicit cue addresses the premise's force or axis."
+      }
+    },
+    "6fef024d-8cb2-521c-849b-c22b11adbeae": {
+      "Vertical force cannot resist this level stroke or vertical-axis rotation": {
+        "verdict": "unsupported",
+        "left": "Vertical force cannot resist this level stroke or vertical-axis rotation",
+        "right": "Rotate the trunk side to side with control, passing the dumbbell without letting the hips turn.",
+        "reason": "The cues describe a controlled trunk rotation and hip stability, but no explicit contact motion, restraint, or exclusion showing vertical force cannot resist the stroke/rotation."
+      }
+    },
+    "7c66c4e9-49dc-53c1-bccd-50d464eae2a5": {
+      "No free hand to fasten equipment": {
+        "verdict": "unsupported",
+        "left": "No free hand to fasten equipment",
+        "right": "secured snugly against the torso",
+        "reason": "The right cue describes a vest already secured against the torso; it does not show a hand fastening equipment or actual fastening while gripping. The left exclusion therefore does not follow."
+      }
+    },
+    "21558d66-89be-55bb-9114-8e663e4661e8": {
+      "A wall or external hand brace is required beyond floor and held load": {
+        "verdict": "supported",
+        "left": "wall or external hand brace is required",
+        "right": "back and hips supported",
+        "reason": "The right explicitly states the torso is supported by the wall/back and hips supported during the hold, providing positive evidence of an external wall brace beyond floor and load."
+      }
+    },
+    "c654ed83-3c80-5df8-80f5-aff8ffbf0265": {
+      "Flat surface cannot provide an upright backrest": {
+        "verdict": "supported",
+        "left": "Flat surface cannot provide an upright backrest",
+        "right": "upper back against a flat bench",
+        "reason": "The premise says a flat surface cannot give an upright backrest, and the cue places the upper back against a flat bench. The bench is a flat surface, so it cannot provide a backrest; the text supports the premise."
+      },
+      "No linked restraint for secured legs": {
+        "verdict": "unsupported",
+        "left": "No linked restraint for secured legs",
+        "right": "sit on the floor with upper back against a flat bench",
+        "reason": "Bench contact at the upper back and flat feet do not fasten or restrain the legs; no actual securing or exclusion is stated, so the premise lacks positive evidence."
+      }
+    }
+  }
+}

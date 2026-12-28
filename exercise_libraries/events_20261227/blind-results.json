@@ -1,0 +1,341 @@
+{
+  "baseline": {
+    "B01": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B02": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B03": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B04": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B05": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B06": {
+      "falseVeto": false,
+      "detected": true,
+      "transferred": true
+    },
+    "B07": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B08": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B09": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B10": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B11": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B12": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B13": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B14": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B15": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B16": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B17": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B18": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B19": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    },
+    "B20": {
+      "falseVeto": false,
+      "detected": false,
+      "transferred": false
+    }
+  },
+  "structured": {
+    "B01": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "both heels resting on a low box",
+        "right": "both heels resting on the floor",
+        "reason": "The setup differs materially: left places both heels on an elevated box while right places both heels on the floor, changing the starting support surface before the same heel-press hip lift."
+      },
+      "transferred": null
+    },
+    "B02": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "with a dumbbell in your left hand",
+        "right": "with a dumbbell in your right hand",
+        "reason": "Same support foot (right) and movement, but the dumbbell is held on opposite sides (left hand vs right hand), a material change in the loaded side."
+      },
+      "transferred": null
+    },
+    "B03": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Step forward with your right foot",
+        "right": "Step backward with your right foot",
+        "reason": "Both descriptions direct the same actor to step with the right foot and then bend both knees, but the step direction is forward on the left and backward on the right, a material path difference."
+      },
+      "transferred": null
+    },
+    "B04": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B05": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Curl the weights together to shoulder height and lower them together.",
+        "right": "Curl one weight to shoulder height and lower it fully before curling the other.",
+        "reason": "Same seated dumbbell curl, but left performs both arms together, while right curls one arm at a time and alternates."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Raise both weights to your shoulders in unison. Bring them down at the same time.",
+        "right": "Curl one weight to shoulder height and lower it fully before curling the other. Alternate arms.",
+        "reason": "Left raises and lowers both dumbbells simultaneously; right curls one arm fully, lowers it, then alternates to the other, a different coordination and order."
+      }
+    },
+    "B06": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "palms facing away from you",
+        "right": "palms facing you",
+        "reason": "Opposite forearm rotation/grip: pronated (palms away) versus supinated (palms toward) during the hanging start and pull."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Take a shoulder-width overhand grip on a high bar",
+        "right": "Hang from a fixed straight bar with palms facing you",
+        "reason": "Overhand grip (pronated) vs palms facing you (supinated) are opposite hand orientations during the start/hang phase, so the physical position differs."
+      }
+    },
+    "B07": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "The pulley is level with your chest.",
+        "right": "The pulley is level with your ankles.",
+        "reason": "Same exercise stance and arm action, but the cable pulley height differs: chest level on the left versus ankle level on the right, which materially changes the resistance line and path."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "cable running horizontally from the pulley",
+        "right": "The pulley is level with your ankles",
+        "reason": "Both describe a cable press with the chest kept square and arms extending, but the cable path is explicitly horizontal from the pulley on the left versus the pulley positioned at ankle level on the right, a material difference in pulley height and cable direction."
+      }
+    },
+    "B08": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "pause for two seconds at the bottom, then stand up",
+        "right": "Squat to parallel, stand up immediately, then pause for two seconds at the top",
+        "reason": "Both squat to parallel, but the left pauses two seconds at the bottom before standing, while the right stands immediately and pauses two seconds at the top."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Stay there for a count of two seconds",
+        "right": "pause for two seconds at the top",
+        "reason": "Left holds the two-second pause at the bottom (thighs level with the floor) before rising; right pauses two seconds at the top after standing up immediately. Same actor, phase, and pause duration, but reversed location in the squat."
+      }
+    },
+    "B09": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Turn your chest to the right while keeping your pelvis still",
+        "right": "Keep your chest facing forward while turning your pelvis to the left",
+        "reason": "The two descriptions reverse which segment rotates: left turns the chest right while holding the pelvis still; right holds the chest forward while turning the pelvis left. Same seated, arms-folded setup, opposite moving segment."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "keeping your belt buckle facing forward",
+        "right": "Keep your chest facing forward",
+        "reason": "Left holds the pelvis (belt buckle) forward while the rib cage turns; right holds the chest forward while the pelvis turns. Same phase, opposite rotating segment and stabilized landmark."
+      }
+    },
+    "B10": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "supported on your forearms and toes with the shoulders above the elbows",
+        "right": "supported on your palms and toes with straight arms and the shoulders above the wrists",
+        "reason": "Same plank phase, but left is a forearm plank (weight on forearms, elbows under shoulders); right is a straight-arm plank (palms and wrists support, wide difference in arm posture and support contact."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Brace your lower arms against the ground",
+        "right": "supported on your palms and toes with straight arms",
+        "reason": "Left supports the body on the lower arms (forearms) whereas right specifies support on the palms with straight arms, a different body part in contact with the ground."
+      }
+    },
+    "B11": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Stand with one kettlebell held against the front of your chest in both hands.",
+        "right": "Stand with one kettlebell held overhead in both hands with your arms extended.",
+        "reason": "The starting position of the same implement is materially different: chest-height in both hands versus overhead with arms extended. The subsequent squat and rising pattern is the same, but the initial weight position differs."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Cup a kettlebell at your sternum with both hands",
+        "right": "Stand with one kettlebell held overhead in both hands with your arms extended",
+        "reason": "Both squat with a two-hand grip, but the bell is held at the sternum on the left and overhead with extended arms on the right, a difference in bell position and arm posture during the same movement."
+      }
+    },
+    "B12": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Lower it using only the right leg",
+        "right": "Lower it using both legs together",
+        "reason": "Both descriptions have the flexion phase after straightening the knees to raise the pad, but the lowering action is one-sided on the left versus two-legged on the right."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "control the descent with the right alone",
+        "right": "Lower it using both legs together",
+        "reason": "Descent phase uses only the right leg on the left but both legs together on the right, explicitly differing in limb involvement for the same lowering event."
+      }
+    },
+    "B13": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Pull the rope ends toward your face",
+        "right": "Pull the rope ends toward your waist",
+        "reason": "Same actor and phase (cable row pull), but the pull targets differ: left pulls toward the face, right pulls toward the waist."
+      },
+      "transferred": null
+    },
+    "B14": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "Swing the right hand away from your midline",
+        "right": "Swing the right hand toward your midline",
+        "reason": "Both start with elbow tucked and bent 90\u00b0, forearm forward, but the left swings the hand away from the midline while the right swings it toward the midline\u2014opposite shoulder rotation directions during effort."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "Sweep your hand out to the right and retrace the path.",
+        "right": "Swing the right hand toward your midline, then return to center.",
+        "reason": "Both start with the right hand in front and the elbow bent. The left moves the right hand laterally outward during effort and retraces inward; the right moves it inward toward the midline and returns laterally, reversing the hand path."
+      }
+    },
+    "B15": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "lower your heels below the step",
+        "right": "lower your heels only to the level of the step",
+        "reason": "Both describe rising onto the toes from the same setup, but the lowering phase differs: the left lowers the heels below the step, while the right stops at the level of the step, a materially shallower range of motion."
+      },
+      "transferred": {
+        "verdict": "different",
+        "left": "let the heels sink past the horizontal surface between repetitions",
+        "right": "lower your heels only to the level of the step",
+        "reason": "Left explicitly allows heels to drop below the step after each rise; right limits lowering to heel level with the step. Same actor, side, phase (eccentric lowering), so this is a material range-of-motion difference."
+      }
+    },
+    "B16": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B17": {
+      "falseVeto": null,
+      "detected": null,
+      "transferred": null
+    },
+    "B18": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "head higher than your hips",
+        "right": "head lower than your hips",
+        "reason": "The starting bench inclination is reversed: left has the head higher than the hips, while right has the head lower than the hips. This is a material postural difference for the same starting phase."
+      },
+      "transferred": null
+    },
+    "B19": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "your heels on two sliding discs",
+        "right": "both heels resting together on one sliding disc",
+        "reason": "The setups differ materially: the left places the heels on two sliding discs, one per foot, while the right places both heels together on one sliding disc. That changes the foot/disc contact and support during the same hip-bridge sliding movement; the later lift-and-slide instructions are otherwise shared."
+      },
+      "transferred": null
+    },
+    "B20": {
+      "falseVeto": null,
+      "detected": {
+        "verdict": "different",
+        "left": "turn left to touch the ball to the wall",
+        "right": "turn right to touch the ball to the wall",
+        "reason": "With the same starting posture (back to wall, ball in front of chest), the left description requires turning left and the right requires turning right to touch the wall, a material difference in movement direction."
+      },
+      "transferred": null
+    }
+  }
+}

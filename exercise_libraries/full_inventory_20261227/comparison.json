@@ -1,0 +1,419 @@
+{
+  "fresh": {
+    "total": 400,
+    "verdicts": {
+      "ok": 232,
+      "issue": 136,
+      "uncertain": 32
+    },
+    "issues": {
+      "mechanics": 59,
+      "equipment": 16,
+      "metadata": 26,
+      "identity": 12,
+      "duplicate": 22,
+      "tracking": 1
+    },
+    "duplicate_links": 22,
+    "patterns": 73,
+    "unclassified": 27,
+    "ok_patterns": 61,
+    "equipment": {
+      "Accessories only": {
+        "total": 66,
+        "ok": 32,
+        "issue": 30,
+        "uncertain": 4
+      },
+      "Barbell": {
+        "total": 72,
+        "issue": 28,
+        "ok": 37,
+        "uncertain": 7
+      },
+      "Cable": {
+        "total": 49,
+        "ok": 29,
+        "issue": 12,
+        "uncertain": 8
+      },
+      "Dumbbell": {
+        "total": 71,
+        "ok": 42,
+        "issue": 24,
+        "uncertain": 5
+      },
+      "Dumbbell Pair": {
+        "total": 87,
+        "ok": 48,
+        "issue": 32,
+        "uncertain": 7
+      },
+      "Spin Bike": {
+        "total": 8,
+        "ok": 7,
+        "issue": 1
+      },
+      "Weight Vest": {
+        "total": 47,
+        "ok": 37,
+        "issue": 9,
+        "uncertain": 1
+      }
+    }
+  },
+  "alerts": {
+    "ok PASS": 201,
+    "issue PASS": 90,
+    "uncertain PASS": 20,
+    "ok REVIEW": 31,
+    "uncertain REVIEW": 12,
+    "issue REVIEW": 43,
+    "issue REJECT": 3
+  },
+  "stages": [
+    {
+      "selected": 297,
+      "published": 255,
+      "unresolved": 42,
+      "calls": {
+        "generation": 2651,
+        "review": 3808
+      }
+    },
+    {
+      "selected": 204,
+      "published": 145,
+      "unresolved": 59,
+      "calls": {
+        "generation": 721,
+        "review": 920
+      }
+    }
+  ],
+  "296": {
+    "total": 296,
+    "verdicts": {
+      "ok": 200,
+      "issue": 70,
+      "uncertain": 26
+    },
+    "issues": {
+      "mechanics": 7,
+      "equipment": 22,
+      "metadata": 20,
+      "identity": 7,
+      "duplicate": 12,
+      "tracking": 2
+    },
+    "duplicate_links": 13,
+    "patterns": 81,
+    "unclassified": 17,
+    "ok_patterns": 67,
+    "equipment": {
+      "Accessories only": {
+        "total": 46,
+        "ok": 25,
+        "issue": 17,
+        "uncertain": 4
+      },
+      "Barbell": {
+        "total": 52,
+        "ok": 39,
+        "issue": 11,
+        "uncertain": 2
+      },
+      "Cable": {
+        "total": 53,
+        "issue": 12,
+        "ok": 30,
+        "uncertain": 11
+      },
+      "Dumbbell": {
+        "total": 48,
+        "ok": 33,
+        "issue": 11,
+        "uncertain": 4
+      },
+      "Dumbbell Pair": {
+        "total": 49,
+        "ok": 43,
+        "issue": 5,
+        "uncertain": 1
+      },
+      "Spin Bike": {
+        "total": 6,
+        "ok": 6
+      },
+      "Weight Vest": {
+        "total": 42,
+        "issue": 14,
+        "ok": 24,
+        "uncertain": 4
+      }
+    }
+  },
+  "versus296": {
+    "matched": 206,
+    "transitions": {
+      "ok to ok": 120,
+      "ok to issue": 49,
+      "issue to issue": 6,
+      "issue to ok": 14,
+      "uncertain to issue": 3,
+      "ok to uncertain": 9,
+      "uncertain to uncertain": 3,
+      "issue to uncertain": 1,
+      "uncertain to ok": 1
+    },
+    "added": {
+      "ok": 97,
+      "issue": 78,
+      "uncertain": 19
+    },
+    "absent": {
+      "issue": 49,
+      "uncertain": 19,
+      "ok": 22
+    }
+  },
+  "260": {
+    "total": 260,
+    "verdicts": {
+      "ok": 172,
+      "issue": 56,
+      "uncertain": 32
+    },
+    "issues": {
+      "metadata": 17,
+      "identity": 8,
+      "mechanics": 14,
+      "duplicate": 8,
+      "equipment": 7,
+      "tracking": 2
+    },
+    "duplicate_links": 11,
+    "patterns": 67,
+    "unclassified": 27,
+    "ok_patterns": 55,
+    "equipment": {
+      "Accessories only": {
+        "total": 29,
+        "ok": 19,
+        "issue": 6,
+        "uncertain": 4
+      },
+      "Barbell": {
+        "total": 45,
+        "ok": 34,
+        "issue": 10,
+        "uncertain": 1
+      },
+      "Cable": {
+        "total": 44,
+        "uncertain": 20,
+        "ok": 15,
+        "issue": 9
+      },
+      "Dumbbell": {
+        "total": 49,
+        "ok": 35,
+        "issue": 10,
+        "uncertain": 4
+      },
+      "Dumbbell Pair": {
+        "total": 53,
+        "ok": 41,
+        "issue": 11,
+        "uncertain": 1
+      },
+      "Spin Bike": {
+        "total": 6,
+        "ok": 5,
+        "issue": 1
+      },
+      "Weight Vest": {
+        "total": 34,
+        "ok": 23,
+        "issue": 9,
+        "uncertain": 2
+      }
+    }
+  },
+  "versus260": {
+    "matched": 195,
+    "transitions": {
+      "ok to ok": 125,
+      "ok to issue": 31,
+      "issue to issue": 13,
+      "ok to uncertain": 3,
+      "issue to uncertain": 4,
+      "issue to ok": 10,
+      "uncertain to issue": 4,
+      "uncertain to uncertain": 3,
+      "uncertain to ok": 2
+    },
+    "added": {
+      "ok": 95,
+      "issue": 88,
+      "uncertain": 22
+    },
+    "absent": {
+      "issue": 29,
+      "uncertain": 23,
+      "ok": 13
+    }
+  },
+  "inventory": {
+    "eligible": 253,
+    "held": [
+      {
+        "name": "Cable Lateral Raise",
+        "retainedId": "6e98b743-c79d-5f07-b6c8-c61b464facdf",
+        "reasons": [
+          "Cable Lateral Raise: cable exercise must declare an available pulley-position capability"
+        ]
+      },
+      {
+        "name": "Cable Split Squat",
+        "retainedId": "065eb432-0abe-5bb8-84f3-ae47fc6df6ee",
+        "reasons": [
+          "Cable Split Squat: cable exercise must declare an available pulley-position capability"
+        ]
+      },
+      {
+        "name": "Cable Squat",
+        "retainedId": "02f178dc-9488-57dd-b0a3-b2d256acc2e7",
+        "reasons": [
+          "Cable Squat: cable exercise must declare an available pulley-position capability"
+        ]
+      },
+      {
+        "name": "Cable Hammer Curl",
+        "retainedId": "564be8b9-baad-5317-96d9-51491da6a30a",
+        "reasons": [
+          "Cable Hammer Curl: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Cable Pull-Through",
+        "retainedId": "00246929-db01-5fa0-ab7d-fc8a6e6b8afe",
+        "reasons": [
+          "Cable Pull-Through: cable exercise must declare an available pulley-position capability"
+        ]
+      },
+      {
+        "name": "Cable Rope Shrug",
+        "retainedId": "7dcd11f0-f44e-5708-815d-3aab3a87dd66",
+        "reasons": [
+          "Cable Rope Shrug: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Cable Standing Single-Leg Calf Raise",
+        "retainedId": "4ef2bfaa-374b-549a-ad3f-31f4d35c4267",
+        "reasons": [
+          "Cable Standing Single-Leg Calf Raise: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Single-Arm Cable Lateral Raise",
+        "retainedId": "1c859ce0-767d-501b-8ea5-9f1290d3b8d6",
+        "reasons": [
+          "Single-Arm Cable Lateral Raise: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Single-Arm Cable Scapular Elevation",
+        "retainedId": "9ac3cb06-c882-5b5a-b78b-daf32f6e5ca0",
+        "reasons": [
+          "Single-Arm Cable Scapular Elevation: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Single-Arm Cable Shoulder Press",
+        "retainedId": "61b7297e-b202-5fe1-ad8b-5318e38c1601",
+        "reasons": [
+          "Single-Arm Cable Shoulder Press: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Cable Bulgarian Split Squat",
+        "retainedId": "42fe952a-25c3-52ca-8ac1-eeeba8123155",
+        "reasons": [
+          "Cable Bulgarian Split Squat: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Cable Deadlift",
+        "retainedId": "6bd3d40d-e058-59c1-9781-d936ab8b9507",
+        "reasons": [
+          "Cable Deadlift: cable exercise must declare an available pulley-position capability"
+        ]
+      },
+      {
+        "name": "Cable Lunge",
+        "retainedId": "ac5ca5a7-084e-5fcc-b92c-305117d8cb86",
+        "reasons": [
+          "Cable Lunge: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Cable Overhead Rope Triceps Extension",
+        "retainedId": "529314d7-70e6-5494-a09e-facef8dbc1b7",
+        "reasons": [
+          "Cable Overhead Rope Triceps Extension: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Cable Romanian Deadlift",
+        "retainedId": "92a44e83-2771-5b8b-a3d1-a2d006f170d8",
+        "reasons": [
+          "Cable Romanian Deadlift: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Cable Standing Calf Raise",
+        "retainedId": "c4ea688e-78cf-5140-8489-b11f8052cd34",
+        "reasons": [
+          "Cable Standing Calf Raise: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      },
+      {
+        "name": "Cable Wrist Curl",
+        "retainedId": "a8050a6e-9593-5db6-a605-59422698c115",
+        "reasons": [
+          "Cable Wrist Curl: requires unavailable capabilities ['LOW_PULLEY']"
+        ]
+      }
+    ],
+    "absent": [
+      "Barbell Sissy Squat",
+      "Bench Dip",
+      "Cable Pallof Press",
+      "Cable Trunk Rotation",
+      "Dumbbell Split Squat Curl",
+      "Incline-Bench Two-Hand Dumbbell Bench Press",
+      "Nordic Hip Extension",
+      "Ring Row",
+      "Seated Cable Lat Pulldown",
+      "Single-Arm Dumbbell Bench Press",
+      "Standing Dumbbell Scapular Retraction",
+      "Two-Hand Dumbbell Bent-Over Row",
+      "Two-Hand Dumbbell Floor Press",
+      "Two-Hand Seated Incline Dumbbell Curl",
+      "Two-Handed Incline Dumbbell Shoulder Press",
+      "Weighted Vest Bench Dip Hold"
+    ],
+    "regenerated": {
+      "ok": 170,
+      "issue": 58,
+      "uncertain": 9
+    },
+    "other": {
+      "ok": 62,
+      "uncertain": 23,
+      "issue": 78
+    }
+  }
+}

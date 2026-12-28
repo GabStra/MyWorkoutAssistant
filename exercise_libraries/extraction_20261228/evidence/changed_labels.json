@@ -1,0 +1,17 @@
+[
+  {
+    "n": 35,
+    "verdict": "ok",
+    "reason": "The rear pulley, open starting arm and inward sweep with a soft elbow describe a single-arm cable chest fly."
+  },
+  {
+    "n": 36,
+    "verdict": "uncertain",
+    "reason": "The high pulley and elbow path fit a pulldown. “Moving the load down” is ambiguous because the handle descends while a cable weight stack rises."
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "reason": "Facing the cable with the arm forward, then sweeping outward and back at chest height with a fixed elbow bend, matches a reverse fly."
+  }
+]

@@ -1,0 +1,440 @@
+[
+  {
+    "n": 1,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 2,
+    "peer": null,
+    "verdict": "different",
+    "reason": "Incline instead of flat bench."
+  },
+  {
+    "n": 3,
+    "peer": 21,
+    "verdict": "same",
+    "reason": "Flat seated one-arm cable press from chest level."
+  },
+  {
+    "n": 4,
+    "peer": 29,
+    "verdict": "same",
+    "reason": "Standing vest-loaded hip hinge with soft knees."
+  },
+  {
+    "n": 5,
+    "peer": 8,
+    "verdict": "same",
+    "reason": "Vest-loaded backward step and return through the front foot."
+  },
+  {
+    "n": 6,
+    "peer": 24,
+    "verdict": "same",
+    "reason": "Flat supine two-dumbbell straight-arm scapular reach."
+  },
+  {
+    "n": 7,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 8,
+    "peer": 31,
+    "verdict": "same",
+    "reason": "Flat bilateral barbell press from chest to extension with minor grip and touch-point variation."
+  },
+  {
+    "n": 9,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 10,
+    "peer": null,
+    "verdict": "different",
+    "reason": "Flat instead of inclined bench."
+  },
+  {
+    "n": 11,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 12,
+    "peer": 54,
+    "verdict": "same",
+    "reason": "Two-handed kneeling wheel rollout and return."
+  },
+  {
+    "n": 13,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 14,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 15,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 16,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 17,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 18,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 19,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 20,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 21,
+    "peer": 26,
+    "verdict": "same",
+    "reason": "Standing bilateral barbell press from front shoulders to lockout."
+  },
+  {
+    "n": 22,
+    "peer": 14,
+    "verdict": "same",
+    "reason": "Standing hinged bilateral dumbbell reverse fly."
+  },
+  {
+    "n": 23,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 24,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 25,
+    "peer": null,
+    "verdict": "different",
+    "reason": "Bilateral rope row instead of unilateral handle row."
+  },
+  {
+    "n": 26,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 27,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 28,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 29,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 30,
+    "peer": 12,
+    "verdict": "same",
+    "reason": "Standing two-handed rope sweep to thighs with straight elbows."
+  },
+  {
+    "n": 31,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 32,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 33,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 34,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 35,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 36,
+    "peer": null,
+    "verdict": "different",
+    "reason": "Seated instead of standing pulldown."
+  },
+  {
+    "n": 37,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 38,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 39,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 40,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 41,
+    "peer": 7,
+    "verdict": "same",
+    "reason": "Standing two-handed high rope pulldown with elbows moving toward sides."
+  },
+  {
+    "n": 42,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 43,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 44,
+    "peer": 62,
+    "verdict": "same",
+    "reason": "Timed forward walk wearing a weight vest."
+  },
+  {
+    "n": 45,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 46,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 47,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 48,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 49,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 50,
+    "peer": null,
+    "verdict": "different",
+    "reason": "Dynamic press instead of timed hold."
+  },
+  {
+    "n": 51,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 52,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 53,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 54,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 55,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 56,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 57,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No curl after the split squat."
+  },
+  {
+    "n": 58,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 59,
+    "peer": 11,
+    "verdict": "uncertain",
+    "reason": "Side-held option could match, but chest hold is also allowed and the working side is unspecified."
+  },
+  {
+    "n": 60,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 61,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 62,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 63,
+    "peer": null,
+    "verdict": "different",
+    "reason": "Prone bench support instead of unsupported hinge."
+  },
+  {
+    "n": 64,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 65,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 66,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 67,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 68,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 69,
+    "peer": null,
+    "verdict": "different",
+    "reason": "Flat instead of inclined prone support."
+  },
+  {
+    "n": 70,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 71,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 72,
+    "peer": null,
+    "verdict": "different",
+    "reason": "No matching movement with this equipment, support and tracking."
+  },
+  {
+    "n": 73,
+    "peer": null,
+    "verdict": "different",
+    "reason": "Inclined instead of flat press."
+  }
+]

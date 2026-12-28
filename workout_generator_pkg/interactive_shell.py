@@ -1050,7 +1050,18 @@ def _build_initial_messages(
     return messages
 
 
-def _load_exercise_library_payload(filepath: str) -> Dict[str, Any]:
+def _library_inventory(payload):
+    inventory = {}
+    for group in ("equipments", "accessoryEquipments"):
+        for item in payload.get(group, []):
+            key = item.get("id") if isinstance(item, dict) else None
+            if not key or key in inventory:
+                raise ValueError(f"Missing or duplicate equipment id in {group}")
+            inventory[key] = item
+    return inventory
+
+
+def _load_exercise_library_payload(filepath: str, equipment=None) -> Dict[str, Any]:
     from workout_history_mcp.loader import load_backup
     root = load_backup(filepath)
     payload = root
@@ -1065,28 +1076,27 @@ def _load_exercise_library_payload(filepath: str) -> Dict[str, Any]:
     if isinstance(root, dict):
         movements = root.get("exerciseMovements") or root.get("ExerciseMovements") or []
     from .recipe_contracts import apply_reviewed_exercise_annotations
-    return apply_reviewed_exercise_annotations({
+    source = _library_inventory(payload)
+    library = apply_reviewed_exercise_annotations({
         "exerciseDefinitions": definitions,
         "equipments": payload.get("equipments", []) if isinstance(payload, dict) else [],
         "accessoryEquipments": payload.get("accessoryEquipments", []) if isinstance(payload, dict) else [],
         "exerciseMovements": movements,
     })
+    if equipment is not None:
+        from .library_profiles import compatible
+        current = _library_inventory(equipment)
+        eligible = [row for row in library["exerciseDefinitions"] if compatible(row, current, source)]
+        if not eligible:
+            raise ValueError("No exercises remain for this equipment. Check the inventory or provide a broader library.")
+        library.update(equipments=equipment.get("equipments", []),
+                       accessoryEquipments=equipment.get("accessoryEquipments", []),
+                       exerciseDefinitions=eligible)
+    return library
 
 
 def _load_exercise_definitions(filepath: str) -> List[Dict[str, Any]]:
     return _load_exercise_library_payload(filepath)["exerciseDefinitions"]
-
-
-def _merge_library_items(existing: List[Dict[str, Any]], imported: List[Dict[str, Any]], label: str):
-    merged = {item.get("id"): item for item in existing if isinstance(item, dict)}
-    for item in imported:
-        item_id = item.get("id") if isinstance(item, dict) else None
-        if not item_id:
-            raise ValueError(f"every {label} item must have an id")
-        if item_id in merged and merged[item_id] != item:
-            raise ValueError(f"conflicting {label} content for id {item_id}")
-        merged[item_id] = item
-    return list(merged.values())
 
 
 def _conversation_log_path(script_dir: str, conversation_id: str) -> str:
@@ -2791,25 +2801,14 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
     exercise_definitions = None
     if args.exercise_library_file:
         try:
-            library_payload = _load_exercise_library_payload(args.exercise_library_file)
-            exercise_definitions = library_payload["exerciseDefinitions"]
+            provided_equipment = _load_exercise_library_payload(args.exercise_library_file, provided_equipment)
+            exercise_definitions = provided_equipment["exerciseDefinitions"]
             if turn_reader and not exercise_definitions:
                 raise ValueError("Provide a nonempty exercise library to use reviewed generation")
             print(f"Loaded {len(exercise_definitions)} exercise definition(s) from: {args.exercise_library_file}")
         except Exception as e:
             print(f"Error loading exercise library file: {e}", file=sys.stderr)
             sys.exit(1)
-        provided_equipment = dict(provided_equipment or {})
-        provided_equipment["equipments"] = _merge_library_items(
-            provided_equipment.get("equipments", []), library_payload["equipments"], "equipment"
-        )
-        provided_equipment["accessoryEquipments"] = _merge_library_items(
-            provided_equipment.get("accessoryEquipments", []),
-            library_payload["accessoryEquipments"],
-            "accessory equipment",
-        )
-        provided_equipment["exerciseDefinitions"] = exercise_definitions
-        provided_equipment["exerciseMovements"] = library_payload["exerciseMovements"]
 
     if session_library and provided_equipment and exercise_definitions is not None:
         session_library.bind(provided_equipment, training_history)

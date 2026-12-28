@@ -1,0 +1,98 @@
+[
+  {
+    "candidate": {
+      "n": 49,
+      "name": "Barbell Split Squat",
+      "equipment": [
+        "Barbell",
+        "Squat Rack"
+      ],
+      "tracking": "WEIGHT",
+      "setup": "",
+      "execution": "",
+      "primary": [
+        "BACK_GLUTEAL",
+        "FRONT_QUADRICEPS"
+      ]
+    },
+    "alternatives": [
+      {
+        "n": 60,
+        "name": "Barbell Reverse Lunge",
+        "equipment": [
+          "Barbell",
+          "Squat Rack"
+        ],
+        "tracking": "WEIGHT",
+        "setup": "Stand tall with the bar racked across the shoulders, feet hip-width, and set the abs before stepping back.",
+        "execution": "Step back, lower the rear knee toward the floor with the front shin near vertical, then drive through the front foot to return; alternate sides.",
+        "primary": [
+          "BACK_GLUTEAL",
+          "FRONT_QUADRICEPS"
+        ]
+      }
+    ]
+  },
+  {
+    "candidate": {
+      "n": 53,
+      "name": "Barbell Stiff-Legged Deadlift",
+      "equipment": [
+        "Barbell"
+      ],
+      "tracking": "WEIGHT",
+      "setup": "Stand upright with feet hip-width and a barbell gripped in front of the thighs. Brace the trunk and set a neutral spine.",
+      "execution": "Hinge at the hips, keeping the bar close to the legs, then extend the hips to return upright. Reset each repetition.",
+      "primary": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING"
+      ]
+    },
+    "alternatives": [
+      {
+        "n": -111,
+        "name": "Barbell Romanian Deadlift",
+        "equipment": [
+          "Barbell"
+        ],
+        "tracking": "WEIGHT",
+        "setup": "Stand with feet hip-width and grip the barbell with both hands at thigh level; brace the trunk and keep the bar close.",
+        "execution": "Push the hips back, lowering the bar along the legs with a neutral spine, then drive the hips forward to return to standing.",
+        "primary": [
+          "BACK_GLUTEAL",
+          "BACK_HAMSTRING"
+        ]
+      }
+    ]
+  },
+  {
+    "candidate": {
+      "n": 55,
+      "name": "Hanging Leg Raise",
+      "equipment": [
+        "Pull-Up Station"
+      ],
+      "tracking": "BODY_WEIGHT",
+      "setup": "Hang from the pull-up station with an overhand grip and arms extended, body steady and legs together.",
+      "execution": "Grip the bar with both hands, brace the trunk, then raise the legs by curling the pelvis toward the ribs; lower with control without swinging.",
+      "primary": [
+        "FRONT_ABS"
+      ]
+    },
+    "alternatives": [
+      {
+        "n": -40,
+        "name": "Hanging Knee Raise",
+        "equipment": [
+          "Pull-Up Station"
+        ],
+        "tracking": "BODY_WEIGHT",
+        "setup": "Hang from the pull-up station with arms extended and shoulders set, body still before each rep.",
+        "execution": "Raise the knees by flexing hips and curling the pelvis, then lower with control to the starting hang.",
+        "primary": [
+          "FRONT_ABS"
+        ]
+      }
+    ]
+  }
+]

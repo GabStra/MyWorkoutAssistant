@@ -1,0 +1,140 @@
+[
+  {
+    "n": 10,
+    "verdict": "uncertain",
+    "reason": "Kneeling leaves the defining one-knee-down, opposite-foot-forward stance implicit.",
+    "target": ""
+  },
+  {
+    "n": 22,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 26,
+    "verdict": "issue",
+    "reason": "The setup omits wearing and securing the vest. Stepping back to taut straps also leaves little room to lean back.",
+    "target": ""
+  },
+  {
+    "n": 33,
+    "verdict": "uncertain",
+    "reason": "Reaching forward on an incline can imply a loaded front raise. Let the arms hang beneath the shoulders before retracting.",
+    "target": ""
+  },
+  {
+    "n": 36,
+    "verdict": "uncertain",
+    "reason": "The pulley behind the bench needs a clear path beside the backrest to the pressing hand. Its lateral position is unspecified.",
+    "target": ""
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Serratus anterior drives isolated scapular protraction. Chest is a poor primary label."
+  },
+  {
+    "n": 45,
+    "verdict": "uncertain",
+    "reason": "Reaching forward leaves the starting arm angle unclear. The dumbbell should hang below the shoulder.",
+    "target": ""
+  },
+  {
+    "n": 50,
+    "verdict": "issue",
+    "reason": "The hips are still seated. Plant the feet and slide the hips clear of the bench before lowering.",
+    "target": ""
+  },
+  {
+    "n": 52,
+    "verdict": "issue",
+    "reason": "The instructions omit putting on and securing the vest that supplies the added load.",
+    "target": ""
+  },
+  {
+    "n": 55,
+    "verdict": "issue",
+    "reason": "The lifter steps into the split and descends without first unracking and clearing the hooks.",
+    "target": ""
+  },
+  {
+    "n": 56,
+    "verdict": "uncertain",
+    "reason": "The hinge has no bottom position or knee bend cue, leaving a conventional deadlift indistinct from a Romanian deadlift.",
+    "target": ""
+  },
+  {
+    "n": 62,
+    "verdict": "uncertain",
+    "reason": "The setup leaves the shared grip and starting clearance between or beyond the thighs unclear.",
+    "target": ""
+  },
+  {
+    "n": 65,
+    "verdict": "uncertain",
+    "reason": "Palms inward describes a neutral grip. No turn toward a palms-facing-you chin-up grip is cued.",
+    "target": ""
+  },
+  {
+    "n": 75,
+    "verdict": "issue",
+    "reason": "Kneeling tall suggests both knees down, while the title calls for one knee down and the opposite foot planted.",
+    "target": ""
+  },
+  {
+    "n": 91,
+    "verdict": "issue",
+    "reason": "A single rope from behind must reach both hands past the torso. No route or sufficient rope length is established.",
+    "target": "Serratus anterior drives isolated scapular protraction. Chest is a poor primary label."
+  },
+  {
+    "n": 98,
+    "verdict": "ok",
+    "reason": "",
+    "target": "Serratus anterior drives isolated scapular protraction. Chest is a poor primary label."
+  },
+  {
+    "n": 102,
+    "verdict": "issue",
+    "reason": "The high pull goes straight to the catch without turning the elbows forward into a front rack or receiving above parallel.",
+    "target": ""
+  },
+  {
+    "n": 107,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  },
+  {
+    "n": 113,
+    "verdict": "uncertain",
+    "reason": "The starting bar position is unclear. The thighs restrict the bottom of a seated barbell curl.",
+    "target": ""
+  },
+  {
+    "n": 116,
+    "verdict": "issue",
+    "reason": "Any consistent grip is allowed, so the instructions do not establish the chin-up grip.",
+    "target": "Trapezius assists scapular control. Lats and elbow flexors are more plausible primary movers."
+  },
+  {
+    "n": 129,
+    "verdict": "uncertain",
+    "reason": "The front rack is clear, but no above-parallel catch distinguishes the power clean from a full clean.",
+    "target": ""
+  },
+  {
+    "n": 132,
+    "verdict": "issue",
+    "reason": "The bar is still racked when lowering starts. Unrack to extended arms over the upper chest first.",
+    "target": ""
+  },
+  {
+    "n": 143,
+    "verdict": "ok",
+    "reason": "",
+    "target": ""
+  }
+]

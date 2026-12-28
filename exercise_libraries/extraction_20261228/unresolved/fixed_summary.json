@@ -1,0 +1,208 @@
+{
+  "decisions": {
+    "PASS": {
+      "ok": 154,
+      "issue": 30,
+      "uncertain": 16
+    },
+    "REVIEW": {
+      "issue": 98,
+      "ok": 78,
+      "uncertain": 16
+    },
+    "REJECT": {
+      "issue": 8
+    }
+  },
+  "total": {
+    "ok": 232,
+    "issue": 136,
+    "uncertain": 32
+  },
+  "originalPublished": 400,
+  "retained": 200,
+  "retainedVerdicts": {
+    "ok": 154,
+    "issue": 30,
+    "uncertain": 16
+  },
+  "missedByIssue": {
+    "mechanics": 16,
+    "metadata": 4,
+    "duplicate": 4,
+    "identity": 5,
+    "equipment": 1
+  },
+  "oldAlerts": {
+    "issue": 46,
+    "uncertain": 12,
+    "ok": 31
+  },
+  "held": {
+    "issue": 106,
+    "ok": 78,
+    "uncertain": 16
+  },
+  "newlyHeldFromPass": {
+    "issue": 60,
+    "ok": 47,
+    "uncertain": 4
+  },
+  "alertsOrHeld": {
+    "issue": 106,
+    "ok": 78,
+    "uncertain": 16
+  },
+  "byIssue": {
+    "duplicate": 18,
+    "mechanics": 43,
+    "metadata": 22,
+    "identity": 7,
+    "equipment": 15,
+    "tracking": 1
+  },
+  "inventory": {
+    "eligible": 253,
+    "solver": 69,
+    "proposal": 126
+  },
+  "matchedRepeatedEffort": {
+    "eligible": 115,
+    "withoutPaths": 114,
+    "withPaths": 114
+  },
+  "mutationTotals": {
+    "pairs": 1819,
+    "controlFailures": 179,
+    "reviews": 382,
+    "mutationsBlocked": 1784,
+    "newDetections": 1606,
+    "rejections": 1224
+  },
+  "mutations": {
+    "truncate after first stroke": {
+      "pairs": 303,
+      "controlFailures": 43,
+      "reviews": 260,
+      "mutationsBlocked": 303,
+      "newDetections": 260
+    },
+    "reverse only return path": {
+      "pairs": 294,
+      "controlFailures": 41,
+      "mutationsBlocked": 261,
+      "newDetections": 220,
+      "rejections": 219,
+      "reviews": 1
+    },
+    "renamed duplicate": {
+      "pairs": 387,
+      "controlFailures": 0,
+      "rejections": 387,
+      "mutationsBlocked": 387,
+      "newDetections": 387
+    },
+    "repeat effort instead of reverse": {
+      "pairs": 124,
+      "controlFailures": 9,
+      "reviews": 106,
+      "mutationsBlocked": 123,
+      "newDetections": 114,
+      "rejections": 8
+    },
+    "simultaneous overallocated hands": {
+      "pairs": 246,
+      "controlFailures": 45,
+      "rejections": 201,
+      "mutationsBlocked": 246,
+      "newDetections": 201
+    },
+    "elbow plantarflexion": {
+      "pairs": 57,
+      "controlFailures": 0,
+      "rejections": 57,
+      "mutationsBlocked": 57,
+      "newDetections": 57
+    },
+    "elbow invalid_action": {
+      "pairs": 57,
+      "controlFailures": 0,
+      "rejections": 57,
+      "mutationsBlocked": 57,
+      "newDetections": 57
+    },
+    "declare gravity-assisted resistance": {
+      "pairs": 116,
+      "controlFailures": 14,
+      "rejections": 102,
+      "mutationsBlocked": 116,
+      "newDetections": 102
+    },
+    "change held object count": {
+      "pairs": 149,
+      "controlFailures": 27,
+      "mutationsBlocked": 148,
+      "newDetections": 122,
+      "rejections": 122
+    },
+    "invalid lever": {
+      "pairs": 30,
+      "controlFailures": 0,
+      "rejections": 30,
+      "mutationsBlocked": 30,
+      "newDetections": 30
+    },
+    "reversed load travel": {
+      "pairs": 30,
+      "controlFailures": 0,
+      "rejections": 30,
+      "mutationsBlocked": 30,
+      "newDetections": 30
+    },
+    "replace hold with movement": {
+      "pairs": 15,
+      "controlFailures": 0,
+      "reviews": 15,
+      "mutationsBlocked": 15,
+      "newDetections": 15
+    },
+    "two grips on one handle": {
+      "pairs": 8,
+      "controlFailures": 0,
+      "rejections": 8,
+      "mutationsBlocked": 8,
+      "newDetections": 8
+    },
+    "change owner with no transfer": {
+      "pairs": 3,
+      "controlFailures": 0,
+      "rejections": 3,
+      "mutationsBlocked": 3,
+      "newDetections": 3
+    }
+  },
+  "model": "deepseek-v4.1-flash",
+  "validReadings": 387,
+  "spatialMutations": {
+    "grip convergence": {
+      "pairs": 71,
+      "clean": 53,
+      "newAlerts": 53
+    },
+    "axis parallel to gravity": {
+      "pairs": 184,
+      "clean": 153,
+      "newAlerts": 153
+    },
+    "reverse cable force": {
+      "pairs": 21,
+      "clean": 20,
+      "newAlerts": 20
+    },
+    "simultaneous suspension": {
+      "pairs": 25,
+      "clean": 22,
+      "newAlerts": 22
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""Optional local cache for successfully audited inventory scopes."""
+"""Optional local cache for audited scopes and replayable model responses."""
 
 import hashlib
 import json
@@ -60,6 +60,32 @@ class InventoryCache:
 
     def put_draft(self, path, definition):
         self._write(path, [definition])
+
+    def discovery_call(self, messages, use_reasoner, fetch, *, validate):
+        """Checkpoint one response. Replay still goes through the caller's physical checks."""
+        from .mechanics import _unique
+
+        def nonfinite(token):
+            raise ValueError(token)
+
+        def admissible(raw):
+            if not isinstance(raw, str) or not raw.strip():
+                return False
+            try:
+                data = json.loads(raw, object_pairs_hook=_unique, parse_constant=nonfinite)
+                return isinstance(data, dict) and bool(data) and validate(raw)
+            except (ValueError, RecursionError):
+                return False
+
+        key = _digest([self.version, "discovery", messages, use_reasoner])
+        path = self.directory / "discovery" / f"{key}.json"
+        saved = self.get_draft(path)
+        if saved and admissible(saved.get("response")):
+            return saved["response"]
+        response = fetch()
+        if admissible(response):
+            self.put_draft(path, {"response": response})
+        return response
 
     @staticmethod
     def _read(path):

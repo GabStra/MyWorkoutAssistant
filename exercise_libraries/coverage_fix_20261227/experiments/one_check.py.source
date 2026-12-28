@@ -1,0 +1,32 @@
+from pathlib import Path
+src=Path('exercise_library_generator_pkg')
+p=src/'planning_profiles.py'
+s=p.read_text()
+a=s.index('    # Read the finished instructions')
+b=s.index('    return accepted, reviews',a)
+s=s[:a]+s[b:]
+a=s.index('stages. Compare the reached body')
+b=s.index('Withhold an instruction',a)
+s=s[:a]+'stages. '+s[b:]
+s=s.replace('    if not missing:\n        return dict.fromkeys(INSTRUCTIONS', "    if not missing and 'movementPlan' not in profile:\n        return dict.fromkeys(INSTRUCTIONS")
+s=s.replace("    proposal = _response(calls[0], client, _REPAIR, dict(movements=slots, requested=missing), slots)['M0']","""    if missing:
+        proposal = _response(calls[0], client, _REPAIR, dict(movements=slots, requested=missing), slots)['M0']""")
+a=s.index("    verify = _VERIFY_PAIR +")
+b=s.index('    decisions = _response',a)
+s=s[:a]+'''    verify = _VERIFY_PAIR
+    if 'movementPlan' in profile:
+        # Audit what the user will actually see. A repair can invalidate earlier metadata.
+        slots = {'M0': dict(name=row['name'], equipment=gear, cues=cues,
+                            claims={k: values[k] for k in OWNED - {'jointAction'} if k in values})}
+        verify += """
+Read literally, from start to finish. Check each declared object against the linked equipment,
+including small accessories. Reject unlisted props, directions assisted by resistance, movement
+of a restrained segment, and endpoints that omit a defining stage before reversal. Check the
+named posture is actually established. Compare the moving joints and body support against
+the claims, including the line of pressing or pulling relative to the torso. Reject a claim of
+movement at a joint instructed to stay fixed. Qualitative timing and effort are allowed. Do not
+reject solely for an omitted optional field, variation in terminology or unspecified dose."""
+''' +s[b:]
+s=s.replace("for k in OWNED - {'jointAction'} if k in values", "for k in sorted(OWNED - {'jointAction'}) if k in values")
+s=s.replace("    if all(v == 'ok' for v in decisions.values()):\n        values.update", "    if missing and all(v == 'ok' for v in decisions.values()):\n        values.update")
+p.write_bytes(s.replace('\n','\r\n').encode())

@@ -112,6 +112,16 @@ class LoadFrame:
         return 'assists' if assists else 'opposes'
 
 
+# Joint primitives for simultaneous work. Plan constraints still own load and posture.
+_PRESS = ('elbow', 'extend', 'sagittal')
+_PULL = (('shoulder', 'extend', 'sagittal'), ('elbow', 'flex', 'sagittal'))
+_RISE = (('hip', 'extend', 'sagittal'), ('knee', 'extend', 'sagittal'))
+COMPOUND_ACTIONS = {
+    'horizontal_press': (('shoulder', 'adduct', 'transverse'), _PRESS),
+    'vertical_press': (('shoulder', 'flex', 'sagittal'), _PRESS),
+    'vertical_pull': _PULL, 'row': _PULL, 'squat': _RISE, 'lunge': _RISE,
+}
+
 # Only unambiguous opposing muscle groups for isolated actions. A controlled
 # return loads the opposite group from an effort in the same direction.
 FLEXORS_EXTENSORS = {
@@ -121,9 +131,39 @@ FLEXORS_EXTENSORS = {
 }
 
 
-def plan_conflicts(plan):
+# Posture, bearing role, equipment hands and estimated moving body mass.
+# Floor contacts do not consume equipment hands. Rings allow a low horizontal
+# line of pull, whereas a fixed overhead station alone does not establish one.
+FIXED_BASES = {
+    'horizontal_press': [('plank', 'bench_flat', 2, 55), ('plank', None, 0, 70)],
+    'row': [('supine', 'hang', 2, 65)],
+    'vertical_press': [('hanging', 'press_support', 2, 100)],
+}
+
+
+def plan_conflicts(plan, supports=None):
     """Check internal claims that a consistent reading of cues cannot validate."""
     joint, motion, mode = plan['joint'], plan['motion'], plan['mode']
+    body = plan.get('contact') in ('body', 'torso')
+    if 'press_support' in plan.get('supports', {}).values() and not (body and plan['pattern'] == 'vertical_press'):
+        return ['Downward hand support requires an upward pressing effort']
+    if body:
+        pattern = plan['pattern']
+        links = plan['supports']
+        if pattern in FIXED_BASES:
+            if not (joint == 'multiple' and motion == 'compound' and plan['torso'] == 'moving'
+                    and mode == 'effort' and plan['laterality'] == 'bilateral'
+                    and any(plan['position'] == position and plan['supportHands'] == hands
+                            and list(links.values()) == ([role] if role else [])
+                            for position, role, hands, _ in FIXED_BASES[pattern])):
+                return ['Body displacement requires a compatible bearing surface and hand count']
+            if (pattern == 'row' and supports is not None
+                    and supports[next(iter(links))]['roles']['hang'] != 'GYMNASTIC_RINGS'):
+                return ['A fixed overhead station does not establish a low suspension point']
+        if mode == 'cyclic' and (plan['contact'] != 'torso' or links or plan['supportHands']
+                                 or plan['position'] != 'standing' or plan['laterality'] != 'alternating'
+                                 or joint != 'multiple' or pattern != 'locomotion'):
+            return ['Unsupported gait requires alternating steps and a worn load']
     if mode not in ('effort', 'eccentric'):
         return []
     if joint == 'trunk' and plan['torso'] == 'resting':

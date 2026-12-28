@@ -1,0 +1,982 @@
+[
+  [
+    0.9512,
+    "Standing Spin Bike Climb",
+    "Heavy-Resistance Spin Bike Climb"
+  ],
+  [
+    0.9413,
+    "Incline Push-Up (Bench)",
+    "Decline Push-Up (Incline Bench)"
+  ],
+  [
+    0.9281,
+    "Spin Bike Pyramid Intervals",
+    "Spin Bike HIIT Intervals"
+  ],
+  [
+    0.926,
+    "Hanging Leg Raise",
+    "Hanging Knee Raise"
+  ],
+  [
+    0.9257,
+    "Barbell Front Squat",
+    "Barbell Back Squat"
+  ],
+  [
+    0.918,
+    "Incline Barbell Bench Press",
+    "Barbell Bench Press"
+  ],
+  [
+    0.9158,
+    "Weight Vest Standing Calf Raise",
+    "Calf Raise (Weight Vest)"
+  ],
+  [
+    0.9104,
+    "Spin Bike HIIT Intervals",
+    "Single-Leg Spin Bike Pedal Intervals"
+  ],
+  [
+    0.9102,
+    "Weight Vest Push-Up",
+    "Weight Vest Burpee"
+  ],
+  [
+    0.9058,
+    "Spin Bike Pyramid Intervals",
+    "Single-Leg Spin Bike Pedal Intervals"
+  ],
+  [
+    0.9033,
+    "Weight Vest Incline Push-Up",
+    "Weight Vest Decline Push-Up"
+  ],
+  [
+    0.9011,
+    "Barbell Split Squat",
+    "Barbell Back Squat"
+  ],
+  [
+    0.8965,
+    "Barbell Split Squat",
+    "Barbell Front Squat"
+  ],
+  [
+    0.8964,
+    "Single-Arm Dumbbell Row",
+    "Single-Arm Dumbbell Bench Press"
+  ],
+  [
+    0.895,
+    "Single-Leg Spin Bike Pedal Intervals",
+    "High-Cadence Spin Bike Sprints"
+  ],
+  [
+    0.8918,
+    "Single-Arm Cable Row",
+    "Cable Seated Row"
+  ],
+  [
+    0.8886,
+    "Standing Spin Bike Climb",
+    "Single-Leg Spin Bike Pedal Intervals"
+  ],
+  [
+    0.8836,
+    "Barbell Zercher Squat",
+    "Barbell Split Squat"
+  ],
+  [
+    0.8814,
+    "Weight Vest Squat",
+    "Air Squat (Weight Vest)"
+  ],
+  [
+    0.8795,
+    "Single-Arm Dumbbell Overhead Press",
+    "Single-Arm Dumbbell Floor Press"
+  ],
+  [
+    0.8794,
+    "Weight Vest Reverse Lunge",
+    "Forward Lunge (Weight Vest)"
+  ],
+  [
+    0.8772,
+    "Barbell Zercher Squat",
+    "Barbell Front Squat"
+  ],
+  [
+    0.876,
+    "High-Cadence Spin Bike Sprints",
+    "Heavy-Resistance Spin Bike Climb"
+  ],
+  [
+    0.8738,
+    "Incline Dumbbell Bench Press",
+    "Dumbbell Bench Press"
+  ],
+  [
+    0.8686,
+    "Single-Leg Spin Bike Pedal Intervals",
+    "Heavy-Resistance Spin Bike Climb"
+  ],
+  [
+    0.8675,
+    "Spin Bike HIIT Intervals",
+    "High-Cadence Spin Bike Sprints"
+  ],
+  [
+    0.8664,
+    "Weight Vest Squat",
+    "Weight Vest Burpee"
+  ],
+  [
+    0.8646,
+    "Seated Spin Bike Low-Cadence Strength Intervals",
+    "High-Cadence Spin Bike Sprints"
+  ],
+  [
+    0.8628,
+    "Barbell Zercher Squat",
+    "Barbell Back Squat"
+  ],
+  [
+    0.8625,
+    "Barbell Overhead Press",
+    "Barbell Floor Press"
+  ],
+  [
+    0.8624,
+    "Weight Vest Squat",
+    "Weight Vest Push-Up"
+  ],
+  [
+    0.8617,
+    "Single-Leg Spin Bike Pedal Intervals",
+    "Seated Spin Bike Low-Cadence Strength Intervals"
+  ],
+  [
+    0.8611,
+    "Standing Spin Bike Climb",
+    "High-Cadence Spin Bike Sprints"
+  ],
+  [
+    0.8601,
+    "Weight Vest Standing Calf Raise",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.8568,
+    "Weight Vest Push-Up",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.8517,
+    "Barbell Front Squat",
+    "Barbell Floor Press"
+  ],
+  [
+    0.851,
+    "Standing Spin Bike Climb",
+    "Spin Bike HIIT Intervals"
+  ],
+  [
+    0.8503,
+    "Spin Bike HIIT Intervals",
+    "Heavy-Resistance Spin Bike Climb"
+  ],
+  [
+    0.8492,
+    "Standing Spin Bike Climb",
+    "Spin Bike Pyramid Intervals"
+  ],
+  [
+    0.8412,
+    "Barbell Landmine Rotation",
+    "Barbell Landmine Press"
+  ],
+  [
+    0.8404,
+    "Barbell Zercher Squat",
+    "Barbell Floor Press"
+  ],
+  [
+    0.8393,
+    "Dumbbell Overhead Press",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.8384,
+    "Weight Vest Standing Calf Raise",
+    "Weight Vest Push-Up"
+  ],
+  [
+    0.8357,
+    "Weight Vest Reverse Lunge",
+    "Weight Vest Burpee"
+  ],
+  [
+    0.8303,
+    "Spin Bike Pyramid Intervals",
+    "Heavy-Resistance Spin Bike Climb"
+  ],
+  [
+    0.8293,
+    "Weight Vest Squat",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.8289,
+    "Spin Bike Pyramid Intervals",
+    "High-Cadence Spin Bike Sprints"
+  ],
+  [
+    0.828,
+    "Weight Vest Reverse Lunge",
+    "Weight Vest Push-Up"
+  ],
+  [
+    0.8265,
+    "Weight Vest Glute Bridge",
+    "Weight Vest Burpee"
+  ],
+  [
+    0.8235,
+    "Weight Vest Standing Calf Raise",
+    "Weight Vest Reverse Lunge"
+  ],
+  [
+    0.8222,
+    "Weight Vest Pull-Up",
+    "Weight Vest Chin-Up"
+  ],
+  [
+    0.8214,
+    "Barbell Floor Press",
+    "Barbell Back Squat"
+  ],
+  [
+    0.8191,
+    "Weight Vest Mountain Climber",
+    "Weight Vest Hollow Hold"
+  ],
+  [
+    0.8168,
+    "Cable Triceps Pushdown",
+    "Cable Biceps Curl"
+  ],
+  [
+    0.8163,
+    "Weight Vest Reverse Lunge",
+    "Weight Vest Glute Bridge"
+  ],
+  [
+    0.8161,
+    "Barbell Split Squat",
+    "Barbell Floor Press"
+  ],
+  [
+    0.814,
+    "Weight Vest Standing Calf Raise",
+    "Weight Vest Squat"
+  ],
+  [
+    0.814,
+    "Barbell Overhead Press",
+    "Barbell Good Morning"
+  ],
+  [
+    0.8138,
+    "Weight Vest Step-Up",
+    "Weight Vest Incline Push-Up"
+  ],
+  [
+    0.8112,
+    "Barbell Good Morning",
+    "Barbell Floor Press"
+  ],
+  [
+    0.8103,
+    "Barbell Zercher Squat",
+    "Barbell Good Morning"
+  ],
+  [
+    0.8092,
+    "Spin Bike HIIT Intervals",
+    "Seated Spin Bike Low-Cadence Strength Intervals"
+  ],
+  [
+    0.8087,
+    "Single-Arm Dumbbell Overhead Press",
+    "Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.8086,
+    "Weight Vest Squat",
+    "Weight Vest Reverse Lunge"
+  ],
+  [
+    0.8018,
+    "Single-Arm Cable Row",
+    "Cable Biceps Curl"
+  ],
+  [
+    0.7984,
+    "Barbell Reverse Lunge",
+    "Barbell Back Squat"
+  ],
+  [
+    0.7982,
+    "Weight Vest Standing Calf Raise",
+    "Weight Vest Burpee"
+  ],
+  [
+    0.7953,
+    "Dumbbell Overhead Triceps Extension",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7922,
+    "Weight Vest Step-Up",
+    "Weight Vest Decline Push-Up"
+  ],
+  [
+    0.7922,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Lateral Raise"
+  ],
+  [
+    0.7918,
+    "Barbell Pendlay Row",
+    "Barbell Bent-Over Row"
+  ],
+  [
+    0.788,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.7875,
+    "Spin Bike Pyramid Intervals",
+    "Seated Spin Bike Low-Cadence Strength Intervals"
+  ],
+  [
+    0.7872,
+    "Weight Vest Plank",
+    "Weight Vest Mountain Climber"
+  ],
+  [
+    0.7863,
+    "Barbell Zercher Squat",
+    "Barbell Overhead Press"
+  ],
+  [
+    0.7849,
+    "Ring Row",
+    "Ring Dip"
+  ],
+  [
+    0.7842,
+    "Barbell Overhead Press",
+    "Barbell Front Squat"
+  ],
+  [
+    0.7838,
+    "Barbell Reverse Lunge",
+    "Barbell Front Squat"
+  ],
+  [
+    0.7837,
+    "Dumbbell Lateral Raise",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.7825,
+    "Cable Lateral Raise",
+    "Cable Lat Pulldown"
+  ],
+  [
+    0.7818,
+    "Weight Vest Glute Bridge",
+    "Calf Raise (Weight Vest)"
+  ],
+  [
+    0.7817,
+    "Single-Dumbbell Romanian Deadlift",
+    "Single-Arm Dumbbell Floor Press"
+  ],
+  [
+    0.7795,
+    "Weight Vest Push-Up",
+    "Calf Raise (Weight Vest)"
+  ],
+  [
+    0.7792,
+    "Single-Arm Dumbbell Floor Press",
+    "Dumbbell Plank Renegade Row"
+  ],
+  [
+    0.7789,
+    "Barbell Good Morning",
+    "Barbell Front Squat"
+  ],
+  [
+    0.778,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Lateral Raise"
+  ],
+  [
+    0.7775,
+    "Forward Lunge (Weight Vest)",
+    "Air Squat (Weight Vest)"
+  ],
+  [
+    0.7766,
+    "Forward Lunge (Weight Vest)",
+    "Calf Raise (Weight Vest)"
+  ],
+  [
+    0.7752,
+    "Dumbbell Overhead Press",
+    "Dumbbell Lateral Raise"
+  ],
+  [
+    0.7716,
+    "Weight Vest Push-Up",
+    "Forward Lunge (Weight Vest)"
+  ],
+  [
+    0.7698,
+    "Barbell Split Squat",
+    "Barbell Reverse Lunge"
+  ],
+  [
+    0.7697,
+    "Barbell Overhead Press",
+    "Barbell Back Squat"
+  ],
+  [
+    0.7696,
+    "Barbell Split Squat",
+    "Barbell Overhead Press"
+  ],
+  [
+    0.7694,
+    "Weight Vest Glute Bridge",
+    "Air Squat (Weight Vest)"
+  ],
+  [
+    0.7682,
+    "Weight Vest Burpee",
+    "Forward Lunge (Weight Vest)"
+  ],
+  [
+    0.7679,
+    "Standing Spin Bike Climb",
+    "Seated Spin Bike Low-Cadence Strength Intervals"
+  ],
+  [
+    0.7669,
+    "Weight Vest Mountain Climber",
+    "Weight Vest High Knees"
+  ],
+  [
+    0.7668,
+    "Seated Spin Bike Low-Cadence Strength Intervals",
+    "Heavy-Resistance Spin Bike Climb"
+  ],
+  [
+    0.7659,
+    "Single-Arm Cable Row",
+    "Cable Triceps Pushdown"
+  ],
+  [
+    0.7658,
+    "Weight Vest Glute Bridge",
+    "Forward Lunge (Weight Vest)"
+  ],
+  [
+    0.7657,
+    "Barbell Reverse Lunge",
+    "Barbell Good Morning"
+  ],
+  [
+    0.7656,
+    "Weight Vest Plank",
+    "Weight Vest High Knees"
+  ],
+  [
+    0.7643,
+    "Single-Arm Cable Row",
+    "Cable Lateral Raise"
+  ],
+  [
+    0.7641,
+    "Barbell Split Squat",
+    "Barbell Good Morning"
+  ],
+  [
+    0.7621,
+    "Weight Vest Plank",
+    "Weight Vest Hollow Hold"
+  ],
+  [
+    0.762,
+    "Barbell Reverse Lunge",
+    "Barbell Floor Press"
+  ],
+  [
+    0.7615,
+    "Dumbbell Russian Twist",
+    "Dumbbell Plank Renegade Row"
+  ],
+  [
+    0.7614,
+    "Weight Vest Push-Up",
+    "Air Squat (Weight Vest)"
+  ],
+  [
+    0.76,
+    "Barbell Romanian Deadlift",
+    "Barbell Pendlay Row"
+  ],
+  [
+    0.7586,
+    "Single-Arm Dumbbell Floor Press",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7576,
+    "Barbell Zercher Squat",
+    "Barbell Reverse Lunge"
+  ],
+  [
+    0.7564,
+    "Single-Arm Dumbbell Overhead Press",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7561,
+    "Weight Vest Burpee",
+    "Air Squat (Weight Vest)"
+  ],
+  [
+    0.7535,
+    "Weight Vest Reverse Lunge",
+    "Calf Raise (Weight Vest)"
+  ],
+  [
+    0.7534,
+    "Barbell Reverse Lunge",
+    "Barbell Overhead Press"
+  ],
+  [
+    0.7486,
+    "Step-Up (Bench)",
+    "Decline Push-Up (Incline Bench)"
+  ],
+  [
+    0.7485,
+    "Cable Lateral Raise",
+    "Cable Biceps Curl"
+  ],
+  [
+    0.7476,
+    "Weight Vest Standing Calf Raise",
+    "Forward Lunge (Weight Vest)"
+  ],
+  [
+    0.7469,
+    "Barbell Romanian Deadlift",
+    "Barbell Landmine Press"
+  ],
+  [
+    0.7453,
+    "Barbell Good Morning",
+    "Barbell Back Squat"
+  ],
+  [
+    0.7449,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Overhead Press"
+  ],
+  [
+    0.7448,
+    "Single-Dumbbell Romanian Deadlift",
+    "Dumbbell Russian Twist"
+  ],
+  [
+    0.7439,
+    "Calf Raise (Weight Vest)",
+    "Air Squat (Weight Vest)"
+  ],
+  [
+    0.7431,
+    "Weight Vest Squat",
+    "Forward Lunge (Weight Vest)"
+  ],
+  [
+    0.7431,
+    "Weight Vest Reverse Lunge",
+    "Air Squat (Weight Vest)"
+  ],
+  [
+    0.7429,
+    "Weight Vest Standing Calf Raise",
+    "Air Squat (Weight Vest)"
+  ],
+  [
+    0.7409,
+    "Cable Seated Row",
+    "Cable Lateral Raise"
+  ],
+  [
+    0.7405,
+    "Cable Lat Pulldown",
+    "Cable Face Pull"
+  ],
+  [
+    0.7404,
+    "Weight Vest Burpee",
+    "Calf Raise (Weight Vest)"
+  ],
+  [
+    0.7389,
+    "Cable Triceps Pushdown",
+    "Cable Lat Pulldown"
+  ],
+  [
+    0.7364,
+    "Single-Dumbbell Romanian Deadlift",
+    "Single-Arm Dumbbell Overhead Press"
+  ],
+  [
+    0.7343,
+    "Single-Arm Dumbbell Overhead Press",
+    "Dumbbell Plank Renegade Row"
+  ],
+  [
+    0.7334,
+    "Weight Vest Squat",
+    "Calf Raise (Weight Vest)"
+  ],
+  [
+    0.7333,
+    "Weight Vest Hollow Hold",
+    "Weight Vest High Knees"
+  ],
+  [
+    0.7302,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Reverse Lunge"
+  ],
+  [
+    0.7295,
+    "Dumbbell Plank Renegade Row",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7269,
+    "Dumbbell Renegade Row",
+    "Dumbbell Lateral Raise"
+  ],
+  [
+    0.7268,
+    "Weight Vest Ring Push-Up",
+    "Weight Vest Dip"
+  ],
+  [
+    0.722,
+    "Single-Dumbbell Romanian Deadlift",
+    "Dumbbell Plank Renegade Row"
+  ],
+  [
+    0.7209,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Renegade Row"
+  ],
+  [
+    0.7204,
+    "Cable Seated Row",
+    "Cable Biceps Curl"
+  ],
+  [
+    0.7193,
+    "Single-Arm Dumbbell Floor Press",
+    "Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.7187,
+    "Cable Triceps Pushdown",
+    "Cable Lateral Raise"
+  ],
+  [
+    0.7166,
+    "Dumbbell Plank Renegade Row",
+    "Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.7162,
+    "Step-Up (Bench)",
+    "Bench Dip"
+  ],
+  [
+    0.7156,
+    "Cable Triceps Pushdown",
+    "Cable Seated Row"
+  ],
+  [
+    0.715,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.7147,
+    "Barbell Pendlay Row",
+    "Barbell Landmine Rotation"
+  ],
+  [
+    0.7125,
+    "Barbell Romanian Deadlift",
+    "Barbell Landmine Rotation"
+  ],
+  [
+    0.7115,
+    "Barbell Pendlay Row",
+    "Barbell Landmine Press"
+  ],
+  [
+    0.7089,
+    "Cable Triceps Pushdown",
+    "Cable Face Pull"
+  ],
+  [
+    0.7086,
+    "Step-Up (Bench)",
+    "Incline Push-Up (Bench)"
+  ],
+  [
+    0.7079,
+    "Cable Lateral Raise",
+    "Cable Face Pull"
+  ],
+  [
+    0.7072,
+    "Single-Arm Dumbbell Floor Press",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.7071,
+    "Single-Dumbbell Romanian Deadlift",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7067,
+    "Dumbbell Russian Twist",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.7053,
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Renegade Row"
+  ],
+  [
+    0.7044,
+    "Single-Arm Cable Row",
+    "Cable Lat Pulldown"
+  ],
+  [
+    0.703,
+    "Cable Pallof Press",
+    "Cable Lateral Raise"
+  ],
+  [
+    0.7029,
+    "Single-Arm Dumbbell Floor Press",
+    "Dumbbell Russian Twist"
+  ],
+  [
+    0.7025,
+    "Barbell Romanian Deadlift",
+    "Barbell Bent-Over Row"
+  ],
+  [
+    0.6994,
+    "Dumbbell Renegade Row",
+    "Dumbbell Floor Press"
+  ],
+  [
+    0.6952,
+    "Single-Arm Dumbbell Bench Press",
+    "Dumbbell Rear-Foot-Elevated Split Squat"
+  ],
+  [
+    0.6912,
+    "Dumbbell Russian Twist",
+    "Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.6869,
+    "Cable Seated Row",
+    "Cable Lat Pulldown"
+  ],
+  [
+    0.6859,
+    "Single-Arm Cable Row",
+    "Cable Face Pull"
+  ],
+  [
+    0.683,
+    "Decline Push-Up (Incline Bench)",
+    "Bench Dip"
+  ],
+  [
+    0.6823,
+    "Single-Dumbbell Romanian Deadlift",
+    "Dumbbell Overhead Triceps Extension"
+  ],
+  [
+    0.6817,
+    "Single-Arm Dumbbell Overhead Press",
+    "Dumbbell Russian Twist"
+  ],
+  [
+    0.6804,
+    "Dumbbell Renegade Row",
+    "Dumbbell Overhead Press"
+  ],
+  [
+    0.6784,
+    "Cable Face Pull",
+    "Cable Biceps Curl"
+  ],
+  [
+    0.6776,
+    "Single-Dumbbell Romanian Deadlift",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.6747,
+    "Dumbbell Reverse Lunge",
+    "Dumbbell Overhead Press"
+  ],
+  [
+    0.6665,
+    "Single-Leg Squat to Bench",
+    "Decline Push-Up (Incline Bench)"
+  ],
+  [
+    0.6655,
+    "Cable Seated Row",
+    "Cable Face Pull"
+  ],
+  [
+    0.6651,
+    "Dumbbell Plank Renegade Row",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.6621,
+    "Single-Arm Dumbbell Row",
+    "Dumbbell Rear-Foot-Elevated Split Squat"
+  ],
+  [
+    0.6498,
+    "Cable Pallof Press",
+    "Cable Face Pull"
+  ],
+  [
+    0.6497,
+    "Pull-Up",
+    "Hanging Leg Raise"
+  ],
+  [
+    0.6489,
+    "Single-Leg Squat to Bench",
+    "Incline Push-Up (Bench)"
+  ],
+  [
+    0.6477,
+    "Incline Push-Up (Bench)",
+    "Bench Dip"
+  ],
+  [
+    0.6411,
+    "Cable Lat Pulldown",
+    "Cable Biceps Curl"
+  ],
+  [
+    0.6409,
+    "Single-Arm Dumbbell Overhead Press",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.6393,
+    "Cable Seated Row",
+    "Cable Pallof Press"
+  ],
+  [
+    0.6392,
+    "Dumbbell Goblet Squat",
+    "Dumbbell Biceps Curl"
+  ],
+  [
+    0.639,
+    "Cable Pallof Press",
+    "Cable Lat Pulldown"
+  ],
+  [
+    0.6342,
+    "Pull-Up",
+    "Hanging Knee Raise"
+  ],
+  [
+    0.6341,
+    "Dumbbell Russian Twist",
+    "Dumbbell Goblet Squat"
+  ],
+  [
+    0.6223,
+    "Step-Up (Bench)",
+    "Single-Leg Squat to Bench"
+  ],
+  [
+    0.6162,
+    "Single-Arm Cable Row",
+    "Cable Pallof Press"
+  ],
+  [
+    0.6129,
+    "Barbell Landmine Press",
+    "Barbell Bent-Over Row"
+  ],
+  [
+    0.6117,
+    "Single-Leg Squat to Bench",
+    "Bench Dip"
+  ],
+  [
+    0.6112,
+    "Cable Pallof Press",
+    "Cable Biceps Curl"
+  ],
+  [
+    0.6017,
+    "Barbell Landmine Rotation",
+    "Barbell Bent-Over Row"
+  ],
+  [
+    0.5947,
+    "Cable Triceps Pushdown",
+    "Cable Pallof Press"
+  ],
+  [
+    0.5944,
+    "Dumbbell Overhead Triceps Extension",
+    "Dumbbell Goblet Squat"
+  ]
+]

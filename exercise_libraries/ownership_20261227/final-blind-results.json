@@ -1,0 +1,208 @@
+{
+  "before": {
+    "correct": 5,
+    "supports": {
+      "P01": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P02": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P03": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "P04": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "P05": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P06": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P07": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "P08": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P09": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "P10": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P11": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P12": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "P13": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P14": {
+        "expected": "platform",
+        "observed": "uncertain",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "P15": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P16": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      }
+    },
+    "counts": {},
+    "pairs": {}
+  },
+  "after": {
+    "correct": 8,
+    "supports": {
+      "P01": {
+        "expected": "platform",
+        "observed": "uncertain",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "P02": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P03": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "P04": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "P05": {
+        "expected": "platform",
+        "observed": "uncertain",
+        "correct": false,
+        "ratingRequested": true
+      },
+      "P06": {
+        "expected": "brace",
+        "observed": "brace",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "P07": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "P08": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P09": {
+        "expected": "none",
+        "observed": "none",
+        "correct": true,
+        "ratingRequested": false
+      },
+      "P10": {
+        "expected": "platform",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P11": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P12": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "P13": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      },
+      "P14": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "P15": {
+        "expected": "platform",
+        "observed": "platform",
+        "correct": true,
+        "ratingRequested": true
+      },
+      "P16": {
+        "expected": "brace",
+        "observed": "none",
+        "correct": false,
+        "ratingRequested": false
+      }
+    },
+    "counts": {},
+    "pairs": {}
+  }
+}

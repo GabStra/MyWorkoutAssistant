@@ -1,0 +1,226 @@
+{
+  "search": {
+    "proposals": 75,
+    "traces": 75,
+    "physical": 15,
+    "semanticOnly": 8,
+    "compared": 15
+  },
+  "bindings": [
+    {
+      "name": "Air Squat (Weight Vest)",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+    },
+    {
+      "name": "Forward Lunge (Weight Vest)",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+    },
+    {
+      "name": "Calf Raise (Weight Vest)",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+    }
+  ],
+  "matches": [
+    {
+      "kept": "Weight Vest Squat",
+      "removed": "Air Squat (Weight Vest)",
+      "method": "physical",
+      "evidence": [
+        {
+          "verdict": "same",
+          "left": "Air Squat (Weight Vest)",
+          "right": "Weight Vest Squat",
+          "reason": "Both are bilateral bodyweight squats wearing a weight vest, with no supports; the movement, posture, loading, and joint task match."
+        },
+        {
+          "verdict": "same",
+          "left": "Weight Vest Squat",
+          "right": "Air Squat (Weight Vest)",
+          "reason": "Both are bilateral bodyweight squats with a weight vest and no supports; same load placement, posture, contacts, and movement pattern."
+        }
+      ],
+      "traces": [
+        {
+          "position": "standing",
+          "elbows": "unknown",
+          "contacts": [
+            "worn",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "squat",
+              "elbows": "unknown",
+              "action": "lower",
+              "drivers": [
+                "quadriceps",
+                "gluteal",
+                "hamstring",
+                "lower_back",
+                "abs"
+              ],
+              "braces": [
+                "calves"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "unknown",
+              "action": "raise",
+              "drivers": [
+                "quadriceps",
+                "gluteal",
+                "hamstring",
+                "lower_back",
+                "abs"
+              ],
+              "braces": [
+                "calves"
+              ]
+            }
+          ]
+        },
+        {
+          "position": "standing",
+          "elbows": "unknown",
+          "contacts": [
+            "worn",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "squat",
+              "elbows": "unknown",
+              "action": "flex",
+              "drivers": [
+                "quadriceps",
+                "gluteal",
+                "adductors"
+              ],
+              "braces": [
+                "abs",
+                "lower_back",
+                "calves"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "unknown",
+              "action": "extend",
+              "drivers": [
+                "quadriceps",
+                "gluteal",
+                "adductors"
+              ],
+              "braces": [
+                "abs",
+                "lower_back",
+                "calves"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kept": "Weight Vest Standing Calf Raise",
+      "removed": "Calf Raise (Weight Vest)",
+      "method": "physical",
+      "evidence": [
+        {
+          "verdict": "same",
+          "left": "Calf Raise (Weight Vest)",
+          "right": "Weight Vest Standing Calf Raise",
+          "reason": "Both are standing calf raises with a weight vest as external load and no supports; matching posture, range, and resistance."
+        },
+        {
+          "verdict": "same",
+          "left": "Weight Vest Standing Calf Raise",
+          "right": "Calf Raise (Weight Vest)",
+          "reason": "Both name a standing calf raise with a weight vest and no supports; same conventional movement, posture, limb use, and load placement."
+        }
+      ],
+      "traces": [
+        {
+          "position": "standing",
+          "elbows": "unknown",
+          "contacts": [
+            "worn",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "standing",
+              "elbows": "unknown",
+              "action": "raise",
+              "drivers": [
+                "calves"
+              ],
+              "braces": [
+                "abs",
+                "gluteal"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "unknown",
+              "action": "lower",
+              "drivers": [
+                "calves"
+              ],
+              "braces": [
+                "abs",
+                "gluteal"
+              ]
+            }
+          ]
+        },
+        {
+          "position": "standing",
+          "elbows": "straight",
+          "contacts": [
+            "platform"
+          ],
+          "phases": [
+            {
+              "position": "standing",
+              "elbows": "straight",
+              "action": "raise",
+              "drivers": [
+                "calves"
+              ],
+              "braces": [
+                "abs",
+                "quadriceps",
+                "gluteal"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "straight",
+              "action": "lower",
+              "drivers": [
+                "calves"
+              ],
+              "braces": [
+                "abs",
+                "quadriceps",
+                "gluteal"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "filtered": [
+    "Air Squat (Weight Vest): equivalent movement to Weight Vest Squat",
+    "Calf Raise (Weight Vest): equivalent movement to Weight Vest Standing Calf Raise"
+  ],
+  "before": 92,
+  "after": 90,
+  "removed": [
+    "Air Squat (Weight Vest)",
+    "Calf Raise (Weight Vest)"
+  ]
+}

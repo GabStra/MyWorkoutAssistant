@@ -2,6 +2,16 @@
 from dataclasses import dataclass
 import re
 
+from .structured_relations import Fact, functional_role
+
+
+def phase_inputs(decision):
+    """Keep observed contacts, inferred phase, profile and requirements distinct."""
+    return ((decision.get('physicalModel') or {}).get('phase') or {},
+            decision.get('contactConstraints') or {},
+            decision.get('profile') or {},
+            (decision.get('contract') or {}).get('requirements') or {})
+
 
 def joint_directions(text):
     """Expand one predicate shared by two joints, without joining separate phases."""
@@ -36,10 +46,7 @@ class Motion:
     @classmethod
     def read(cls, trace, decision, joint=''):
         phases = trace.get('phases', ())
-        phase = (decision.get('physicalModel') or {}).get('phase') or {}
-        hands = decision.get('contactConstraints') or {}
-        profile = decision.get('profile') or {}
-        requirements = (decision.get('contract') or {}).get('requirements') or {}
+        phase, hands, profile, requirements = phase_inputs(decision)
         claim = (decision.get('reconciliation') or {}).get('evidence', {}).get('claim') or {}
         pairs = tuple((claim.get('elbow_' + k, 'unknown'), claim.get('shoulder_' + k, 'unknown'))
                       for k in ('first', 'return')) + tuple(joint_directions(joint))
@@ -87,38 +94,79 @@ def spatial_relations(text):
         r'\b(inside|outside|behind|in front of) (?:the |your )?(knees?|hips?|thighs?|legs?|torso)\b', text))
 
 
+_CUES = (
+    ('hand', 'grip', 'supinated', r'\b(?:underhand|supinated|palms (?:up|facing (?:you|inward toward)))\b'),
+    ('hand', 'grip', 'pronated', r'\b(?:overhand|pronated|palms (?:down|facing away))\b'),
+    ('hand', 'grip', 'neutral', r'neutral grip|palms facing (?:each other|inward(?! toward))'),
+    ('hand', 'width', 'wide', r'\bwide grip\b|grip wide'),
+    ('hand', 'width', 'narrow', r'\b(?:close|narrow) grip\b'),
+    ('foot', 'height', 'elevated', r'(?:feet|heels|foot) (?:elevated|on (?:a |the |an )?(?:adjustable )?(?:bench|box))'),
+    ('foot', 'height', 'grounded', r'\b(?:feet|heels) (?:flat |planted )?on (?:the )?(?:floor|ground)\b'),
+    ('body', 'range', 'partial', r'\b(?:partial|halfway|half range)\b'),
+    ('body', 'range', 'full', r'\bfull range\b'),
+    ('body', 'timing', 'simultaneous', r'\b(?:simultaneously|in unison|at the same time)\b'),
+    ('arm', 'participation', 'both', r'\bboth arms\b'),
+    ('leg', 'participation', 'both', r'\bboth legs\b'),
+    ('leg', 'participation', 'single', r'\b(?:one|single) (?:foot|leg)\b'),
+    ('arm', 'participation', 'single', r'\b(?:one|single) (?:arm|hand)\b'),
+    ('load', 'path', 'posterior', r'behind (?:the |your )?(?:legs|thighs|body)\b'),
+    ('load', 'path', 'anterior', r'(?:in front of|down) (?:the |your )?thighs'),
+    ('load', 'path', 'lateral', r'(?:beside (?:the |your )?thighs|at (?:your |the )?sides)'),
+)
+
+
+_PHASE_MARKERS = (
+    ('throughout', r'throughout|the entire (?:motion|movement|rep)'),
+    ('return', r'return(?:ing)?|on the way back'),
+    ('start', r'start|begin|initially'),
+    ('finish', r'finish|end position'),
+    ('top', r'at the top'), ('bottom', r'at the bottom'),
+    ('ascent', r'rising|on the way up'), ('descent', r'lowering|on the way down'),
+)
+
+
 def cue_relations(setup, execution):
-    """Compare explicit values for the same role and phase. Omit ambiguous values."""
+    """Keep ambiguous values out of the hard veto. Event review can check the full text."""
     values = {}
 
-    def add(role, value):
-        values.setdefault(role, set()).add(value)
+    def add(actor, action, value, landmark='none'):
+        values.setdefault((actor, phase, action, landmark), set()).add(value)
 
-    for phase, text in (('start', setup), ('move', execution)):
+    for default, text in (('start', setup), ('move', execution)):
         for clause in re.split(r'[.;,]|\b(?:then|before|after)\b', text.casefold().replace('-', ' ')):
+            phase = next((name for name, cue in _PHASE_MARKERS if re.search(rf'\b(?:{cue})\b', clause)), default)
+            if re.search(r'\bwithout (?:a pause|pausing)\b', clause):
+                add('body', 'pause', 'continuous')
             clause = re.split(r'\b(?:avoid|without|never|not|instead of|rather than)\b', clause)[0]
+            if re.search(r'\b(?:pause|hold) for \d', clause):
+                add('body', 'pause', 'pause')
+            for actor, action, value, pattern in _CUES:
+                if re.search(pattern, clause):
+                    add(actor, action, value)
             for site, relation in spatial_relations(clause):
-                axis = 'depth' if relation in ('behind', 'in front of') else 'width'
-                add((phase, site.rstrip('s'), axis), relation)
+                add('load', 'placement', 'front' if relation == 'in front of' else relation, site.rstrip('s'))
             if phase == 'start':
-                for part, state in re.findall(
-                        r'\b(arm|elbow|leg|knee)s? (?:are |kept |fully )?(straight|extended|bent|flexed)\b', clause):
-                    add((phase, 'elbow' if part in ('arm', 'elbow') else 'knee'),
-                        'straight' if state in ('straight', 'extended') else 'bent')
-                for part, surface in re.findall(
-                        r'\b(hands?|palms?|forearms?|feet|heels?|(?:upper )?back) '
-                        r'(?:(?:resting|flat|planted|supported) )?(?:on|against) (?:a |the )?(bench|floor|ground|box)\b', clause):
-                    part = re.sub(r'^palm', 'hand', part.rstrip('s'))
-                    add((phase, part, 'support'), 'floor' if surface == 'ground' else surface)
-            else:
-                travel = re.search(
-                    r'\b(?:lift|raise|sweep|bring|move)\w* (?:both |the |your |a )*'
-                    r'(?:arms?|hands?|dumbbells?|weights?|handles?)\b(.*)', clause)
-                if not travel:
-                    continue
-                path = re.split(r'\b(?:while|with|keeping|as)\b', travel[1])[0]
-                if re.search(r'\b(?:forward(?:s)?|in front of (?:you|the body|your body)|straight ahead)\b', path):
-                    add(('move', 'arm', 'plane'), 'forward')
-                if re.search(r'\b(?:laterally|sideways|out (?:to|toward) (?:the |your )?(?:sides?|shoulder height))\b', path):
-                    add(('move', 'arm', 'plane'), 'lateral')
-    return frozenset((role, next(iter(v))) for role, v in values.items() if len(v) == 1)
+                for state, cue in (('seated', 'sit|seated'), ('standing', 'stand|standing'), ('kneeling', 'kneel|kneeling')):
+                    if re.search(rf'\b(?:{cue})\b', clause):
+                        add('body', 'posture', state)
+            for part, state in re.findall(
+                    r'\b(arm|elbow|leg|knee)s? (?:are |kept |fully )?(straight|extended|bent|flexed)\b', clause):
+                add('elbow' if part in ('arm', 'elbow') else 'knee', 'angle',
+                    'straight' if state in ('straight', 'extended') else 'bent')
+            for part, surface in re.findall(
+                    r'\b(hands?|palms?|forearms?|feet|heels?|(?:upper )?back) '
+                    r'(?:(?:resting|flat|planted|supported) )?(?:on|against) (?:a |the )?(bench|floor|ground|box)\b', clause):
+                part = re.sub(r'^palm', 'hand', part.rstrip('s'))
+                add('foot' if part in ('feet', 'heel') else part, 'support', 'floor' if surface == 'ground' else surface)
+            travel = re.search(
+                r'\b(?:lift|raise|sweep|bring|move)\w* (?:both |the |your |a )*'
+                r'(?:arms?|hands?|dumbbells?|weights?|handles?)\b(.*)', clause)
+            if not travel:
+                continue
+            path = re.split(r'\b(?:while|with|keeping|as)\b', travel[1])[0]
+            if re.search(r'\b(?:forward(?:s)?|in front of (?:you|the body|your body)|straight ahead)\b', path):
+                add('arm', 'travel', 'forward')
+            if re.search(r'\b(?:laterally|sideways|out (?:to|toward) (?:the |your )?(?:sides?|shoulder height))\b', path):
+                add('arm', 'travel', 'lateral')
+    return frozenset(functional_role(Fact(actor, 'unknown', phase, action, next(iter(v)), landmark, 'perform'))
+                     for (actor, phase, action, landmark), v in values.items() if len(v) == 1)

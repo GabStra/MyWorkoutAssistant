@@ -1,0 +1,106 @@
+from pathlib import Path
+src=Path('exercise_library_generator_pkg')
+p=src/'structured_discovery.py'
+s=p.read_text()
+s=s.replace("'hang': ('PULL_UP_BAR', 'GYMNASTIC_RINGS'),","'press_support': ('GYMNASTIC_RINGS',), 'hang': ('PULL_UP_BAR', 'GYMNASTIC_RINGS'),").replace("{'hang', 'balance', 'roll_hands'}","{'hang', 'press_support', 'balance', 'roll_hands'}").replace("{'hang', 'suspend_feet'}","{'hang', 'press_support', 'suspend_feet'}").replace('conflicts = plan_conflicts(plan)','conflicts = plan_conflicts(plan, supports)',1)
+s=s.replace('Prefer diverse movement families and meaningful support changes. Return only {"selected":["C0",...]}\nusing exact offered keys, with no prose or other fields. Select fewer or none when exhausted.', '''Return {"selected":["C0",...],"alternates":["C1",...]} using only offered keys.
+Select the requested count when feasible. Cover distinct patterns before similar variations.
+For an open sample, also list ranked interchangeable alternatives across every plausible
+pattern, including patterns missing from selected. Each must independently satisfy the request.
+For specific inclusions, ordered sets or non-interchangeable choices return no alternates.
+Never repeat keys. Select fewer or none when exhausted.''')
+s=s.replace('def _ask(invoke, prompt, data, expected):','def _ask(invoke, prompt, data, expected, *, optional=()):').replace('result.keys() == set(expected):','set(expected) <= result.keys() <= set(expected).union(optional):')
+a=s.index("    raw = _ask(invoke, SELECT")
+b=s.index('    # A disputed decision',a)
+s=s[:a]+'''    selection = _ask(invoke, SELECT, payload, ['selected'], optional=('alternates',))
+    raw = selection['selected']
+    reserve = selection.get('alternates', [])
+    _require(isinstance(raw, list) and isinstance(reserve, list), 'Selected keys must be arrays')
+    receipt.setdefault('selections', []).append(dict(offered=len(options), selected=raw, alternates=reserve))
+    accepted, candidates, origins = {}, [], {}
+    eligible = {}
+    limit = 0
+    for keys in (raw, reserve):
+        for key in keys:
+            try:
+                _require(isinstance(key, str) and key in options, 'Unknown physical option')
+                _require(key not in eligible, 'Duplicate physical plan')
+                plan = options[key]
+                outcomes[key] = 'invalid'
+                eligible[key] = plan, validate_plan(plan, primary, supports)
+                outcomes[key] = 'reserve'
+            except ValueError as exc:
+                receipt['rejected'].append(f'Physical plan: {exc}')
+        if keys is raw:
+            limit = len(eligible)
+    receipt['proposedPlans'] = receipt.get('proposedPlans', 0) + len(raw) + len(reserve)
+    receipt['validatedPlans'] = receipt.get('validatedPlans', 0) + len(eligible)
+''' + s[b:]
+s=s.replace('    def review_groups():','    def review_groups(batch):').replace('range(0, len(accepted), 6)','range(0, len(batch), 6)').replace('for k in list(accepted)[offset:offset+6]', 'for k in batch[offset:offset+6]')
+a=s.index('    for review, recovery in review_groups():')
+b=s.index('            entry = review[key]',a)
+s=s[:a]+'''    def batches():
+        # One bounded refill. Only explicitly interchangeable options may replace a loss.
+        for count in (limit, (limit + 1) // 2):
+            missing = limit - len(candidates)
+            if not missing or not eligible:
+                break
+            represented = [*prior_plans, *(r['plan'] for r in records)]
+            keys = _cover(eligible, represented, min(count, missing)) if reserve else list(eligible)[:missing]
+            batch = []
+            for key in keys:
+                slot = f'P{len(accepted)}'
+                origins[slot] = key
+                accepted[slot] = eligible.pop(key)
+                outcomes[key] = 'compilation'
+                batch.append(slot)
+            coverage.setdefault('attempts', []).append(keys)
+            yield from review_groups(batch)
+
+    for review, recovery in batches():
+        rigid = bool(primary and PHYSICS[primary['type']][1] == 'rigid')
+        kind = primary['type'] if primary else None
+        entries = {k: dict(v, rigid=rigid, primaryType=kind) for k, v in review.items()}
+        from .plan_claims import assess_claims
+        assessments = assess_claims(invoke, entries) if evidence_review and joint_model and orientation_model else {}
+        pending = {k: entry for k, entry in entries.items() if k not in assessments}
+        if pending:
+            observed = reconstruct(invoke, {k: v['description'] for k, v in pending.items()},
+                                   phase_model=_phase_reader(joint_model, orientation_model))
+            assessments.update(assess_phases(invoke, pending, observed, joint_model=joint_model,
+                                            orientation_model=orientation_model, evidence_review=evidence_review))
+        for key in entries:
+            assessment = assessments[key]
+''' +s[b:]
+a=s.index('def discover_scope(')
+s=s[:a]+'''def _cover(eligible, represented, limit):
+    """Fill missing patterns, then working actions, using model rank for ties."""
+    from collections import Counter
+
+    def action(p):
+        return p['pattern'], p['joint'], p['motion'], p['plane']
+
+    families = Counter(p['pattern'] for p in represented)
+    actions = Counter(map(action, represented))
+    remaining = dict(eligible)
+    chosen = []
+    while remaining and len(chosen) < limit:
+        key = min(remaining, key=lambda k: (families[remaining[k][0]['pattern']] > 0,
+                                            actions[action(remaining[k][0])], families[remaining[k][0]['pattern']]))
+        plan, _ = remaining.pop(key)
+        families[plan['pattern']] += 1
+        actions[action(plan)] += 1
+        chosen.append(key)
+    return chosen
+
+
+''' +s[a:]
+p.write_text(s)
+p=src/'generator.py'
+s=p.read_bytes()
+needle=b'        report["physicalPlans"] = physical_plans\r\n'
+assert needle in s
+p.write_bytes(s.replace(needle,needle+b'''        from .muscle_roles import apply_plan_roles
+        for row in library["exerciseDefinitions"]:
+            apply_plan_roles(row, physical_plans.get(row["id"], {}).get("plan"))
+'''.replace(b'\n',b'\r\n'),1))

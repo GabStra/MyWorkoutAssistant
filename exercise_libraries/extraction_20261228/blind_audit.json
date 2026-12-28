@@ -1,0 +1,1895 @@
+{
+  "counts": {
+    "PASS": {
+      "uncertain": 5,
+      "ok": 124,
+      "issue": 2
+    },
+    "REVIEW": {
+      "ok": 57,
+      "uncertain": 6,
+      "issue": 3
+    },
+    "REJECT": {}
+  },
+  "byId": {
+    "3a98fab7-ae36-59d0-82fb-f7124f5f4109": {
+      "n": 1,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "uncertain",
+      "reason": "A straight-elbow hang permits a small scapular lift, but drawing the upper arms to the torso requires an unspecified body-angle change.",
+      "name": "Weighted Vest Straight-Arm Pull-Up",
+      "decision": "PASS"
+    },
+    "2e158e39-1c7e-5691-8ac2-cf6e8226e304": {
+      "n": 2,
+      "contacts": [
+        "flat_surface",
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Two-Handed Dumbbell Front Raise",
+      "decision": "PASS"
+    },
+    "00639b23-bbf1-5c75-99f3-e1f0f723a8d7": {
+      "n": 3,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Standing Calf Raise",
+      "decision": "PASS"
+    },
+    "dff65451-2e8a-5575-b552-0530a3776a97": {
+      "n": 4,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Split Squat",
+      "decision": "REVIEW"
+    },
+    "5674631c-b0e8-591d-b766-f3b2a026ed4a": {
+      "n": 6,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Prone Dumbbell Scapular Retraction",
+      "decision": "PASS"
+    },
+    "98f0d53e-4c6e-5154-9750-41372ec215a5": {
+      "n": 7,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Incline Dumbbell Overhead Triceps Extension",
+      "decision": "REVIEW"
+    },
+    "d94dec53-3a06-5492-8d32-5e1fc0e72e3e": {
+      "n": 8,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "issue",
+      "reason": "The setup omits the behind-the-legs bar position defining a barbell hack squat.",
+      "name": "Barbell Hack Squat",
+      "decision": "PASS"
+    },
+    "a319e5c1-8585-572e-93cc-d76c195133a4": {
+      "n": 9,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Dumbbell Calf Raise",
+      "decision": "PASS"
+    },
+    "f0c3410e-a83b-5282-959b-d2598be32659": {
+      "n": 10,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Romanian Deadlift",
+      "decision": "PASS"
+    },
+    "4ec16e86-c0ab-5fcf-803a-d2b068593340": {
+      "n": 11,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Dumbbell Overhead Press",
+      "decision": "PASS"
+    },
+    "5899d1dd-fc16-53ec-88b4-4127f86902d8": {
+      "n": 12,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Ab Wheel Plank",
+      "decision": "PASS"
+    },
+    "c37cc38b-5299-570c-9ffa-d2caa3021be9": {
+      "n": 13,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Farmer's Walk",
+      "decision": "REVIEW"
+    },
+    "052d0fa6-50bb-5dc4-98f3-267d587665f8": {
+      "n": 14,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Single-Leg Romanian Deadlift",
+      "decision": "PASS"
+    },
+    "f8533db6-1c55-5ccd-b553-a84a1570466c": {
+      "n": 15,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Single-Arm Dumbbell Lateral Raise",
+      "decision": "REVIEW"
+    },
+    "472fb2b1-344c-51bf-8045-d5fb21070416": {
+      "n": 16,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Two-Handed Bent-Over Dumbbell Row",
+      "decision": "PASS"
+    },
+    "281d6d1d-b191-564c-b88e-1d23a8ca523a": {
+      "n": 17,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Walk",
+      "decision": "REVIEW"
+    },
+    "ffa2bf56-5049-54fb-b1c7-75b362aa7ea1": {
+      "n": 18,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Single-Arm Cable Chest Fly",
+      "decision": "PASS"
+    },
+    "6f0afa8e-9bcd-5c9c-b596-a489e21e82b6": {
+      "n": 19,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Incline Dumbbell Serratus Punch",
+      "decision": "PASS"
+    },
+    "bc095e45-b949-57d3-aa8d-b3235a575ff1": {
+      "n": 20,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Standing Calf Raise",
+      "decision": "PASS"
+    },
+    "853602ed-f15b-5bb8-8743-3d48f8382516": {
+      "n": 21,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Romanian Deadlift to Shrug",
+      "decision": "PASS"
+    },
+    "565ce126-153e-5fa9-920c-305b8210d4c4": {
+      "n": 22,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Single-Arm Dumbbell Palms-Up Wrist Curl",
+      "decision": "REVIEW"
+    },
+    "5f741d31-eb75-5945-81cc-c7b6524620c1": {
+      "n": 23,
+      "contacts": [
+        "flat_surface",
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Barbell Reverse Wrist Curl",
+      "decision": "PASS"
+    },
+    "1d96cf74-0224-5edb-a624-19bd372a4e74": {
+      "n": 24,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Split Squat to Overhead Press",
+      "decision": "PASS"
+    },
+    "885b08a6-6311-5c04-8252-1ca58c1014cd": {
+      "n": 25,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Leg Dumbbell Calf Raise",
+      "decision": "PASS"
+    },
+    "7a677d39-f4d3-55a9-9de3-4360201c0036": {
+      "n": 26,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Single-Arm Dumbbell Overhead Triceps Extension",
+      "decision": "PASS"
+    },
+    "c4592f5b-252d-5322-9e3a-c58784216e0b": {
+      "n": 27,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Incline Bench Single-Arm Cable Fly",
+      "decision": "PASS"
+    },
+    "af488d28-07d9-587b-babb-3a3c33007802": {
+      "n": 28,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Incline Bench Dumbbell Rear Delt Fly",
+      "decision": "PASS"
+    },
+    "c02de53b-b400-5b49-8828-c1a9ccaacd46": {
+      "n": 29,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Half-Kneeling Right-Arm Cable Straight-Arm Pulldown",
+      "decision": "PASS"
+    },
+    "87ca641a-f3b9-553d-b83b-363eddd7085f": {
+      "n": 30,
+      "contacts": [
+        "hands_suspended",
+        "external_hand_brace"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Ring-Assisted Squat",
+      "decision": "PASS"
+    },
+    "a6566abc-2ff7-5a08-9479-9b45abd240ec": {
+      "n": 31,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Good Morning",
+      "decision": "REVIEW"
+    },
+    "d9d1841e-72c4-56d9-bcdd-6326395231f5": {
+      "n": 32,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Incline Dumbbell Fly",
+      "decision": "PASS"
+    },
+    "90f54e69-612a-5ff2-a767-5a5679cced84": {
+      "n": 33,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Single-Arm Cable Row",
+      "decision": "PASS"
+    },
+    "822b8bea-7e36-5e55-9b4c-3a8200e084af": {
+      "n": 34,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Split Squat",
+      "decision": "PASS"
+    },
+    "8c0b164a-08fb-5e48-bc22-19f86bb74bcf": {
+      "n": 35,
+      "contacts": [
+        "flat_surface",
+        "external_hand_brace"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Incline Plank",
+      "decision": "PASS"
+    },
+    "f9075a64-2b87-57ce-958e-f3acf96a5d35": {
+      "n": 36,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Overhead Dumbbell Triceps Extension",
+      "decision": "PASS"
+    },
+    "33d1391d-867a-545e-81b2-c7fe57134887": {
+      "n": 37,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Bent-Over Row",
+      "decision": "PASS"
+    },
+    "37e37309-5f47-5fb0-897e-9b3740bd9d00": {
+      "n": 38,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Cable Triceps Pushdown",
+      "decision": "PASS"
+    },
+    "34df76d4-9ed2-5a0d-a8ef-a9f8a0b6e4f9": {
+      "n": 39,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Incline Bench Cable Rope Scapular Retraction",
+      "decision": "PASS"
+    },
+    "0c7a41b4-874e-5da2-b94f-5fe926123eb6": {
+      "n": 40,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Incline Bench Single-Arm Cable Pulldown",
+      "decision": "PASS"
+    },
+    "56c31e54-9aec-5e68-a6a7-ef567a666a36": {
+      "n": 41,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Supine Dumbbell Scapular Protraction",
+      "decision": "REVIEW"
+    },
+    "c1b310cf-94d1-5f24-98c8-63b9f650368a": {
+      "n": 42,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Single-Arm Cable Trunk Rotation",
+      "decision": "REVIEW"
+    },
+    "8e10c4dd-12dc-56a6-8dcc-45a3ee44109d": {
+      "n": 43,
+      "contacts": [
+        "legs_secured"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Kneeling Good Morning",
+      "decision": "REVIEW"
+    },
+    "dfad5b40-9a54-5a3e-88cf-d1c1b765c824": {
+      "n": 44,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Single-Arm High-to-Low Cable Chest Press",
+      "decision": "REVIEW"
+    },
+    "acb25b57-c353-538b-b93c-567ed5becd99": {
+      "n": 45,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Squat to Curl",
+      "decision": "REVIEW"
+    },
+    "5ac24960-513a-5f58-9856-68fb00d2b62e": {
+      "n": 46,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Single-Arm High-to-Low Cable Row",
+      "decision": "PASS"
+    },
+    "dbdfe697-8627-5992-9323-c25455d5cc0e": {
+      "n": 47,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Kneeling Cable Pallof Hold",
+      "decision": "PASS"
+    },
+    "ba9bde07-8fb0-5831-a2bf-6b71d58d16ab": {
+      "n": 48,
+      "contacts": [
+        "hands_suspended",
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Hanging Leg Curl Hold on Rings",
+      "decision": "REVIEW"
+    },
+    "3f7d86f9-eaf9-5c16-8c9e-03216116fa8d": {
+      "n": 49,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Dumbbell Palms-Up Wrist Curl",
+      "decision": "PASS"
+    },
+    "c9ef19e2-a1cc-5436-87d9-3c088f7952fe": {
+      "n": 50,
+      "contacts": [
+        "flat_surface",
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Two-Handed Dumbbell Bench Press",
+      "decision": "PASS"
+    },
+    "5efc5431-2ba9-50de-a63e-1414783c76e2": {
+      "n": 51,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Shrug",
+      "decision": "PASS"
+    },
+    "7a7c2f49-599b-5419-b3d9-82bd211ad667": {
+      "n": 52,
+      "contacts": [
+        "hands_suspended",
+        "external_hand_brace"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Calf Raise with One-Hand Ring Support",
+      "decision": "PASS"
+    },
+    "d28d0b37-080d-522d-8775-f0f6408a59b6": {
+      "n": 53,
+      "contacts": [
+        "flat_surface",
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Barbell Wrist Curl",
+      "decision": "PASS"
+    },
+    "9e5377f6-a4b4-54df-8aba-79dc22adb477": {
+      "n": 54,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "uncertain",
+      "reason": "A straight-elbow hang permits a small scapular lift, but drawing the upper arms to the torso requires an unspecified body-angle change.",
+      "name": "Straight-Arm Pull-Up",
+      "decision": "PASS"
+    },
+    "c9340178-3df2-52d1-b25e-8ee148563e48": {
+      "n": 55,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Floor Fly",
+      "decision": "REVIEW"
+    },
+    "f941b4db-ffb8-5694-a81d-c6e73c36fec7": {
+      "n": 56,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Cable Pallof Hold",
+      "decision": "PASS"
+    },
+    "8ff8191a-6612-50ce-b56b-f246cee5adeb": {
+      "n": 57,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Curl to Overhead Press",
+      "decision": "PASS"
+    },
+    "a11f1539-819a-5c86-bdb9-208e219e3430": {
+      "n": 58,
+      "contacts": [
+        "flat_surface",
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Dumbbell Shoulder Press",
+      "decision": "PASS"
+    },
+    "a86b45b2-cf32-518c-b708-ffd509ccf9ff": {
+      "n": 59,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Prone Dumbbell Scapular Retraction",
+      "decision": "PASS"
+    },
+    "11a1e216-dd60-5255-bf87-6986cca2569c": {
+      "n": 60,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Serratus Punch",
+      "decision": "REVIEW"
+    },
+    "04852e79-4ba5-5e95-8a08-1d6d5f69d967": {
+      "n": 61,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Flat Bench Fly",
+      "decision": "PASS"
+    },
+    "262e0833-4d3a-5ec2-9fc3-d15076b63fa3": {
+      "n": 62,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Farmer's Carry",
+      "decision": "REVIEW"
+    },
+    "a411a5e4-b535-5ad9-b738-902d23b60ea1": {
+      "n": 63,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Spin Bike Cycling",
+      "decision": "PASS"
+    },
+    "f937cbac-c88d-5bf9-b72b-2bc2d086f784": {
+      "n": 64,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Kneeling Barbell Overhead Press",
+      "decision": "PASS"
+    },
+    "8f3774f8-b14b-585a-a4cd-920525380030": {
+      "n": 65,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Ab Wheel Plank",
+      "decision": "PASS"
+    },
+    "81019e30-29c9-50aa-9e74-12e78dc03476": {
+      "n": 66,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Suitcase Squat",
+      "decision": "REVIEW"
+    },
+    "cb839e99-10d5-5853-9e22-86f896f67cd0": {
+      "n": 67,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Single-Arm Cable Chest Press",
+      "decision": "REVIEW"
+    },
+    "7848cdef-ebd9-5d97-85d3-12f4092d0f0d": {
+      "n": 68,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Single-Arm Dumbbell Front Raise",
+      "decision": "PASS"
+    },
+    "6eeb435d-fa46-56d4-bdeb-46bf722e7880": {
+      "n": 69,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Romanian Deadlift to Shrug",
+      "decision": "PASS"
+    },
+    "1469c32c-f7dc-5210-9084-9611e19e6095": {
+      "n": 70,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Shrug",
+      "decision": "PASS"
+    },
+    "b5189a83-5734-588a-bd4b-29b268b62c2e": {
+      "n": 71,
+      "contacts": [
+        "hands_suspended",
+        "both_hands_gripping"
+      ],
+      "verdict": "uncertain",
+      "reason": "The hang does not specify body angle or the limited range available for a straight-arm lift.",
+      "name": "Weighted Vest Ring Straight-Arm Pull-Up",
+      "decision": "PASS"
+    },
+    "320ec842-d7a6-53f4-b00f-9b83554884d4": {
+      "n": 72,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Incline Bench Single-Arm Cable Serratus Punch",
+      "decision": "REVIEW"
+    },
+    "e4d4305d-c2f0-507c-aa71-d0c2fa2e8b5a": {
+      "n": 73,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Thruster",
+      "decision": "PASS"
+    },
+    "4c8724ee-208f-59ae-ac28-a6851f91a91e": {
+      "n": 74,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Prone Incline Dumbbell Reverse Fly",
+      "decision": "REVIEW"
+    },
+    "7d40e02e-595f-5bab-a603-191ea85cf7b2": {
+      "n": 75,
+      "contacts": [
+        "hands_suspended",
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Ring Pull-Up",
+      "decision": "PASS"
+    },
+    "5a66d8de-93e2-5f68-90e9-94b34834ec82": {
+      "n": 76,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Seated Single-Arm Dumbbell Reverse Wrist Curl",
+      "decision": "PASS"
+    },
+    "b16cf39e-af5d-5bae-8713-433e9421a9d3": {
+      "n": 79,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Single-Arm Cable Lat Pulldown",
+      "decision": "REVIEW"
+    },
+    "8747571c-1848-5e75-a412-9f388f3d0b1e": {
+      "n": 80,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Cable Scapular Protraction",
+      "decision": "REVIEW"
+    },
+    "885e2ff5-a3ed-54b9-bfae-c17526d90e3e": {
+      "n": 81,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Bent-Over Dumbbell Scapular Retraction",
+      "decision": "PASS"
+    },
+    "df397a68-57bf-5b8d-b17b-a8604c52b78b": {
+      "n": 82,
+      "contacts": [
+        "feet_suspended"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest High Plank with Feet in Rings",
+      "decision": "PASS"
+    },
+    "2af85c9a-ee11-5fb2-a71f-d7cb8f0de200": {
+      "n": 83,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Ipsilateral Dumbbell Split Squat",
+      "decision": "PASS"
+    },
+    "75868679-7db3-5bdb-883a-400be2cd5220": {
+      "n": 84,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Thruster",
+      "decision": "PASS"
+    },
+    "83b21050-0130-5eeb-b6fa-3846a7b04245": {
+      "n": 85,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Cable Trunk Rotation",
+      "decision": "PASS"
+    },
+    "01e914ca-06b4-56e7-9d28-9f6503778c33": {
+      "n": 86,
+      "contacts": [
+        "hands_suspended",
+        "external_hand_brace"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Ring-Assisted Split Squat",
+      "decision": "PASS"
+    },
+    "cc6b9f2c-27f7-5249-a8dc-73df82087fc8": {
+      "n": 87,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Dumbbell Wrist Extension",
+      "decision": "PASS"
+    },
+    "57dacaf8-a2b4-59cf-98be-74044bf49ad4": {
+      "n": 88,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Front Raise",
+      "decision": "PASS"
+    },
+    "e0e3776a-9f28-5bde-aa15-0f612944da40": {
+      "n": 89,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Leg Dumbbell Calf Raise",
+      "decision": "PASS"
+    },
+    "5935470d-b9f3-5745-b092-1b74f7248cc6": {
+      "n": 90,
+      "contacts": [
+        "hands_suspended",
+        "external_hand_brace"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Ring-Assisted Single-Leg Calf Raise",
+      "decision": "PASS"
+    },
+    "4603c6b4-9b41-559c-9df0-dc50dd1bd9d2": {
+      "n": 91,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Curl to Overhead Press",
+      "decision": "PASS"
+    },
+    "72d03cfb-73e0-5e2c-af43-e4bd42409d09": {
+      "n": 92,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Standing Single-Arm Cable Reverse Fly",
+      "decision": "PASS"
+    },
+    "dcc563a8-071c-5394-97ad-1fcc4099b1bd": {
+      "n": 93,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Bent-Over Dumbbell Reverse Fly",
+      "decision": "PASS"
+    },
+    "1cf9173d-60ef-56a1-af5c-d4da9a6b0c4e": {
+      "n": 94,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Romanian Deadlift to Curl",
+      "decision": "PASS"
+    },
+    "9425385b-a1fe-57d3-b108-203dbc9491b5": {
+      "n": 95,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Z Press",
+      "decision": "PASS"
+    },
+    "7f45be32-a80a-582e-8e48-99010980be0f": {
+      "n": 96,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Seated Cable Lat Pulldown",
+      "decision": "PASS"
+    },
+    "a41f25f8-0328-544d-b568-524e3acd5624": {
+      "n": 97,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Cable Scapular Retraction",
+      "decision": "REVIEW"
+    },
+    "2b2b4846-1577-5c24-91db-57ea6f7d955e": {
+      "n": 98,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Cable Straight-Arm Pulldown",
+      "decision": "PASS"
+    },
+    "5ae95ac2-c7b0-5f14-a42e-95fc75c28c37": {
+      "n": 99,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Kneeling Cable Rotation to the Right",
+      "decision": "PASS"
+    },
+    "3d291227-2b73-5cbd-bc25-facf9814049d": {
+      "n": 100,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Romanian Deadlift to Biceps Curl",
+      "decision": "PASS"
+    },
+    "0c95e248-c5bd-5c57-b0c4-951a0701b89f": {
+      "n": 101,
+      "contacts": [
+        "hands_suspended",
+        "external_hand_brace"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Ring-Assisted Single-Leg Romanian Deadlift",
+      "decision": "PASS"
+    },
+    "fe15d2d6-639a-536c-ae2c-f3e7ee4f801a": {
+      "n": 102,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Half-Kneeling Single-Arm Dumbbell Overhead Press",
+      "decision": "PASS"
+    },
+    "cb0c835f-bed6-5a67-a1a0-a8595052ebbc": {
+      "n": 103,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "uncertain",
+      "reason": "The cue fixes hip flexion but leaves knee extension and thigh height unspecified, allowing a tuck instead of an L position.",
+      "name": "Hanging L-Sit",
+      "decision": "REVIEW"
+    },
+    "fc061f5c-8d8c-5187-b3d0-7d94c877a9d7": {
+      "n": 104,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "uncertain",
+      "reason": "The catch height is unspecified, so the power catch cannot be distinguished from a full squat catch.",
+      "name": "Barbell Power Clean",
+      "decision": "REVIEW"
+    },
+    "063b29f4-cdb0-510a-8d2c-3d484d3c53be": {
+      "n": 105,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Shrug",
+      "decision": "REVIEW"
+    },
+    "c4872df0-0c6c-5cc5-aec8-4c6c0eb5d88c": {
+      "n": 106,
+      "contacts": [],
+      "verdict": "uncertain",
+      "reason": "The setup already descends before the execution calls for another descent.",
+      "name": "Barbell Split Squat",
+      "decision": "REVIEW"
+    },
+    "75ae2524-1d4f-5bd6-9028-5c996aa78c9d": {
+      "n": 107,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Bench Press",
+      "decision": "REVIEW"
+    },
+    "096eeeaa-50ce-574c-a1d5-45e0b89bb5a6": {
+      "n": 108,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Front Squat",
+      "decision": "PASS"
+    },
+    "3f44da01-e928-5a61-b7ef-ae515f03ceda": {
+      "n": 109,
+      "contacts": [
+        "external_hand_brace"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Incline Push-Up",
+      "decision": "REVIEW"
+    },
+    "2fc73dcd-2b09-5fad-b474-9814087b0870": {
+      "n": 110,
+      "contacts": [
+        "both_hands_gripping",
+        "back_upright"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Incline Curl",
+      "decision": "PASS"
+    },
+    "b5da15c0-a175-52dc-a9e7-b0940fde64a5": {
+      "n": 111,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Reverse Lunge",
+      "decision": "REVIEW"
+    },
+    "4a7f0ff4-9819-5584-8c90-6a99e979d8b5": {
+      "n": 112,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Floor Press",
+      "decision": "REVIEW"
+    },
+    "81383f3d-353e-54dd-8906-c16cdc92d9d1": {
+      "n": 113,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Hanging Knee Raise",
+      "decision": "PASS"
+    },
+    "ff0cc0f0-383f-500d-b4d9-06a47427d55c": {
+      "n": 114,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Leg Dumbbell Romanian Deadlift",
+      "decision": "PASS"
+    },
+    "514d2978-a4fe-5177-ace8-244b0a5bc734": {
+      "n": 115,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "uncertain",
+      "reason": "The slight knee bend and top-down hinge are indistinguishable from the Romanian variation here.",
+      "name": "Dumbbell Deadlift",
+      "decision": "REVIEW"
+    },
+    "5d79b519-7a68-50cb-8775-9147ac8f23bb": {
+      "n": 116,
+      "contacts": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "verdict": "issue",
+      "reason": "The listed pair is reduced to one dumbbell across the hips, duplicating the single-dumbbell version.",
+      "name": "Dumbbell Hip Thrust",
+      "decision": "REVIEW"
+    },
+    "b7833c17-b91f-534d-967c-95d587b88215": {
+      "n": 117,
+      "contacts": [
+        "external_hand_brace"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Incline Dumbbell Bench Press",
+      "decision": "PASS"
+    },
+    "9b615e89-2c78-59e7-b465-19786e1cfc5a": {
+      "n": 118,
+      "contacts": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Skull Crusher",
+      "decision": "PASS"
+    },
+    "eb394730-6df7-5cd4-ad18-f69ade45bbbc": {
+      "n": 119,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Incline Row",
+      "decision": "PASS"
+    },
+    "8de092d3-b561-5728-9d0f-08dabb7a2717": {
+      "n": 120,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Curl",
+      "decision": "PASS"
+    },
+    "e748a3ed-02ae-5bd5-8a44-85f8be69f68c": {
+      "n": 121,
+      "contacts": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Fly",
+      "decision": "PASS"
+    },
+    "9824bb25-4674-5fb4-a449-3b5ff017d71c": {
+      "n": 122,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Back Squat",
+      "decision": "PASS"
+    },
+    "be0799e4-9f8a-5d5f-b53d-a788ca0dd429": {
+      "n": 123,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Turkish Get-Up",
+      "decision": "REVIEW"
+    },
+    "b9924762-cef6-52a3-8ec9-051517076edc": {
+      "n": 124,
+      "contacts": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Pullover",
+      "decision": "PASS"
+    },
+    "13403b29-79ba-52c1-9799-e45bf4e108ca": {
+      "n": 125,
+      "contacts": [
+        "both_hands_gripping",
+        "hands_suspended"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Elevated Ring Row",
+      "decision": "REVIEW"
+    },
+    "f3f348ec-c800-5fb6-beb9-6f2d1173ebeb": {
+      "n": 126,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Overhead Triceps Extension",
+      "decision": "PASS"
+    },
+    "f7907253-1e40-53ac-910e-4911795f81e9": {
+      "n": 127,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Dumbbell Reverse Lunge",
+      "decision": "REVIEW"
+    },
+    "c43df18d-b03e-5c4c-8554-c720c7b2ae19": {
+      "n": 128,
+      "contacts": [
+        "legs_secured"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Nordic Hamstring Curl",
+      "decision": "REVIEW"
+    },
+    "efa72a97-f7aa-5b2c-9232-3d966ecee67e": {
+      "n": 129,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Front Raise",
+      "decision": "PASS"
+    },
+    "c14f555b-4288-57f2-8ea9-d680a20a15e5": {
+      "n": 130,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Deadlift",
+      "decision": "PASS"
+    },
+    "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043": {
+      "n": 131,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Hanging Leg Raise",
+      "decision": "REVIEW"
+    },
+    "419bdf0d-cdd6-5a19-814f-1834ba66bc59": {
+      "n": 132,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Reverse Curl",
+      "decision": "PASS"
+    },
+    "70ae5c6f-6f53-5ee6-9574-400d761215d5": {
+      "n": 133,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Glute Bridge",
+      "decision": "PASS"
+    },
+    "c72c89b9-6f30-538b-9b08-2fc16acfbb37": {
+      "n": 134,
+      "contacts": [
+        "both_hands_gripping",
+        "hands_suspended"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Ring Pull-Up",
+      "decision": "REVIEW"
+    },
+    "22d617dc-4e37-510a-b356-6f0017b880c0": {
+      "n": 135,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Squat",
+      "decision": "PASS"
+    },
+    "a4a8dc45-7ddb-5044-9834-e25fc60507c4": {
+      "n": 136,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Hip Thrust",
+      "decision": "REVIEW"
+    },
+    "336e1e9f-e6fd-5ec2-b9cf-afe06b7957b0": {
+      "n": 137,
+      "contacts": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "verdict": "issue",
+      "reason": "The setup is already near lockout, yet the first instruction is to press upward before lowering to the chest.",
+      "name": "Dumbbell Bench Press",
+      "decision": "REVIEW"
+    },
+    "4c2a8ef5-2ffd-5140-a384-58016c830edc": {
+      "n": 138,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Overhead Triceps Extension",
+      "decision": "PASS"
+    },
+    "8600a516-939d-553b-8af2-19ee6d9ca23f": {
+      "n": 139,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Shrug",
+      "decision": "PASS"
+    },
+    "0de708c2-fdc6-582a-9f31-799c929a966d": {
+      "n": 140,
+      "contacts": [
+        "external_hand_brace"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Row",
+      "decision": "PASS"
+    },
+    "8d1eb1d6-9acc-564f-bfb9-7c9e918ab3d0": {
+      "n": 141,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Lateral Lunge",
+      "decision": "PASS"
+    },
+    "a9291cac-2f94-543e-ade2-b12897c5c1e2": {
+      "n": 142,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Side Bend",
+      "decision": "PASS"
+    },
+    "c4ec5a7d-2fee-5283-8eae-efe11f63262b": {
+      "n": 143,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Chin-Up",
+      "decision": "PASS"
+    },
+    "ba923bdf-7782-5410-b3bf-faa6f9729dc6": {
+      "n": 144,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Dumbbell Front Raise",
+      "decision": "PASS"
+    },
+    "0ffdcdcf-105f-5be3-8417-dda4be01aae9": {
+      "n": 145,
+      "contacts": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Bench Press",
+      "decision": "REVIEW"
+    },
+    "dfda3127-187a-577b-a5d2-b81c502e27e0": {
+      "n": 146,
+      "contacts": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Close-Grip Bench Press",
+      "decision": "PASS"
+    },
+    "f895cb71-9ebf-5248-a186-a484fa087f9d": {
+      "n": 147,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Sumo Deadlift",
+      "decision": "PASS"
+    },
+    "ede3e5fd-4c4b-5298-9fff-5514c1fdd563": {
+      "n": 148,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Goblet Squat",
+      "decision": "REVIEW"
+    },
+    "f81fe880-37cb-59bd-ad8e-42130833e0a4": {
+      "n": 149,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Good Morning",
+      "decision": "PASS"
+    },
+    "86878d4d-9a7e-57ee-bf02-8b1d13ed8d46": {
+      "n": 150,
+      "contacts": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Dumbbell Hip Thrust",
+      "decision": "REVIEW"
+    },
+    "bcfc90e3-a3c0-522d-a8d0-0577f32683ca": {
+      "n": 151,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Floor Press",
+      "decision": "PASS"
+    },
+    "4a67e826-043c-5a28-8956-371e1ccd54e2": {
+      "n": 152,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "uncertain",
+      "reason": "The unsupported barbell start leaves how to get under the bar on the floor unspecified.",
+      "name": "Barbell Floor Press",
+      "decision": "REVIEW"
+    },
+    "e79641ae-0dfa-556f-a86f-c6b0ccc98891": {
+      "n": 153,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Lateral Raise",
+      "decision": "PASS"
+    },
+    "4e58364e-a57f-574b-a292-3222774c5fc7": {
+      "n": 154,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Reverse Lunge",
+      "decision": "PASS"
+    },
+    "2998f5b3-9f08-56a5-b7ed-1dcd5df33f2b": {
+      "n": 155,
+      "contacts": [
+        "both_hands_gripping",
+        "back_upright"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Incline Dumbbell Bench Press",
+      "decision": "PASS"
+    },
+    "8edbecee-2207-5eb1-b6ab-df0eef95a790": {
+      "n": 156,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Biceps Curl",
+      "decision": "PASS"
+    },
+    "c4ac43d8-9867-598c-9445-19afaedf8abe": {
+      "n": 157,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Curl",
+      "decision": "PASS"
+    },
+    "934815e2-2a2b-5475-baa2-01886d9ff4f6": {
+      "n": 158,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Pull-Up",
+      "decision": "PASS"
+    },
+    "b95b909b-21e6-5407-b9be-6f0ce8d5c306": {
+      "n": 159,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Incline Fly",
+      "decision": "PASS"
+    },
+    "9257d401-55b5-56c6-854e-fa792f86b857": {
+      "n": 160,
+      "contacts": [
+        "both_hands_gripping",
+        "hands_suspended"
+      ],
+      "verdict": "issue",
+      "reason": "The weighted variant never directs the user to put on the vest.",
+      "name": "Weighted Vest Ring Dip",
+      "decision": "REVIEW"
+    },
+    "63c820a9-2e6f-5ea0-8428-9343245a27e2": {
+      "n": 161,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "uncertain",
+      "reason": "The top-down hinge gives no clear difference from the single-dumbbell Romanian variation.",
+      "name": "Single-Dumbbell Deadlift",
+      "decision": "PASS"
+    },
+    "bd6a937c-edf5-567e-93be-841cdcbfda8d": {
+      "n": 162,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Push Press",
+      "decision": "REVIEW"
+    },
+    "7b8c12d7-4fee-5ec0-90ff-40dd1f95a791": {
+      "n": 163,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Dumbbell Lateral Raise",
+      "decision": "PASS"
+    },
+    "fedad881-86d9-59a8-b93c-08f30f24fd5e": {
+      "n": 164,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Ab Wheel Rollout",
+      "decision": "REVIEW"
+    },
+    "7fad1963-47c4-5dd5-a7ef-59de5825d9f4": {
+      "n": 165,
+      "contacts": [
+        "both_hands_gripping",
+        "hands_suspended"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Ring Push-Up",
+      "decision": "PASS"
+    },
+    "9582ca0e-b5a4-5118-b365-9bc2343b6fa8": {
+      "n": 166,
+      "contacts": [
+        "both_hands_gripping",
+        "hands_suspended"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Ring Row",
+      "decision": "PASS"
+    },
+    "26641c20-3c79-5245-9fe9-a18d66ef59eb": {
+      "n": 167,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Split Squat",
+      "decision": "REVIEW"
+    },
+    "c547ede2-5422-5b85-a2cd-5702104c6c49": {
+      "n": 168,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Cable Rope Pushdown",
+      "decision": "REVIEW"
+    },
+    "9d6bcd5d-220f-561d-b6a5-acb6392b88a5": {
+      "n": 169,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Calf Raise",
+      "decision": "REVIEW"
+    },
+    "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1": {
+      "n": 170,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Incline Barbell Bench Press",
+      "decision": "PASS"
+    },
+    "da57e98f-b00c-555f-8c1c-c5261b7a8a46": {
+      "n": 171,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Pull-Up",
+      "decision": "REVIEW"
+    },
+    "3872c112-40cb-56da-aa4c-5230e7b47a0f": {
+      "n": 172,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Triceps Kickback",
+      "decision": "PASS"
+    },
+    "7d17ea69-484c-5e1a-8951-7628051f028a": {
+      "n": 173,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Hammer Curl",
+      "decision": "PASS"
+    },
+    "800844b9-34df-5381-b5de-c77112f08ea0": {
+      "n": 174,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Dumbbell Lateral Lunge",
+      "decision": "REVIEW"
+    },
+    "6cb04e62-d3f1-593c-b1b6-b01daefd6086": {
+      "n": 175,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Overhead Press",
+      "decision": "PASS"
+    },
+    "b1f7d581-a559-515b-99a2-0b8259ceaad8": {
+      "n": 176,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Front Squat",
+      "decision": "PASS"
+    },
+    "18a304e8-5ccb-54bc-a43a-a93924ebffb7": {
+      "n": 177,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Cable Straight Arm Pulldown",
+      "decision": "REVIEW"
+    },
+    "f6947aa4-b4d6-5494-9457-56433b328812": {
+      "n": 178,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Reverse Lunge",
+      "decision": "REVIEW"
+    },
+    "d48ece7b-9e5e-56a0-bd18-85d6cb2a2922": {
+      "n": 179,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Bent-Over Row",
+      "decision": "PASS"
+    },
+    "6185f6f0-4204-5a00-b8b5-1ffaef2e123e": {
+      "n": 180,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Bulgarian Split Squat",
+      "decision": "REVIEW"
+    },
+    "a10b4ab0-b575-5da6-967f-ebbc922689d1": {
+      "n": 181,
+      "contacts": [
+        "flat_surface",
+        "external_hand_brace"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Bench Dip",
+      "decision": "REVIEW"
+    },
+    "4e4b47fd-894e-587d-b9d7-a6851f5945c6": {
+      "n": 182,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Overhead Press",
+      "decision": "PASS"
+    },
+    "290865db-3ee9-52d5-997a-3c9a90310f30": {
+      "n": 183,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Dumbbell Romanian Deadlift",
+      "decision": "REVIEW"
+    },
+    "5927d32e-0c83-5b18-be18-a1bf9e410daf": {
+      "n": 184,
+      "contacts": [
+        "both_hands_gripping",
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Skull Crusher",
+      "decision": "PASS"
+    },
+    "2d45746e-27f6-5b4a-9f94-a25c6ca9ef45": {
+      "n": 185,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "uncertain",
+      "reason": "A slight hinge may leave the lateral deltoids taking most of the load.",
+      "name": "Dumbbell Rear Delt Fly",
+      "decision": "PASS"
+    },
+    "683216a5-72dd-5200-9fb9-8e0ece4b969d": {
+      "n": 186,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Romanian Deadlift",
+      "decision": "REVIEW"
+    },
+    "63ff6397-3750-51e6-aee1-014ab41176f4": {
+      "n": 187,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Cable Face Pull",
+      "decision": "PASS"
+    },
+    "fe87940d-089b-522a-a1a7-f79adea03b9c": {
+      "n": 188,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Cable Crunch",
+      "decision": "PASS"
+    },
+    "2458d512-6bbf-5e83-bcf9-745c9ba5735d": {
+      "n": 189,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Romanian Deadlift",
+      "decision": "REVIEW"
+    },
+    "0e282510-7de6-5b44-992c-f7aa4b98a34c": {
+      "n": 190,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Dumbbell Walking Lunge",
+      "decision": "PASS"
+    },
+    "692f7e72-497c-57cb-baee-dc85c351e646": {
+      "n": 191,
+      "contacts": [
+        "flat_surface"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Dumbbell Bulgarian Split Squat",
+      "decision": "REVIEW"
+    },
+    "357931a5-0add-5b8c-9fdc-442185c4a766": {
+      "n": 192,
+      "contacts": [
+        "both_hands_gripping",
+        "hands_suspended"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Ring Push-Up",
+      "decision": "PASS"
+    },
+    "ede0d4b6-fe4c-5661-a8c6-8162b4630cbe": {
+      "n": 193,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Cable Pallof Press",
+      "decision": "REVIEW"
+    },
+    "c9773f5d-1a36-5570-840f-66c316bc6742": {
+      "n": 194,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "uncertain",
+      "reason": "The initial bar height and knee position are unclear for the stated stiff-legged variation.",
+      "name": "Barbell Stiff-Legged Deadlift",
+      "decision": "REVIEW"
+    },
+    "36c06cff-959b-5345-a2ee-5e77479b267e": {
+      "n": 195,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Push-Up",
+      "decision": "PASS"
+    },
+    "ba5bcb01-c166-543b-a7a3-17fb9822e281": {
+      "n": 196,
+      "contacts": [],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Single-Arm Dumbbell Hammer Curl",
+      "decision": "PASS"
+    },
+    "88b6cfc0-9da1-514c-b5da-82a41c75cd02": {
+      "n": 197,
+      "contacts": [
+        "both_hands_gripping",
+        "hands_suspended"
+      ],
+      "verdict": "issue",
+      "reason": "The overhand grip describes a pull-up and no rotation into a chin-up grip is cued.",
+      "name": "Ring Chin-Up",
+      "decision": "PASS"
+    },
+    "5b51f9d2-ee48-5b95-9588-39c0ea3b823f": {
+      "n": 198,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Reverse Curl",
+      "decision": "REVIEW"
+    },
+    "227b3769-802f-5b48-a5a9-8e22d59acf1f": {
+      "n": 199,
+      "contacts": [
+        "both_hands_gripping",
+        "hands_suspended"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Weighted Vest Ring Row",
+      "decision": "REVIEW"
+    },
+    "43876a73-3e7e-5455-babe-3067ae11ca86": {
+      "n": 200,
+      "contacts": [
+        "both_hands_gripping"
+      ],
+      "verdict": "ok",
+      "reason": "",
+      "name": "Barbell Pendlay Row",
+      "decision": "REVIEW"
+    }
+  }
+}

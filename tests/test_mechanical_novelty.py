@@ -106,7 +106,7 @@ def test_priority_prefers_new_tasks_and_loading_before_minor_variants():
 
 def test_repeated_discovery_pages_unseen_signatures_before_reconsidering_prior_offers():
     primary = gear('load', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT',
-                   'ROPE_ATTACHMENT', 'ADJUSTABLE_PULLEY')
+                   'ROPE_ATTACHMENT', 'ADJUSTABLE_PULLEY', 'HIGH_PULLEY', 'LOW_PULLEY')
     receipt = {'rejected': []}
     seen = set()
     for _ in range(2):
@@ -328,7 +328,7 @@ def test_retained_plan_requires_matching_identity_and_unmodified_cues():
 
 def test_recovery_requires_opposite_loaded_paths_and_respects_existing_matches():
     from exercise_library_generator_pkg.mechanical_novelty import TaskIndex, recover_held
-    line = gear('line', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT', 'ADJUSTABLE_PULLEY', 'HIGH_PULLEY')
+    line = gear('line', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT', 'ADJUSTABLE_PULLEY', 'HIGH_PULLEY', 'LOW_PULLEY')
     equipment = dict(equipments=[line], accessoryEquipments=[])
     plans = [p for p in enumerate_plans(line, {}) if p['pattern'] == 'row'
              and p['position'] == 'standing' and p['gripHands'] == 1]
@@ -369,7 +369,7 @@ def test_recovered_alias_keeps_neighbor_evidence_separate():
 
 def test_stance_only_match_requires_same_unsupported_braced_isolation():
     from exercise_library_generator_pkg.mechanical_novelty import TaskIndex, normalized_task
-    line = gear('line', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT', 'ADJUSTABLE_PULLEY')
+    line = gear('line', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT', 'ADJUSTABLE_PULLEY', 'HIGH_PULLEY', 'LOW_PULLEY')
     inventory = dict(equipments=[line], accessoryEquipments=[])
     plans = enumerate_plans(line, {})
     for joint in ('elbow', 'shoulder'):

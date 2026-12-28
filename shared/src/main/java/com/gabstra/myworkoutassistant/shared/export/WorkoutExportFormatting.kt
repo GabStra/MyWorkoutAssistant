@@ -14,7 +14,7 @@ import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import java.util.Locale
 import kotlin.math.abs
 
-internal fun formatSetInlineForExport(
+fun formatSetInlineForExport(
     set: Set,
     equipment: WeightLoadedEquipment? = null,
 ): String {

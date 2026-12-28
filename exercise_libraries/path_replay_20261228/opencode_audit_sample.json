@@ -1,0 +1,1188 @@
+[
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "90576c1b-0ab8-5f58-b2ee-8eac4507e84f",
+    "name": "Hanging Scapular Pull-Up",
+    "inputOrdinal": 120,
+    "trace": {
+      "position": "hanging",
+      "elbows": "straight",
+      "contacts": [
+        "fixed_hang_bar"
+      ],
+      "actor": "body",
+      "owner": "shared",
+      "phases": [
+        {
+          "position": "hanging",
+          "elbows": "straight",
+          "action": "raise",
+          "drivers": [
+            "trapezius",
+            "upper_back",
+            "abs"
+          ],
+          "braces": [
+            "forearm"
+          ],
+          "path": "rises",
+          "owner": "shared"
+        },
+        {
+          "position": "hanging",
+          "elbows": "straight",
+          "action": "lower",
+          "drivers": [
+            "trapezius",
+            "upper_back",
+            "abs"
+          ],
+          "braces": [
+            "forearm"
+          ],
+          "path": "descends",
+          "owner": "shared"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "hanging",
+            "elbows": "straight",
+            "owner": "shared"
+          },
+          "action": "raise",
+          "end": {
+            "position": "hanging",
+            "elbows": "straight",
+            "owner": "shared"
+          },
+          "path": "rises",
+          "drivers": [
+            "trapezius",
+            "upper_back",
+            "abs"
+          ]
+        },
+        {
+          "start": {
+            "position": "hanging",
+            "elbows": "straight",
+            "owner": "shared"
+          },
+          "action": "lower",
+          "end": {
+            "position": "hanging",
+            "elbows": "straight",
+            "owner": "shared"
+          },
+          "path": "descends",
+          "drivers": [
+            "trapezius",
+            "upper_back",
+            "abs"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [],
+      "actor": "body"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "fd654d10-0341-5e5d-93cb-7eee177b8695",
+    "name": "Dumbbell Biceps Curl to Shoulder Press",
+    "inputOrdinal": 66,
+    "trace": {
+      "position": "standing",
+      "elbows": "bent",
+      "contacts": [
+        "free_load"
+      ],
+      "actor": "load",
+      "owner": "pair",
+      "phases": [
+        {
+          "position": "standing",
+          "elbows": "bent",
+          "action": "flex",
+          "drivers": [
+            "biceps",
+            "forearm"
+          ],
+          "braces": [
+            "abs",
+            "trapezius"
+          ],
+          "path": "rises",
+          "owner": "pair"
+        },
+        {
+          "position": "standing",
+          "elbows": "straight",
+          "action": "push",
+          "drivers": [
+            "deltoids",
+            "triceps"
+          ],
+          "braces": [
+            "abs",
+            "upper_back"
+          ],
+          "path": "rises",
+          "owner": "pair"
+        },
+        {
+          "position": "standing",
+          "elbows": "straight",
+          "action": "lower",
+          "drivers": [
+            "deltoids",
+            "triceps"
+          ],
+          "braces": [
+            "abs",
+            "upper_back"
+          ],
+          "path": "descends",
+          "owner": "pair"
+        },
+        {
+          "position": "standing",
+          "elbows": "bent",
+          "action": "flex",
+          "drivers": [
+            "biceps",
+            "forearm"
+          ],
+          "braces": [
+            "abs",
+            "trapezius"
+          ],
+          "path": "descends",
+          "owner": "pair"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "standing",
+            "elbows": "bent",
+            "owner": "pair"
+          },
+          "action": "flex",
+          "end": {
+            "position": "standing",
+            "elbows": "bent",
+            "owner": "pair"
+          },
+          "path": "rises",
+          "drivers": [
+            "biceps",
+            "forearm"
+          ]
+        },
+        {
+          "start": {
+            "position": "standing",
+            "elbows": "bent",
+            "owner": "pair"
+          },
+          "action": "push",
+          "end": {
+            "position": "standing",
+            "elbows": "straight",
+            "owner": "pair"
+          },
+          "path": "rises",
+          "drivers": [
+            "deltoids",
+            "triceps"
+          ]
+        },
+        {
+          "start": {
+            "position": "standing",
+            "elbows": "straight",
+            "owner": "pair"
+          },
+          "action": "lower",
+          "end": {
+            "position": "standing",
+            "elbows": "straight",
+            "owner": "pair"
+          },
+          "path": "descends",
+          "drivers": [
+            "deltoids",
+            "triceps"
+          ]
+        },
+        {
+          "start": {
+            "position": "standing",
+            "elbows": "straight",
+            "owner": "pair"
+          },
+          "action": "flex",
+          "end": {
+            "position": "standing",
+            "elbows": "bent",
+            "owner": "pair"
+          },
+          "path": "descends",
+          "drivers": [
+            "biceps",
+            "forearm"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [],
+      "actor": "load"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "0ea4403d-e89a-5c3a-8d8f-919e70427c8e",
+    "name": "Half-Kneeling Single-Arm Cable Chest Press",
+    "inputOrdinal": 114,
+    "trace": {
+      "position": "kneeling",
+      "elbows": "bent",
+      "contacts": [
+        "cable_grip",
+        "knee_anchor"
+      ],
+      "actor": "load",
+      "owner": "left",
+      "phases": [
+        {
+          "position": "kneeling",
+          "elbows": "straight",
+          "action": "push",
+          "drivers": [
+            "deltoids",
+            "chest",
+            "triceps"
+          ],
+          "braces": [
+            "abs",
+            "obliques",
+            "lower_back",
+            "gluteal"
+          ],
+          "path": "advances",
+          "owner": "left"
+        },
+        {
+          "position": "kneeling",
+          "elbows": "bent",
+          "action": "pull",
+          "drivers": [
+            "deltoids",
+            "chest",
+            "triceps"
+          ],
+          "braces": [
+            "abs",
+            "obliques",
+            "lower_back",
+            "gluteal"
+          ],
+          "path": "retreats",
+          "owner": "left"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "kneeling",
+            "elbows": "bent",
+            "owner": "left"
+          },
+          "action": "push",
+          "end": {
+            "position": "kneeling",
+            "elbows": "straight",
+            "owner": "left"
+          },
+          "path": "advances",
+          "drivers": [
+            "deltoids",
+            "chest",
+            "triceps"
+          ]
+        },
+        {
+          "start": {
+            "position": "kneeling",
+            "elbows": "straight",
+            "owner": "left"
+          },
+          "action": "pull",
+          "end": {
+            "position": "kneeling",
+            "elbows": "bent",
+            "owner": "left"
+          },
+          "path": "retreats",
+          "drivers": [
+            "deltoids",
+            "chest",
+            "triceps"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [],
+      "actor": "load"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "d098ae56-f5da-55a6-bec9-cb78682207d1",
+    "name": "Single-Arm Dumbbell Reverse Wrist Curl",
+    "inputOrdinal": 182,
+    "trace": {
+      "position": "seated",
+      "elbows": "bent",
+      "contacts": [
+        "bench"
+      ],
+      "actor": "wrist",
+      "owner": "single",
+      "phases": [
+        {
+          "position": "seated",
+          "elbows": "bent",
+          "action": "extend",
+          "drivers": [
+            "forearm"
+          ],
+          "braces": [
+            "upper_back",
+            "deltoids"
+          ],
+          "path": "extends",
+          "owner": "single"
+        },
+        {
+          "position": "seated",
+          "elbows": "bent",
+          "action": "flex",
+          "drivers": [
+            "forearm"
+          ],
+          "braces": [
+            "upper_back",
+            "deltoids"
+          ],
+          "path": "flexes",
+          "owner": "single"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "seated",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "action": "extend",
+          "end": {
+            "position": "seated",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "path": "extends",
+          "drivers": [
+            "forearm"
+          ]
+        },
+        {
+          "start": {
+            "position": "seated",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "action": "flex",
+          "end": {
+            "position": "seated",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "path": "flexes",
+          "drivers": [
+            "forearm"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [],
+      "actor": "wrist"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "f94b2c65-ac54-5a0c-82d4-13d8201ff150",
+    "name": "Dumbbell Plank Pull-Through",
+    "inputOrdinal": 319,
+    "trace": {
+      "position": "plank",
+      "elbows": "bent",
+      "contacts": [
+        "hand_floor",
+        "foot_floor",
+        "free_load"
+      ],
+      "actor": "load",
+      "owner": "single",
+      "phases": [
+        {
+          "position": "plank",
+          "elbows": "bent",
+          "action": "pull",
+          "drivers": [
+            "chest",
+            "upper_back",
+            "biceps",
+            "forearm"
+          ],
+          "braces": [
+            "abs",
+            "obliques",
+            "lower_back",
+            "deltoids"
+          ],
+          "path": "moves",
+          "owner": "single"
+        },
+        {
+          "position": "plank",
+          "elbows": "bent",
+          "action": "push",
+          "drivers": [
+            "chest",
+            "triceps",
+            "deltoids",
+            "forearm"
+          ],
+          "braces": [
+            "abs",
+            "obliques",
+            "lower_back",
+            "upper_back"
+          ],
+          "path": "moves",
+          "owner": "single"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "plank",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "action": "pull",
+          "end": {
+            "position": "plank",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "path": "moves",
+          "drivers": [
+            "chest",
+            "upper_back",
+            "biceps",
+            "forearm"
+          ]
+        },
+        {
+          "start": {
+            "position": "plank",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "action": "push",
+          "end": {
+            "position": "plank",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "path": "moves",
+          "drivers": [
+            "chest",
+            "triceps",
+            "deltoids",
+            "forearm"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [
+        "Grip ownership disagrees with 2 tracked implement(s)"
+      ],
+      "review": [],
+      "actor": "load"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "cc6cca4d-6119-5201-af7e-64eceb18659f",
+    "name": "Single-Dumbbell Standing Figure-Eight Around Body",
+    "inputOrdinal": 381,
+    "trace": {
+      "position": "standing",
+      "elbows": "straight",
+      "contacts": [
+        "free_load"
+      ],
+      "actor": "load",
+      "owner": "shared",
+      "phases": [
+        {
+          "position": "standing",
+          "elbows": "straight",
+          "action": "rotate",
+          "drivers": [
+            "deltoids",
+            "trapezius",
+            "abs",
+            "obliques"
+          ],
+          "braces": [
+            "lower_back"
+          ],
+          "path": "moves",
+          "owner": "shared"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "standing",
+            "elbows": "straight",
+            "owner": "shared"
+          },
+          "action": "rotate",
+          "end": {
+            "position": "standing",
+            "elbows": "straight",
+            "owner": "shared"
+          },
+          "path": "moves",
+          "drivers": [
+            "deltoids",
+            "trapezius",
+            "abs",
+            "obliques"
+          ]
+        }
+      ],
+      "missing": [
+        "No distinct work and return phases"
+      ],
+      "conflicts": [],
+      "review": [],
+      "actor": "load"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "24dfc3a2-cf61-58fa-ad68-fecafe68b961",
+    "name": "Barbell Deadlift",
+    "inputOrdinal": 12,
+    "trace": {
+      "position": "hinged",
+      "elbows": "straight",
+      "contacts": [
+        "free_bar",
+        "foot_floor"
+      ],
+      "actor": "load",
+      "owner": "shared",
+      "phases": [
+        {
+          "position": "standing",
+          "elbows": "straight",
+          "action": "extend",
+          "drivers": [
+            "quadriceps",
+            "gluteal",
+            "hamstring",
+            "lower_back"
+          ],
+          "braces": [
+            "abs",
+            "obliques",
+            "upper_back",
+            "trapezius",
+            "forearm"
+          ],
+          "path": "rises",
+          "owner": "shared"
+        },
+        {
+          "position": "hinged",
+          "elbows": "straight",
+          "action": "flex",
+          "drivers": [
+            "quadriceps",
+            "gluteal",
+            "hamstring",
+            "lower_back"
+          ],
+          "braces": [
+            "abs",
+            "obliques",
+            "upper_back",
+            "trapezius",
+            "forearm"
+          ],
+          "path": "descends",
+          "owner": "shared"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "hinged",
+            "elbows": "straight",
+            "owner": "shared"
+          },
+          "action": "extend",
+          "end": {
+            "position": "standing",
+            "elbows": "straight",
+            "owner": "shared"
+          },
+          "path": "rises",
+          "drivers": [
+            "quadriceps",
+            "gluteal",
+            "hamstring",
+            "lower_back"
+          ]
+        },
+        {
+          "start": {
+            "position": "standing",
+            "elbows": "straight",
+            "owner": "shared"
+          },
+          "action": "flex",
+          "end": {
+            "position": "hinged",
+            "elbows": "straight",
+            "owner": "shared"
+          },
+          "path": "descends",
+          "drivers": [
+            "quadriceps",
+            "gluteal",
+            "hamstring",
+            "lower_back"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [],
+      "actor": "load"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "cedaba3d-735c-59dd-88ce-96d070c34c35",
+    "name": "Incline Bench Single-Arm Cable Row",
+    "inputOrdinal": 126,
+    "trace": {
+      "position": "seated",
+      "elbows": "straight",
+      "contacts": [
+        "cable_grip",
+        "bench"
+      ],
+      "actor": "load",
+      "owner": "single",
+      "phases": [
+        {
+          "position": "seated",
+          "elbows": "bent",
+          "action": "pull",
+          "drivers": [
+            "upper_back",
+            "trapezius",
+            "biceps",
+            "forearm"
+          ],
+          "braces": [
+            "abs",
+            "obliques",
+            "lower_back",
+            "deltoids"
+          ],
+          "path": "moves_closer",
+          "owner": "single"
+        },
+        {
+          "position": "seated",
+          "elbows": "straight",
+          "action": "push",
+          "drivers": [
+            "upper_back",
+            "trapezius",
+            "triceps",
+            "deltoids"
+          ],
+          "braces": [
+            "abs",
+            "obliques",
+            "lower_back",
+            "biceps"
+          ],
+          "path": "moves_away",
+          "owner": "single"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "seated",
+            "elbows": "straight",
+            "owner": "single"
+          },
+          "action": "pull",
+          "end": {
+            "position": "seated",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "path": "moves_closer",
+          "drivers": [
+            "upper_back",
+            "trapezius",
+            "biceps",
+            "forearm"
+          ]
+        },
+        {
+          "start": {
+            "position": "seated",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "action": "push",
+          "end": {
+            "position": "seated",
+            "elbows": "straight",
+            "owner": "single"
+          },
+          "path": "moves_away",
+          "drivers": [
+            "upper_back",
+            "trapezius",
+            "triceps",
+            "deltoids"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [],
+      "actor": "load"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "b1e2b600-c635-55a6-aae3-bf3aec1302b1",
+    "name": "Single-Leg Dumbbell Romanian Deadlift",
+    "inputOrdinal": 203,
+    "trace": {
+      "position": "standing",
+      "elbows": "unknown",
+      "contacts": [
+        "free_load",
+        "foot_floor"
+      ],
+      "actor": "load",
+      "owner": "single",
+      "phases": [
+        {
+          "position": "hinged",
+          "elbows": "unknown",
+          "action": "other",
+          "drivers": [
+            "hamstring",
+            "gluteal",
+            "lower_back",
+            "abs",
+            "obliques"
+          ],
+          "braces": [],
+          "path": "descends",
+          "owner": "single"
+        },
+        {
+          "position": "standing",
+          "elbows": "unknown",
+          "action": "other",
+          "drivers": [
+            "hamstring",
+            "gluteal",
+            "lower_back",
+            "abs",
+            "obliques"
+          ],
+          "braces": [],
+          "path": "rises",
+          "owner": "single"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "standing",
+            "elbows": "unknown",
+            "owner": "single"
+          },
+          "action": "other",
+          "end": {
+            "position": "hinged",
+            "elbows": "unknown",
+            "owner": "single"
+          },
+          "path": "descends",
+          "drivers": [
+            "hamstring",
+            "gluteal",
+            "lower_back",
+            "abs",
+            "obliques"
+          ]
+        },
+        {
+          "start": {
+            "position": "hinged",
+            "elbows": "unknown",
+            "owner": "single"
+          },
+          "action": "other",
+          "end": {
+            "position": "standing",
+            "elbows": "unknown",
+            "owner": "single"
+          },
+          "path": "rises",
+          "drivers": [
+            "hamstring",
+            "gluteal",
+            "lower_back",
+            "abs",
+            "obliques"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [],
+      "actor": "load"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "71d9a6c5-a8e3-51e9-903e-26d724fc34e6",
+    "name": "Weighted Vest Split Squat",
+    "inputOrdinal": 251,
+    "trace": {
+      "position": "split",
+      "elbows": "unknown",
+      "contacts": [
+        "worn",
+        "foot_floor"
+      ],
+      "actor": "body",
+      "owner": "none",
+      "phases": [
+        {
+          "position": "split",
+          "elbows": "unknown",
+          "action": "flex",
+          "drivers": [
+            "quadriceps",
+            "gluteal",
+            "hamstring",
+            "abs",
+            "lower_back"
+          ],
+          "braces": [],
+          "path": "descends",
+          "owner": "none"
+        },
+        {
+          "position": "standing",
+          "elbows": "unknown",
+          "action": "extend",
+          "drivers": [
+            "quadriceps",
+            "gluteal",
+            "hamstring",
+            "abs",
+            "lower_back"
+          ],
+          "braces": [],
+          "path": "rises",
+          "owner": "none"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "split",
+            "elbows": "unknown",
+            "owner": "none"
+          },
+          "action": "flex",
+          "end": {
+            "position": "split",
+            "elbows": "unknown",
+            "owner": "none"
+          },
+          "path": "descends",
+          "drivers": [
+            "quadriceps",
+            "gluteal",
+            "hamstring",
+            "abs",
+            "lower_back"
+          ]
+        },
+        {
+          "start": {
+            "position": "split",
+            "elbows": "unknown",
+            "owner": "none"
+          },
+          "action": "extend",
+          "end": {
+            "position": "standing",
+            "elbows": "unknown",
+            "owner": "none"
+          },
+          "path": "rises",
+          "drivers": [
+            "quadriceps",
+            "gluteal",
+            "hamstring",
+            "abs",
+            "lower_back"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [
+        "Unclosed position transition: split to standing"
+      ],
+      "actor": "body"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "e0af491e-3cbc-5520-9f73-d0d9baa8e458",
+    "name": "Cable Single-Arm Triceps Pushdown",
+    "inputOrdinal": 303,
+    "trace": {
+      "position": "standing",
+      "elbows": "bent",
+      "contacts": [
+        "cable_grip"
+      ],
+      "actor": "hand",
+      "owner": "single",
+      "phases": [
+        {
+          "position": "standing",
+          "elbows": "straight",
+          "action": "push",
+          "drivers": [
+            "triceps"
+          ],
+          "braces": [
+            "abs",
+            "obliques",
+            "upper_back",
+            "trapezius"
+          ],
+          "path": "descends",
+          "owner": "single"
+        },
+        {
+          "position": "standing",
+          "elbows": "bent",
+          "action": "pull",
+          "drivers": [
+            "triceps"
+          ],
+          "braces": [
+            "abs",
+            "obliques",
+            "upper_back",
+            "trapezius"
+          ],
+          "path": "rises",
+          "owner": "single"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "repetition",
+      "transitions": [
+        {
+          "start": {
+            "position": "standing",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "action": "push",
+          "end": {
+            "position": "standing",
+            "elbows": "straight",
+            "owner": "single"
+          },
+          "path": "descends",
+          "drivers": [
+            "triceps"
+          ]
+        },
+        {
+          "start": {
+            "position": "standing",
+            "elbows": "straight",
+            "owner": "single"
+          },
+          "action": "pull",
+          "end": {
+            "position": "standing",
+            "elbows": "bent",
+            "owner": "single"
+          },
+          "path": "rises",
+          "drivers": [
+            "triceps"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [],
+      "actor": "hand"
+    }
+  },
+  {
+    "model": "deepseek-v4.1-flash",
+    "id": "18925e5e-da1b-5191-8788-5aaa262be210",
+    "name": "Weighted Vest Bear Crawl",
+    "inputOrdinal": 399,
+    "trace": {
+      "position": "prone",
+      "elbows": "bent",
+      "contacts": [
+        "hand_floor",
+        "foot_floor",
+        "worn"
+      ],
+      "actor": "body",
+      "owner": "none",
+      "phases": [
+        {
+          "position": "prone",
+          "elbows": "bent",
+          "action": "other",
+          "drivers": [
+            "abs",
+            "obliques",
+            "gluteal",
+            "quadriceps",
+            "deltoids",
+            "triceps"
+          ],
+          "braces": [
+            "lower_back",
+            "upper_back"
+          ],
+          "path": "advances",
+          "owner": "none"
+        }
+      ]
+    },
+    "result": {
+      "protocol": "continuous",
+      "transitions": [
+        {
+          "start": {
+            "position": "prone",
+            "elbows": "bent",
+            "owner": "none"
+          },
+          "action": "other",
+          "end": {
+            "position": "prone",
+            "elbows": "bent",
+            "owner": "none"
+          },
+          "path": "advances",
+          "drivers": [
+            "abs",
+            "obliques",
+            "gluteal",
+            "quadriceps",
+            "deltoids",
+            "triceps"
+          ]
+        }
+      ],
+      "missing": [],
+      "conflicts": [],
+      "review": [],
+      "actor": "body"
+    }
+  }
+]

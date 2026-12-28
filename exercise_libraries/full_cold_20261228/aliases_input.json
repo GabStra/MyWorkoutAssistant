@@ -1,0 +1,1834 @@
+[
+  {
+    "k": 0,
+    "name": "Barbell Glute Bridge",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 1,
+    "name": "Barbell Front Raise",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 2,
+    "name": "Incline Push-Up",
+    "gear": [
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 3,
+    "name": "Incline Bench Dumbbell Rear Delt Fly",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 4,
+    "name": "Weighted Vest Ab Wheel Plank",
+    "gear": [
+      "Weight Vest",
+      "Ab Wheel"
+    ]
+  },
+  {
+    "k": 5,
+    "name": "Barbell Deadlift",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 6,
+    "name": "Seated Incline Dumbbell Overhead Triceps Extension",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 7,
+    "name": "Standing Dumbbell Palms-Up Wrist Curl",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 8,
+    "name": "Cable Rope Scapular Retraction",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 9,
+    "name": "Single-Arm Dumbbell Romanian Deadlift",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 10,
+    "name": "Standing Single-Arm High-to-Low Cable Row",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 11,
+    "name": "Single-Leg Single-Dumbbell Calf Raise",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 12,
+    "name": "Straight-Arm Pull-Up",
+    "gear": [
+      "Pull-Up Station"
+    ]
+  },
+  {
+    "k": 13,
+    "name": "Barbell Reverse Lunge",
+    "gear": [
+      "Barbell",
+      "Squat Rack"
+    ]
+  },
+  {
+    "k": 14,
+    "name": "Single-Dumbbell Front Raise",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 15,
+    "name": "Seated Barbell Reverse Wrist Curl",
+    "gear": [
+      "Barbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 16,
+    "name": "Weighted Vest Ring Row",
+    "gear": [
+      "Weight Vest",
+      "Rings"
+    ]
+  },
+  {
+    "k": 17,
+    "name": "Standing Dumbbell Overhead Press",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 18,
+    "name": "Incline Barbell Bench Press",
+    "gear": [
+      "Barbell",
+      "Squat Rack",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 19,
+    "name": "Dumbbell Split Squat to Shoulder Press",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 20,
+    "name": "Single-Dumbbell Shrug",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 21,
+    "name": "Dumbbell Fly",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 22,
+    "name": "Seated Single-Arm Dumbbell Front Raise",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 23,
+    "name": "Single-Arm Cable Triceps Pushdown",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 24,
+    "name": "Prone Dumbbell Row",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 25,
+    "name": "Supine Dumbbell Scapular Protraction",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 26,
+    "name": "Dumbbell Suitcase Squat",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 27,
+    "name": "Dumbbell Split Squat",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 28,
+    "name": "Seated Two-Handed Dumbbell Front Raise",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 29,
+    "name": "Ring Row",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 30,
+    "name": "Ring Pull-Up",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 31,
+    "name": "Barbell Shrug",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 32,
+    "name": "Dumbbell Romanian Deadlift",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 33,
+    "name": "Weighted Vest High Plank with Feet in Rings",
+    "gear": [
+      "Weight Vest",
+      "Rings"
+    ]
+  },
+  {
+    "k": 34,
+    "name": "Standing Overhead Dumbbell Triceps Extension",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 35,
+    "name": "Goblet Squat",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 36,
+    "name": "Dumbbell Squat to Shrug",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 37,
+    "name": "Nordic Hamstring Curl",
+    "gear": [
+      "Nordic Curl Setup"
+    ]
+  },
+  {
+    "k": 38,
+    "name": "Cable Face Pull",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 39,
+    "name": "Weighted Vest Squat",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 40,
+    "name": "Barbell Power Clean",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 41,
+    "name": "Single-Dumbbell Split Squat",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 42,
+    "name": "Dumbbell Walking Lunge",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 43,
+    "name": "Single-Arm Dumbbell Thruster",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 44,
+    "name": "Single-Leg Single-Dumbbell Romanian Deadlift",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 45,
+    "name": "Dumbbell Bench Press",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 46,
+    "name": "Seated Incline Bench Single-Arm Cable Serratus Punch",
+    "gear": [
+      "Cable",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 47,
+    "name": "Barbell Z Press",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 48,
+    "name": "Single-Arm Seated Cable Lat Pulldown",
+    "gear": [
+      "Cable",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 49,
+    "name": "Ring Plank",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 50,
+    "name": "Dumbbell Shoulder Press",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 51,
+    "name": "Barbell Romanian Deadlift to Shrug",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 52,
+    "name": "Incline Dumbbell Shoulder Press",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 53,
+    "name": "Chin-Up",
+    "gear": [
+      "Pull-Up Station"
+    ]
+  },
+  {
+    "k": 54,
+    "name": "Single-Arm Dumbbell Curl to Overhead Press",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 55,
+    "name": "Cable Pallof Press",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 56,
+    "name": "Dumbbell Rear Delt Fly",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 57,
+    "name": "Single-Arm Dumbbell Floor Press",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 58,
+    "name": "Barbell Sumo Deadlift",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 59,
+    "name": "Dumbbell Side Bend",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 60,
+    "name": "Standing Barbell Reverse Wrist Curl",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 61,
+    "name": "Single-Arm Dumbbell Hammer Curl",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 62,
+    "name": "Cable Crunch",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 63,
+    "name": "Single-Arm Dumbbell Bent-Over Row",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 64,
+    "name": "Single-Arm Dumbbell Split Squat",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 65,
+    "name": "Prone Incline Dumbbell Reverse Fly",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 66,
+    "name": "Dumbbell Farmer's Walk",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 67,
+    "name": "Single-Arm Cable Scapular Retraction",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 68,
+    "name": "Dumbbell Squat to Biceps Curl",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 69,
+    "name": "Weighted Vest Single-Leg Calf Raise",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 70,
+    "name": "Single-Arm Dumbbell Row",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 71,
+    "name": "Barbell Reverse Curl",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 72,
+    "name": "Single-Arm Dumbbell Scapular Retraction",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 73,
+    "name": "Single-Arm Incline Dumbbell Bench Press",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 74,
+    "name": "Standing Dumbbell Wrist Extension",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 75,
+    "name": "Ipsilateral Dumbbell Split Squat",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 76,
+    "name": "Single-Arm Dumbbell Bench Press",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 77,
+    "name": "Dumbbell Deadlift",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 78,
+    "name": "Dumbbell Bent-Over Row",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 79,
+    "name": "Weighted Vest Ring Push-Up",
+    "gear": [
+      "Weight Vest",
+      "Rings"
+    ]
+  },
+  {
+    "k": 80,
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 81,
+    "name": "Dumbbell Reverse Curl",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 82,
+    "name": "Barbell Bent-Over Row",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 83,
+    "name": "Dumbbell Pullover",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 84,
+    "name": "Standing Dumbbell Calf Raise",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 85,
+    "name": "Ring Chin-Up",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 86,
+    "name": "Single-Leg Dumbbell Romanian Deadlift",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 87,
+    "name": "Weighted Vest Pull-Up",
+    "gear": [
+      "Weight Vest",
+      "Pull-Up Station"
+    ]
+  },
+  {
+    "k": 88,
+    "name": "Weighted Vest Ring Dip",
+    "gear": [
+      "Weight Vest",
+      "Rings"
+    ]
+  },
+  {
+    "k": 89,
+    "name": "Standing Single-Arm Cable Row",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 90,
+    "name": "Dumbbell Hammer Curl",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 91,
+    "name": "Single-Leg Dumbbell Calf Raise",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 92,
+    "name": "Dumbbell Bulgarian Split Squat",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 93,
+    "name": "Incline Bench Single-Arm Cable Pulldown",
+    "gear": [
+      "Cable",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 94,
+    "name": "Single-Arm Cable Pallof Hold",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 95,
+    "name": "Dumbbell Hip Thrust",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 96,
+    "name": "Ring-Assisted Single-Leg Romanian Deadlift",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 97,
+    "name": "Dumbbell Shrug",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 98,
+    "name": "Single-Arm Cable Diagonal Chest Press",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 99,
+    "name": "Dumbbell Incline Curl",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 100,
+    "name": "Standing Single-Arm High-to-Low Cable Chest Press",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 101,
+    "name": "Ring Dip",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 102,
+    "name": "Kneeling Cable Rope Overhead Triceps Extension",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 103,
+    "name": "Dumbbell Wrist Extension",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 104,
+    "name": "Bent-Over Barbell Scapular Retraction",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 105,
+    "name": "Seated Barbell Wrist Curl",
+    "gear": [
+      "Barbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 106,
+    "name": "Single-Dumbbell Deadlift",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 107,
+    "name": "Seated Single-Arm Dumbbell Reverse Wrist Curl",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 108,
+    "name": "Seated Incline Bench Single-Arm Cable Fly",
+    "gear": [
+      "Cable",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 109,
+    "name": "Cable Single Arm Reverse Fly",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 110,
+    "name": "Single-Arm Dumbbell Overhead Press",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 111,
+    "name": "Stationary Bike Pedaling",
+    "gear": [
+      "Spin Bike"
+    ]
+  },
+  {
+    "k": 112,
+    "name": "Incline Bench Dumbbell Shrug",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 113,
+    "name": "Ab Wheel Rollout",
+    "gear": [
+      "Ab Wheel"
+    ]
+  },
+  {
+    "k": 114,
+    "name": "Cable Single Arm Scapular Protraction",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 115,
+    "name": "Weighted Vest Incline Plank",
+    "gear": [
+      "Weight Vest",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 116,
+    "name": "Single-Arm Cable Straight-Arm Pulldown",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 117,
+    "name": "Bulgarian Split Squat",
+    "gear": [
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 118,
+    "name": "Single-Leg Standing Calf Raise with Ring Support",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 119,
+    "name": "Standing Single-Arm Cable Reverse Fly",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 120,
+    "name": "Weighted Vest Walk",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 121,
+    "name": "Two-Handed Dumbbell Bench Press",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 122,
+    "name": "Standing Barbell Calf Raise",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 123,
+    "name": "Barbell Front Squat",
+    "gear": [
+      "Barbell",
+      "Squat Rack"
+    ]
+  },
+  {
+    "k": 124,
+    "name": "Cable Rope Pushdown",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 125,
+    "name": "Barbell Squat to Shrug",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 126,
+    "name": "Single-Arm Bent-Over Dumbbell Reverse Fly",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 127,
+    "name": "Weighted Vest Standing Calf Raise",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 128,
+    "name": "Cable Single-Arm Row",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 129,
+    "name": "Single-Leg Dumbbell Calf Raise",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 130,
+    "name": "Single-Arm Dumbbell Romanian Deadlift to Shrug",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 131,
+    "name": "Barbell Skull Crusher",
+    "gear": [
+      "Barbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 132,
+    "name": "Half-Kneeling Single-Arm Dumbbell Overhead Press",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 133,
+    "name": "Weighted Vest Single-Leg Hip Hinge",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 134,
+    "name": "Seated Incline Bench Cable Rope Scapular Retraction",
+    "gear": [
+      "Cable",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 135,
+    "name": "Dumbbell Overhead Triceps Extension",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 136,
+    "name": "Single-Dumbbell Lateral Raise",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 137,
+    "name": "Weighted Vest Hip Hinge",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 138,
+    "name": "Seated Single-Arm Dumbbell Lateral Raise",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 139,
+    "name": "Two-Handed Bent-Over Dumbbell Row",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 140,
+    "name": "Ring-Assisted Split Squat",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 141,
+    "name": "Dumbbell Prone Bench Row",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 142,
+    "name": "Hanging Leg Curl Hold on Rings",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 143,
+    "name": "Kneeling Barbell Overhead Press",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 144,
+    "name": "Barbell Hip Thrust",
+    "gear": [
+      "Barbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 145,
+    "name": "Dumbbell Curl to Overhead Press",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 146,
+    "name": "Prone Single-Dumbbell Scapular Retraction",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 147,
+    "name": "Ring-Assisted Single-Leg Calf Raise",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 148,
+    "name": "Single-Arm Dumbbell Curl",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 149,
+    "name": "Hanging Leg Raise",
+    "gear": [
+      "Pull-Up Station"
+    ]
+  },
+  {
+    "k": 150,
+    "name": "Barbell Overhead Triceps Extension",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 151,
+    "name": "Dumbbell Romanian Deadlift to Biceps Curl",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 152,
+    "name": "Dumbbell Thruster",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 153,
+    "name": "Incline Dumbbell Bench Press",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 154,
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 155,
+    "name": "Barbell Overhead Press",
+    "gear": [
+      "Barbell",
+      "Squat Rack"
+    ]
+  },
+  {
+    "k": 156,
+    "name": "Cable Wood Chop",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 157,
+    "name": "Prone Dumbbell Scapular Retraction",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 158,
+    "name": "Single-Arm Incline Dumbbell Fly",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 159,
+    "name": "Single-Dumbbell Reverse Lunge",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 160,
+    "name": "Dumbbell Lateral Raise",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 161,
+    "name": "Cable Single-Arm Lat Pulldown",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 162,
+    "name": "Single-Arm Dumbbell Romanian Deadlift to Curl",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 163,
+    "name": "Incline Bench Dumbbell Lateral Raise",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 164,
+    "name": "Barbell Romanian Deadlift",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 165,
+    "name": "Barbell Hack Squat",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 166,
+    "name": "Dumbbell Incline Row",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 167,
+    "name": "Standing Single-Arm Cable Chest Press",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 168,
+    "name": "Dumbbell Push Press",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 169,
+    "name": "Incline Dumbbell Serratus Punch",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 170,
+    "name": "Seated Barbell Overhead Press",
+    "gear": [
+      "Barbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 171,
+    "name": "Barbell Back Squat",
+    "gear": [
+      "Barbell",
+      "Squat Rack"
+    ]
+  },
+  {
+    "k": 172,
+    "name": "Ring-Assisted Squat",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 173,
+    "name": "Kneeling Cable Rotation to the Right",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 174,
+    "name": "Dumbbell Split Squat to Curl",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 175,
+    "name": "Dumbbell Scapular Retraction",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 176,
+    "name": "Single-Arm Dumbbell Shrug",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 177,
+    "name": "Dumbbell Romanian Deadlift to Shrug",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 178,
+    "name": "Dumbbell Turkish Get-Up",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 179,
+    "name": "Dumbbell Biceps Curl",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 180,
+    "name": "Half-Kneeling Right-Arm Cable Straight-Arm Pulldown",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 181,
+    "name": "Hanging L-Sit",
+    "gear": [
+      "Pull-Up Station"
+    ]
+  },
+  {
+    "k": 182,
+    "name": "Standing Calf Raise with One-Hand Ring Support",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 183,
+    "name": "Single-Arm Dumbbell Reverse Fly",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 184,
+    "name": "Single-Arm Dumbbell Triceps Kickback",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 185,
+    "name": "Single-Arm Dumbbell Scapular Protraction",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 186,
+    "name": "Standing Single-Arm Cable Chest Fly",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 187,
+    "name": "Barbell Close-Grip Bench Press",
+    "gear": [
+      "Barbell",
+      "Squat Rack",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 188,
+    "name": "Cable Single Arm Chest Fly",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 189,
+    "name": "Dumbbell Floor Press",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 190,
+    "name": "Standing Cable Trunk Rotation",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 191,
+    "name": "Single-Arm Dumbbell Serratus Punch",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 192,
+    "name": "Barbell Floor Press",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 193,
+    "name": "Dumbbell Split Squat to Shrug",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 194,
+    "name": "Dumbbell Front Raise",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 195,
+    "name": "Dumbbell Calf Raise",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 196,
+    "name": "Dumbbell Squat to Curl",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 197,
+    "name": "Barbell Bench Press",
+    "gear": [
+      "Barbell",
+      "Squat Rack",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 198,
+    "name": "Weighted Vest Straight-Arm Pull-Up",
+    "gear": [
+      "Weight Vest",
+      "Pull-Up Station"
+    ]
+  },
+  {
+    "k": 199,
+    "name": "Weighted Vest Ring Pull-Up",
+    "gear": [
+      "Weight Vest",
+      "Rings"
+    ]
+  },
+  {
+    "k": 200,
+    "name": "Dumbbell Reverse Lunge",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 201,
+    "name": "Incline Bench Dumbbell Front Raise",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 202,
+    "name": "Elevated Ring Row",
+    "gear": [
+      "Rings",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 203,
+    "name": "Seated Dumbbell Shoulder Press",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 204,
+    "name": "Seated Barbell Wrist Extension",
+    "gear": [
+      "Barbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 205,
+    "name": "Weighted Vest Ring Straight-Arm Pull-Up",
+    "gear": [
+      "Weight Vest",
+      "Rings"
+    ]
+  },
+  {
+    "k": 206,
+    "name": "Standing Single-Arm Dumbbell Overhead Triceps Extension",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 207,
+    "name": "Single-Leg Romanian Deadlift with Ring Support",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 208,
+    "name": "Single-Dumbbell Hip Thrust",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 209,
+    "name": "Weighted Vest Single-Leg Romanian Deadlift",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 210,
+    "name": "Weighted Vest Split Squat",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 211,
+    "name": "Hanging Knee Hold",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 212,
+    "name": "Standing Single-Arm Cable Lat Pulldown",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 213,
+    "name": "Barbell Good Morning",
+    "gear": [
+      "Barbell",
+      "Squat Rack"
+    ]
+  },
+  {
+    "k": 214,
+    "name": "Dumbbell Floor Fly",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 215,
+    "name": "Single-Leg Dumbbell Romanian Deadlift",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 216,
+    "name": "Weighted Vest Kneeling Good Morning",
+    "gear": [
+      "Weight Vest",
+      "Nordic Curl Setup"
+    ]
+  },
+  {
+    "k": 217,
+    "name": "Dumbbell Skull Crusher",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 218,
+    "name": "Dumbbell Lateral Lunge",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 219,
+    "name": "Weighted Vest Push-Up",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 220,
+    "name": "Single-Dumbbell Lateral Lunge",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 221,
+    "name": "Single-Dumbbell Romanian Deadlift",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 222,
+    "name": "Weighted Vest Nordic Hamstring Curl",
+    "gear": [
+      "Weight Vest",
+      "Nordic Curl Setup"
+    ]
+  },
+  {
+    "k": 223,
+    "name": "Single-Arm Dumbbell Floor Fly",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 224,
+    "name": "Kneeling Cable Pallof Hold",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 225,
+    "name": "Ring Push-Up",
+    "gear": [
+      "Rings"
+    ]
+  },
+  {
+    "k": 226,
+    "name": "Hanging Knee Raise",
+    "gear": [
+      "Pull-Up Station"
+    ]
+  },
+  {
+    "k": 227,
+    "name": "Standing Single-Arm Cable Trunk Rotation",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 228,
+    "name": "Cable Single Arm Scapular Retraction",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 229,
+    "name": "Weighted Vest Good Morning",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 230,
+    "name": "Barbell Split Squat",
+    "gear": [
+      "Barbell",
+      "Squat Rack"
+    ]
+  },
+  {
+    "k": 231,
+    "name": "Cable Straight Arm Pulldown",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 232,
+    "name": "Weighted Vest Reverse Lunge",
+    "gear": [
+      "Weight Vest"
+    ]
+  },
+  {
+    "k": 233,
+    "name": "Barbell Clean",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 234,
+    "name": "Single-Arm Dumbbell Flat Bench Fly",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 235,
+    "name": "Single-Arm Dumbbell Farmer's Carry",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 236,
+    "name": "Barbell Standing Calf Raise",
+    "gear": [
+      "Barbell",
+      "Squat Rack"
+    ]
+  },
+  {
+    "k": 237,
+    "name": "Bench Dip",
+    "gear": [
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 238,
+    "name": "Barbell Curl",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 239,
+    "name": "Seated Spin Bike Cycling",
+    "gear": [
+      "Spin Bike"
+    ]
+  },
+  {
+    "k": 240,
+    "name": "Dumbbell Front Squat",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  },
+  {
+    "k": 241,
+    "name": "Incline Dumbbell Overhead Triceps Extension",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 242,
+    "name": "Pull-Up",
+    "gear": [
+      "Pull-Up Station"
+    ]
+  },
+  {
+    "k": 243,
+    "name": "Seated Single-Arm Dumbbell Palms-Up Wrist Curl",
+    "gear": [
+      "Dumbbell",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 244,
+    "name": "Barbell Stiff-Legged Deadlift",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 245,
+    "name": "Dumbbell Incline Fly",
+    "gear": [
+      "Dumbbell Pair",
+      "Adjustable Bench"
+    ]
+  },
+  {
+    "k": 246,
+    "name": "Single-Arm Cable Scapular Protraction",
+    "gear": [
+      "Cable"
+    ]
+  },
+  {
+    "k": 247,
+    "name": "Ab Wheel Plank",
+    "gear": [
+      "Ab Wheel"
+    ]
+  },
+  {
+    "k": 248,
+    "name": "Single-Arm Dumbbell Reverse Wrist Curl",
+    "gear": [
+      "Dumbbell"
+    ]
+  },
+  {
+    "k": 249,
+    "name": "Barbell Pendlay Row",
+    "gear": [
+      "Barbell"
+    ]
+  },
+  {
+    "k": 250,
+    "name": "Bent-Over Dumbbell Scapular Retraction",
+    "gear": [
+      "Dumbbell Pair"
+    ]
+  }
+]
