@@ -407,7 +407,7 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
     else:  # before reconstruction, so a wrong clip costs no GPU time
         from .final_review import vision_client, review_source, save_review, whole_window
         with timed("source_review"):
-            review = review_source(video, whole_window(video), json.loads(a.contract.read_text()),
+            review = review_source(video, whole_window(video), _posture_checked(contract, registration),
                                    _Queued(vision_client("source", a.llama_url), a.llama_url), registration,
                                    measured=measured)
         if measured:
@@ -802,12 +802,21 @@ def _run_stages(a, clips: list[dict], *extra: str) -> int:
 MEASURED_CONTRACT = "contract.measured.json"
 
 
+def _posture_checked(contract: dict, registration: Path) -> dict:
+    """``contract`` checked against the start and end posture in the cut's 2D track, before anything costly."""
+    pose = json.loads(Path(registration).read_text())["pose"]
+    return movement.check_posture(contract, pose["frames"], pose["imageWidth"] / pose["imageHeight"])
+
+
 def _measured(a, contract: dict, clips: list[dict]) -> tuple[Path, dict, list[dict]]:
     """The contract with the regions the selected cut moves, its file, and ``clips`` pointing at it."""
     pose = json.loads(Path(clips[0]["registration_path"]).read_text())["pose"]
     frames, aspect = pose["frames"], pose["imageWidth"] / pose["imageHeight"]
     updated = contract if contract.get("completionMode") == "stable_hold" else \
         movement.apply(contract, movement.measure(frames, aspect), movement.hand_travel(frames, aspect))
+    updated = _posture_checked(updated, clips[0]["registration_path"])
+    for note in movement.posture_notes(updated):
+        print(note, file=sys.stderr)
     path = a.out_dir / MEASURED_CONTRACT
     path.write_text(json.dumps(updated, indent=2), encoding="utf-8")
     declared, moving = contract.get("primaryMovingRegions"), updated.get("primaryMovingRegions")

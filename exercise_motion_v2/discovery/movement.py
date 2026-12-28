@@ -1,9 +1,9 @@
-"""What the person in the selected cut moves, measured from its 2D track: a definition drafted from text cannot
-know it. Completion mode and left/right coordination are not measured: the track did not decide them reliably.
+"""What the person in the selected cut moves and how they stand, measured from its 2D track: a definition drafted
+from text cannot know it. Completion mode and left/right coordination are not measured: the track did not decide them reliably.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from typing import Mapping, Sequence
 
 import numpy as np
 
@@ -20,6 +20,16 @@ SEEN_SHARE = 0.5      # share of frames a joint chain must be seen in to be meas
 # Torso lengths a wrist travels against the trunk. Hands holding a bar on the trunk read up to 0.44 (front view,
 # foreshortened); hands that carry it read 0.73 and more (bench press, row, overhead press).
 HAND_TRAVEL_TORSOS = 0.6
+# Posture claims (checked again on the fitted 3D by orchestrate/intent.py) are judged only where a 2D view decides
+# them. Shoulder width in torso lengths is about 0.7 seen from the front and 0 from the side; up to FRONTAL_SHOULDERS
+# a forward lean or knee bend still shows at two thirds or more of its size.
+FRONTAL_SHOULDERS = 0.55
+FRONT_SHOULDERS = 0.6        # from here the feet's sideways spread shows at nearly full size
+UPRIGHT_DEG, TILTED_DEG, LYING_DEG = 20.0, 40.0, 70.0  # apparent torso lean (the 3D gate splits at 30)
+# Projection keeps a straight leg straight, so a knee that looks bent is bent. The reverse needs the view above.
+BENT_KNEE_DEG, STRAIGHT_KNEE_DEG = 140.0, 155.0
+SEGMENT_TORSOS = 0.5         # a thigh or shank drawn shorter points at the camera and its angle means nothing
+END_SHARE = 0.1              # share of the cut that shows its start (and its end) position
 
 
 def _sweep(degrees: np.ndarray) -> float:
@@ -126,3 +136,116 @@ def apply(contract: dict, measured: dict[str, float], travel: float | None = Non
     if spec := contract.get("observableMotionSpec"):
         out["observableMotionSpec"] = {**spec, **facts}
     return out
+
+
+def _posture(frames: Sequence[dict], aspect: float) -> dict | None:
+    """Per seen frame: torso lean from vertical, the more bent knee's angle and the ankle spread per shoulder
+    width (both NaN when not readable); and the median shoulder width in torso lengths."""
+    seen = _seen(frames, aspect)
+    if len(seen) < 8:
+        return None
+    length = float(np.median([torso[1] for _, torso in seen]))
+
+    def at(joints, name):
+        return np.array(joints[name][:2], float) * (aspect, 1.0) if name in joints else None
+
+    lean, knee, spread, shoulders = [], [], [], []
+    for joints, _ in seen:
+        up = _mid(joints, "shoulder", aspect) - _mid(joints, "hip", aspect)
+        lean.append(np.degrees(np.arctan2(abs(up[0]), -up[1])))
+        angles = []
+        for side in ("left", "right"):
+            hip, mid, ankle = (at(joints, f"{side}_{part}") for part in LIMBS["lower_limb"])
+            if hip is None or mid is None or ankle is None:
+                continue
+            thigh, shank = hip - mid, ankle - mid
+            a, b = np.linalg.norm(thigh), np.linalg.norm(shank)
+            if min(a, b) >= SEGMENT_TORSOS * length:
+                angles.append(np.degrees(np.arccos(np.clip(thigh @ shank / (a * b), -1.0, 1.0))))
+        knee.append(min(angles, default=np.nan))
+        widths = []
+        for part in ("shoulder", "ankle"):
+            left, right = at(joints, f"left_{part}"), at(joints, f"right_{part}")
+            widths.append(np.nan if left is None or right is None else float(np.linalg.norm(left - right)))
+        shoulders.append(widths[0] / length)
+        spread.append(widths[1] / widths[0] if widths[0] > 0 else np.nan)
+    if np.isnan(shoulders).all():
+        return None
+    return {"lean": np.array(lean), "knee": np.array(knee), "spread": np.array(spread),
+            "shoulders": float(np.nanmedian(shoulders))}
+
+
+def _shown(claim: str, wanted: str, track: dict, ends: np.ndarray) -> tuple[str, float] | None:
+    """(what the track shows instead of ``wanted``, the value that says so); ``None`` when it agrees or cannot say."""
+    view = track["shoulders"]
+    if claim == "torsoOrientation":
+        lean = track["lean"]
+        low, high = np.percentile(lean, (5, 95))
+        if wanted == "upright" and low > TILTED_DEG:
+            return ("horizontal" if low >= LYING_DEG else "hinged"), float(low)
+        if wanted == "hinged" and view <= FRONTAL_SHOULDERS:
+            high = np.percentile(lean[ends], 95)
+            return ("upright", float(high)) if high <= UPRIGHT_DEG else None
+        # a body lying towards the camera looks upright, but then shows its shoulders' full width
+        if wanted == "horizontal" and view <= FRONTAL_SHOULDERS / 2 and high <= UPRIGHT_DEG:
+            return "upright", float(high)
+        return None
+    if claim == "kneeState":
+        knee = track["knee"][~np.isnan(track["knee"])]
+        if len(knee) < max(8, SEEN_SHARE * len(track["knee"])):
+            return None
+        low, high = np.percentile(knee, (5, 95))
+        if wanted == "extended" and high < BENT_KNEE_DEG:
+            return "flexed", float(high)
+        if wanted in ("flexed", "deep_flexion") and view <= FRONTAL_SHOULDERS and low >= STRAIGHT_KNEE_DEG:
+            return "extended", float(low)
+        return None
+    # Feet: only from the front, standing at the ends of the cut, and only a gross difference. A fore-and-aft
+    # split does not show there.
+    spread = track["spread"][ends]
+    spread = spread[~np.isnan(spread)]
+    if view < FRONT_SHOULDERS or wanted not in ("narrow", "shoulder_width", "wide") or len(spread) < 3 \
+            or np.percentile(track["lean"][ends], 95) > UPRIGHT_DEG:
+        return None
+    value = float(np.median(spread))
+    if value > 1.8 and wanted != "wide":
+        return "wide", value
+    if value < 1.0 and wanted == "wide":
+        return ("narrow" if value < 0.35 else "shoulder_width"), value
+    if value < 0.35 and wanted == "shoulder_width":
+        return "narrow", value
+    return None
+
+
+def check_posture(contract: dict, frames: Sequence[dict], aspect: float) -> dict:
+    """``contract`` against the start and end posture the cut shows. A drafted pose (``poseDrafted``) is
+    corrected; a given one is left as it is. Either way ``postureCheck`` lists each disagreement."""
+    track = _posture(frames, aspect)
+    if track is None:
+        return contract
+    size = max(3, round(END_SHARE * len(track["lean"])))
+    first, last = np.zeros(len(track["lean"]), bool), np.zeros(len(track["lean"]), bool)
+    first[:size], last[-size:] = True, True
+    returns = contract.get("completionMode") != "distinct_end_state"  # otherwise both ends show the same position
+    drafted = bool(contract.get("poseDrafted"))
+    out, found = dict(contract), []
+    for when, ends in (("start", first), ("end", last)):
+        key = f"{when}PoseConstraints"
+        for claim in ("torsoOrientation", "kneeState", "stance"):
+            wanted = (contract.get(key) or {}).get(claim)
+            shown = wanted and _shown(claim, wanted, track, first | last if returns else ends)
+            if not shown:
+                continue
+            found.append({"when": when, "claim": claim, "declared": wanted, "shown": shown[0],
+                          "measured": round(shown[1], 2), "shoulderWidthTorsos": round(track["shoulders"], 2),
+                          "corrected": drafted})
+            if drafted:
+                out[key] = {**out[key], claim: shown[0]}
+    return {**out, "postureCheck": found} if found else contract
+
+
+def posture_notes(contract: Mapping) -> list[str]:
+    """One line per disagreement ``check_posture`` recorded."""
+    return [f"{row['when']} {row['claim']}: definition said {row['declared']}, the track shows {row['shown']} "
+            f"({'corrected' if row['corrected'] else 'given definition kept: mismatch'}; measured {row['measured']})"
+            for row in contract.get("postureCheck") or []]

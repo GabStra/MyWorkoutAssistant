@@ -52,7 +52,8 @@ def draft_contract(exercise: dict, client: JsonModel) -> dict:
             error = exc
     else:
         raise definition.DefinitionError(f"no usable draft: {error}")
-    return critiqued(contract, client)
+    # nobody stated this start and end posture, so the video may correct it (movement.check_posture)
+    return {**critiqued(contract, client), "poseDrafted": True}
 
 
 def critiqued(contract: dict, client: JsonModel) -> dict:
