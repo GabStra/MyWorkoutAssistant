@@ -357,6 +357,8 @@ def build_contract(exercise: Mapping, reply: Mapping) -> dict:
     primary = exercise["primaryEquipment"]
     if primary and primary["type"] == "DUMBBELL" and execution["arms"] == "mirrored":
         choice["handRelationship"] = "rigid_pair"  # both arms move alike and there is one weight: they share it
+    if primary and primary_kind(primary) == "BIKE":  # the pedals carry the feet round: nothing stands planted
+        execution["stance"] = "unconstrained"
     Execution(**execution)  # the same vocabulary the movement engine accepts
     definition = {"definingAction": choice["definingAction"], "completionMode": choice["completionMode"],
                   "variantQualifiers": [], "bilateralExecution": execution, "source": "manual",

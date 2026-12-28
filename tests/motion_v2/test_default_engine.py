@@ -127,3 +127,12 @@ def test_a_plans_movement_definition_replaces_the_model_draft_unless_invalid(tmp
     plan["exerciseDefinitions"][0]["movementDefinition"] = {**reply, "startPosition": "floating"}
     assert contracts_draft.draft_missing(plan, plan["exerciseDefinitions"], {}, a) == {} and len(drafted) == 1
     assert "movementDefinition rejected, drafting instead: startPosition" in capsys.readouterr().out
+
+
+def test_a_bikes_feet_are_never_required_to_stay_planted():
+    exercise, reply = good_morning()
+    bike = {**exercise, "primaryEquipment": {"id": "b", "type": "CARDIO_MACHINE", "name": "Spin Bike"}}
+    seated = {**reply, "startPosition": "seated", "endPosition": "seated"}
+    seated.pop("barPosition")
+    assert definition.build_contract(bike, seated)["bilateralExecution"]["stance"] == "unconstrained"
+    assert definition.build_contract(exercise, reply)["bilateralExecution"]["stance"] == "stationary_bilateral"
