@@ -17,7 +17,7 @@ def side_camera():
     return Rotation.from_euler("y", 15, degrees=True).as_matrix()
 
 
-def side_fit(joints, execution):
+def side_fit(joints, execution, equipment=(), handles=()):
     frames, camera, scale = len(joints), side_camera(), 400.
     pose = SimpleNamespace(execution=execution, observed_contact={}, bar_position=None, equipment=(), stepping=(), raised_feet=False,
                            acting_side="both", grip=None)
@@ -26,7 +26,7 @@ def side_fit(joints, execution):
     fit = Fit(FitInput(candidate=SimpleNamespace(clip=clip, pose=pose), target=joints, current=joints, floor=0.,
                        times=np.arange(frames) / 30, u=u, w=np.ones((frames, 24)), camera=camera,
                        image_transform=(scale, 0, 0, 0, 500, 500), spine_uv=np.zeros((frames, 3, 2)),
-                       spine_w=np.zeros(frames), contacts=(), handles=(), equipment=(), hold=False))
+                       spine_w=np.zeros(frames), contacts=(), handles=handles, equipment=equipment, hold=False))
     return fit
 
 
@@ -64,3 +64,15 @@ def test_a_limb_seen_straight_is_not_held_to_a_sideways_offset_per_bone():
 
     assert change("left") < 1e-6
     assert change("right") > 1.
+
+
+def test_hands_together_on_one_weight_do_not_make_the_arms_straight():
+    """Elbows out to bring both hands to one dumbbell bend in no sagittal plane: a side view shows a straight line."""
+    joints = standing()
+    for held, straight in (((), True), (("both",), False)):
+        fit = side_fit(joints, Execution(arms="mirrored"), ("DUMBBELL",) if held else (), held)
+        fit.build()
+        for side in ("left", "right"):
+            assert (fit.straight[side, "wrist"].max() > .9) == straight
+            assert straight or not fit.straight[side, "wrist"].any()
+            assert fit.straight[side, "ankle"].max() > .9
