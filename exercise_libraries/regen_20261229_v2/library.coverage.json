@@ -1,0 +1,1730 @@
+{
+  "update": {
+    "retained": [
+      "Ab Wheel Plank",
+      "Barbell Back Squat",
+      "Barbell Bent-Over Row",
+      "Barbell Close-Grip Bench Press",
+      "Barbell Curl",
+      "Barbell Deadlift",
+      "Barbell Glute Bridge",
+      "Barbell Good Morning",
+      "Barbell Overhead Triceps Extension",
+      "Barbell Standing Calf Raise",
+      "Barbell Sumo Deadlift",
+      "Barbell Z Press",
+      "Cable Crunch",
+      "Cable Face Pull",
+      "Chin-Up",
+      "Dumbbell Biceps Curl",
+      "Dumbbell Curl to Overhead Press",
+      "Dumbbell Floor Press",
+      "Dumbbell Fly",
+      "Dumbbell Front Raise",
+      "Dumbbell Front Squat",
+      "Dumbbell Hammer Curl",
+      "Dumbbell Incline Curl",
+      "Dumbbell Incline Fly",
+      "Dumbbell Incline Row",
+      "Dumbbell Lateral Lunge",
+      "Dumbbell Lateral Raise",
+      "Dumbbell Overhead Triceps Extension",
+      "Dumbbell Pullover",
+      "Dumbbell Reverse Curl",
+      "Dumbbell Romanian Deadlift to Biceps Curl",
+      "Dumbbell Romanian Deadlift to Shrug",
+      "Dumbbell Shrug",
+      "Dumbbell Side Bend",
+      "Dumbbell Skull Crusher",
+      "Dumbbell Split Squat to Overhead Press",
+      "Dumbbell Thruster",
+      "Half-Kneeling Right-Arm Cable Straight-Arm Pulldown",
+      "Half-Kneeling Single-Arm Dumbbell Overhead Press",
+      "Hanging Knee Raise",
+      "Incline Bench Dumbbell Rear Delt Fly",
+      "Incline Bench Single-Arm Cable Pulldown",
+      "Incline Dumbbell Bench Press",
+      "Incline Dumbbell Serratus Punch",
+      "Ipsilateral Dumbbell Split Squat",
+      "Kneeling Barbell Overhead Press",
+      "Kneeling Cable Pallof Hold",
+      "Kneeling Cable Rotation to the Right",
+      "Ring Push-Up",
+      "Ring-Assisted Single-Leg Calf Raise",
+      "Ring-Assisted Single-Leg Romanian Deadlift",
+      "Ring-Assisted Split Squat",
+      "Ring-Assisted Squat",
+      "Seated Barbell Reverse Wrist Curl",
+      "Seated Barbell Wrist Curl",
+      "Seated Dumbbell Shoulder Press",
+      "Seated Incline Bench Cable Rope Scapular Retraction",
+      "Seated Incline Bench Single-Arm Cable Fly",
+      "Seated Single-Arm Dumbbell Front Raise",
+      "Seated Single-Arm Dumbbell Reverse Wrist Curl",
+      "Seated Spin Bike Cycling",
+      "Seated Two-Handed Dumbbell Front Raise",
+      "Single-Arm Bent-Over Dumbbell Reverse Fly",
+      "Single-Arm Cable Pallof Hold",
+      "Single-Arm Cable Straight-Arm Pulldown",
+      "Single-Arm Cable Triceps Pushdown",
+      "Single-Arm Dumbbell Bent-Over Row",
+      "Single-Arm Dumbbell Curl",
+      "Single-Arm Dumbbell Curl to Overhead Press",
+      "Single-Arm Dumbbell Flat Bench Fly",
+      "Single-Arm Dumbbell Hammer Curl",
+      "Single-Arm Dumbbell Overhead Press",
+      "Single-Arm Dumbbell Romanian Deadlift",
+      "Single-Arm Dumbbell Romanian Deadlift to Curl",
+      "Single-Arm Dumbbell Romanian Deadlift to Shrug",
+      "Single-Arm Dumbbell Row",
+      "Single-Arm Dumbbell Shrug",
+      "Single-Arm Dumbbell Split Squat",
+      "Single-Arm Dumbbell Triceps Kickback",
+      "Single-Arm Incline Dumbbell Bench Press",
+      "Single-Arm Seated Cable Lat Pulldown",
+      "Single-Dumbbell Front Raise",
+      "Single-Dumbbell Lateral Raise",
+      "Single-Dumbbell Shrug",
+      "Single-Leg Dumbbell Calf Raise",
+      "Single-Leg Dumbbell Romanian Deadlift",
+      "Standing Cable Trunk Rotation",
+      "Standing Calf Raise with One-Hand Ring Support",
+      "Standing Dumbbell Calf Raise",
+      "Standing Dumbbell Overhead Press",
+      "Standing Dumbbell Palms-Up Wrist Curl",
+      "Standing Dumbbell Wrist Extension",
+      "Standing Overhead Dumbbell Triceps Extension",
+      "Standing Single-Arm Cable Chest Fly",
+      "Standing Single-Arm Cable Reverse Fly",
+      "Standing Single-Arm Cable Row",
+      "Standing Single-Arm Dumbbell Overhead Triceps Extension",
+      "Standing Single-Arm High-to-Low Cable Row",
+      "Two-Handed Dumbbell Bench Press",
+      "Weighted Vest Ab Wheel Plank",
+      "Weighted Vest High Plank with Feet in Rings",
+      "Weighted Vest Incline Plank",
+      "Weighted Vest Push-Up",
+      "Weighted Vest Ring Pull-Up",
+      "Weighted Vest Ring Push-Up",
+      "Weighted Vest Single-Leg Romanian Deadlift",
+      "Weighted Vest Squat",
+      "Weighted Vest Standing Calf Raise",
+      "Barbell Front Squat",
+      "Barbell Reverse Curl",
+      "Barbell Romanian Deadlift",
+      "Barbell Shrug",
+      "Barbell Skull Crusher",
+      "Bulgarian Split Squat",
+      "Cable Rope Pushdown",
+      "Cable Rope Scapular Retraction",
+      "Cable Single Arm Scapular Protraction",
+      "Cable Single Arm Scapular Retraction",
+      "Cable Single-Arm Lat Pulldown",
+      "Dumbbell Bench Press",
+      "Dumbbell Calf Raise",
+      "Dumbbell Reverse Lunge",
+      "Dumbbell Squat to Biceps Curl",
+      "Dumbbell Walking Lunge",
+      "Dumbbell Wrist Extension",
+      "Elevated Ring Row",
+      "Goblet Squat",
+      "Incline Dumbbell Overhead Triceps Extension",
+      "Incline Dumbbell Shoulder Press",
+      "Incline Push-Up",
+      "Nordic Hamstring Curl",
+      "Pull-Up",
+      "Ring Dip",
+      "Ring Plank",
+      "Ring Pull-Up",
+      "Single-Arm Cable Diagonal Chest Press",
+      "Single-Arm Dumbbell Floor Press",
+      "Single-Arm Dumbbell Reverse Wrist Curl",
+      "Single-Arm Dumbbell Scapular Protraction",
+      "Single-Arm Dumbbell Scapular Retraction",
+      "Single-Dumbbell Hip Thrust",
+      "Single-Dumbbell Reverse Lunge",
+      "Standing Barbell Reverse Wrist Curl",
+      "Weighted Vest Pull-Up",
+      "Weighted Vest Single-Leg Calf Raise",
+      "Ab Wheel Rollout",
+      "Barbell Bench Press",
+      "Barbell Reverse Lunge",
+      "Bent-Over Barbell Scapular Retraction",
+      "Bent-Over Dumbbell Scapular Retraction",
+      "Bent-Over Single-Dumbbell Scapular Retraction",
+      "Cable Straight Arm Pulldown",
+      "Dumbbell Deadlift",
+      "Dumbbell Romanian Deadlift",
+      "Dumbbell Split Squat",
+      "Dumbbell Split Squat to Shrug",
+      "Hanging Ring Bent-Knee Hold",
+      "Incline Barbell Bench Press",
+      "Incline Bench Dumbbell Front Raise",
+      "Kneeling Barbell Front Raise",
+      "Kneeling Dumbbell Overhead Press",
+      "Ring Row",
+      "Seated Dumbbell Biceps Curl",
+      "Seated Single-Arm Dumbbell Curl",
+      "Seated Single-Arm Incline Dumbbell Lateral Raise",
+      "Single-Arm Dumbbell Bench Press",
+      "Single-Arm Dumbbell Split Squat to Overhead Press",
+      "Single-Arm Dumbbell Squat to Overhead Press",
+      "Single-Arm Dumbbell Squat to Shrug",
+      "Single-Dumbbell Bulgarian Split Squat",
+      "Single-Dumbbell Lateral Lunge",
+      "Single-Dumbbell Split Squat to Shrug",
+      "Two-Handed Dumbbell Bent-Over Row",
+      "Weighted Vest Reverse Lunge",
+      "Weighted Vest Romanian Deadlift",
+      "Weighted Vest Walking"
+    ]
+  },
+  "directPipeline": true,
+  "selected": [
+    "Barbell Pin Press",
+    "Barbell Floor Press",
+    "Barbell Standing Pin Overhead Press",
+    "Barbell Rear Delt Row",
+    "Barbell Hip Thrust",
+    "Barbell Step-Up",
+    "Barbell Back Rack Lunge",
+    "Barbell Landmine Press",
+    "Barbell Landmine Rotation",
+    "Barbell Landmine Squat",
+    "Barbell Seated Overhead Triceps Extension",
+    "Barbell Rollout",
+    "Barbell Rollout From Standing",
+    "Barbell Overhead Carry",
+    "Barbell Hang Power Clean",
+    "Barbell Hang Snatch",
+    "Barbell Zercher Squat",
+    "Barbell Overhead Squat",
+    "Barbell Split Jerk",
+    "Barbell Hanging Power Shrug",
+    "Barbell Seated French Press",
+    "Dumbbell Farmer Carry",
+    "Dumbbell Floor Triceps Press",
+    "Dumbbell Rear Lunge From Deficit",
+    "Dumbbell Flat Sowg Reverse Lunge",
+    "Dumbbell Side-Lying Hip Abduction",
+    "Dumbbell Hollow Floor Press",
+    "Dumbbell Overhead Triceps Press Out",
+    "Weighted Vest Nordic Hamstring Curl",
+    "Weighted Vest Ab Wheel Rollout",
+    "Weighted Vest L-Sit on Rings",
+    "Weighted Vest Ring Dip",
+    "Weighted Vest Bench Dip",
+    "Weighted Vest Inverted Row on Rings",
+    "Weighted Vest Ring Face Pull",
+    "Weighted Vest Bulgarian Split Squat",
+    "Weighted Vest Step-Up",
+    "Weighted Vest Incline Push-Up",
+    "Weighted Vest Incline Bench Dip",
+    "Weighted Vest Inverted Row Under Bar",
+    "Weighted Vest Ring Support Hold",
+    "Weighted Vest Hook-Lying Chin-Up",
+    "Weighted Vest Rack-Assisted Squat",
+    "Weighted Vest Single-Arm Ring Row",
+    "Weighted Vest Side Plank From Bench",
+    "Single-Arm Dumbbell Zercher Squat",
+    "Single-Arm Dumbbell Overhead Side Bend",
+    "Dumbbell Suitcase Carry with Lateral Step",
+    "Roman Chair Dumbbell Back Extension",
+    "Half-Kneeling Dumbbell Hip Thrust",
+    "Standing Dumbbell Tibialis Raise",
+    "Dumbbell Hip Airplane",
+    "Dumbbell Lateral Squat",
+    "Dumbbell Clamshell Hip Abduction",
+    "Standing Spin Bike Climbing",
+    "Spin Bike Standing Climb Lift",
+    "Spin Bike Seated Single-Leg Pedal",
+    "V-Sit on Parallettes",
+    "Ring Isometric Support Hold"
+  ],
+  "deterministicRejected": [
+    "Decline Barbell Bench Press: Linked equipment does not declare DECLINE_BENCH.",
+    "Dumbbell Renegade Row: Instructions describe one dumbbell but tracking charges a pair. Verify implement count.",
+    "Dumbbell Overhead Reverse Lunge: Instructions describe one dumbbell but tracking charges a pair. Verify implement count.",
+    "Dumbbell Pullover: Instructions describe one dumbbell but tracking charges a pair. Verify implement count.",
+    "Dumbbell Sumo Squat: Instructions describe one dumbbell but tracking charges a pair. Verify implement count.",
+    "Dumbbell Suitcase Carry: Instructions describe one dumbbell but tracking charges a pair. Verify implement count.; Paired dumbbell load conflicts with a likely single-implement movement. Verify quantity.",
+    "Dumbbell Seated Toe Raise: Instructions describe one dumbbell but tracking charges a pair. Verify implement count.",
+    "Dumbbell Bench Supported One-Arm Row: Paired dumbbell load conflicts with a likely single-implement movement. Verify quantity.",
+    "Weighted Vest Prone Rack Pull-Over: Unracking a free load requires a linked implement, not only a support.",
+    "Kneeling Cable High-to-Low Triceps Extension: Kneeling Cable High-to-Low Triceps Extension: cable exercise must declare an available pulley-position capability",
+    "Cable Rope Overhead Triceps Extension: Cable Rope Overhead Triceps Extension: cable exercise must declare an available pulley-position capability",
+    "Cable Rope Hammer Curl: Cable Rope Hammer Curl: cable exercise must declare an available pulley-position capability",
+    "Low Cable Rope Curl: Low Cable Rope Curl: cable exercise must declare an available pulley-position capability",
+    "Cable Rope Pull-Through: Cable Rope Pull-Through: cable exercise must declare an available pulley-position capability",
+    "High Pulley Cable Glute Kickback: High Pulley Cable Glute Kickback: cable exercise must declare an available pulley-position capability",
+    "Cable Low-Pulley Hip Abduction: Cable Low-Pulley Hip Abduction: cable exercise must declare an available pulley-position capability",
+    "Cable Low-Pulley Hip Adduction: Cable Low-Pulley Hip Adduction: cable exercise must declare an available pulley-position capability",
+    "Cable Straight-Leg Hip Flexion: Cable Straight-Leg Hip Flexion: cable exercise must declare an available pulley-position capability",
+    "Seated Cable Rope Wrist Curl: Seated Cable Rope Wrist Curl: cable exercise must declare an available pulley-position capability",
+    "Seated Cable Rope Wrist Extension: Seated Cable Rope Wrist Extension: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Crunch: Standing Cable Crunch: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Woodchop: Standing Cable Woodchop: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Reverse Woodchop: Standing Cable Reverse Woodchop: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Straight-Arm Rotation: Standing Cable Straight-Arm Rotation: cable exercise must declare an available pulley-position capability",
+    "Incline Bench Cable Pullover: Incline Bench Cable Pullover: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Rope High Row: Standing Cable Rope High Row: cable exercise must declare an available pulley-position capability",
+    "Bent-Over Cable Rope Row: Bent-Over Cable Rope Row: cable exercise must declare an available pulley-position capability",
+    "Half-Kneeling Cable Overhead Press: Half-Kneeling Cable Overhead Press: cable exercise must declare an available pulley-position capability",
+    "Seated Incline Bench Cable Press: Seated Incline Bench Cable Press: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Rope High-to-Low Chest Press: Standing Cable Rope High-to-Low Chest Press: cable exercise must declare an available pulley-position capability",
+    "Standing Single-Arm Cable Lateral Raise: Standing Single-Arm Cable Lateral Raise: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Y-Raise: Standing Cable Y-Raise: cable exercise must declare an available pulley-position capability",
+    "Cable Squat with Overhead Hold: Cable Squat with Overhead Hold: cable exercise must declare an available pulley-position capability",
+    "Cable Reverse Lunge: Cable Reverse Lunge: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Hip Thrust: Standing Cable Hip Thrust: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Donkey Kickback Hold: Standing Cable Donkey Kickback Hold: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Russian Twist Hold: Standing Cable Russian Twist Hold: cable exercise must declare an available pulley-position capability",
+    "Standing Cable Single-Leg Balance Hold: Standing Cable Single-Leg Balance Hold: cable exercise must declare an available pulley-position capability",
+    "Dual Dumbbell Sumo Deadlift: Instructions describe two dumbbells but the linked load is a single dumbbell.; The movement specifies a dumbbell pair but links a single dumbbell.",
+    "Dumbbell Step-Up: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Two-Handed Dumbbell Skull Crusher: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Crush Grip Dumbbell Bench Press: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Incline Dumbbell Rear-Delt Row: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Seated Dumbbell Wrist Curl: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Bench-Supported Dumbbell Wrist Extension: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Dumbbell Reverse Lunge to Curtsy: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Seated Spin Bike Reverse Pedaling: Exclude reverse pedaling, unsupported riding and fixed hovers from automatic cycling drills.",
+    "Feet-Elevated Ring Push-Up: Feet-Elevated Ring Push-Up: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]",
+    "Ab Wheel Kneeling Rollout: Ab Wheel Kneeling Rollout: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]",
+    "Commando Pull-Up: Commando Pull-Up: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]",
+    "Ring Muscle-Up: Ring Muscle-Up: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]",
+    "Hanging Ring Y-Raise: Hanging Ring Y-Raise: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]",
+    "Ring Face Pull: Ring Face Pull: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]",
+    "Assisted Natural Leg Curl: Assisted Natural Leg Curl: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]",
+    "Bench Feet-Supported Ring Dip: Bench Feet-Supported Ring Dip: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]",
+    "Prone Plate Y-Raise: Prone Plate Y-Raise: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]",
+    "Decline Ring Push-Up: Decline Ring Push-Up: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]",
+    "Incline Bench Hip Thrust: Incline Bench Hip Thrust: BODY_WEIGHT requires a movement-specific bodyWeightPercentage in (1, 100]"
+  ],
+  "publicationDecisions": {
+    "8f547fb0-e3ea-5eba-b672-56a25d36a682": "REJECT",
+    "84a97487-291f-53f7-8b25-652fe81bdfa1": "REJECT",
+    "587ea7f4-1b1c-5309-8aaa-a306ec092156": "REVIEW",
+    "a5544469-7bbe-5d2b-8396-ddd05fce919e": "REVIEW",
+    "54eb80c7-73e6-54d4-ba50-232648f41c33": "REVIEW",
+    "383b7167-f952-5f8e-a4d7-826732047d9f": "REVIEW",
+    "0fefd71d-cc3e-5327-bdba-b8be90c1690d": "REVIEW",
+    "0f55da7c-904e-5379-ac19-64b45a80af48": "REVIEW",
+    "1ee960cd-fc8a-5f71-85bd-f8d26eac7d38": "REVIEW",
+    "d7685a89-6d71-5aa9-a589-4a5e2978141a": "REVIEW",
+    "80dcd413-5311-56d2-b49f-78e3576fd933": "REJECT",
+    "92b43514-2fb4-557b-a964-6782a050476a": "REVIEW",
+    "5b28e78f-171d-5331-8487-e987ecd41c13": "REVIEW",
+    "97074656-8e03-59c7-ba5b-b705557e9183": "REVIEW",
+    "63501152-d5b8-5d6e-9c18-cbc1aae16f6e": "PASS",
+    "5b923ef3-cc74-5b43-9eab-c52baf03087e": "PASS",
+    "69554177-498d-57ae-8da9-67b12006df09": "PASS",
+    "a9f61d83-5c0b-5665-9494-0b8600c26772": "REJECT",
+    "ed517b3b-db2e-51da-a463-0e7ee4e831ea": "PASS",
+    "739e21af-1268-5b60-96ae-07bf86097516": "PASS",
+    "b949b64f-ab7f-5821-8f9c-38df59359645": "PASS",
+    "8ef66c88-973e-55dd-bc4c-5a123707b510": "PASS",
+    "33168b4d-e027-5986-b2e1-26f4ea90558f": "PASS",
+    "22d75e71-66be-528e-a709-cb272b5c757c": "PASS",
+    "e058a87a-91cd-5df6-b139-ce1e1abd2f18": "PASS",
+    "d4689bd2-3234-5c63-a43c-4ed8cfdac97b": "PASS",
+    "5fef3538-4fc6-53c1-9275-7f55354e444e": "PASS",
+    "68140101-76c0-5d1c-94ac-c3c0a3269921": "PASS",
+    "7b1b9033-71bf-5a91-a290-00abd76a29fa": "PASS",
+    "9d6e779d-202f-59e1-b139-815d37f794ea": "PASS",
+    "3b2c3d14-320a-59e4-8ef1-f2da03b6bae2": "PASS",
+    "b5402a9a-a701-5eac-9996-fb86d7bd76cd": "PASS",
+    "3a3088c2-42e3-567c-a9d1-68d06b48ada7": "PASS",
+    "66e1f776-af42-5df3-9638-9550a366c601": "PASS",
+    "b4379c88-17b1-5ec7-b23b-58a89daa41bf": "PASS",
+    "45202ecc-f514-5e6e-842d-fc3a1a3a7595": "PASS",
+    "bb9d2e65-26e9-5385-bb60-7bc307018f38": "PASS",
+    "580a3c7e-1ff7-5dba-bf44-fd20777752cc": "PASS",
+    "be59ab88-80b3-57ba-b833-7bb479bd8eeb": "PASS",
+    "4112e2ab-2605-5e69-8973-204136ab0006": "PASS",
+    "881776e1-64e1-532f-9c69-2070b7942c3f": "PASS",
+    "38f150af-b980-5b90-b7ef-23fea29209c0": "PASS",
+    "56a004fb-e1bb-519a-b0d5-0ee314f3a68c": "PASS",
+    "c009fb77-3f6f-57dc-9c56-73671482f61d": "PASS",
+    "11d5cf6c-7e92-52ac-84fc-1ac0d8c6215a": "PASS",
+    "d47ef7ed-a1bd-555f-a6bf-7c75ae4e5a70": "PASS",
+    "bd1c3c20-dac0-5ae3-9d9b-f597d614ec13": "PASS",
+    "e92726f5-acce-554d-a95a-cb3bdeb209aa": "PASS",
+    "2bf4e261-ab83-5278-a7b8-bebc977d5420": "PASS",
+    "08fcd6f2-fb0e-5455-8f75-e0db3bb935ac": "PASS",
+    "26174ed5-940c-5ad2-a989-b317c0cb3b1d": "PASS",
+    "81244d23-9dc1-5486-bd45-e68addcb09bc": "PASS",
+    "462441a3-cb3c-598b-bb5a-87923668a101": "REVIEW",
+    "2385f960-6fc6-5024-b4e3-2f2aa249661c": "PASS",
+    "8ef5e7a4-7664-562c-af59-faa5b6f75aa7": "PASS",
+    "aa426198-7c81-5c2e-b1c5-fa7eb0216eb0": "REJECT",
+    "003e6d36-e028-55df-9b36-e4743042bc23": "REVIEW",
+    "55f6b52a-541d-5a88-ab70-d7641e0343b4": "PASS",
+    "b886c226-6dde-5164-922a-d974ac9cadf4": "PASS"
+  },
+  "publicationHolds": {
+    "8f547fb0-e3ea-5eba-b672-56a25d36a682": [
+      "Step-up requires a raised box/platform, which is not in the equipment inventory; the listed equipment (barbell, rack) cannot provide the step height."
+    ],
+    "84a97487-291f-53f7-8b25-652fe81bdfa1": [
+      "Nordic Curl Setup only provides an ankle/lower-leg anchor (knee pads), not parallettes or a bench; there is nothing to grip behind the hips or to sit on, so a V-sit is not performable on the listed equipment and the name ('on Parallettes') contradicts the inventory."
+    ],
+    "587ea7f4-1b1c-5309-8aaa-a306ec092156": [
+      "Setup omits how the bar is positioned on the hips and how the body stays anchored: 'padded bar across the hips' leaves the bar rolling/placement ambiguous (no cue for rolling it over the legs into the hip crease and gripping it), and nothing addresses foot placement/bench height relative to the bar path. (repair failed: Setup requires a separate pad absent from the linked accessories.)"
+    ],
+    "a5544469-7bbe-5d2b-8396-ddd05fce919e": [
+      "'Wedged in a floor corner' relies on an unlisted wall/floor anchor; the load path is also ambiguous (one hand grips the free end, but which end is fixed and where the bar is held along its length is unspecified). Needs an available anchor alternative or a clearly described free-end grip position. (repair failed: Linked equipment does not establish RACKED_BAR_SUPPORT.)"
+    ],
+    "54eb80c7-73e6-54d4-ba50-232648f41c33": [
+      "Title is garbled (\"Sowg\") and the cues describe a reverse lunge then a hip press to stand, with no separate split-squat base or hanging dumbbell posture stated; clarify the loaded split-stance start position and the rebuild path. (repair failed: Invalid qualitative planning field: setupCue)"
+    ],
+    "383b7167-f952-5f8e-a4d7-826732047d9f": [
+      "Cue omits how the dumbbell is held to stay on the thigh (grip/hand placement at the knee, whether the free hand braces the floor) and the top leg should also be slightly internally rotated; hold position is ambiguous. (repair failed: Invalid qualitative planning field: executionCue)"
+    ],
+    "0fefd71d-cc3e-5327-bdba-b8be90c1690d": [
+      "Name says hollow (curled) body but cue says legs bent; the movement described is a floor press (elbows touch the floor at chest level) rather than an overhead press, so the cue \"press the dumbbells overhead\" contradicts elbows touching the floor; fix the path and the hollow position description. (repair failed: Invalid qualitative planning field: setupCue)"
+    ],
+    "0f55da7c-904e-5379-ac19-64b45a80af48": [
+      "Physically fine, but the setup is ambiguous: on a flat bench 'hands on the pad beside the hips' with extended legs barely loads the triceps. Bench dips require hands on the bench edge with the body hanging off it (hands gripping the pad/edge, hips off the bench, feet on the floor or a second support). Clarify hand placement on the long edge and that hips clear the bench. (repair failed: Invalid qualitative planning field: setupCue)"
+    ],
+    "1ee960cd-fc8a-5f71-85bd-f8d26eac7d38": [
+      "Naming/setup mismatch: an 'incline' push-up is hands on an elevated surface, but the cue says 'the raised end of the flat bench,' which is ambiguous (flat bench has no raised end; unclear whether incline setting is used). Specify hands on the bench pad/edge with the bench in a flat or low-incline position. (repair failed: Invalid qualitative planning field: setupCue)"
+    ],
+    "d7685a89-6d71-5aa9-a589-4a5e2978141a": [
+      "Executeable, but 'the high edge of the adjustable bench' is material ambiguity and the primary label FRONT_DELTOIDS is wrong — bench dips load triceps and anterior deltoid minimally; pectoralis major (lower/ sternal) is the standard second label. (repair failed: Invalid qualitative planning field: setupCue)"
+    ],
+    "80dcd413-5311-56d2-b49f-78e3576fd933": [
+      "Not practical on a loadable barbell: no collars/safety restraint are listed, and a loose barbell rolls on plates; the setup is also incoherent (standing rollout from a hinged bar with the weight loaded is not an achievable, controllable movement)."
+    ],
+    "92b43514-2fb4-557b-a964-6782a050476a": [
+      "Setup says to stand with the rear foot set back onto a plate, but only a dumbbell pair is listed — no plate/step for the deficit; also the start position (both feet planted, step back into the deficit) is ambiguous."
+    ],
+    "5b28e78f-171d-5331-8487-e987ecd41c13": [
+      "Side plank from a bench with only the forearm on the pad is not clearly feasible: a flat bench at typical height puts the feet far below the pad, so the setup needs the bench placed against something or a different support point clarified."
+    ],
+    "97074656-8e03-59c7-ba5b-b705557e9183": [
+      "Load placement is unclear/impractical: balancing a dumbbell upright on the top of the foot while holding it with one hand is an unstable, barely loadable setup — a fixed sideline cable or pad-stacked weight would be needed, otherwise resistance is negligible."
+    ],
+    "a9f61d83-5c0b-5665-9494-0b8600c26772": [
+      "Both are a barbell back-rack lunge: bar across the upper back, step into a lunge and return. Candidate's alternating forward step vs the peer's backward step is only a minor variation of the same movement."
+    ],
+    "462441a3-cb3c-598b-bb5a-87923668a101": [
+      "Both are standing spin-bike climbs on the same equipment; the 'lift' variant emphasizes rising sharply out of the saddle with a forward lean versus a steady standing climb, a borderline distinction in technique emphasis rather than a clearly separate movement."
+    ],
+    "aa426198-7c81-5c2e-b1c5-fa7eb0216eb0": [
+      "Both are seated barbell overhead triceps extensions on a bench; the 'French press' label is an alias and the forehead vs behind-the-head lowering is a minor path variation of the same movement."
+    ],
+    "003e6d36-e028-55df-9b36-e4743042bc23": [
+      "Both are loaded ring horizontal pulls; the single-arm row is unilateral with staggered feet while the inverted row is bilateral overhand from a straight-body hang — close but borderline overlap in the pull pattern."
+    ]
+  },
+  "reviewQueue": [
+    {
+      "definition": {
+        "name": "Barbell Hip Thrust",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_GLUTEAL",
+          "BACK_HAMSTRING"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_QUADRICEPS",
+          "FRONT_ABS",
+          "BACK_LOWER_BACK"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "587ea7f4-1b1c-5309-8aaa-a306ec092156",
+        "planningProfile": {
+          "version": 1,
+          "binding": "9a6a4cd0dca615a3bf92c1f5d39927045a36f2bd888e4e71d60a529dc69d8990",
+          "derived": {
+            "name": "Barbell Hip Thrust",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "glutes",
+                "hamstrings"
+              ],
+              "secondary": [
+                "abs",
+                "lowerBack",
+                "quads"
+              ]
+            },
+            "implement": "Barbell",
+            "accessories": [
+              "Adjustable Bench"
+            ],
+            "selectableLoad": {
+              "minKg": 10.0,
+              "maxKg": 111.0,
+              "selectableCount": 203,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "Hip Extension",
+            "laterality": "bilateral",
+            "setupCue": "Sit on floor with upper back on flat bench edge, padded bar across the hips, feet flat and shoulder-width apart.",
+            "support": "bench",
+            "patterns": [
+              "hinge"
+            ],
+            "jointAction": "Hip extension with knees flexed, driving the pelvis upward against the bar across the hips.",
+            "planes": [
+              "sagittal"
+            ],
+            "preparation": "floor",
+            "bench": "flat",
+            "executionCue": "Drive hips up by squeezing glutes until torso and thighs align, then lower hips under control to the floor.",
+            "progression": [
+              "load",
+              "reps",
+              "range_of_motion"
+            ],
+            "focus": [
+              "glutes",
+              "hamstrings"
+            ],
+            "commonMistake": "Overarching the lower spine at the top instead of finishing with a glute squeeze and tucked chin.",
+            "stabilizers": [
+              "abs",
+              "lowerBack",
+              "quads"
+            ],
+            "demands": [
+              "axial_loading"
+            ]
+          },
+          "unresolved": [],
+          "review": "independent_pass",
+          "revision": "0d4817fa7abf6bde92f205353481990fe6e30ae9a9c0ece87740483134c57386",
+          "requiredCapabilities": {
+            "a247d19d-e625-4c84-af6a-f643bb1d076c": [
+              "LOADABLE_BAR",
+              "LOADABLE_PLATES"
+            ],
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468": [
+              "ADJUSTABLE_BENCH",
+              "BENCH",
+              "FLAT_BENCH",
+              "INCLINE_BENCH"
+            ]
+          }
+        }
+      },
+      "reasons": [
+        "Setup omits how the bar is positioned on the hips and how the body stays anchored: 'padded bar across the hips' leaves the bar rolling/placement ambiguous (no cue for rolling it over the legs into the hip crease and gripping it), and nothing addresses foot placement/bench height relative to the bar path. (repair failed: Setup requires a separate pad absent from the linked accessories.)"
+      ]
+    },
+    {
+      "definition": {
+        "name": "Barbell Landmine Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_DELTOIDS",
+          "FRONT_CHEST"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_TRICEPS",
+          "FRONT_OBLIQUES",
+          "FRONT_ABS"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "a5544469-7bbe-5d2b-8396-ddd05fce919e",
+        "planningProfile": {
+          "version": 1,
+          "binding": "42b056fbee5d449e0b817f89b14229bd0a20ed0aef8ae5c505cecf3113cddae4",
+          "derived": {
+            "name": "Barbell Landmine Press",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "chest",
+                "shoulders"
+              ],
+              "secondary": [
+                "abs",
+                "obliques",
+                "triceps"
+              ]
+            },
+            "implement": "Barbell",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 10.0,
+              "maxKg": 111.0,
+              "selectableCount": 203,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "Vertical Press",
+            "laterality": "unilateral",
+            "setupCue": "One end of the bar wedged in a floor corner, stand facing it with the bar end in one hand at shoulder height.",
+            "support": "standing_supported",
+            "patterns": [
+              "vertical_press"
+            ],
+            "jointAction": "Glenohumeral flexion and elbow extension pressing along an upward diagonal from the shoulder.",
+            "planes": [
+              "sagittal"
+            ],
+            "preparation": "floor",
+            "executionCue": "Press the bar end up and forward at a slight diagonal to full reach, then lower under control back to the shoulder.",
+            "progression": [
+              "load",
+              "reps"
+            ],
+            "focus": [
+              "shoulders",
+              "chest"
+            ],
+            "commonMistake": "Rotating the torso to heave the bar instead of keeping the ribs stacked over the hips.",
+            "stabilizers": [
+              "abs",
+              "obliques",
+              "shoulders",
+              "triceps"
+            ],
+            "demands": [
+              "overhead_stability"
+            ]
+          },
+          "unresolved": [
+            "bench"
+          ],
+          "review": "independent_pass",
+          "revision": "ad0be77435134e72499803c3eacbb6d9b0748f8260e65ff56d979449c6647397",
+          "requiredCapabilities": {
+            "a247d19d-e625-4c84-af6a-f643bb1d076c": [
+              "LOADABLE_BAR",
+              "LOADABLE_PLATES"
+            ]
+          }
+        }
+      },
+      "reasons": [
+        "'Wedged in a floor corner' relies on an unlisted wall/floor anchor; the load path is also ambiguous (one hand grips the free end, but which end is fixed and where the bar is held along its length is unspecified). Needs an available anchor alternative or a clearly described free-end grip position. (repair failed: Linked equipment does not establish RACKED_BAR_SUPPORT.)"
+      ]
+    },
+    {
+      "definition": {
+        "name": "Dumbbell Flat Sowg Reverse Lunge",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_QUADRICEPS",
+          "BACK_GLUTEAL",
+          "FRONT_ABS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_HAMSTRING",
+          "BACK_ADDUCTORS",
+          "BACK_CALVES",
+          "FRONT_OBLIQUES",
+          "FRONT_DELTOIDS"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "54eb80c7-73e6-54d4-ba50-232648f41c33",
+        "planningProfile": {
+          "version": 1,
+          "binding": "d1104990b0ff62d855b573616a93094385715692bb048fd812e9144ccd6bae26",
+          "derived": {
+            "name": "Dumbbell Flat Sowg Reverse Lunge",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "abs",
+                "glutes",
+                "quads"
+              ],
+              "secondary": [
+                "adductors",
+                "calves",
+                "hamstrings",
+                "obliques",
+                "shoulders"
+              ]
+            },
+            "implement": "Dumbbell Pair",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 5.0,
+              "maxKg": 50.0,
+              "selectableCount": 54,
+              "accounting": "pair_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "Lunge",
+            "laterality": "unilateral",
+            "setupCue": "Stand with a dumbbell in each hand at the sides, then step back and drop the rear knee toward a padded floor, front shin vertical.",
+            "support": "unsupported",
+            "patterns": [
+              "lunge",
+              "squat"
+            ],
+            "jointAction": "Front knee and hip extension from a deep split position to standing.",
+            "planes": [
+              "sagittal"
+            ],
+            "executionCue": "From the split stance, drive through the front heel to stand or press the hips forward, then return with control to the split base.",
+            "progression": [
+              "load",
+              "reps",
+              "range_of_motion"
+            ],
+            "focus": [
+              "quads",
+              "glutes",
+              "abs"
+            ],
+            "commonMistake": "Dropping straight down into the split without controlling the front knee, letting it drift past the toes.",
+            "stabilizers": [
+              "abs",
+              "calves",
+              "obliques"
+            ],
+            "demands": [
+              "balance",
+              "grip"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "preparation"
+          ],
+          "review": "independent_pass",
+          "revision": "a5f027987b98f83985261b313807eefec8ecb8fcd94137f19a87daa287ea4b5c",
+          "requiredCapabilities": {
+            "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c": []
+          }
+        }
+      },
+      "reasons": [
+        "Title is garbled (\"Sowg\") and the cues describe a reverse lunge then a hip press to stand, with no separate split-squat base or hanging dumbbell posture stated; clarify the loaded split-stance start position and the rebuild path. (repair failed: Invalid qualitative planning field: setupCue)"
+      ]
+    },
+    {
+      "definition": {
+        "name": "Dumbbell Side-Lying Hip Abduction",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_OBLIQUES",
+          "BACK_HAMSTRING"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "383b7167-f952-5f8e-a4d7-826732047d9f",
+        "planningProfile": {
+          "version": 1,
+          "binding": "e623196ec4e7fae47287664a30ac330cd7701b76b3690d65cd2e50e931842ae2",
+          "derived": {
+            "name": "Dumbbell Side-Lying Hip Abduction",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "glutes"
+              ],
+              "secondary": [
+                "hamstrings",
+                "obliques"
+              ]
+            },
+            "implement": "Dumbbell Pair",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 5.0,
+              "maxKg": 50.0,
+              "selectableCount": 54,
+              "accounting": "pair_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "Hip Abduction",
+            "laterality": "unilateral",
+            "setupCue": "Lie on the floor on one side with the legs stacked, hold a dumbbell on the top thigh with the hand and brace the torso.",
+            "support": "floor",
+            "patterns": [
+              "isolation"
+            ],
+            "jointAction": "Hip abduction with the knee held straight in a fixed side-lying posture.",
+            "planes": [
+              "frontal"
+            ],
+            "preparation": "floor",
+            "executionCue": "Lift the loaded top leg away from the lower leg, pause near the top of the range, then lower it with control.",
+            "progression": [
+              "load",
+              "reps",
+              "range_of_motion"
+            ],
+            "focus": [
+              "glutes"
+            ],
+            "commonMistake": "Rolling the top hip back toward the ceiling or swinging the leg fast instead of lifting under control.",
+            "stabilizers": [
+              "abs",
+              "obliques"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "demands"
+          ],
+          "review": "independent_pass",
+          "revision": "6aad9db779189a6730b80d7616cf04ad3d97d5042059f1b270ecddb0a157643e",
+          "requiredCapabilities": {
+            "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c": []
+          }
+        }
+      },
+      "reasons": [
+        "Cue omits how the dumbbell is held to stay on the thigh (grip/hand placement at the knee, whether the free hand braces the floor) and the top leg should also be slightly internally rotated; hold position is ambiguous. (repair failed: Invalid qualitative planning field: executionCue)"
+      ]
+    },
+    {
+      "definition": {
+        "name": "Dumbbell Hollow Floor Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_CHEST",
+          "FRONT_TRICEPS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_DELTOIDS",
+          "FRONT_ABS",
+          "BACK_UPPER_BACK"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "0fefd71d-cc3e-5327-bdba-b8be90c1690d",
+        "planningProfile": {
+          "version": 1,
+          "binding": "c3b3065ca744e820db9a9e1a80c6717e0d187546982f840ffa8222e36458e2a3",
+          "derived": {
+            "name": "Dumbbell Hollow Floor Press",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "chest",
+                "triceps"
+              ],
+              "secondary": [
+                "abs",
+                "back",
+                "shoulders"
+              ]
+            },
+            "implement": "Dumbbell Pair",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 5.0,
+              "maxKg": 50.0,
+              "selectableCount": 54,
+              "accounting": "pair_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "Floor Press",
+            "laterality": "bilateral",
+            "setupCue": "Lie on the floor with legs bent and the lower back pressed down, hold a dumbbell in each hand with elbows bent at the sides.",
+            "support": "floor",
+            "patterns": [
+              "horizontal_press",
+              "isometric"
+            ],
+            "jointAction": "Elbow extension and flexion with the shoulder fixed and the trunk held in a hollow position.",
+            "planes": [
+              "sagittal"
+            ],
+            "preparation": "floor",
+            "executionCue": "Press the dumbbells overhead until the arms lock, keep the ribs down and the lumbar spine pressed into the floor, then lower until the elbows touch.",
+            "progression": [
+              "load",
+              "reps",
+              "range_of_motion"
+            ],
+            "focus": [
+              "chest",
+              "triceps"
+            ],
+            "commonMistake": "Arching the lower back off the floor and flaring the elbows so the press becomes a chest-dominant movement.",
+            "stabilizers": [
+              "abs",
+              "chest",
+              "obliques",
+              "shoulders"
+            ],
+            "demands": [
+              "grip",
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "bench"
+          ],
+          "review": "independent_pass",
+          "revision": "27868cd8fcbd85efe7c4a9233e0dbc4bf5361a17a1979282ceb01c7c4d49363f",
+          "requiredCapabilities": {
+            "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c": []
+          }
+        }
+      },
+      "reasons": [
+        "Name says hollow (curled) body but cue says legs bent; the movement described is a floor press (elbows touch the floor at chest level) rather than an overhead press, so the cue \"press the dumbbells overhead\" contradicts elbows touching the floor; fix the path and the hollow position description. (repair failed: Invalid qualitative planning field: setupCue)"
+      ]
+    },
+    {
+      "definition": {
+        "name": "Weighted Vest Bench Dip",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_TRICEPS",
+          "FRONT_CHEST"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_DELTOIDS",
+          "BACK_TRAPEZIUS"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "0f55da7c-904e-5379-ac19-64b45a80af48",
+        "planningProfile": {
+          "version": 1,
+          "binding": "3551bf6e4d9590b9537a129fc1b900db7d78356c31f7a631f744b62a5d433251",
+          "derived": {
+            "name": "Weighted Vest Bench Dip",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "chest",
+                "triceps"
+              ],
+              "secondary": [
+                "shoulders",
+                "traps"
+              ]
+            },
+            "implement": "Weight Vest",
+            "accessories": [
+              "Adjustable Bench"
+            ],
+            "selectableLoad": {
+              "minKg": 1.0,
+              "maxKg": 20.0,
+              "selectableCount": 20,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "dip",
+            "laterality": "bilateral",
+            "setupCue": "Sit at the long edge of the flat bench with hands on the pad beside the hips, fingers forward, legs extended out.",
+            "support": "bench",
+            "patterns": [
+              "vertical_press"
+            ],
+            "jointAction": "Elbow extension with shoulder extension and slight horizontal adduction.",
+            "planes": [
+              "sagittal"
+            ],
+            "preparation": "seated",
+            "bench": "flat",
+            "executionCue": "Lower the hips straight down by bending the elbows until upper arms reach parallel, then press back up to straight arms.",
+            "progression": [
+              "range_of_motion",
+              "reps",
+              "leverage"
+            ],
+            "commonMistake": "Letting the elbows flare wide or sliding the hips far from the bench edge.",
+            "stabilizers": [
+              "abs",
+              "shoulders",
+              "triceps"
+            ],
+            "demands": [
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "focus"
+          ],
+          "review": "independent_pass",
+          "revision": "3f0bb5591004f26923a7babc928f0cb76e628e2668312f665d9c9d77556ee2ad",
+          "requiredCapabilities": {
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468": [
+              "ADJUSTABLE_BENCH",
+              "BENCH",
+              "FLAT_BENCH",
+              "INCLINE_BENCH"
+            ],
+            "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
+          }
+        }
+      },
+      "reasons": [
+        "Physically fine, but the setup is ambiguous: on a flat bench 'hands on the pad beside the hips' with extended legs barely loads the triceps. Bench dips require hands on the bench edge with the body hanging off it (hands gripping the pad/edge, hips off the bench, feet on the floor or a second support). Clarify hand placement on the long edge and that hips clear the bench. (repair failed: Invalid qualitative planning field: setupCue)"
+      ]
+    },
+    {
+      "definition": {
+        "name": "Weighted Vest Incline Push-Up",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_CHEST",
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_TRICEPS",
+          "FRONT_ABS",
+          "FRONT_OBLIQUES"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "1ee960cd-fc8a-5f71-85bd-f8d26eac7d38",
+        "planningProfile": {
+          "version": 1,
+          "binding": "e0affb7953146713fb82554e865047beb2501f52410002509ccf3b61f14e3466",
+          "derived": {
+            "name": "Weighted Vest Incline Push-Up",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "chest",
+                "shoulders"
+              ],
+              "secondary": [
+                "abs",
+                "obliques",
+                "triceps"
+              ]
+            },
+            "implement": "Weight Vest",
+            "accessories": [
+              "Adjustable Bench"
+            ],
+            "selectableLoad": {
+              "minKg": 1.0,
+              "maxKg": 20.0,
+              "selectableCount": 20,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "push_up",
+            "laterality": "bilateral",
+            "setupCue": "Place both hands on the raised end of the flat bench, feet back in a straight line and body braced from head to heel.",
+            "support": "bench",
+            "patterns": [
+              "horizontal_press"
+            ],
+            "jointAction": "Elbow extension with shoulder flexion and horizontal adduction.",
+            "planes": [
+              "sagittal"
+            ],
+            "preparation": "floor",
+            "bench": "flat",
+            "executionCue": "Lower the chest to the bench edge keeping the elbows angled back, then press the floor away to straight arms.",
+            "progression": [
+              "range_of_motion",
+              "assistance",
+              "reps"
+            ],
+            "commonMistake": "Letting the hips sag or flaring the elbows out to the sides while lowering.",
+            "stabilizers": [
+              "abs",
+              "obliques",
+              "shoulders"
+            ],
+            "demands": [
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "focus"
+          ],
+          "review": "independent_pass",
+          "revision": "ad2020058855a0ec12dd448e973b910813e25c692e3763920db26cac54ede008",
+          "requiredCapabilities": {
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468": [
+              "ADJUSTABLE_BENCH",
+              "BENCH",
+              "FLAT_BENCH",
+              "INCLINE_BENCH"
+            ],
+            "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
+          }
+        }
+      },
+      "reasons": [
+        "Naming/setup mismatch: an 'incline' push-up is hands on an elevated surface, but the cue says 'the raised end of the flat bench,' which is ambiguous (flat bench has no raised end; unclear whether incline setting is used). Specify hands on the bench pad/edge with the bench in a flat or low-incline position. (repair failed: Invalid qualitative planning field: setupCue)"
+      ]
+    },
+    {
+      "definition": {
+        "name": "Weighted Vest Incline Bench Dip",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_TRICEPS",
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_CHEST",
+          "BACK_TRAPEZIUS",
+          "FRONT_ABS"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "d7685a89-6d71-5aa9-a589-4a5e2978141a",
+        "planningProfile": {
+          "version": 1,
+          "binding": "40dcd5e65c717f513fac35922d71295c29a29d13ffcb04fdaca9916f073e52dd",
+          "derived": {
+            "name": "Weighted Vest Incline Bench Dip",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "shoulders",
+                "triceps"
+              ],
+              "secondary": [
+                "abs",
+                "chest",
+                "traps"
+              ]
+            },
+            "implement": "Weight Vest",
+            "accessories": [
+              "Adjustable Bench"
+            ],
+            "selectableLoad": {
+              "minKg": 1.0,
+              "maxKg": 20.0,
+              "selectableCount": 20,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "dip",
+            "laterality": "bilateral",
+            "setupCue": "Grip the high edge of the adjustable bench with hands shoulder width, step feet forward and lift hips off the floor.",
+            "support": "bench",
+            "patterns": [
+              "vertical_press"
+            ],
+            "jointAction": "Elbow extension with shoulder extension and slight scapular depression.",
+            "planes": [
+              "sagittal"
+            ],
+            "preparation": "floor",
+            "bench": "incline",
+            "executionCue": "Lower the hips straight down by bending the elbows to right angles, then press through the hands back to locked arms.",
+            "progression": [
+              "range_of_motion",
+              "leverage",
+              "reps"
+            ],
+            "commonMistake": "Tucking the hips back under the bench or dropping too deep with collapsed shoulders.",
+            "stabilizers": [
+              "abs",
+              "shoulders",
+              "triceps"
+            ],
+            "demands": [
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "focus"
+          ],
+          "review": "independent_pass",
+          "revision": "7e21c36797fbea1384fdbb6d512e17f44a1dbf54152a36e62ac81387249ac577",
+          "requiredCapabilities": {
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468": [
+              "ADJUSTABLE_BENCH",
+              "BENCH",
+              "FLAT_BENCH",
+              "INCLINE_BENCH"
+            ],
+            "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
+          }
+        }
+      },
+      "reasons": [
+        "Executeable, but 'the high edge of the adjustable bench' is material ambiguity and the primary label FRONT_DELTOIDS is wrong — bench dips load triceps and anterior deltoid minimally; pectoralis major (lower/ sternal) is the standard second label. (repair failed: Invalid qualitative planning field: setupCue)"
+      ]
+    },
+    {
+      "definition": {
+        "name": "Dumbbell Rear Lunge From Deficit",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_GLUTEAL",
+          "FRONT_QUADRICEPS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_ADDUCTORS",
+          "BACK_CALVES",
+          "BACK_HAMSTRING",
+          "FRONT_ABS",
+          "FRONT_OBLIQUES"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "92b43514-2fb4-557b-a964-6782a050476a",
+        "planningProfile": {
+          "version": 1,
+          "binding": "f48687c64ee2b5b8786991c327ae154299b500e9572a664ce3c1f1bd21d2ca14",
+          "derived": {
+            "name": "Dumbbell Rear Lunge From Deficit",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "glutes",
+                "quads"
+              ],
+              "secondary": [
+                "abs",
+                "adductors",
+                "calves",
+                "hamstrings",
+                "obliques"
+              ]
+            },
+            "implement": "Dumbbell Pair",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 5.0,
+              "maxKg": 50.0,
+              "selectableCount": 54,
+              "accounting": "pair_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "Lunge",
+            "laterality": "alternating",
+            "setupCue": "Stand tall holding a dumbbell in each hand at the sides, arms straight, feet hip width, with the rear foot set back onto a low plate to reach the deficit.",
+            "support": "unsupported",
+            "patterns": [
+              "lunge"
+            ],
+            "jointAction": "Front knee and hip extension returning to stance, with rear hip extension assisting recovery.",
+            "planes": [
+              "sagittal"
+            ],
+            "executionCue": "Step the rear foot back and reach the toes deep into the deficit, rear heel lifting, drive through the front foot to return to standing.",
+            "progression": [
+              "load",
+              "reps",
+              "range_of_motion"
+            ],
+            "focus": [
+              "quads",
+              "glutes"
+            ],
+            "commonMistake": "Front heel lifts off the floor and the torso pitches forward, shifting the load to the toes and back.",
+            "stabilizers": [
+              "abs",
+              "calves",
+              "glutes",
+              "obliques"
+            ],
+            "demands": [
+              "balance",
+              "grip"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "preparation"
+          ],
+          "review": "independent_pass",
+          "revision": "ede2ac71af9b0c065c10b091ba55f88a60d7cb9bcee255a8c331118e8323b956",
+          "requiredCapabilities": {
+            "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c": []
+          }
+        }
+      },
+      "reasons": [
+        "Setup says to stand with the rear foot set back onto a plate, but only a dumbbell pair is listed — no plate/step for the deficit; also the start position (both feet planted, step back into the deficit) is ambiguous."
+      ]
+    },
+    {
+      "definition": {
+        "name": "Weighted Vest Side Plank From Bench",
+        "exerciseType": "COUNTDOWN",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_ABS",
+          "FRONT_OBLIQUES"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_ADDUCTORS",
+          "BACK_DELTOIDS",
+          "BACK_GLUTEAL"
+        ],
+        "exerciseCategory": null,
+        "id": "5b28e78f-171d-5331-8487-e987ecd41c13",
+        "planningProfile": {
+          "version": 1,
+          "binding": "745acacb42f402cf2084c253e1795cc1dfdc43bab005a76ebdab99b5d51cb844",
+          "derived": {
+            "name": "Weighted Vest Side Plank From Bench",
+            "type": "COUNTDOWN",
+            "muscles": {
+              "primary": [
+                "abs",
+                "obliques"
+              ],
+              "secondary": [
+                "adductors",
+                "glutes",
+                "shoulders"
+              ]
+            },
+            "implement": "Weight Vest",
+            "accessories": [
+              "Adjustable Bench"
+            ],
+            "selectableLoad": {
+              "minKg": 1.0,
+              "maxKg": 20.0,
+              "selectableCount": 20,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "side_plank",
+            "laterality": "unilateral",
+            "setupCue": "Set the bench flat and low, place the forearm on the pad with the elbow under the shoulder, and stack the feet on the floor in line.",
+            "support": "bench",
+            "patterns": [
+              "isometric"
+            ],
+            "jointAction": "Isometric lateral trunk flexion with hip abduction stabilization.",
+            "planes": [
+              "frontal"
+            ],
+            "preparation": "floor",
+            "bench": "flat",
+            "executionCue": "Lift the hips to a straight line from head to feet and hold, keeping the top hip high, ribs braced, and the chest open.",
+            "progression": [
+              "duration",
+              "range_of_motion",
+              "leverage"
+            ],
+            "commonMistake": "Dropping the bottom hip or rolling the chest toward the floor while holding.",
+            "stabilizers": [
+              "abs",
+              "adductors",
+              "glutes",
+              "obliques"
+            ],
+            "demands": [
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "focus"
+          ],
+          "review": "independent_pass",
+          "revision": "23b2972630c8d45c0dc89eae19b524a48ecd5c22d1801d08f8b368243e8479c2",
+          "requiredCapabilities": {
+            "e3f0e0ee-3433-4435-bed9-c926e23a8468": [
+              "ADJUSTABLE_BENCH",
+              "BENCH",
+              "FLAT_BENCH",
+              "INCLINE_BENCH"
+            ],
+            "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
+          }
+        }
+      },
+      "reasons": [
+        "Side plank from a bench with only the forearm on the pad is not clearly feasible: a flat bench at typical height puts the feet far below the pad, so the setup needs the bench placed against something or a different support point clarified."
+      ]
+    },
+    {
+      "definition": {
+        "name": "Standing Dumbbell Tibialis Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "FRONT_TIBIALIS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_CALVES"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "97074656-8e03-59c7-ba5b-b705557e9183",
+        "planningProfile": {
+          "version": 1,
+          "binding": "435863295d2bbebddcb8e344339860c948e33222a921d5d9556346c35019d204",
+          "derived": {
+            "name": "Standing Dumbbell Tibialis Raise",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "tibialis"
+              ],
+              "secondary": [
+                "calves"
+              ]
+            },
+            "implement": "Dumbbell",
+            "accessories": [],
+            "selectableLoad": {
+              "minKg": 2.5,
+              "maxKg": 25.0,
+              "selectableCount": 54,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "tibialis_raise",
+            "laterality": "bilateral",
+            "setupCue": "Stand tall with heels forward and feet flat, then rest a dumbbell upright on top of the toes/bridge of the foot, held steady with one hand",
+            "support": "standing_supported",
+            "patterns": [
+              "isolation"
+            ],
+            "jointAction": "Ankle dorsiflexion lifting the load over the forefoot, with controlled plantarflexion back",
+            "planes": [
+              "sagittal"
+            ],
+            "executionCue": "Lift the toes and dumbbell toward the shins as high as possible, keeping the heel planted, then lower slowly back to the floor",
+            "progression": [
+              "load",
+              "range_of_motion"
+            ],
+            "focus": [
+              "tibialis"
+            ],
+            "commonMistake": "Cheating by rocking the body backward or bouncing the heels off the floor",
+            "stabilizers": [
+              "abs",
+              "calves",
+              "tibialis"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "demands",
+            "preparation"
+          ],
+          "review": "independent_pass",
+          "revision": "c66704ee1343988a669878bbb9c90fb61cd5d4ae2c331edf3b3dccd3880a3e81",
+          "requiredCapabilities": {
+            "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
+          }
+        }
+      },
+      "reasons": [
+        "Load placement is unclear/impractical: balancing a dumbbell upright on the top of the foot while holding it with one hand is an unstable, barely loadable setup — a fixed sideline cable or pad-stacked weight would be needed, otherwise resistance is negligible."
+      ]
+    },
+    {
+      "definition": {
+        "name": "Spin Bike Standing Climb Lift",
+        "exerciseType": "COUNTUP",
+        "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "muscleGroups": [
+          "BACK_GLUTEAL",
+          "BACK_HAMSTRING"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_QUADRICEPS",
+          "BACK_CALVES",
+          "FRONT_ABS"
+        ],
+        "exerciseCategory": null,
+        "id": "462441a3-cb3c-598b-bb5a-87923668a101",
+        "planningProfile": {
+          "version": 1,
+          "binding": "6fcc0af276bda66472254d4e794f33707944ed6a7913a83e5b79940c87cf3859",
+          "derived": {
+            "name": "Spin Bike Standing Climb Lift",
+            "type": "COUNTUP",
+            "muscles": {
+              "primary": [
+                "glutes",
+                "hamstrings"
+              ],
+              "secondary": [
+                "abs",
+                "calves",
+                "quads"
+              ]
+            },
+            "implement": "Spin Bike",
+            "accessories": [],
+            "selectableLoad": null
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "Standing Cycling",
+            "laterality": "alternating",
+            "setupCue": "Raise bars to upright position, feet in pedals with straps snug, stand with slight forward lean and hips over saddle.",
+            "support": "machine",
+            "patterns": [
+              "locomotion"
+            ],
+            "jointAction": "Hip extension lifting the body off the saddle with coordinated knee extension and plantarflexion.",
+            "planes": [
+              "sagittal"
+            ],
+            "preparation": "seated",
+            "executionCue": "Drive through the rising pedal to lift hips sharply out of saddle, keep pedal stroke continuous, ease back down softly.",
+            "progression": [
+              "duration",
+              "distance",
+              "leverage"
+            ],
+            "commonMistake": "Rocking the torso violently or letting the driven leg lock out while pulling up.",
+            "stabilizers": [
+              "abs",
+              "calves",
+              "glutes",
+              "obliques"
+            ],
+            "demands": [
+              "balance"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "focus"
+          ],
+          "review": "independent_pass",
+          "revision": "a396fb44037d8e2aa5f11245afdec53c300eea13a20728c72f620637ab4e7b92",
+          "requiredCapabilities": {
+            "567028fe-e672-41af-bc6d-bb1fc3089d10": [
+              "CARDIO_STATIONARY"
+            ]
+          }
+        }
+      },
+      "reasons": [
+        "Both are standing spin-bike climbs on the same equipment; the 'lift' variant emphasizes rising sharply out of the saddle with a forward lean versus a steady standing climb, a borderline distinction in technique emphasis rather than a clearly separate movement."
+      ]
+    },
+    {
+      "definition": {
+        "name": "Weighted Vest Single-Arm Ring Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "muscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_TRAPEZIUS",
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_FOREARM",
+          "FRONT_ABS",
+          "FRONT_BICEPS",
+          "FRONT_OBLIQUES"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "id": "003e6d36-e028-55df-9b36-e4743042bc23",
+        "planningProfile": {
+          "version": 1,
+          "binding": "c9d6c764307e8559b1930eb1bd888bb8d985281ed55699979a5c5e1f5a85ab5a",
+          "derived": {
+            "name": "Weighted Vest Single-Arm Ring Row",
+            "type": "WEIGHT",
+            "muscles": {
+              "primary": [
+                "back",
+                "shoulders",
+                "traps"
+              ],
+              "secondary": [
+                "abs",
+                "biceps",
+                "forearms",
+                "obliques"
+              ]
+            },
+            "implement": "Weight Vest",
+            "accessories": [
+              "Rings"
+            ],
+            "selectableLoad": {
+              "minKg": 1.0,
+              "maxKg": 20.0,
+              "selectableCount": 20,
+              "accounting": "equipment_total"
+            }
+          },
+          "sourced": {},
+          "inferred": {
+            "family": "inverted_row",
+            "laterality": "unilateral",
+            "setupCue": "Set one ring at hip height, grip it with one hand, feet staggered forward, and lean back with a straight angled body and heel contact.",
+            "support": "suspended",
+            "patterns": [
+              "row"
+            ],
+            "jointAction": "Unilateral elbow flexion with shoulder extension and anti-rotation trunk hold.",
+            "planes": [
+              "sagittal",
+              "transverse"
+            ],
+            "preparation": "elevated",
+            "executionCue": "Pull chest to the ring driving elbow past ribs, resist trunk twist, then extend the arm back to a straight angled line without lowering the hips.",
+            "progression": [
+              "leverage",
+              "range_of_motion",
+              "reps"
+            ],
+            "commonMistake": "Twisting the hips and letting the shoulder shrug instead of bracing the trunk square.",
+            "stabilizers": [
+              "abs",
+              "glutes",
+              "obliques",
+              "traps"
+            ],
+            "demands": [
+              "grip",
+              "unsupported_trunk"
+            ]
+          },
+          "unresolved": [
+            "bench",
+            "focus"
+          ],
+          "review": "independent_pass",
+          "revision": "4d1c85e2fd3a782fb16f5f58026757cd7e766629db96a514572592d7fdfbd639",
+          "requiredCapabilities": {
+            "860fedac-30a1-40fa-bfff-269484fa246b": [
+              "GYMNASTIC_RINGS"
+            ],
+            "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
+          }
+        }
+      },
+      "reasons": [
+        "Both are loaded ring horizontal pulls; the single-arm row is unilateral with staggered feet while the inverted row is bilateral overhand from a straight-body hang — close but borderline overlap in the pull pattern."
+      ]
+    }
+  ],
+  "published": [
+    "Barbell Pin Press",
+    "Barbell Floor Press",
+    "Barbell Standing Pin Overhead Press",
+    "Barbell Landmine Rotation",
+    "Barbell Landmine Squat",
+    "Barbell Rollout",
+    "Barbell Overhead Carry",
+    "Barbell Hang Power Clean",
+    "Barbell Hang Snatch",
+    "Barbell Zercher Squat",
+    "Barbell Overhead Squat",
+    "Barbell Split Jerk",
+    "Barbell Hanging Power Shrug",
+    "Barbell Seated French Press",
+    "Dumbbell Farmer Carry",
+    "Dumbbell Floor Triceps Press",
+    "Dumbbell Overhead Triceps Press Out",
+    "Weighted Vest Nordic Hamstring Curl",
+    "Weighted Vest Ab Wheel Rollout",
+    "Weighted Vest L-Sit on Rings",
+    "Weighted Vest Ring Dip",
+    "Weighted Vest Inverted Row on Rings",
+    "Weighted Vest Ring Face Pull",
+    "Weighted Vest Bulgarian Split Squat",
+    "Weighted Vest Step-Up",
+    "Weighted Vest Inverted Row Under Bar",
+    "Weighted Vest Ring Support Hold",
+    "Weighted Vest Hook-Lying Chin-Up",
+    "Weighted Vest Rack-Assisted Squat",
+    "Single-Arm Dumbbell Overhead Side Bend",
+    "Dumbbell Suitcase Carry with Lateral Step",
+    "Roman Chair Dumbbell Back Extension",
+    "Half-Kneeling Dumbbell Hip Thrust",
+    "Dumbbell Hip Airplane",
+    "Dumbbell Lateral Squat",
+    "Dumbbell Clamshell Hip Abduction",
+    "Standing Spin Bike Climbing",
+    "Spin Bike Seated Single-Leg Pedal",
+    "Barbell Rear Delt Row",
+    "Single-Arm Dumbbell Zercher Squat",
+    "Ring Isometric Support Hold"
+  ],
+  "unresolved": [
+    "Barbell Back Rack Lunge",
+    "Barbell Hip Thrust",
+    "Barbell Landmine Press",
+    "Barbell Rollout From Standing",
+    "Barbell Seated Overhead Triceps Extension",
+    "Barbell Step-Up",
+    "Dumbbell Flat Sowg Reverse Lunge",
+    "Dumbbell Hollow Floor Press",
+    "Dumbbell Rear Lunge From Deficit",
+    "Dumbbell Side-Lying Hip Abduction",
+    "Spin Bike Standing Climb Lift",
+    "Standing Dumbbell Tibialis Raise",
+    "V-Sit on Parallettes",
+    "Weighted Vest Bench Dip",
+    "Weighted Vest Incline Bench Dip",
+    "Weighted Vest Incline Push-Up",
+    "Weighted Vest Side Plank From Bench",
+    "Weighted Vest Single-Arm Ring Row"
+  ]
+}

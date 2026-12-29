@@ -1,0 +1,16 @@
+{
+  "seconds": 61.175,
+  "requests": 27,
+  "prompts": {
+    "You are a helpful assistant. Respond with valid ": 1,
+    "Generate novel, conventional, gym-practical exer": 7,
+    "You are an independent, blind reviewer of exerci": 10,
+    "Repair ONLY the flagged issue(s) for each exerci": 3,
+    "Compare each pair of exercises (candidate vs pee": 6
+  },
+  "statuses": {
+    "200": 27
+  },
+  "model": "deepseek-v4.1-flash",
+  "provider": "https://opencode.ai/zen/go/v1"
+}
