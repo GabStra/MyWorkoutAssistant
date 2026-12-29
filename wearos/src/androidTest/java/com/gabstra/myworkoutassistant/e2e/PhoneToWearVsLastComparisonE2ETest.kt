@@ -10,6 +10,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.lifecycle.ViewModelProvider
+import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.e2e.driver.WearWorkoutDriver
 import com.gabstra.myworkoutassistant.e2e.fixtures.CrossDeviceSyncWorkoutStoreFixture
@@ -51,6 +52,13 @@ class PhoneToWearVsLastComparisonE2ETest : WearBaseE2ETest() {
         flowHelper.completeComplexWorkoutWithDeterministicModifications()
         workoutDriver.waitForWorkoutCompletion(timeoutMs = 30_000)
 
+        val next = workoutDriver.findWithScrollFallback(
+            selector = By.text(context.getString(R.string.page_nav_cd_next)),
+            initialWaitMs = 10_000,
+            directions = listOf(Direction.DOWN, Direction.UP)
+        )
+        requireNotNull(next) { "Missing Next action on the workout recap." }.click()
+
         val complexARow = workoutDriver.findWithScrollFallback(
             selector = By.text("Complex A"),
             initialWaitMs = 4_000,
@@ -62,7 +70,14 @@ class PhoneToWearVsLastComparisonE2ETest : WearBaseE2ETest() {
             exerciseId = CrossDeviceSyncWorkoutStoreFixture.EXERCISE_A_ID,
             syncedSnapshot = syncedSnapshotForExerciseA
         )
-        val expectedStatus = expectedVsLast.name
+        val expectedStatus = context.getString(
+            when (expectedVsLast) {
+                Ternary.ABOVE -> R.string.components_trend_above
+                Ternary.EQUAL -> R.string.components_trend_equal
+                Ternary.BELOW -> R.string.components_trend_below
+                Ternary.MIXED -> R.string.components_trend_mixed
+            }
+        )
         val detectedStatus = readLastStatusForRow(complexARow)
         require(detectedStatus == expectedStatus) {
             "Expected VS LAST to be $expectedStatus, detected=${detectedStatus ?: "NONE"}"
@@ -98,11 +113,12 @@ class PhoneToWearVsLastComparisonE2ETest : WearBaseE2ETest() {
     }
 
     private fun readLastStatusForRow(labelNode: UiObject2): String? {
+        val prefix = context.getString(R.string.page_progression_last) + ":"
         var container: UiObject2? = labelNode
         repeat(4) {
-            val status = container?.findObject(By.descStartsWith("LAST:"))
+            val status = container?.findObject(By.descStartsWith(prefix))
                 ?.contentDescription
-                ?.substringAfter("LAST:")
+                ?.removePrefix(prefix)
             if (!status.isNullOrBlank()) return status
             container = container?.parent
         }
