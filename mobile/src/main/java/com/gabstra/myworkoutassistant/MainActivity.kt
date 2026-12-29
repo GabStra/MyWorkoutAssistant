@@ -1681,7 +1681,7 @@ fun MyWorkoutAssistantNavHost(
                                         exerciseMovements = backup.ExerciseMovements.orEmpty(),
                                     )
                                 }
-                                restoreSelectedSnapshot(context, snapshot, staged)
+                                restoreSelectedSnapshot(context, snapshot, staged, replaceAllProfiles = full)
                                 if (!full) applyInsightsSettingsFromBackup(snapshot.profiles.single().backup, context)
                                 !full
                             } finally {

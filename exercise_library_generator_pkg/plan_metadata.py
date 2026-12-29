@@ -280,14 +280,15 @@ def supported_demands(proposal, plan):
 
 
 def coalesce_protocols(rows, report):
-    """Collapse only fully specified identical machine cycles. Preserve the timer choices."""
+    """Collapse continuous machine cycles that differ only in effort/cadence/resistance/timer."""
+    _EFFORT_FIELDS = ("effort", "cadence", "resistance", "prescription")
     seen = {}
     for row in rows:
         plan = row['planningProfile'].get('movementPlan', {})
-        if (plan.get('contact') == 'pedals' and plan.get('prescription') == 'continuous'
-                and all(plan.get(k) not in (None, 'unspecified') for k in ('effort', 'cadence', 'resistance'))):
+        if plan.get('contact') == 'pedals' and plan.get('prescription') == 'continuous':
+            mechanics = {k: v for k, v in plan.items() if k not in _EFFORT_FIELDS}
             key = (row['equipmentId'], tuple(sorted(row['requiredAccessoryEquipmentIds'])),
-                   json.dumps(plan, sort_keys=True))
+                   json.dumps(mechanics, sort_keys=True))
             prior = seen.setdefault(key, row)
             if prior is not row:
                 report.setdefault('equivalentProtocols', []).append(dict(

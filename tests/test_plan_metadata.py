@@ -154,7 +154,7 @@ def test_load_start_and_suspended_limbs_are_not_standing_support(position, role,
         compile_intent(intent, options)
 
 
-def test_protocol_identity_requires_all_effort_fields_and_separates_variants():
+def test_protocol_identity_ignores_effort_and_preserves_posture_variants():
     from exercise_library_generator_pkg.plan_metadata import coalesce_protocols
 
     def cycle(key, tracking='COUNTUP', **extra):
@@ -166,8 +166,8 @@ def test_protocol_identity_requires_all_effort_fields_and_separates_variants():
     report = {}
     rows = [cycle('a'), cycle('b', 'COUNTDOWN'), cycle('c', effort='easy'),
             cycle('d', position='standing'), cycle('e', effort='unspecified'), cycle('f', effort='unspecified')]
-    assert list(coalesce_protocols(rows, report)) == rows[:1] + rows[2:]
-    assert report['equivalentProtocols'] == [dict(retained='a', alternate='b', name='b', tracking='COUNTDOWN')]
+    assert list(coalesce_protocols(rows, report)) == [rows[0], rows[3]]
+    assert [entry['alternate'] for entry in report['equivalentProtocols']] == ['b', 'c', 'e', 'f']
 
 
 def test_force_and_accessory_belong_to_the_correct_object():

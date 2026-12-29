@@ -38,16 +38,18 @@ Formatting rules for setupCue and executionCue: single line, strictly under 150 
 Never add unlisted equipment or change the core movement. Return every supplied id exactly once."""
 
 DEDUP_PROMPT = """Compare each pair of exercises (candidate vs peer) strictly by their physical movement and setup.
-Preserve meaningful differences in primary equipment, load configuration (e.g. single dumbbell vs pair), body support (e.g. standing vs seated vs incline bench), movement path, grip orientation, tracking type, and laterality (unilateral vs bilateral).
+Preserve meaningful differences in primary equipment, load configuration (e.g. single dumbbell vs pair), body support (e.g. standing vs seated vs incline bench), movement path, grip orientation, and laterality (unilateral vs bilateral).
+Do NOT treat effort, intensity, pace, zone, cadence, resistance level, tempo, recovery/sprint/interval/threshold/steady-state/endurance framing, or timer direction (COUNTUP vs COUNTDOWN) as distinct exercises — those belong in the workout prescription, not the exercise library.
 Verdicts:
-- "duplicate": Effectively the same movement and setup (alias or trivial wording difference).
+- "duplicate": Effectively the same movement and setup (alias, wording difference, or effort/intensity/protocol variant).
 - "uncertain": Borderline overlap where the distinction is ambiguous.
-- "distinct": Meaningfully different exercise.
+- "distinct": Meaningfully different physical movement or setup.
 Return every supplied pair id exactly once."""
 
 GENERATE_PROMPT = """Generate novel, conventional, gym-practical exercise definitions for the supplied equipment scope.
 Requirements:
 - Propose ONLY genuinely distinct, practical exercises that are NOT already covered by existingExercises.
+- Do NOT differentiate exercises by effort, intensity, pace, zone, cadence, resistance level, tempo, or protocol (e.g. no separate recovery, sprint, interval, tempo, threshold, steady-state, endurance, or high-cadence versions of the same movement) — effort belongs in workout programming, not the library.
 - Every exercise must be safely executable using ONLY the scope's primary equipment (if any) and optional listed accessories, respecting their declared capabilities.
 - Do NOT invent awkward, impractical, or clearance-blocked setups (e.g. barbell shrugs seated on an incline bench, barbell squats with bar held in front of thighs, unloaded hanging knee-flexion holds, or two-hand holds on a single cable handle).
 - Write clear, complete setupCue and executionCue specifying start posture, grip/load placement, active movement path, and controlled return.
@@ -540,10 +542,17 @@ def generate_direct_library(
                 raw_items.extend(part)
 
     # Stage 2: Deterministic validation & canonical dedup (0 LLM calls).
+    def _token_setup_key(row: dict[str, Any]) -> tuple[tuple[str, ...], Any, Any, Any]:
+        label, primary, supports = selection_key(row, items)
+        tracking = row.get("exerciseType")
+        mode = "TIMED" if tracking in ("COUNTUP", "COUNTDOWN") else tracking
+        return tuple(sorted(label.split())), primary, supports, mode
+
     deterministic_rejected: list[str] = []
     valid_rows: list[dict[str, Any]] = []
     seen_ids = {r["id"] for r in existing}
     seen_setups = {selection_key(r, items) for r in existing}
+    seen_token_setups = {_token_setup_key(r) for r in existing}
     for primary_id, raw in raw_items:
         try:
             row = _build_definition(raw, primary_id, equipment, items)
@@ -551,7 +560,8 @@ def generate_direct_library(
             deterministic_rejected.append(f"{raw.get('name', '?')}: {exc}")
             continue
         setup_key = selection_key(row, items)
-        if row["id"] in seen_ids or setup_key in seen_setups:
+        token_key = _token_setup_key(row)
+        if row["id"] in seen_ids or setup_key in seen_setups or token_key in seen_token_setups:
             deterministic_rejected.append(f"{row['name']}: duplicate setup")
             continue
         gaps = physical_requirements.issues(row, equipment)
@@ -564,6 +574,7 @@ def generate_direct_library(
             continue
         seen_ids.add(row["id"])
         seen_setups.add(setup_key)
+        seen_token_setups.add(token_key)
         valid_rows.append(row)
 
     if max_definitions and len(valid_rows) > max_definitions:

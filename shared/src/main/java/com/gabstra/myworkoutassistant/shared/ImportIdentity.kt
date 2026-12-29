@@ -44,6 +44,13 @@ private fun definitionKey(name: String, single: Boolean): String {
     return if (single) key.replace(Regex("""\bsingle dumbbell\b"""), "dumbbell") else key
 }
 
+private fun definitionTokenKey(name: String, single: Boolean): String =
+    definitionKey(name, single)
+        .split(' ')
+        .filter { it.isNotEmpty() }
+        .sorted()
+        .joinToString(" ")
+
 private fun ExerciseDefinition.sameSetup(other: ExerciseDefinition): Boolean =
     exerciseType == other.exerciseType && equipmentId == other.equipmentId &&
         bodyWeightPercentage == other.bodyWeightPercentage &&
@@ -54,14 +61,20 @@ private fun ExerciseDefinition.sameSetup(other: ExerciseDefinition): Boolean =
 fun WorkoutStore.importDefinitionBindings(incoming: List<ExerciseDefinition>): Map<UUID, ExerciseDefinition> {
     val singles = equipments.filterIsInstance<Dumbbell>().mapTo(mutableSetOf()) { it.id }
     fun key(d: ExerciseDefinition) = definitionKey(d.name, d.equipmentId in singles)
+    fun tokenKey(d: ExerciseDefinition) = definitionTokenKey(d.name, d.equipmentId in singles)
     val byKey = exerciseDefinitions.groupBy(::key)
+    val byTokenKey = exerciseDefinitions.groupBy(::tokenKey)
     val byId = exerciseDefinitions.associateBy { it.id }
     return buildMap {
         for (d in incoming) {
             val exact = byId[d.id]
-            val candidates = if (exact != null) listOf(exact) else byKey[key(d)].orEmpty()
+            val candidates = if (exact != null) {
+                listOf(exact)
+            } else {
+                byKey[key(d)].orEmpty().ifEmpty { byTokenKey[tokenKey(d)].orEmpty() }
+            }
             val matches = candidates.filter { local ->
-                local.sameSetup(d) && (exact == null || key(local) == key(d))
+                local.sameSetup(d) && (exact == null || key(local) == key(d) || tokenKey(local) == tokenKey(d))
             }
             val match = matches.singleOrNull() ?: continue
             put(d.id, match)

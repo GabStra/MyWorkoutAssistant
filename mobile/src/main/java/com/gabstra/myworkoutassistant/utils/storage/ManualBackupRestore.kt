@@ -82,7 +82,12 @@ internal suspend fun replaceProfileSnapshot(db: AppDatabase, backup: AppBackup, 
     }
 }
 
-internal suspend fun restoreSelectedSnapshot(context: Context, snapshot: FullBackup, staged: File) {
+internal suspend fun restoreSelectedSnapshot(
+    context: Context,
+    snapshot: FullBackup,
+    staged: File,
+    replaceAllProfiles: Boolean = false,
+) {
     val ids = snapshot.profiles.map { it.profileId }.toSet()
     require(ids.isNotEmpty() && ids.size == snapshot.profiles.size &&
         ids.all { it.matches(Regex("[a-zA-Z0-9_-]+")) }) { "Invalid or duplicate backup profiles." }
@@ -106,7 +111,13 @@ internal suspend fun restoreSelectedSnapshot(context: Context, snapshot: FullBac
         Triple(profile, store, db)
     }
     withContext(Dispatchers.IO + NonCancellable) {
-        restoreFullBackupPayloads(context, snapshot, staged, replaceExisting = true)
+        restoreFullBackupPayloads(
+            context,
+            snapshot,
+            staged,
+            replaceExisting = true,
+            pruneUnlistedRecordings = replaceAllProfiles,
+        )
         repository.saveSharedContent(shared)
         for ((profile, store, db) in profiles) {
             if (!Profiles.ensureProfile(context, profile.profileId, profile.profileName)) {
@@ -116,7 +127,15 @@ internal suspend fun restoreSelectedSnapshot(context: Context, snapshot: FullBac
             WorkoutStoreRepository(Profiles.directory(context, profile.profileId), context.filesDir)
                 .savePersonalSettings(store)
         }
-        snapshot.activeProfileId?.let { Profiles.setActiveProfile(context, it) }
+        val targetActiveId = snapshot.activeProfileId ?: snapshot.profiles.first().profileId
+        if (replaceAllProfiles || snapshot.activeProfileId != null) {
+            Profiles.setActiveProfile(context, targetActiveId)
+        }
+        if (replaceAllProfiles) {
+            Profiles.profiles(context)
+                .filterNot { it.id in ids }
+                .forEach { stale -> Profiles.delete(context, stale.id) }
+        }
         restoreFullBackupSettings(context, snapshot.settings)
     }
 }

@@ -143,21 +143,38 @@ fun restoreFullBackupPayloads(
     fullBackup: FullBackup,
     stagedFiles: File,
     replaceExisting: Boolean = false,
+    pruneUnlistedRecordings: Boolean = false,
 ) {
     validateMotionCaptureRestore(context.filesDir, stagedFiles, replaceExisting)
     val stagedMovements = stageExerciseMovementBackups(fullBackup.exerciseMovements)
     val root = File(context.filesDir, MOTION_CAPTURE_ROOT).canonicalFile.toPath()
+    val stagedTargets = hashSetOf<java.nio.file.Path>()
     // All parsing, decompression, validation and conflict checks finish before the first
     // live write. Only a confirmed snapshot may replace a recording at the same path.
     stagedMovements.forEach { (ref, json) -> ExerciseMovementStorage.writeMovementJson(context, ref, json) }
     stagedFiles.walkTopDown().onFail { _, error -> throw error }.filter { it.isFile }.forEach { file ->
         val target = File(context.filesDir, file.relativeTo(stagedFiles).path).canonicalFile
         require(target.toPath().startsWith(root))
+        stagedTargets.add(target.toPath())
         if (replaceExisting && target.exists()) {
             java.nio.file.Files.move(file.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
         } else if (!target.exists()) {
             target.parentFile?.mkdirs()
             java.nio.file.Files.move(file.toPath(), target.toPath())
+        }
+    }
+    if (replaceExisting && pruneUnlistedRecordings) {
+        val rootDir = root.toFile()
+        if (rootDir.exists()) {
+            rootDir.walkBottomUp().forEach { existing ->
+                val path = existing.canonicalFile.toPath()
+                if (path == root) return@forEach
+                if (existing.isFile && path !in stagedTargets) {
+                    existing.delete()
+                } else if (existing.isDirectory && existing.list().isNullOrEmpty()) {
+                    existing.delete()
+                }
+            }
         }
     }
 }
