@@ -133,9 +133,15 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
         for _, w in sorted((row for row in scored if not row[0].blocking), key=lambda row: -row[0].score):
             yield w
 
+    kept: str | None = None
     try:
-        return search_sources(candidates, exercise_key, client, windows,
-                              lambda s, w: edge.review_frames(video(s), w), budget, excluded=excluded,
-                              prefer=prefer, contract=contract)
+        outcome = search_sources(candidates, exercise_key, client, windows,
+                                 lambda s, w: edge.review_frames(video(s), w), budget, excluded=excluded,
+                                 prefer=prefer, contract=contract)
+        kept = outcome.source.video_id if getattr(outcome, "source", None) is not None else None
+        return outcome
     finally:
+        for vid, path in paths.items():
+            if vid != kept:
+                path.unlink(missing_ok=True)
         ahead.shutdown(wait=False, cancel_futures=True)

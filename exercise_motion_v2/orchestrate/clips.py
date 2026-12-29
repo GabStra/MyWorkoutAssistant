@@ -173,7 +173,7 @@ def _bind_contract(entry: dict) -> None:
     kinds = equipment_kinds(entry["equipment"])
     if "DUMBBELL" in kinds and two_handed:
         entry["acting_side"] = "both"  # the approved definition's grip, not a choice per run
-    elif "DUMBBELL" in kinds and entry.get("acting_side") not in ("left", "right"):
+    elif "DUMBBELL" in kinds and entry.get("acting_side") not in ("left", "right", "auto"):
         raise ValueError("a single dumbbell requires an acting side")
 
 

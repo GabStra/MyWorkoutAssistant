@@ -17,7 +17,7 @@ from pathlib import Path
 from .. import resources
 from ..discovery import definition
 from ..discovery.contract import critique
-from ..discovery.llama_server import chat, serving
+from ..discovery.llama_server import chat, default_url, serving
 from ..discovery.model import ClientError
 from ..discovery.reply import extract_json
 from .policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
@@ -136,7 +136,7 @@ def register_parser(subparsers) -> None:
     draft.add_argument("--plan", type=Path, required=True)
     draft.add_argument("--exercise", required=True, help="plan exercise id, name or slug")
     draft.add_argument("--out-dir", type=Path, required=True)
-    draft.add_argument("--llama-url", default="http://127.0.0.1:8090")
+    draft.add_argument("--llama-url", default=default_url())
     draft.add_argument("--replace", action="store_true")
     show = actions.add_parser("show")
     show.add_argument("--review", type=Path, required=True)

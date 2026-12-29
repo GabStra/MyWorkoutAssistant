@@ -34,7 +34,7 @@ import threading
 import time
 from pathlib import Path
 
-from ..discovery.llama_server import serving
+from ..discovery.llama_server import default_url, serving
 from ..discovery.definition import slug as definition_slug
 from ..discovery.model import ClientError
 from .. import resources
@@ -62,6 +62,7 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--video-map", type=Path,
                         help='JSON {exercise name: path | [paths] | {"video", "start", "end", "staticCamera"}}')
     parser.add_argument("--discover", action="store_true", help="search and download for exercises without a video")
+    parser.add_argument("--candidates", type=int, help="accepted sources to reconstruct and rank per exercise")
     parser.add_argument("--accessory-map", type=Path, help="JSON {accessory id: geometry kind}")
     parser.add_argument("--acting-side-map", type=Path, help="JSON {exercise name: left|right}")
     parser.add_argument("--only", action="append", default=[], help="limit to these exercise names, ids or slugs")
@@ -72,7 +73,7 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--jobs", type=int, default=resources.batch_jobs()[1],
                         help="exercises fitting on the CPU at once")
     add_review_arguments(parser)
-    parser.add_argument("--llama-url", default="http://127.0.0.1:8090")
+    parser.add_argument("--llama-url", default=default_url())
     parser.add_argument("--replace-movements", action="store_true", help="overwrite existing movement references")
     parser.add_argument("--report-dir", type=Path, help="write the workout_motion_generation progress files here")
     parser.add_argument("--run-id", default="", help="runId of the progress files")
@@ -159,8 +160,8 @@ def preflight(definition: dict, contract: dict | None, a, maps: dict) -> tuple[s
         return "unsupported", "equipment " + ", ".join(kinds), []
     arguments = [f"--accessory-kind={key}={value}" for key, value in accessories.items()]
     if "DUMBBELL" in kinds and contract.get("handRelationship") != "rigid_pair":
-        side = maps["side"].get(name)
-        if side not in ("left", "right"):
+        side = maps["side"].get(name) or "auto"
+        if side not in ("left", "right", "auto"):
             return "needs_input", "acting side", []
         arguments.append(f"--acting-side={side}")
     source = maps["video"].get(name)
@@ -241,6 +242,7 @@ def _arguments(definition: dict, data: bytes, arguments: list[str], a) -> list[s
     contract = folder / "contract.json"
     contract.write_bytes(data)
     return ["generate", "--exercise-key", key, "--name", definition["name"], "--contract", str(contract), *arguments,
+            *(["--candidates", str(a.candidates)] if getattr(a, "candidates", None) else []),
             "--out-dir", str(folder), "--llama-url", a.llama_url, "--three-module", str(a.three_module),
             *(["--accept-no-visual-review"] if a.accept_no_visual_review else [])]
 
@@ -373,11 +375,11 @@ def _write(path: Path, document: dict) -> None:
 
 
 def _preparation_groups(queue: list, jobs: int) -> list[tuple[int, list]]:
-    """(workers, items) sharing one reconstruction model set; discovery loads its own detector, so runs alone."""
+    """(workers, items) sharing one reconstruction model set; discovery workers overlap downloads and LLM calls."""
     groups: dict[tuple, list] = {}
     for item in queue:
         groups.setdefault(("--static-camera" in item[2], "--video" not in item[2]), []).append(item)
-    return [(1 if discovering else max(1, jobs), items) for (_, discovering), items in sorted(groups.items())]
+    return [(max(1, jobs), items) for (_, _), items in sorted(groups.items())]
 
 
 def planned_loads(plan: dict) -> dict[str, list[str]]:

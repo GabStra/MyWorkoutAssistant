@@ -22,7 +22,7 @@ from typing import Sequence
 import numpy as np
 
 from ..discovery import edge, equipment, movement
-from ..discovery.llama_server import LlamaCppClient
+from ..discovery.llama_server import LlamaCppClient, default_url
 from ..discovery.model import ClientError, ModelClient, Window
 from ..discovery.reply import extract_json
 from ..track2d import clean, median_step, torso_jumped, torso_segment
@@ -179,13 +179,13 @@ def schema(stage: str) -> dict:
                            "reason": {"type": "string", "maxLength": REASON_LIMIT}}}
 
 
-def vision_client(stage: str, base_url: str = "http://127.0.0.1:8090") -> LlamaCppClient:
+def vision_client(stage: str, base_url: str | None = None) -> LlamaCppClient:
     """A client constrained to one stage's verdict schema."""
     shape = schema(stage)
     if stage == "output":  # the model answers only the criterion that is not measured
         shape["required"] = ["exerciseRecognizable", "reason"]
         shape["properties"] = {"exerciseRecognizable": {"type": "boolean"}, "reason": shape["properties"]["reason"]}
-    return LlamaCppClient(shape, base_url)
+    return LlamaCppClient(shape, base_url or default_url())
 
 
 def parse_verdict(stage: str, text: str) -> tuple[dict[str, bool], str] | None:

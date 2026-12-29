@@ -806,6 +806,30 @@ def drawn_bike(M, f, rod, still):
                 poses=still(centre))
 
 
+def drawn_ab_wheel(M, Q, rod):
+    """an ab wheel centred horizontally between the hands and resting on the floor each frame."""
+    radius, half_w, handle_half = .09, .025, .16
+    parts = [rod([-handle_half, 0, 0], [handle_half, 0, 0], .016, 'grip'),
+             rod([-half_w, 0, 0], [half_w, 0, 0], radius, 'weight')]
+    poses, up, last_across = [], np.array([0., 1., 0.]), np.array([1., 0., 0.])
+    for q in Q:
+        M.d.qpos[:] = q
+        mujoco.mj_kinematics(M.m, M.d)
+        lh = M.joint_world(M.d, 'left_hand')
+        rh = M.joint_world(M.d, 'right_hand')
+        mid = (lh + rh) / 2
+        across = np.array([rh[0] - lh[0], 0., rh[2] - lh[2]])
+        norm = float(np.linalg.norm(across))
+        across = across / norm if norm > 1e-4 else last_across
+        last_across = across
+        ahead = np.cross(across, up)
+        quat = Rot.from_matrix(np.column_stack([across, up, ahead])).as_quat()
+        y = (M.floor_y if M.floor_y is not None else float(mid[1]) - radius) + radius
+        poses.append(dict(translation=[float(mid[0]), float(y), float(mid[2])],
+                          quaternionXYZW=quat.tolist()))
+    return dict(kind='RACK', contacts={}, parts=parts, poses=poses)
+
+
 def drawn_equipment(M, Q):
     """what the renderer must draw so that it matches the physics, in the simulation's world frame: strap and
     pulley anchors by side, pads, fixed bars, and each carriage where the simulation had it."""
@@ -880,6 +904,8 @@ def drawn_equipment(M, Q):
         rails = [rod(mid + across * s * half[0] + under * .2 - axis * .5, mid + across * s * half[0] + under * .2 + axis * .6, .025)
                  for s in (-1, 1)]
         fixed.append(dict(kind='RACK', contacts={}, parts=rails, poses=still((0, 0, 0))))
+    if any(o.get('kind') == 'WHEEL' for o in M.spec.get('objects', ())):
+        fixed.append(drawn_ab_wheel(M, Q, rod))
     return dict(anchors=anchors, pads=pads, fixed=fixed + anchored)
 def pads_of(M):
     """the supports the body really rested on: (centre of the top face, quaternion xyzw, half sizes) each."""

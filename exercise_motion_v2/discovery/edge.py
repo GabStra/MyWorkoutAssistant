@@ -122,20 +122,24 @@ def frames_at(path: Path, times_s: Sequence[float], width: int = policy.MAX_FRAM
 
 
 _POSE_MODELS: dict = {}  # one model per (weights, card): many exercises measure their videos at once
+_POSE_LOCK = threading.RLock()
 
 
 def _pose_model(path: str):
     card = resources.current_card()
-    if (path, card) not in _POSE_MODELS:
-        from ultralytics import YOLO
-        _POSE_MODELS[path, card] = YOLO(local_weights(path))
-    model, device = _POSE_MODELS[path, card], resources.torch_device(card)
+    with _POSE_LOCK:
+        if (path, card) not in _POSE_MODELS:
+            from ultralytics import YOLO
+            _POSE_MODELS[path, card] = YOLO(local_weights(path))
+        model = _POSE_MODELS[path, card]
+    device = resources.torch_device(card)
     return functools.partial(model, verbose=False, **({} if device is None else {"device": device}))
 
 
 def _release_pose_models(card: int) -> None:
-    for key in [key for key in list(_POSE_MODELS) if key[1] == card]:
-        _POSE_MODELS.pop(key, None)
+    with _POSE_LOCK:
+        for key in [key for key in list(_POSE_MODELS) if key[1] == card]:
+            _POSE_MODELS.pop(key, None)
 
 
 resources.on_release("detector_windows", _release_pose_models)
@@ -157,6 +161,10 @@ class PoseDetector:
         if not len(frames):
             raise ClientError("empty pose window")
         images = list(frames[..., ::-1])  # ultralytics expects BGR arrays
-        results = resources.run_on_card("detector", lambda: _pose_model(self.model_path)(images), resources.DETECT_MIB)
+        def _infer():
+            with _POSE_LOCK:
+                return _pose_model(self.model_path)(images)
+
+        results = resources.run_on_card("detector", _infer, resources.DETECT_MIB)
         return [[k for k in r.keypoints.data.cpu().numpy()] for r in results], w, h
 

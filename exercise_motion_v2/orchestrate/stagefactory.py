@@ -389,7 +389,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             aligned = replace(aligned, joints=joints, observed_joints=None, hold=True, observed_contact={
                 **(aligned.observed_contact or {}), **forearm_contacts(joints, names)})
         side = clip.acting_side
-        if "DUMBBELL" in clip.equipment and side in ("left", "right"):
+        if "DUMBBELL" in clip.equipment and side in ("left", "right", "auto"):
             side = working_side(aligned.joints, aligned.joint_names, side)
         return replace(aligned, equipment=clip.equipment, acting_side=side, visibility=visibility(clip),
                        straight_legs=straight_legs(clip, aligned), unseen_lateral=side_on(clip),

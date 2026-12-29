@@ -87,6 +87,8 @@ def working_side(joints, names, declared: str) -> str:
     """
     figure = _Figure([{"joints": dict(zip(names, row))} for row in joints])
     moved = {side: figure.region("upper_limb", side) for side in SIDES}
+    if declared not in SIDES:
+        return max(SIDES, key=lambda side: moved[side])
     other = "left" if declared == "right" else "right"
     return other if moved[other] - moved[declared] > MOVES_DEG else declared
 

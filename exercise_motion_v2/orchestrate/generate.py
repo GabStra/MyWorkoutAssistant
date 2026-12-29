@@ -26,7 +26,7 @@ from pathlib import Path
 from .. import resources
 from . import offload
 from ..discovery import movement
-from ..discovery.llama_server import LlamaCppClient, serving
+from ..discovery.llama_server import LlamaCppClient, default_url, serving
 from ..discovery.reply import reply_schema
 from ..discovery.model import Budget, ClientError, Window
 from ..hold import stable_span
@@ -200,7 +200,7 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--name", help="exercise name used for search (default: the key)")
     parser.add_argument("--contract", required=True, type=Path, help="approved return-to-start definition")
     parser.add_argument("--accessory-kind", action="append", default=[], metavar="ID=KIND")
-    parser.add_argument("--acting-side", choices=("left", "right"))
+    parser.add_argument("--acting-side", choices=("left", "right", "auto"))
     parser.add_argument("--load-kg", type=float, help="planned weight held (default: assumed and reported)")
     parser.add_argument("--bar-kg", type=float, help="planned empty bar weight")
     parser.add_argument("--video", type=Path, nargs="+",
@@ -209,7 +209,7 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--end-s", type=float, default=0.0, help="<= start means the whole video")
     parser.add_argument("--candidates", type=int, default=3, help="accepted sources to reconstruct and rank")
     parser.add_argument("--discovery-budget-s", type=float)
-    parser.add_argument("--llama-url", default="http://127.0.0.1:8090")
+    parser.add_argument("--llama-url", default=default_url())
     parser.add_argument("--pose-model", default="vitpose-h-multi-coco",
                         help="2D joint detector; a YOLO pose file replaces ViTPose-H")
     parser.add_argument("--bridge-dir", type=Path, default=REPOSITORY / BRIDGE_PACKAGE)

@@ -66,7 +66,7 @@ def _body(prompt: str, images: Sequence[bytes], schema: dict | None, name: str) 
     shape = ({"type": "json_schema", "json_schema": {"name": name, "schema": schema}} if schema
              else {"type": "json_object"})
     return {"messages": [{"role": "user", "content": content}], "temperature": 0, "top_p": 1, "top_k": 1,
-            "response_format": shape}
+            "reasoning_effort": "none", "reasoning_budget": 0, "response_format": shape}
 
 
 def _served(url: str) -> list | None:
@@ -109,11 +109,31 @@ def cached_chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float
     return reply
 
 
+BASALT_BIN = Path(os.environ.get("MWA_BASALT_BIN") or Path.home() / ".local/bin/basalt-serve")
+BASALT_MODEL = Path(os.environ.get("MWA_BASALT_MODEL") or Path.home() / ".local/share/basalt-ada/models/Qwen4-35B-A3B-NVFP4.basalt")
+BASALT_URL = "http://127.0.0.1:8095"
+LLAMA_URL = "http://127.0.0.1:8090"
+
+
+def basalt_available() -> bool:
+    return BASALT_BIN.is_file() and BASALT_MODEL.is_file()
+
+
+def default_url() -> str:
+    """Default vision/LLM endpoint: basalt-serve overlap (Qwen4-35B-A3B-NVFP4) when installed, else llama-server."""
+    return BASALT_URL if basalt_available() else LLAMA_URL
+
+
+def _is_basalt_url(url: str) -> bool:
+    parsed = urlparse(url)
+    return parsed.port == 8095 and parsed.hostname in ("127.0.0.1", "localhost") and basalt_available()
+
+
 class LlamaCppClient:
     """``chat`` bound to one server and one reply schema."""
 
-    def __init__(self, schema: dict, base_url: str = "http://127.0.0.1:8090"):
-        self.schema, self.url = schema, base_url
+    def __init__(self, schema: dict, base_url: str | None = None):
+        self.schema, self.url = schema, base_url or default_url()
 
     def at(self, url: str) -> "LlamaCppClient":
         return self if url == self.url else LlamaCppClient(self.schema, url)
@@ -279,10 +299,11 @@ def _start(url: str, port: int, log: Path, card: int | None = None) -> subproces
     environment = {**os.environ, "CUDA_DEVICE_ORDER": "PCI_BUS_ID"}
     environment.pop("CUDA_VISIBLE_DEVICES", None)  # the callers pin themselves to one card; the server uses both
     log.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [str(BASALT_BIN), "overlap"] if _is_basalt_url(url) else command(port, card)
     with open(log, "ab") as stream:
         # An owner that is killed runs no cleanup: the kernel stops its server, which would keep the card full.
         watched = [setpriv, "--pdeathsig", "TERM", "--"] if (setpriv := shutil.which("setpriv")) else []
-        process = subprocess.Popen(watched + command(port, card), cwd=REPOSITORY, stdout=stream, stderr=subprocess.STDOUT,
+        process = subprocess.Popen(watched + cmd, cwd=REPOSITORY, stdout=stream, stderr=subprocess.STDOUT,
                                    env=environment, start_new_session=True)
     atexit.register(_stop, process)
     deadline = time.monotonic() + LOAD_TIMEOUT_S

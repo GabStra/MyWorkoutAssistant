@@ -23,7 +23,7 @@ GRIP_INSET = .02  # m: the grip point lies this far inward of the wrist-hand lin
 # Contact time constant of the body points, in time steps. MuJoCo's floor is two; at it the contacts of a lying body
 # ring and throw it off the bench (the skull crusher fell or stood by a centimetre of pad or five frames of source).
 CONTACT_STEPS = 4
-FIXTURES = ('BAR', 'GUIDE', 'RESTRAINT', 'CRANK', 'SEAT')
+FIXTURES = ('BAR', 'GUIDE', 'RESTRAINT', 'CRANK', 'SEAT', 'WHEEL')
 CRANK_KG, CRANK_INERTIA = 3.0, .8  # cranks with the flywheel's inertia as it is felt through the gearing (assumed)
 ANCHORED, ANCHOR_UP, ANCHOR_RADIUS = '_anchor', .04, .035  # an anchor pad bears this far above the ankle joint
 VEST_KG = 10.0  # weight vest without a planned load: half the plan's 0-20 kg range
@@ -573,6 +573,8 @@ class Model:
         RESTRAINT: a pad that holds from above (loaded on its downward face only)."""
         for k, o in enumerate(objects):
             name = f"{o['kind'].lower()}{k}"
+            if o['kind'] == 'WHEEL':
+                continue
             if o['kind'] in ('RESTRAINT', 'SEAT'):
                 g = ET.Element('geom', name=name, type='box', pos=vec(o['pos']), size=vec(o['half']), quat='1 0 0 0',
                                contype='2' if o['kind'] == 'RESTRAINT' else '1', conaffinity='0')

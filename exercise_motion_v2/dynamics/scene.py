@@ -312,6 +312,8 @@ def room_fixtures(equipment, joints, names, floor):
         floor = hanging_floor(joints, names)
     if 'ANKLE_ANCHOR' in equipment:
         fixed.append(dict(kind='RESTRAINT', joints=['left_ankle', 'right_ankle'], contacts={}, parts=[], poses=[]))
+    if 'AB_WHEEL' in equipment:
+        fixed.append(dict(kind='WHEEL', contacts={}, parts=[], poses=[]))
     if 'BIKE' in equipment:  # a saddle under the pelvis, a handlebar in the hands, a crank under the feet
         fixed.append(dict(kind='SEAT', contacts={}, parts=[], poses=[]))
         fixed.append(dict(kind='BAR', contacts=dict(left_hand=[], right_hand=[]), parts=[], poses=[]))

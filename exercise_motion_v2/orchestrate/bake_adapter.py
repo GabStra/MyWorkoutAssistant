@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Sequence
 
 from ..discovery import edge
-from ..discovery.llama_server import serving
+from ..discovery.llama_server import default_url, serving
 from .generate import (REVIEW_SKIPPED, add_review_arguments, close_backends, prepare, record_gap,
                        register_parser as register_generate, review_winner)
 from .legacy import run_legacy
@@ -322,7 +322,7 @@ def register_parser(subparsers) -> None:
     parser = subparsers.add_parser("bake-and-rank", help="v2 bake-and-rank with legacy fallback")
     parser.add_argument("--engine", choices=("legacy", "v2"), default=None)
     parser.add_argument("--v2-backend", help="module:factory for video_path candidates")
-    parser.add_argument("--llama-url", default="http://127.0.0.1:8090")
+    parser.add_argument("--llama-url", default=default_url())
     parser.add_argument("--cycles", type=int, default=2, help="also try the top repetition windows")
     add_review_arguments(parser)
 

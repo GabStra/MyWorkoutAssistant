@@ -13,11 +13,11 @@ HELD_KINDS = {"BARBELL": "BARBELL", "PLATELOADEDCABLE": "CABLE", "CABLE": "CABLE
 FREE_WEIGHTS = ("DUMBBELLS", "DUMBBELL")
 # Worn mass and supports fixed to the room. They take no hand-held geometry; physics builds them from the body.
 WORN = ("WEIGHTVEST",)
-FIXED = ("PULLUP_BAR", "ANKLE_ANCHOR", "BIKE")
+FIXED = ("PULLUP_BAR", "ANKLE_ANCHOR", "BIKE", "AB_WHEEL")
 # Words naming a generic accessory's geometry. An accessory matching none stays unmapped.
 ACCESSORY_WORDS = (("bench", "BENCH"), ("rack", "RACK"), ("ring", "RINGS"), ("pull-up", "PULLUP_BAR"),
                    ("pull up", "PULLUP_BAR"), ("chin", "PULLUP_BAR"), ("nordic", "ANKLE_ANCHOR"),
-                   ("ankle anchor", "ANKLE_ANCHOR"))
+                   ("ankle anchor", "ANKLE_ANCHOR"), ("ab wheel", "AB_WHEEL"), ("core roller", "AB_WHEEL"))
 
 
 def square_to_axis(direction) -> np.ndarray:
