@@ -1,0 +1,129 @@
+:root { color-scheme: dark; --bg:#111; --card:#1d1d1f; --text:#eee; --dim:#999; --line:#333; --accent:#ff8a3d; }
+* { box-sizing: border-box; }
+html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* The bottom padding is always there, so the rest bar never covers the last controls. */
+body { margin:0 auto; padding: env(safe-area-inset-top) 12px 96px; background:var(--bg); color:var(--text);
+  font:16px/1.4 system-ui, sans-serif; max-width:1040px; }
+h1 { font-size:1.3rem; } h2 { font-size:1.05rem; margin:0 0 4px; }
+a { color:var(--accent); }
+.warn { color:var(--accent); font-weight:600; }
+.card { background:var(--card); border-radius:12px; padding:12px; margin:12px 0; min-width:0; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap:12px; align-items:start; margin:12px 0; }
+.grid .card { margin:0; }
+a.button, .item { display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 12px; border-radius:8px;
+  background:#333; color:var(--text); font-weight:600; text-decoration:none; }
+a.button.primary { background:var(--accent); color:#000; }
+.item { width:100%; justify-content:flex-start; margin-top:8px; padding-block:8px; white-space:normal; text-align:left; }
+.back { display:inline-flex; align-items:center; min-height:44px; margin-top:8px; padding:0 12px; border-radius:8px; background:#333; color:var(--text); text-decoration:none; font-weight:600; }
+.wide { display:block; width:100%; margin:12px 0; min-height:56px; }
+button:disabled { opacity:.4; }
+.exercise { margin-top:12px; } .exercise:first-child { margin-top:0; }
+.exercise .button { display:inline-flex; margin-top:6px; }
+.line { padding:4px 0; overflow-wrap:anywhere; }
+/* The run screen keeps its main button in one place from set to set. */
+.stage { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:8px; min-height:260px; text-align:center; overflow-wrap:anywhere; }
+.values { display:grid; grid-template-columns:repeat(2, minmax(0, 140px)); gap:8px; justify-content:center; width:100%; }
+.values input { text-align:center; font-size:1.4rem; height:56px; }
+.values .unit { display:block; }
+.timer { font-size:3.5rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.screen-run, .screen-workout .wide { max-width:480px; margin-inline:auto; }
+.screen-run .row { justify-content:center; }
+.movement { max-width:720px; margin:0 auto; }
+.movement canvas { display:block; width:100%; height:min(62vh, 560px); background:var(--card); border-radius:12px; touch-action:none; cursor:grab; }
+.movement input { padding:0; border:0; background:transparent; accent-color:var(--accent); }
+.views { justify-content:center; }
+.play { min-width:80px; }
+.dim { color:var(--dim); font-size:.85rem; }
+/* Room for two lines, so a longer plate instruction doesn't push the sets down. */
+.plates { min-height:2.8em; font-variant-numeric:tabular-nums; }
+input { width:100%; min-width:0; height:44px; padding:0 10px; border-radius:8px; border:1px solid var(--line); background:#000; color:var(--text); font:inherit; }
+/* One weight and height for every state: pressing a button must not resize it. */
+button { min-height:44px; padding:0 12px; border-radius:8px; border:0; background:#333; color:var(--text); font:inherit; font-weight:600;
+  white-space:nowrap; touch-action:manipulation; }
+button.primary, button[aria-pressed=true] { background:var(--accent); color:#000; }
+.reading { height:4.2em; overflow:hidden; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.8rem; height:45vh; overflow:auto; }
+.row { display:flex; flex-wrap:wrap; gap:8px; }
+
+.unit, .step { display:none; color:var(--dim); font-size:.75rem; }
+.field input { display:block; }
+
+/* One spacing scale everywhere: 12px between blocks, 8px inside them. Containers space their
+   children with gap, so children carry no outer margins of their own. */
+#view { display:flex; flex-direction:column; gap:12px; }
+#view > *, .grid > *, .card > *, .movement > *, .exercise > *, .stage > * { margin-block:0; }
+.back { align-self:flex-start; }
+.wide { flex:none; }
+.card { display:flex; flex-direction:column; gap:8px; }
+.card > .item { margin-top:0; }
+.exercise { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+.exercise + .exercise { padding-top:8px; border-top:1px solid var(--line); }
+.movement { display:flex; flex-direction:column; gap:12px; width:100%; }
+.status:empty { display:none; }
+input[type=file] { display:none; }
+
+/* Watch-sized screens. Round ones clip the corners, so keep content well inside. */
+/* Samsung Browser on a watch lays pages out at twice the screen width and shrinks them to half
+   size. Zooming back gives real sizes. */
+@media (max-device-width:300px) and (min-width:301px) { html { zoom:2; } }
+
+@media (max-width:300px), (max-device-width:300px) {
+  /* Fixed lengths, not vw/vh: zoom would double those. */
+  body { padding:32px 20px 77px; font-size:14px; text-align:center; }
+  .card { padding:8px; }
+  .values { gap:8px; }
+  #view { gap:8px; }
+  .back { align-self:center; }
+  .values { grid-template-columns:minmax(0,1fr); }
+  .stage { min-height:0; }
+  .timer { font-size:2.4rem; }
+  .movement canvas { height:180px; }
+  .wide { min-height:48px; }
+  /* A round screen shows little at once: what is being lifted comes first and the main button follows it,
+     in the normal layout so nothing is ever covered. */
+  .screen-run { padding-top:0; }
+  .screen-run .stage { display:contents; }
+  .screen-run .stage > * { order:4; margin:0; }
+  .screen-run .stage h2 { order:1; font-size:1rem; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .screen-run .stage > .values, .screen-run .stage > .timer, .screen-run .stage > .row, .screen-run .stage > .choices { order:2; }
+  .screen-run > .wide { order:3; flex:none; }
+  .screen-run > .row, .screen-run > .back { order:5; }
+  .screen-run > .back { align-self:center; }
+  .screen-run > .dim, .screen-run > h1 { display:none; }
+  .screen-run .field { position:relative; }
+  .screen-run .unit { position:absolute; top:1px; left:48px; right:48px; font-size:10px; pointer-events:none; }
+  .screen-run .field input { padding-top:10px; height:44px; min-height:0; box-sizing:border-box; font-size:1.25rem; line-height:1; }
+  .screen-run .step { height:44px; min-height:0; }
+  body:has(.screen-run) { padding-top:16px; }
+  .field { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:8px; }
+  .step { display:block; padding:0; color:var(--text); font-size:1.4rem; }
+  h1 { font-size:1.05rem; margin:0; }
+  p { margin:6px 0; }
+  .unit { display:block; grid-column:1 / -1; }
+  input { text-align:center; padding:0 4px; }
+  .row { justify-content:center; }
+  pre { height:100px; }
+}
+
+.live { display: grid; gap: 8px; justify-items: center; }
+.sensors { min-height: 1.5em; font-size: 1.2rem; }
+.sensors.alert { color: #ff6b6b; font-weight: bold; }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 1.5em; gap: 8px; align-items: center; width: 100%; min-height: 44px;
+  padding: 4px 10px; border-radius: 8px; text-align: left; white-space: normal; }
+div.set-row { min-height: 0; padding: 2px 0; }
+.set-label { color: var(--dim); font-weight: 400; }
+.set-amount { text-align: right; font-variant-numeric: tabular-nums; }
+.set-state { text-align: right; color: var(--accent); }
+.set-row.skipped { grid-template-columns: minmax(0, 1fr) auto auto; }
+.set-row.skipped .set-amount { text-decoration: line-through; color: var(--dim); }
+.set-row.skipped .set-state { color: var(--dim); font-weight: 400; font-size: .85rem; }
+button.set-row.now { outline: 2px solid var(--accent); outline-offset: -2px; }
+.choices { display: grid; grid-template-columns: repeat(3, minmax(0, 72px)); gap: 8px; justify-content: center; width: 100%; }
+.check { display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 44px; }
+.check input { width: 24px; height: 24px; flex: none; accent-color: var(--accent); }
+
+@media (max-width:300px), (max-device-width:300px) {
+  .set-row, .set-row.skipped { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; }
+  .set-label { grid-column: 1 / -1; font-size: .75rem; text-align: left; }
+  .set-amount { text-align: left; }
+}

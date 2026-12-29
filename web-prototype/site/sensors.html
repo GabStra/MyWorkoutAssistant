@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sensor test</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Sensor test</h1>
+<p class="dim">Start some sensors, lock the screen for 30 seconds, unlock, then read the log. <a href="./">Back to workout</a></p>
+<div class="row">
+  <button id="hr">Heart rate strap</button>
+  <button id="power">Power meter</button>
+  <button id="motion">Motion</button>
+  <button id="gps">GPS</button>
+  <button id="wake">Keep screen on</button>
+</div>
+<section class="card" id="values"></section>
+<section class="card">
+  <div class="row"><button id="copy">Copy log</button></div>
+  <pre id="log"></pre>
+</section>
+<script type="module" src="sensors.js"></script>
+</body>
+</html>

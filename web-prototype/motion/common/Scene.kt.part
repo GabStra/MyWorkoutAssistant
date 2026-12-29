@@ -1,0 +1,43 @@
+
+internal class SceneMesh(val vertices: FloatArray, val colors: FloatArray, val indices: IntArray)
+private fun ShadedMeshData.scene() = SceneMesh(poseVertices, colors, indices)
+
+/** One movement, assembled the way WearSkeletonFilamentRenderer assembles it. */
+internal class MovementScene(json: String, private val disc: Boolean) {
+    private val skeleton = parseWearSkeleton(json)
+    private val palette = createSkeletonPalette(Orange)
+    val frameCount = skeleton.frames.size
+    val fps = skeleton.fps
+    val loop = skeleton.loopable
+    val yaw = skeleton.display.viewYawDegrees ?: -28f
+    val pitch = skeleton.display.viewPitchDegrees ?: 18f
+    private val framing = skeleton.toStableRenderedSceneCameraFrame(palette, pitch, disc)
+    // The app turns a movement only sideways. The preset views also tilt, and each tilt needs its own fit.
+    private val framings = hashMapOf(pitch to framing)
+    val keyLight = skeletonKeyLightDirection(yaw).let { floatArrayOf(it.x, it.y, it.z) }
+
+    fun body(cursor: Double): SceneMesh = skeleton.buildPose(
+        cursor.toInt().coerceIn(0, skeleton.frames.lastIndex), cursor, palette, framing.bounds,
+    ).scene()
+
+    /** Eye, target, orthographic left, right, bottom, top, far. */
+    fun camera(yawDegrees: Float, pitchDegrees: Float, aspect: Double, round: Boolean): FloatArray {
+        val fit = framings.getOrPut(pitchDegrees) { skeleton.toStableRenderedSceneCameraFrame(palette, pitchDegrees, disc) }
+        val frame = SkeletonCameraFrame(
+            fit.bounds, fit.target, fit.orbitHorizontalRadius, fit.orbitVerticalHalfExtent,
+            yawDegrees, pitchDegrees, pitchDegrees,
+        )
+        val projection = frame.fixedProjection(aspect, if (round) RoundScreenWidthMargin else 1f)
+        return floatArrayOf(
+            frame.eye.x, frame.eye.y, frame.eye.z, frame.target.x, frame.target.y, frame.target.z,
+            projection.left.toFloat(), projection.right.toFloat(), projection.bottom.toFloat(), projection.top.toFloat(), frame.farPlane,
+        )
+    }
+
+    /** A disc on a watch, a grid elsewhere. */
+    fun floor(projectionHeight: Double, viewportHeight: Int): SceneMesh? {
+        val placement = framing.floor ?: return null
+        return (if (disc) buildFloorDiscMesh(placement, max(framing.orbitHorizontalRadius, MinFloorDiscRadius))
+        else buildMovementGridMesh(placement, Color(0xFF606060), gridLineHalfWidth(projectionHeight, viewportHeight))).scene()
+    }
+}
