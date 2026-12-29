@@ -20,16 +20,13 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -41,30 +38,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import java.util.UUID
 
-/** Use the largest value size that fits the available cue-constrained viewport. */
 @Composable
-internal fun rememberAdaptiveStrengthLayout(setId: UUID, hasCue: Boolean): Pair<ScrollState, Int> {
-    val scroll = rememberScrollState()
-    val initialLevel = if (LocalConfiguration.current.screenWidthDp <= 200) 1 else 0
-    var compactLevel by remember(setId, hasCue, initialLevel) { mutableIntStateOf(initialLevel) }
-    LaunchedEffect(scroll, setId, hasCue, initialLevel) {
-        var previousViewport = 0
-        snapshotFlow { scroll.viewportSize to scroll.maxValue }.collect { (viewport, overflow) ->
-            if (viewport > 0) {
-                if (previousViewport > 0 && viewport > previousViewport && compactLevel > initialLevel) {
-                    compactLevel = initialLevel
-                } else if (hasCue && overflow > 0 && compactLevel < 2) {
-                    compactLevel++
-                }
-                previousViewport = viewport
-            }
-        }
-    }
-    return scroll to compactLevel
+internal fun rememberAdaptiveStrengthLayout(): Pair<ScrollState, Int> {
+    val compactLevel = if (LocalConfiguration.current.screenWidthDp <= 200) 1 else 0
+    return rememberScrollState() to compactLevel
 }
 
 @Composable
@@ -87,15 +70,13 @@ internal fun setValueStyle(compactLevel: Int = 0): TextStyle {
 /** Center the measured stack, shrinking gaps before requiring scrolling on small watches. */
 internal class CenteredSetArrangement(
     private val maxGap: Dp,
-    // Raise the stack while there is spare height: the header sits closer to it than the heart rate.
-    private val lift: Dp = 0.dp,
 ) : Arrangement.Vertical {
     override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
         if (sizes.isEmpty()) return
         val spare = (totalSize - sizes.sum()).coerceAtLeast(0)
         val gapCount = sizes.size - 1
         val gap = minOf(maxGap.roundToPx(), spare / gapCount.coerceAtLeast(1))
-        var y = ((spare - gap * gapCount) / 2 - lift.roundToPx()).coerceAtLeast(0)
+        var y = (spare - gap * gapCount) / 2
         for (index in sizes.indices) {
             outPositions[index] = y
             y += sizes[index] + gap
@@ -103,23 +84,13 @@ internal class CenteredSetArrangement(
     }
 }
 
-internal val SetDetailArrangement = CenteredSetArrangement(maxGap = 6.dp)
+internal val SetDetailArrangement = CenteredSetArrangement(maxGap = 10.dp)
 
 /** Title, timer, calories and load/goal of a timed set, all separated by the same gap. */
-private val TimedSetArrangement = CenteredSetArrangement(maxGap = 10.dp, lift = 4.dp)
+private val TimedSetArrangement = CenteredSetArrangement(maxGap = 12.dp)
 
 /** Lines the exercise title may use; a timed set drops to one when its content does not fit. */
 internal val LocalSetTitleMaxLines = compositionLocalOf { Int.MAX_VALUE }
-
-// The cue lives outside the scroll mask, but follows the last row rather than the screen edge.
-internal val SetContentBottom = HorizontalAlignmentLine(::maxOf)
-
-internal fun Modifier.reportSetContentBottom() = layout { measurable, constraints ->
-    val child = measurable.measure(constraints)
-    layout(child.width, child.height, mapOf(SetContentBottom to child.height)) {
-        child.placeRelative(0, 0)
-    }
-}
 
 @Composable
 internal fun SetDetailContent(
@@ -146,8 +117,7 @@ internal fun SetDetailContent(
             val height = maxOf(constraints.minHeight, heights.sum())
             val positions = IntArray(rows.size)
             with(arrangement) { arrange(height, heights, positions) }
-            val bottom = if (rows.isEmpty()) 0 else positions.last() + heights.last()
-            layout(constraints.maxWidth, height, mapOf(SetContentBottom to bottom)) {
+            layout(constraints.maxWidth, height) {
                 rows.forEachIndexed { index, row ->
                     row.placeRelative((constraints.maxWidth - row.width) / 2, positions[index])
                 }
@@ -182,6 +152,7 @@ internal fun SetTimerRow(
             }
             SetValueSection(
                 label = stringResource(R.string.set_label_timer),
+                headerToValueSpacing = if (compact) 0.dp else SetValueHeaderToValueSpacing,
                 headerStyle = MaterialTheme.typography.bodyExtraSmall,
             ) { timer(fitted) }
         }
@@ -202,10 +173,15 @@ internal fun TimedSetContent(
 ) {
     val hasMetrics = load != null || goal != null
     val scroll = rememberScrollState()
+    // Keep the full exercise name if dropping the redundant kcal label frees enough space.
     var tight by remember(setId) { mutableStateOf(false) }
-    LaunchedEffect(scroll, setId) {
-        snapshotFlow { scroll.viewportSize > 0 && scroll.maxValue > 0 }.collect { overflows ->
-            if (overflows) tight = true
+    var singleLineTitle by remember(setId) { mutableStateOf(false) }
+    LaunchedEffect(scroll, setId, calories != null) {
+        snapshotFlow { scroll.viewportSize to scroll.maxValue }.collect { (viewport, overflow) ->
+            if (viewport > 0 && overflow > 0) {
+                if (tight || calories == null || hasMetrics) singleLineTitle = true
+                tight = true
+            }
         }
     }
     SetDetailContent(scroll = scroll, arrangement = TimedSetArrangement) { viewportHeight ->
@@ -214,7 +190,7 @@ internal fun TimedSetContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            CompositionLocalProvider(LocalSetTitleMaxLines provides if (tight) 1 else Int.MAX_VALUE) {
+            CompositionLocalProvider(LocalSetTitleMaxLines provides if (singleLineTitle) 1 else Int.MAX_VALUE) {
                 title()
             }
             if (!hasMetrics) extraInfo()
@@ -232,7 +208,7 @@ internal fun TimedSetContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                TimedSetDetails(load, goal, loadModifier)
+                TimedSetDetails(load, goal, loadModifier, inline = tight && compact)
                 extraInfo()
             }
         }
@@ -247,22 +223,36 @@ internal fun timerActionModifier(compact: Boolean): Modifier =
     else Modifier
 
 @Composable
-private fun TimedSetDetails(load: String?, goal: String?, loadModifier: Modifier) {
+private fun TimedSetDetails(load: String?, goal: String?, loadModifier: Modifier, inline: Boolean) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         if (load != null) {
-            TimedSetMetric(stringResource(R.string.set_label_load), load, loadModifier)
+            TimedSetMetric(stringResource(R.string.set_label_load), load, inline, loadModifier)
         }
         if (goal != null) {
-            TimedSetMetric(stringResource(R.string.set_label_goal), goal)
+            TimedSetMetric(stringResource(R.string.set_label_goal), goal, inline)
         }
     }
 }
 
 @Composable
-private fun TimedSetMetric(label: String, value: String, modifier: Modifier = Modifier) {
+private fun TimedSetMetric(label: String, value: String, inline: Boolean, modifier: Modifier = Modifier) {
+    val styledValue = wearMetricSuffixes(
+        value, "kg", "lb", "cal", if (value.contains("km")) "km" else "m",
+    )
+    if (inline) {
+        Row(
+            modifier = modifier,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyExtraSmall, color = MaterialTheme.colorScheme.workoutSecondaryContent)
+            TightNumericText(text = styledValue, style = MaterialTheme.typography.numeralMicro)
+        }
+        return
+    }
     SetValueSection(
         label = label,
         headerStyle = MaterialTheme.typography.bodyExtraSmall,
@@ -270,6 +260,6 @@ private fun TimedSetMetric(label: String, value: String, modifier: Modifier = Mo
         headerToValueSpacing = 1.dp,
     ) {
         // Leave room for unit descenders (e.g. kg) at the viewport's bottom edge.
-        TightNumericText(text = value, style = MaterialTheme.typography.numeralMicro)
+        TightNumericText(text = styledValue, style = MaterialTheme.typography.numeralMicro)
     }
 }

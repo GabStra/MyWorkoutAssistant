@@ -16,7 +16,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.layout.positionInRoot
@@ -53,7 +52,7 @@ class WearNoteLimitsVisualE2ETest {
         val cue = "Keep a steady 90 rpm pace."
         assertEquals(26, cue.length)
         composeRule.setContent { WorkoutPowerCueVisualScenario(showCue = true, cueText = cue) }
-        composeRule.onNodeWithTag("timed-cue-overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("workout-cue-banner").assertIsDisplayed()
         composeRule.waitForIdle()
         assertTrue(device.takeScreenshot(File(directory, "cue-26.png")))
     }
@@ -62,7 +61,7 @@ class WearNoteLimitsVisualE2ETest {
         val cue = "@@@@@@ @@@@@@ @@@@@@ @@@@@"
         assertEquals(26, cue.length)
         composeRule.setContent { WorkoutPowerCueVisualScenario(showCue = true, cueText = cue) }
-        composeRule.onNodeWithTag("timed-cue-overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("workout-cue-banner").assertIsDisplayed()
         composeRule.waitForIdle()
         assertTrue(device.takeScreenshot(File(directory, "cue-26-wide.png")))
     }
@@ -73,17 +72,14 @@ class WearNoteLimitsVisualE2ETest {
                 previewShortCue = cueText, timedElapsedMillis = if (type == ExercisePreviewSetType.TIMED_DURATION) 35_000 else null,
                 previewRunTracker = if (type == ExercisePreviewSetType.RUNNING) com.gabstra.myworkoutassistant.services.RunningTrackingState(running = true, elapsedTimeMillis = 300_000, distanceMeters = 1_000.0, locationAvailable = true) else null))
         }
-        composeRule.onNodeWithTag("timed-cue-overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("workout-cue-banner").assertIsDisplayed()
         composeRule.waitForIdle()
-        val lineCount = composeRule.onAllNodes(hasTestTag("cue-line"), useUnmergedTree = true).fetchSemanticsNodes().size
-        assertTrue("Cue has more than two lines: $lineCount", lineCount in 1..2)
-        val cue = composeRule.onNodeWithTag("timed-cue-overlay").fetchSemanticsNode().boundsInRoot
-        val hr = composeRule.onNodeWithText("140\u202fbpm").fetchSemanticsNode().boundsInRoot
-        assertTrue("Cue overlaps heart rate: $cue / $hr", cue.bottom <= hr.top)
-        if (type == ExercisePreviewSetType.TIMED_DURATION) {
-            val timer = composeRule.onNodeWithText("00:25").fetchSemanticsNode().boundsInRoot
-            assertTrue("Cue overlaps timer: $cue / $timer", cue.top >= timer.bottom)
-        }
+        val bannerLayouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithTag("workout-cue-banner")
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(bannerLayouts) }
+        assertTrue("Banner text clipped or missing", bannerLayouts.single().let {
+            it.layoutInput.text.text == cueText && !it.hasVisualOverflow
+        })
         if (type == ExercisePreviewSetType.RUNNING) {
             if (cueText == "Keep a steady 90 rpm pace.") {
                 val pieces = composeRule.onAllNodesWithText("rpm", substring = true).fetchSemanticsNodes()
@@ -100,7 +96,6 @@ class WearNoteLimitsVisualE2ETest {
             val pace = composeRule.onNodeWithText("08:03").fetchSemanticsNode().boundsInRoot
             assertTrue("Running metrics overlap elapsed time", distance.top >= elapsed.bottom && pace.top >= elapsed.bottom)
             assertTrue("Running goal overlaps metrics", goal.top >= distance.bottom && goal.top >= pace.bottom)
-            assertTrue("Cue overlaps running goal: $cue / $goal", cue.top >= goal.bottom)
         }
         if (type == ExercisePreviewSetType.WEIGHT || type == ExercisePreviewSetType.BODY_WEIGHT) {
             composeRule.onNodeWithText("TARGET REPS", substring = true).assertIsDisplayed()
@@ -110,12 +105,13 @@ class WearNoteLimitsVisualE2ETest {
             val targetCoordinates = targetNode.layoutInfo.coordinates!!
             val targetBottom = targetCoordinates.positionInRoot().y + targetCoordinates.size.height
             assertTrue("Rep target clipped by viewport: bottom=$targetBottom / $viewport", targetBottom <= viewport.bottom)
-            assertTrue("Cue overlaps rep target: $cue / $target", cue.top >= target.bottom)
             val load = composeRule.onAllNodesWithText(if (type == ExercisePreviewSetType.WEIGHT) "80" else "20")
                 .fetchSemanticsNodes().first { it.boundsInRoot.left in 0f..396f }.boundsInRoot
             assertTrue("Rep target overlaps load: $target / $load", target.top >= load.bottom)
         }
         assertTrue(device.takeScreenshot(File(directory, file)))
+        composeRule.mainClock.advanceTimeBy(5_100)
+        composeRule.onNodeWithTag("workout-cue-banner").assertDoesNotExist()
     }
 
     @Test fun weightCue() = captureExerciseCue(ExercisePreviewSetType.WEIGHT, "cue-weight.png")
@@ -157,7 +153,7 @@ class WearNoteLimitsVisualE2ETest {
             .first { it.boundsInRoot.left in 0f..device.displayWidth.toFloat() }.layoutInfo.coordinates.size.height
         val withoutCue = valueHeight()
         composeRule.runOnIdle { showCue.value = true }
-        composeRule.onNodeWithTag("timed-cue-overlay").assertIsDisplayed()
+        composeRule.onNodeWithTag("workout-cue-banner").assertIsDisplayed()
         composeRule.waitForIdle()
         assertTrue("Strength value shrank despite available space: $withoutCue vs ${valueHeight()}", valueHeight() >= withoutCue - 1)
     }
@@ -192,7 +188,7 @@ class WearNoteLimitsVisualE2ETest {
                 previewShortCue = "Keep a steady 90 rpm pace."))
         }
         composeRule.onNodeWithContentDescription("Start run").assertIsDisplayed()
-        composeRule.onNodeWithTag("timed-cue-overlay").assertDoesNotExist()
+        composeRule.onNodeWithTag("workout-cue-banner").assertDoesNotExist()
         composeRule.onNodeWithText("3.11").assertDoesNotExist()
         composeRule.waitForIdle()
         assertTrue(device.takeScreenshot(File(directory, "run-ready.png")))

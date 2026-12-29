@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.presentation.theme.asNumeral
@@ -57,7 +58,7 @@ fun ExerciseMetadataStrip(
     )
     val primaryColor = MaterialTheme.colorScheme.primary
     val surfaceContainerHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val secondaryTextColor = MaterialTheme.colorScheme.workoutSecondaryContent
     val clickableModifier = if (onTap != null) {
         modifier.clickable(onClick = onTap)
     } else {
@@ -83,7 +84,6 @@ fun ExerciseMetadataStrip(
                         label = exerciseLabelText,
                         value = it,
                         style = baseStyle,
-                        color = secondaryTextColor,
                     )
                 }
             }
@@ -125,7 +125,6 @@ fun ExerciseMetadataStrip(
                         label = "$resolvedSetLabelPrefix:",
                         value = it,
                         style = baseStyle,
-                        color = secondaryTextColor,
                     )
                 }
             }
@@ -136,7 +135,6 @@ fun ExerciseMetadataStrip(
                         label = targetLabelText,
                         value = it,
                         style = baseStyle,
-                        color = secondaryTextColor,
                         suffix = repsSuffix,
                     )
                 }

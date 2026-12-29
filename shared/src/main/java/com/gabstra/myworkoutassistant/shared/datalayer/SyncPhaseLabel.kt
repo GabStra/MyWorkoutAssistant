@@ -28,7 +28,8 @@ fun SyncPhase.transferPercent(progress: Float?): Int? {
     return (progress.coerceAtLeast(0f) * 100f).roundToInt().coerceAtMost(99)
 }
 
-fun syncProgressDetail(profile: String?, percent: Int?): String? = when {
+fun SyncPhase.syncProgressDetail(profile: String?, percent: Int?): String? = when {
+    this == SyncPhase.COMPLETED -> null
     percent == null -> profile
     profile.isNullOrBlank() -> "$percent%"
     else -> "$profile · $percent%"

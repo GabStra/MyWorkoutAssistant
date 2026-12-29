@@ -89,18 +89,16 @@ class WearExerciseScreenshotE2ETest {
                     if (scenario.calorieGoal != null) {
                         val goal = composeRule.onNodeWithText("350", substring = true).assertIsDisplayed()
                         assertTrue("Goal must follow timer", goal.fetchSemanticsNode().boundsInRoot.top >= timer.bottom)
-                        val cue = composeRule.onNodeWithTag("timed-cue-overlay").assertIsDisplayed()
-                            .fetchSemanticsNode().boundsInRoot
+                        composeRule.onNodeWithTag("workout-cue-banner").assertIsDisplayed()
                         val screen = viewport.fetchSemanticsNode().boundsInRoot
                         val title = composeRule.onNode(
                             hasText("Main Set") and hasAnyAncestor(hasTestTag("exercise-vertical-pager"))
                         ).fetchSemanticsNode().boundsInRoot
-                        val stackCenter = (title.top + cue.bottom) / 2f
-                        assertTrue("Set stack off center: $title / $cue / $screen",
+                        val stackCenter = (title.top + goal.fetchSemanticsNode().boundsInRoot.bottom) / 2f
+                        assertTrue("Set stack off center: $title / $goal / $screen",
                             abs(stackCenter - screen.center.y) <= screen.height * 0.015f)
-                        assertTrue("Cue overlaps the goal", cue.top >= goal.fetchSemanticsNode().boundsInRoot.bottom)
                         val hr = composeRule.onNodeWithText("152").fetchSemanticsNode().boundsInRoot
-                        assertTrue("Cue overlaps heart rate", cue.bottom <= hr.top)
+                        assertTrue("Goal overlaps heart rate", goal.fetchSemanticsNode().boundsInRoot.bottom <= hr.top)
                     }
                 }
                 val image = viewport.captureToImage().asAndroidBitmap()

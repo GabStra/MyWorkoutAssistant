@@ -457,7 +457,7 @@ fun SetTableRow(
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
                         ExerciseSetRowFadingCell(
-                            text = repCountFormatter(suffixColor = Color.Unspecified).format(viewModel.exercisesById[setState.exerciseId], weightSetData.actualReps),
+                            text = repCountFormatter().format(viewModel.exercisesById[setState.exerciseId], weightSetData.actualReps),
                             hideSetListRowText = hideSetListRowText,
                             style = itemStyle,
                             color = textColor,
@@ -498,7 +498,7 @@ fun SetTableRow(
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
                         ExerciseSetRowFadingCell(
-                            text = repCountFormatter(suffixColor = Color.Unspecified).format(viewModel.exercisesById[setState.exerciseId], bodyWeightSetData.actualReps),
+                            text = repCountFormatter().format(viewModel.exercisesById[setState.exerciseId], bodyWeightSetData.actualReps),
                             hideSetListRowText = hideSetListRowText,
                             style = itemStyle,
                             color = textColor,
@@ -662,7 +662,7 @@ internal fun exerciseRowInset(compact: Boolean) = if (compact) 16.dp else 20.dp
 
 @Composable
 internal fun exerciseRowLabels() = ExercisesPageRowLabels(
-    repCount = repCountFormatter(suffixColor = Color.Unspecified),
+    repCount = repCountFormatter(),
     tbd = stringResource(R.string.components_value_tbd),
     bodyWeightAbbrev = stringResource(R.string.set_body_weight_abbrev),
     calibrationWarmupLabel = stringResource(R.string.components_calibration_warmup_label),

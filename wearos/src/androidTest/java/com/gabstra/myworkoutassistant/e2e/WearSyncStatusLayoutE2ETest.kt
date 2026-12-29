@@ -26,8 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Regression for the gated multi-profile Wear sync capture: a long profile name was clipped by
- * the round screen edge on completion and ellipsized behind the status while processing.
+ * Profile details must fit the round screen during processing and disappear on completion.
  */
 @RunWith(AndroidJUnit4::class)
 class WearSyncStatusLayoutE2ETest {
@@ -42,7 +41,7 @@ class WearSyncStatusLayoutE2ETest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             MyWorkoutAssistantTheme {
-                WearSyncLoadingContent(SyncPhase.COMPLETED, 1f, label.value)
+                WearSyncLoadingContent(SyncPhase.PROCESSING, 1f, label.value)
             }
         }
         composeRule.mainClock.advanceTimeByFrame()
@@ -70,7 +69,7 @@ class WearSyncStatusLayoutE2ETest {
     }
 
     @Test
-    fun longProfileWrapsInsideRoundScreenForProcessingAndCompletion() {
+    fun longProfileWrapsDuringProcessingAndDisappearsOnCompletion() {
         val completed = mutableStateOf(false)
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
@@ -91,8 +90,7 @@ class WearSyncStatusLayoutE2ETest {
         composeRule.runOnIdle { completed.value = true }
         composeRule.mainClock.advanceTimeByFrame()
         assertTextFitsRoundScreen("Sync complete", maxLines = 1)
-        assertTextFitsRoundScreen(profileName, maxLines = 2)
-        assertStatusAboveProfile("Sync complete")
+        composeRule.onNodeWithText(profileName, useUnmergedTree = true).assertDoesNotExist()
     }
 
     private fun assertStatusAboveProfile(status: String) {

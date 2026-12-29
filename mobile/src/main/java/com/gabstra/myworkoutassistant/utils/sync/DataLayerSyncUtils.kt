@@ -267,7 +267,7 @@ object SyncHandshakeManager {
     ) {
         val waiter = pendingAcks.remove(transactionId) ?: return
         challenges.remove(transactionId)?.let {
-            it.verified = nodeId == it.node && verifiedManifest == it.manifest
+            if (nodeId == it.node) it.peerManifest = verifiedManifest
         }
         val batch = inventoryRequests.remove(transactionId)
         if (nodeId != null && storeHash != null && inventory != null) {
@@ -675,7 +675,7 @@ internal suspend fun probeWearSyncEndpoint(
             SyncHandshakeManager.requestInventory(transactionId, batch, dataMap)
             challenge?.let {
                 SyncHandshakeManager.challenges[transactionId] = it
-                dataMap.putString(SyncProof.KEY, it.manifest)
+                dataMap.putString(SyncProof.KEY, it.manifest.wire)
             }
         }.asPutDataRequest().setUrgent()
         sendRequest(request)

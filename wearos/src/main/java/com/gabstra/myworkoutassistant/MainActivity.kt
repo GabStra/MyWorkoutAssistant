@@ -866,7 +866,6 @@ fun WearApp(
                                     },
                                 text = androidx.compose.ui.res.stringResource(display.status.label),
                                 completed = done,
-                                animateText = false,
                             )
                         }
                     }

@@ -436,6 +436,14 @@ private fun rememberTitleHeight(style: TextStyle): Dp {
 private const val PageSnapFraction = 0.04f
 private val PageSnapAnimation = spring<Float>(stiffness = 1200f, visibilityThreshold = 1f)
 
+@Composable
+internal fun workoutPageFlingBehavior(pager: PagerState) = PagerDefaults.flingBehavior(
+    state = pager,
+    // Short watch flicks can end with little measured velocity.
+    snapPositionalThreshold = PageSnapFraction,
+    snapAnimationSpec = PageSnapAnimation,
+)
+
 // Keep a drag and its fling with the list if it started away from the requested edge.
 // Otherwise the pager receives the leftover distance when the final row comes into view.
 private class SetListGestureBoundary(
@@ -815,12 +823,7 @@ private fun ExercisePagerContent(
             modifier = Modifier.fillMaxSize(),
             pageNestedScrollConnection = pageConnection,
             beyondViewportPageCount = radius,
-            flingBehavior = PagerDefaults.flingBehavior(
-                state = pager,
-                // Short watch flicks can end with little measured velocity.
-                snapPositionalThreshold = PageSnapFraction,
-                snapAnimationSpec = PageSnapAnimation,
-            ),
+            flingBehavior = workoutPageFlingBehavior(pager),
             overscrollEffect = null,
         ) { index ->
             // Pager measures beyond both visible pages during a drag. Avoid promoting

@@ -33,8 +33,7 @@ internal fun WearSyncLoadingContent(
         // Status and profile stay separate so the profile wraps on its own line instead of
         // truncating behind the status.
         text = stringResource(syncPhase.statusLabelRes(peerReachable = true)),
-        animateText = false,
-        detailText = syncProgressDetail(profileName, percent),
+        detailText = syncPhase.syncProgressDetail(profileName, percent),
         // Recovery guidance is a separate body line so it scrolls instead of being ellipsized
         // behind the failure headline.
         failureGuidance = syncPhase.guidanceRes?.let { stringResource(it) },

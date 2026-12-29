@@ -1,7 +1,7 @@
 package com.gabstra.myworkoutassistant.composables
 
 import androidx.compose.runtime.Composable
-import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.widthIn
@@ -18,6 +18,6 @@ internal fun TargetRepRangeLabel(targetRepRange: String, modifier: Modifier = Mo
         modifier = modifier.widthIn(max = minOf(130.dp, LocalConfiguration.current.screenWidthDp.dp * 0.65f)),
         style = MaterialTheme.typography.bodyExtraSmall,
         minTextSize = 10.sp,
-        color = MaterialTheme.colorScheme.tertiaryContent,
+        color = MaterialTheme.colorScheme.workoutSecondaryContent,
     )
 }

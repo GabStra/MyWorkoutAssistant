@@ -1,5 +1,6 @@
 <resources>
-    <string name="ftp_estimate">Est. FTP %1$d W</string>
-    <string name="ftp_power_average">20 min avg %1$d W</string>
-    <string name="ftp_incomplete">FTP unavailable · check test duration and power signal</string>
+    <string name="ftp_estimate">Estimated FTP</string>
+    <string name="ftp_power_average">20 min average</string>
+    <string name="ftp_incomplete">FTP unavailable</string>
+    <string name="ftp_incomplete_hint">Check the test duration and power meter signal.</string>
 </resources>

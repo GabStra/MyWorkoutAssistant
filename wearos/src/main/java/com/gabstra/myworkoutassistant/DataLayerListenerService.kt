@@ -771,21 +771,21 @@ class DataLayerListenerService : WearableListenerService() {
         })
     }
 
-    private fun matchesManualProof(challenge: String): Boolean {
-        if (!CompletionSyncMutex.mutex.tryLock()) return false
+    private fun manualProof(): SyncProof.Manifest? {
+        if (!CompletionSyncMutex.mutex.tryLock()) return null
         return try {
             val app = applicationContext
             if (hasStartedSync || currentTransactionId != null ||
                 HistoricalHistoryRecoveryQueue.pending(app).isNotEmpty() ||
                 PendingWorkoutHistorySyncTracker.getPendingIds(app).isNotEmpty()
-            ) return false
+            ) return null
             val install = WatchInstallIdentity.get(app)
             SyncProof.manifest(app) { receipt, node ->
                 node.isEmpty() && receipt.install == install
-            } == challenge
+            }
         } catch (failure: Exception) {
             Log.w("DataLayerSync", "Manual verification unavailable; requesting normal sync", failure)
-            false
+            null
         } finally {
             CompletionSyncMutex.mutex.unlock()
         }
@@ -1712,9 +1712,10 @@ class DataLayerListenerService : WearableListenerService() {
                                         tid
                                     )
                                     val ackDataMapRequest = PutDataMapRequest.create(ackPath)
-                                    val verified = challenge != null && matchesManualProof(challenge)
-                                    if (verified) {
-                                        ackDataMapRequest.dataMap.putString(SyncProof.KEY, challenge)
+                                    val proof = if (challenge?.startsWith(SyncProof.MANIFEST_PREFIX) == true) manualProof() else null
+                                    val verified = proof?.fullyMatches(challenge) == true
+                                    if (proof != null) {
+                                        ackDataMapRequest.dataMap.putString(SyncProof.KEY, proof.wire)
                                     }
                                     ackDataMapRequest.dataMap.putString("transactionId", tid)
                                     ackDataMapRequest.dataMap.putBoolean(DataLayerPaths.SYNC_SCHEDULED_PROGRESS_KEY, true)

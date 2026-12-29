@@ -16,12 +16,11 @@ import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.R
-import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.composables.wearMetricSuffixes
 import com.gabstra.myworkoutassistant.composables.SetValueSection
 import com.gabstra.myworkoutassistant.composables.TightNumericText
 import com.gabstra.myworkoutassistant.composables.TimeViewer
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
-import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureRunSummary
 import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
 
@@ -85,7 +84,7 @@ internal fun FreeformSessionRecap(
                 headerStyle = labelStyle,
             ) {
                 TightNumericText(
-                    text = styledMetricSuffixes(calories, MaterialTheme.colorScheme.tertiaryContent, "kcal"),
+                    text = wearMetricSuffixes(calories, "kcal"),
                     style = MaterialTheme.typography.numeralExtraSmall,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onBackground,

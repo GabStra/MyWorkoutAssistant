@@ -46,7 +46,7 @@ fun PhoneSyncOverlay(
     LoadingOverlay(
         isVisible = isSyncing || phase == SyncPhase.MOVEMENT_ERROR,
         text = stringResource(verification?.label ?: displayedPhase.statusLabelRes(peerReachable)),
-        detailText = syncProgressDetail(profileName, percent),
+        detailText = displayedPhase.syncProgressDetail(profileName, percent),
         failureGuidance = displayedPhase.guidanceRes?.let { stringResource(it) },
         useOpaqueBackground = true,
         animateText = false,

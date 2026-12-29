@@ -2,6 +2,7 @@ package com.gabstra.myworkoutassistant.composables
 
 import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
@@ -29,8 +31,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -47,7 +52,6 @@ import com.gabstra.myworkoutassistant.shared.Green
 import com.gabstra.myworkoutassistant.shared.buildTimedSetGoalLabel
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
-import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.workout.timer.canResumeRunningEnduranceTimer
 import com.gabstra.myworkoutassistant.shared.workout.timer.elapsedMillisForEnduranceTimer
@@ -360,17 +364,6 @@ fun EnduranceSetScreen (
         }
         SetTimerRow(seconds = displayMillis / 1000, action = action, compact = compact && hasLiveCalories) { timerStyle ->
             TimeViewer(
-                modifier = Modifier.combinedClickable(
-                    onClick = {},
-                    onLongClick = {
-                        if (showStartButton) {
-                            setTimerEditMode(!isTimerInEditMode)
-                            updateInteractionTime()
-                            hapticsViewModel.doGentleVibration()
-                        }
-                    },
-                    onDoubleClick = {}
-                ),
                 seconds = displayMillis / 1000,
                 style = timerStyle,
                 color = if (overLimit) Green else MaterialTheme.colorScheme.onBackground,
@@ -397,8 +390,8 @@ fun EnduranceSetScreen (
                         headerStyle = MaterialTheme.typography.bodyExtraSmall,
                     ) {
                         TightNumericText(
-                            text = styledMetricSuffixes(
-                                calorieRowGoal, MaterialTheme.colorScheme.tertiaryContent, "cal", "km", "m",
+                            text = wearMetricSuffixes(
+                                calorieRowGoal, "cal", if (calorieRowGoal.contains("km")) "km" else "m",
                             ),
                             style = metricStyle,
                         )
@@ -538,35 +531,49 @@ fun EnduranceSetScreen (
         val timerAction: (@Composable () -> Unit)? = if (showStartButton || showRepeatButton) {
             {
                 if (showStartButton) {
-                    EnhancedIconButton(
-                        modifier = timerActionModifier(compact).size(WearSecondaryIconButtonHitBoxSize),
-                        buttonSize = if (compact) 34.dp else WearSecondaryIconButtonSize,
-                        hitBoxScale = 1.2f,
-                        onClick = {
-                            autoStartJob?.cancel()
-                            scope.launch {
-                                showCountDownIfEnabled()
+                    Box(
+                        modifier = timerActionModifier(compact)
+                            .size(WearSecondaryIconButtonHitBoxSize)
+                            .clip(CircleShape)
+                            .combinedClickable(
+                                role = Role.Button,
+                                onLongClick = {
+                                    setTimerEditMode(true)
+                                    hapticsViewModel.doGentleVibration()
+                                },
+                                onClick = {
+                                    autoStartJob?.cancel()
+                                    scope.launch {
+                                        showCountDownIfEnabled()
 
-                                if (state.startTime == null) {
-                                    state.startTime = LocalDateTime.now()
-                                }
+                                        if (state.startTime == null) {
+                                            state.startTime = LocalDateTime.now()
+                                        }
 
-                                hapticsViewModel.doHardVibrationTwice()
-                                startTimer()
+                                        hapticsViewModel.doHardVibrationTwice()
+                                        startTimer()
 
-                                showStartButton = false
-                                showRepeatButton = false
-                                autoStartJob?.cancel()
-                            }
-                        },
-                        colors = wearColoredIconButtonColors(containerColor = Green),
+                                        showStartButton = false
+                                        showRepeatButton = false
+                                        autoStartJob?.cancel()
+                                    }
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Icon(
-                            modifier = Modifier.size(WearSecondaryIconButtonIconSize),
-                            imageVector = Icons.Default.PlayArrow,
-                            contentDescription = stringResource(R.string.set_cd_start),
-                            tint = androidx.wear.compose.material3.LocalContentColor.current
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(if (compact) 34.dp else WearSecondaryIconButtonSize)
+                                .background(Green, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                modifier = Modifier.size(WearSecondaryIconButtonIconSize),
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = stringResource(R.string.set_cd_start),
+                                tint = Color.White,
+                            )
+                        }
                     }
                 }
 
@@ -619,7 +626,11 @@ fun EnduranceSetScreen (
         } else null
 
         Box(modifier = customModifier, contentAlignment = Alignment.Center) {
-            EnduranceRunningDisplay(action = timerAction, compact = compact)
+            if (showStartButton) {
+                timerAction?.invoke()
+            } else {
+                EnduranceRunningDisplay(action = timerAction, compact = compact)
+            }
         }
     }
 

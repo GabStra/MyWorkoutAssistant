@@ -20,6 +20,7 @@ import com.gabstra.myworkoutassistant.shared.LighterGray
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.MediumDarkerGray
 import com.gabstra.myworkoutassistant.shared.MediumGray
+import com.gabstra.myworkoutassistant.shared.MediumLighterGray
 import com.gabstra.myworkoutassistant.shared.MediumLightGray
 import com.gabstra.myworkoutassistant.shared.Orange
 import com.gabstra.myworkoutassistant.shared.Red
@@ -83,6 +84,10 @@ val unspecified_scheme = ColorFamily(
  */
 val ColorScheme.tertiaryContent: Color
     get() = TertiaryTextGray
+
+/** Secondary labels on the black workout background. Keep brighter captions on tonal surfaces. */
+internal val ColorScheme.workoutSecondaryContent: Color
+    get() = MediumLighterGray
 
 @Composable
 fun checkboxButtonColors(): CheckboxButtonColors {

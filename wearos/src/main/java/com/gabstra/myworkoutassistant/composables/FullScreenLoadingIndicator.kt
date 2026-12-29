@@ -40,6 +40,7 @@ private const val CompletionIconWidthFraction = 0.4f
 private const val MinimumIconWidthFraction = 0.2f
 // A stack occupying 60% of the safe diameter leaves an 80% chord for its labels.
 private const val CompletionStackHeightFraction = 0.6f
+private const val MaximumTextWidthFraction = 0.8f
 private const val MinimumTextWidthFraction = 0.5f
 private val RoundScreenEdgeInset = 10.dp
 private val CompletionIconSpacing = 8.dp
@@ -73,10 +74,9 @@ private enum class RoundContentSlot {
  * out as one vertically centred stack, and the text column is narrowed to the chord available
  * at the stack's widest vertical extent. Long profile names wrap onto their own line(s) instead
  * of being ellipsized behind the status, and the check icon shrinks only when the stack would
- * not otherwise fit. Short status text and the animated-dot state keep their existing size.
+ * not otherwise fit.
  *
- * Failure content takes a separate, non-animated path: the incomplete-progress dots are never
- * appended to failure punctuation, and status plus guidance are laid out in a vertically
+ * Failure status and guidance are laid out in a vertically
  * scrollable column so a long recovery instruction is never ellipsized. The status, guidance
  * and profile label each keep an accessible contrast against the black background.
  */
@@ -94,7 +94,6 @@ fun FullScreenLoadingIndicator(
      * short status headline in [text] so both remain readable on a round display.
      */
     failureGuidance: String? = null,
-    animateText: Boolean = true,
     content: @Composable () -> Unit = {},
 ) {
     // The indeterminate CircularProgressIndicator runs an infinite transition, so a
@@ -138,7 +137,6 @@ fun FullScreenLoadingIndicator(
         } else {
             RoundScreenContent(
                 status = text,
-                animateStatus = animateText && !completed,
                 statusMaxLines = StatusMaxLines,
                 detail = detailText,
                 showCompletionIcon = completed,
@@ -151,7 +149,6 @@ fun FullScreenLoadingIndicator(
 @Composable
 private fun RoundScreenContent(
     status: String?,
-    animateStatus: Boolean,
     statusMaxLines: Int,
     detail: String?,
     showCompletionIcon: Boolean,
@@ -188,12 +185,7 @@ private fun RoundScreenContent(
             val contentHeight = contentPlaceable?.height ?: 0
 
             fun fittedStatus(text: String, width: Int): String =
-                textMeasurer.fitSeparatedLabel(
-                    // The animated dots replace any ellipsis the status already ends with.
-                    if (animateStatus) "${text.trimEnd('…', '.')}..." else text,
-                    statusStyle,
-                    width,
-                )
+                textMeasurer.fitSeparatedLabel(text, statusStyle, width)
 
             fun textHeightAt(width: Int): Int {
                 val statusHeight = status?.let {
@@ -228,7 +220,9 @@ private fun RoundScreenContent(
             }
             val minimumIconSize = (availableWidth * MinimumIconWidthFraction).roundToInt()
 
-            var textWidth = maxTextWidth
+            var textWidth = (availableWidth * MaximumTextWidthFraction)
+                .roundToInt()
+                .coerceIn(minTextWidth, maxTextWidth)
             repeat(8) {
                 val textHeight = textHeightAt(textWidth)
                 val contentGap = if (textHeight > 0 && contentHeight > 0) textSpacing else 0
@@ -271,24 +265,14 @@ private fun RoundScreenContent(
             val statusPlaceable = status?.let { statusText ->
                 val fitted = fittedStatus(statusText, textWidth)
                 subcompose(RoundContentSlot.Status) {
-                    if (animateStatus) {
-                        LoadingText(
-                            baseText = fitted.removeSuffix("..."),
-                            modifier = Modifier.fillMaxWidth(),
-                            style = statusStyle,
-                            maxLines = statusMaxLines,
-                            textAlign = TextAlign.Center,
-                        )
-                    } else {
-                        Text(
-                            text = fitted,
-                            modifier = Modifier.fillMaxWidth(),
-                            style = statusStyle,
-                            maxLines = statusMaxLines,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    Text(
+                        text = fitted,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = statusStyle,
+                        maxLines = statusMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
                 }.firstOrNull()?.measure(Constraints(maxWidth = textWidth))
             }
 

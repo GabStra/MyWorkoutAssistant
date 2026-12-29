@@ -84,7 +84,6 @@ import com.gabstra.myworkoutassistant.shared.getMaxHearthRatePercentage
 import com.gabstra.myworkoutassistant.shared.getZoneFromPercentage
 import com.gabstra.myworkoutassistant.shared.zoneRanges
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.PI
@@ -309,8 +308,8 @@ private fun HeartRateDisplay(
     val valueColor = if (inTarget) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
     TightNumericText(
         text = if (showBpm) {
-            styledMetricSuffixes(
-                "$textToDisplay bpm", if (inTarget) valueColor else MaterialTheme.colorScheme.tertiaryContent, "bpm",
+            wearMetricSuffixes(
+                "$textToDisplay bpm", "bpm",
             )
         } else {
             AnnotatedString(textToDisplay)

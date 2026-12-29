@@ -273,6 +273,12 @@ fun WorkoutScreen(
             }
         }
     }
+    LaunchedEffect(displayedTimedCue?.id) {
+        if (displayedTimedCue != null) {
+            kotlinx.coroutines.delay(WorkoutCueDurationMillis)
+            displayedTimedCue = null
+        }
+    }
     val scope = rememberWearCoroutineScope()
 
     // Superset cap/cadence cues are raised by the shared view model; haptics live in a
@@ -319,10 +325,10 @@ fun WorkoutScreen(
     val hasCyclingTarget = cyclingDevice != null || cyclingName != null
     val powerSet = workoutState as? WorkoutState.Set
     val currentExercise = powerSet?.let { viewModel.exercisesById[it.exerciseId] }
-    val supportsPower = currentExercise?.hasPowerIndicator(cyclingActive, hasCyclingTarget) == true
     val ftpWatts by produceState<Int?>(null, selectedWorkout.id, cyclingActive, hasCyclingTarget) {
         value = if (cyclingActive && hasCyclingTarget) viewModel.effectiveCyclingFtpWatts() else null
     }
+    val supportsPower = currentExercise?.hasPowerIndicator(cyclingActive, hasCyclingTarget, ftpWatts) == true
     val powerTarget = currentExercise?.resolvedPowerTarget(ftpWatts)
     var preferPower by remember(currentExercise?.id, supportsPower) { mutableStateOf(supportsPower) }
     var showPercent by remember(selectedWorkout.id) { mutableStateOf(true) }

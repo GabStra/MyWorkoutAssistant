@@ -6,7 +6,7 @@ import com.gabstra.myworkoutassistant.composables.workoutPagerTitleTextStyle
 import com.gabstra.myworkoutassistant.composables.SeparatedText
 import android.content.Context
 import androidx.compose.foundation.background
-import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.gabstra.myworkoutassistant.composables.workout.pages.workoutPageFlingBehavior
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.pager.VerticalPager
@@ -33,15 +36,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.layout.AlignmentLine
-import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +56,7 @@ import kotlin.math.sqrt
 import androidx.navigation.NavController
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
 import com.gabstra.myworkoutassistant.composables.CustomHorizontalPager
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExerciseMovementsPage
@@ -68,7 +71,6 @@ import com.gabstra.myworkoutassistant.composables.HeartRateStatus
 import com.gabstra.myworkoutassistant.composables.HrStatusBadge
 import com.gabstra.myworkoutassistant.composables.LocalPreviewCalories
 import com.gabstra.myworkoutassistant.composables.LocalSetTitleMaxLines
-import com.gabstra.myworkoutassistant.composables.SetContentBottom
 import com.gabstra.myworkoutassistant.composables.LocalTopOverlayController
 import com.gabstra.myworkoutassistant.composables.workout.pages.ControlsPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.ExercisesPage
@@ -405,36 +407,22 @@ internal fun ExerciseScreen(
                 if (totalRounds != null) "$currentRound/$totalRounds" else "$currentRound"
             },
         )
-        @Composable
-        fun ExerciseName(maxLines: Int) {
-            val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-            val compact = screenWidth <= 200.dp
-            val detail = maxLines == 2
-            val titleInset = when {
-                // Keep the title inside the narrow upper arc, including the parent inset.
-                detail -> screenWidth * 0.215f - WorkoutPagerLayoutTokens.OverlayContentHorizontalPadding
-                compact -> 45.dp
-                else -> 50.dp
-            }
-            val titleStyle = workoutPagerTitleTextStyle()
-            val name = exercise.name.replace('\n', ' ')
-            Box(Modifier.fillMaxWidth().padding(horizontal = titleInset)) {
-                FadingText(
-                    text = name,
-                    maxLines = minOf(maxLines, LocalSetTitleMaxLines.current),
-                    modifier = Modifier.fillMaxWidth(),
-                    style = titleStyle,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-        val exerciseTitleComposable: @Composable () -> Unit = {
+        val exerciseTitleComposable: @Composable (Dp) -> Unit = { titleWidth ->
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.5.dp),
             ) {
-                ExerciseName(maxLines = 2)
+                val titleLines = minOf(2, LocalSetTitleMaxLines.current)
+                FadingText(
+                    text = exercise.name.replace('\n', ' '),
+                    maxLines = titleLines,
+                    modifier = Modifier.widthIn(max = titleWidth).fillMaxWidth(),
+                    style = if (titleLines == 1) {
+                        MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                    } else workoutPagerTitleTextStyle(),
+                    textAlign = TextAlign.Center,
+                )
                 activeExerciseContext?.let { context ->
                     SeparatedText(
                         modifier = Modifier
@@ -442,7 +430,7 @@ internal fun ExerciseScreen(
                             .padding(horizontal = 30.dp),
                         text = context,
                         style = MaterialTheme.typography.bodyExtraSmall,
-                        color = MaterialTheme.colorScheme.tertiaryContent,
+                        color = MaterialTheme.colorScheme.workoutSecondaryContent,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -463,7 +451,8 @@ internal fun ExerciseScreen(
                         val overlayModifier = Modifier
                             .fillMaxSize()
                             .clipToBounds()
-                        hearthRateChart(overlayModifier)
+                        // Keep the tappable readout above the full-screen vertical pager.
+                        hearthRateChart(overlayModifier.zIndex(1f))
                         ExerciseIndicator(
                             viewModel = viewModel,
                             modifier = overlayModifier,
@@ -511,7 +500,7 @@ internal fun ExerciseScreen(
                     }
 
                     ExerciseHorizontalPage.EXERCISE_DETAIL -> {
-                        Box(modifier = pageModifier) {
+                        Box(modifier = Modifier.fillMaxSize()) {
                             var verticalIndicatorVisible by remember { mutableStateOf(true) }
                             LaunchedEffect(verticalPagerState.currentPage, verticalPagerState.isScrollInProgress, powerPage != null) {
                                 verticalIndicatorVisible = true
@@ -524,29 +513,31 @@ internal fun ExerciseScreen(
                                 targetValue = if (verticalIndicatorVisible) 1f else 0f,
                                 animationSpec = tween(250), label = "vertical_page_indicator",
                             )
-                            VerticalPager(state = verticalPagerState, beyondViewportPageCount = 1,
-                                userScrollEnabled = !isEditModeEnabled, modifier = Modifier.fillMaxSize().testTag("exercise-vertical-pager")) { page ->
-                            if (page == 0) {
-                            val visibleCue = (timedCue ?: resolveShortCue(exercise, state.set))
-                                ?.takeIf { it.isNotBlank() && !isEditModeEnabled &&
-                                    (exercise.exerciseType != ExerciseType.RUNNING || runStarted) }
-                            SetPageLayout(visibleCue, hrBadgeHeight) {
-                                ExerciseDetailContent(
-                                    state = state,
-                                    viewModel = viewModel,
-                                    hapticsViewModel = hapticsViewModel,
-                                    exerciseTitleComposable = exerciseTitleComposable,
-                                    targetRepRange = buildTargetRepRange(exercise, state)
-                                        .takeUnless { state.isWarmupSet },
-                                    reserveCueSpace = visibleCue != null,
-                                    previewRunTracker = previewRunTracker,
-                                    onEditModeEnabled = { isEditModeEnabled = true },
-                                    onEditModeDisabled = { isEditModeEnabled = false },
-                                )
-                            }
-                            } else {
-                                Box(Modifier.fillMaxSize().circleMask(radiusOffset = 16.dp, fadeWidth = 5.dp)) { powerPage?.invoke() }
-                            }
+                            VerticalPager(
+                                state = verticalPagerState,
+                                beyondViewportPageCount = 1,
+                                userScrollEnabled = !isEditModeEnabled,
+                                flingBehavior = workoutPageFlingBehavior(verticalPagerState),
+                                overscrollEffect = null,
+                                modifier = Modifier.fillMaxSize().testTag("exercise-vertical-pager"),
+                            ) { page ->
+                                if (page == 0) {
+                                    SetPageLayout(hrBadgeHeight) { titleWidth ->
+                                        ExerciseDetailContent(
+                                            state = state,
+                                            viewModel = viewModel,
+                                            hapticsViewModel = hapticsViewModel,
+                                            exerciseTitleComposable = { exerciseTitleComposable(titleWidth) },
+                                            targetRepRange = buildTargetRepRange(exercise, state)
+                                                .takeUnless { state.isWarmupSet },
+                                            previewRunTracker = previewRunTracker,
+                                            onEditModeEnabled = { isEditModeEnabled = true },
+                                            onEditModeDisabled = { isEditModeEnabled = false },
+                                        )
+                                    }
+                                } else {
+                                    Box(pageModifier.circleMask(radiusOffset = 16.dp, fadeWidth = 5.dp)) { powerPage?.invoke() }
+                                }
                             }
                             if (powerPage != null) {
                                 Column(Modifier.align(Alignment.CenterEnd).padding(end = 25.dp).alpha(verticalIndicatorAlpha),
@@ -644,6 +635,31 @@ internal fun ExerciseScreen(
                         )
                     }
                 }
+            }
+
+            val shortCue = resolveShortCue(exercise, state.set)?.takeIf {
+                it.isNotBlank() && (exercise.exerciseType != ExerciseType.RUNNING || runStarted)
+            }
+            var showShortCue by remember(state.set.id, shortCue) { mutableStateOf(shortCue != null) }
+            LaunchedEffect(state.set.id, shortCue, timedCue) {
+                if (showShortCue) {
+                    if (timedCue == null) kotlinx.coroutines.delay(WorkoutCueDurationMillis)
+                    showShortCue = false
+                }
+            }
+            val banner = timedCue ?: shortCue?.takeIf { showShortCue }
+            if (banner != null) {
+                Text(
+                    text = banner,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.Center)
+                        .fillMaxWidth(0.82f)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("workout-cue-banner"),
+                )
             }
 
             PagerPrimaryPageBackHandler(
@@ -1124,7 +1140,7 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
                 }
                 ExercisePreviewSetType.ENDURANCE -> {
                     if (mainSet is WeightedEffortSet) {
-                        EnduranceSetData(45_000, 0, autoStart = false, autoStop = false, actualWeight = mainSet.targetWeight)
+                        EnduranceSetData(45_000, scenario.timedElapsedMillis ?: 0, autoStart = false, autoStop = false, actualWeight = mainSet.targetWeight)
                     } else if (scenario.liveEndurance) {
                         EnduranceSetData(1_800_000, 782_000, autoStart = false, autoStop = true)
                     } else if (scenario.enduranceOverLimit) {
@@ -1302,7 +1318,7 @@ private fun installPreviewTimerUiState(
                 isRunning = true,
             )
         }
-        is EnduranceSetData -> if (scenario.enduranceOverLimit || scenario.liveEndurance) {
+        is EnduranceSetData -> if (scenario.enduranceOverLimit || scenario.liveEndurance || scenario.timedElapsedMillis != null) {
             WorkoutTimerService.TimerUiState(
                 setId = state.set.id,
                 timerType = WorkoutTimerService.TimerType.ENDURANCE_SET,
@@ -1467,8 +1483,16 @@ internal val noTargetScenario = liveEnduranceScenario.copy(
 )
 
 @Preview(name = "Live endurance without warning", device = WearPreviewDevices.GALAXY_WATCH4_40MM, locale = "it")
+@Preview(name = "Live endurance without warning", device = WearPreviewDevices.GALAXY_WATCH7_44MM, locale = "it")
 @Composable
 private fun NoTargetChipPreview() = ExerciseScreenPreviewScenario(noTargetScenario)
+
+@Preview(name = "Warm-up cue", device = WearPreviewDevices.GALAXY_WATCH4_40MM)
+@Preview(name = "Warm-up cue", device = WearPreviewDevices.GALAXY_WATCH7_44MM)
+@Composable
+private fun WarmUpCuePreview() = ExerciseScreenPreviewScenario(
+    noTargetScenario.copy(exerciseTitle = "Progressive warm-up", previewShortCue = "Add a little resistance.")
+)
 
 internal val fullEnduranceScenario = liveEnduranceScenario.copy(
     name = "full_endurance",
@@ -1478,6 +1502,7 @@ internal val fullEnduranceScenario = liveEnduranceScenario.copy(
 )
 
 @Preview(name = "Live endurance", device = WearPreviewDevices.GALAXY_WATCH4_40MM, locale = "it")
+@Preview(name = "Live endurance", device = WearPreviewDevices.GALAXY_WATCH7_44MM, locale = "it")
 @Composable
 private fun LiveEndurancePreview() = ExerciseScreenPreviewScenario(liveEnduranceScenario)
 
@@ -1487,6 +1512,7 @@ private fun LiveEndurancePreview() = ExerciseScreenPreviewScenario(liveEndurance
 private fun FullEndurancePreview() = ExerciseScreenPreviewScenario(fullEnduranceScenario)
 
 @Preview(name = "Endurance notes", device = WearPreviewDevices.GALAXY_WATCH4_40MM, locale = "it")
+@Preview(name = "Endurance notes", device = WearPreviewDevices.GALAXY_WATCH7_44MM, locale = "it")
 @Composable
 private fun EnduranceNotesPreview() =
     ExerciseScreenPreviewScenario(fullEnduranceScenario.copy(openPage = ExercisePreviewPage.NOTES, showTargetChip = false))
@@ -1952,6 +1978,13 @@ private fun ExerciseScreenPreviewWeightedEffortNote() {
     ExerciseScreenPreviewScenario(weightedEffortNoteScenario)
 }
 
+@Preview(name = "Active carry", device = WearPreviewDevices.GALAXY_WATCH4_40MM)
+@Preview(name = "Active carry", device = WearPreviewDevices.GALAXY_WATCH7_44MM)
+@Composable
+private fun ActiveCarryPreview() {
+    ExerciseScreenPreviewScenario(weightedEffortNoteScenario.copy(timedElapsedMillis = 15_000))
+}
+
 @Preview(name = "Carry notes [Watch4 40mm]", group = "ExerciseScreen/Pages", device = WearPreviewDevices.GALAXY_WATCH4_40MM)
 @Preview(name = "Carry notes [Watch7 44mm]", group = "ExerciseScreen/Pages", device = WearPreviewDevices.GALAXY_WATCH7_44MM)
 @Composable
@@ -2055,42 +2088,26 @@ private fun ExerciseScreenPreviewAnimationPage() {
     )
 }
 
-/** Measure the cue first so it participates in centering without scrolling or fading with the rows. */
+// End the fade at the inner edge of the indicator stroke. Text fits inside its opaque core.
+private val SetRingInset = 14.dp
+private val SetEdgeFade = 2.dp
+
+internal const val WorkoutCueDurationMillis = 5_000L
+
 @Composable
-private fun SetPageLayout(cueText: String?, badgeHeight: Dp, content: @Composable () -> Unit) {
-    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val inset = WorkoutPagerLayoutTokens.HeartRateReadoutInset
-        val top = maxOf(inset, badgeHeight) - WorkoutPagerPageSafeAreaPadding.calculateTopPadding()
-        val bottom = inset - WorkoutPagerPageSafeAreaPadding.calculateBottomPadding()
-        val cue = cueText?.let { text ->
-            // The narrowest usable chord is at the bottom of the cue's travel.
-            val halfWidth = width.toDp().value / 2f
-            val radius = (halfWidth - 18f).coerceAtLeast(0f)
-            val offset = (halfWidth - inset.value).coerceAtLeast(0f)
-            val cueWidth = (2f * sqrt((radius * radius - offset * offset).coerceAtLeast(0f)) - 4f)
-                .coerceIn(0f, width.toDp().value).dp
-            subcompose("cue") { WorkoutTimedCueOverlay(text, cueWidth) }
-                .single().measure(constraints.copy(minWidth = 0, minHeight = 0))
-        }
-        val gap = if (cue == null) 0 else 4.dp.roundToPx()
-        val reserved = ((cue?.height ?: 0) + gap).toDp()
-        val detail = subcompose("detail") {
-            Box(
-                Modifier.fillMaxSize()
-                    .circleMask(radiusOffset = 16.dp, fadeWidth = 5.dp)
-                    .padding(top = top, bottom = bottom + reserved),
-            ) { content() }
-        }.single().measure(constraints)
-        layout(width, height) {
-            detail.placeRelative(0, 0)
-            if (cue != null) {
-                val limit = height - bottom.roundToPx() - cue.height
-                val lastRow = detail[SetContentBottom]
-                val y = if (lastRow == AlignmentLine.Unspecified) limit else minOf(limit, lastRow + gap)
-                cue.placeRelative((width - cue.width) / 2, y)
-            }
+private fun SetPageLayout(badgeHeight: Dp, content: @Composable (Dp) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val top = maxOf(WorkoutPagerHeaderReservedHeight, badgeHeight)
+        // Keep the title inside the visible chord of the full dial.
+        val radius = (maxWidth.value / 2f - (SetRingInset + SetEdgeFade).value).coerceAtLeast(0f)
+        val offset = (maxHeight.value / 2f - (top + 3.dp).value).coerceAtLeast(0f)
+        val titleWidth = (2f * sqrt((radius * radius - offset * offset).coerceAtLeast(0f))).dp
+        Box(
+            Modifier.fillMaxSize()
+                .circleMask(radiusOffset = SetRingInset, fadeWidth = SetEdgeFade)
+                .padding(top = top, bottom = WorkoutPagerLayoutTokens.HorizontalPagerBottomContentPadding),
+        ) {
+            content(titleWidth)
         }
     }
 }
@@ -2102,7 +2119,6 @@ private fun ExerciseDetailContent(
     hapticsViewModel: HapticsViewModel,
     exerciseTitleComposable: @Composable () -> Unit,
     targetRepRange: String?,
-    reserveCueSpace: Boolean,
     previewRunTracker: com.gabstra.myworkoutassistant.services.RunningTrackingState?,
     onEditModeEnabled: () -> Unit,
     onEditModeDisabled: () -> Unit,
@@ -2124,7 +2140,6 @@ private fun ExerciseDetailContent(
             exerciseTitleComposable = exerciseTitleComposable,
             targetRepRange = targetRepRange,
             previewRunTracker = previewRunTracker,
-            reserveCueSpace = reserveCueSpace,
             hapticsViewModel = hapticsViewModel,
             customComponentWrapper = { content -> content() }
         )

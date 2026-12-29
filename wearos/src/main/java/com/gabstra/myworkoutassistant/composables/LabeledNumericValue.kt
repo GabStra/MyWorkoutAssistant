@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.LocalTextStyle
+import androidx.wear.compose.material3.MaterialTheme
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.presentation.theme.asNumeral
 
@@ -39,6 +41,7 @@ fun LabeledNumericValue(
     gap: Dp = 3.dp,
     suffix: String = "",
 ) {
+    val labelColor = MaterialTheme.colorScheme.workoutSecondaryContent
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labelWidth = measurer.measure(AnnotatedString(label), style, maxLines = 1, softWrap = false).size.width
@@ -61,7 +64,7 @@ fun LabeledNumericValue(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
             ) {
-                LabelText(label, style, color)
+                LabelText(label, style, labelColor)
                 ValueText(value, valueStyle, color)
                 if (suffix.isNotEmpty()) LabelText(suffix, style, color)
             }
@@ -70,7 +73,7 @@ fun LabeledNumericValue(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(gap / 2),
             ) {
-                LabelText(label, style, color)
+                LabelText(label, style, labelColor)
                 ValueText(value, valueStyle, color)
                 if (suffix.isNotEmpty()) LabelText(suffix, style, color)
             }

@@ -1,7 +1,6 @@
 package com.gabstra.myworkoutassistant
 
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.composables.ExerciseTable
@@ -53,7 +52,7 @@ class ExercisesPageStateResolutionTest {
             listOf(exercise), listOf(WorkoutStateSequenceItem.Container(container)), first
         )
         val labels = ExercisesPageRowLabels(
-            RepCountFormatter("/side", Color.Unspecified), "TBD", "BW", "Warmup", "Pending", "Load", "RIR"
+            RepCountFormatter("/side"), "TBD", "BW", "Warmup", "Pending", "Load", "RIR"
         )
         var fits = 0
         val table = ExerciseTable { rows, _, height ->

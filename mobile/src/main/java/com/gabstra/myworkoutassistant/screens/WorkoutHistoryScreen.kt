@@ -89,6 +89,7 @@ import com.gabstra.myworkoutassistant.composables.HistorySetsTabColumn
 import com.gabstra.myworkoutassistant.composables.historyExerciseDisplayName
 import com.gabstra.myworkoutassistant.composables.workoutHistoryDateTimeLabel
 import com.gabstra.myworkoutassistant.composables.PrimarySurface
+import com.gabstra.myworkoutassistant.composables.FtpAssessmentCard
 import com.gabstra.myworkoutassistant.composables.StyledCard
 import com.gabstra.myworkoutassistant.composables.RangeDropdown
 import com.gabstra.myworkoutassistant.composables.RunningRouteMap
@@ -946,12 +947,7 @@ fun WorkoutHistoryScreen(
             val powerSamples = selectedWorkoutHistory?.cyclingPowerSamples.orEmpty()
             ftp?.let { assessment ->
                 item(key = "ftp-assessment") {
-                    Text(
-                        text = assessment.ftpWatts?.let { stringResource(R.string.ftp_estimate, it) }
-                            ?: stringResource(R.string.ftp_incomplete),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    assessment.averageWatts?.let { Text(stringResource(R.string.ftp_power_average, it)) }
+                    FtpAssessmentCard(assessment)
                 }
             }
             if (powerSamples.isNotEmpty()) {

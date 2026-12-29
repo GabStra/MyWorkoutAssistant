@@ -258,8 +258,7 @@ object PhoneToWatchSyncCoordinator {
             return
         }
         val appContext = context.applicationContext
-        // The global automatic sync below carries every phone profile. Watches that explicitly
-        // claim a profile still get their targeted push from the data-layer listener.
+        // Check every profile for changes. The worker filters out confirmed payloads.
         val latestFingerprint = calculatePersistedWorkoutStoreFingerprint(appContext)
         mutex.withLock {
             if (automaticSyncState.shouldSkipNewAutomaticRequest(latestFingerprint)) {
@@ -370,9 +369,7 @@ object PhoneToWatchSyncCoordinator {
         // Show the overlay as soon as the user asks: the Wear endpoint probe and WorkManager
         // start-up below take seconds, and a dead gap after the tap reads as a broken button.
         val challenge = withContext(Dispatchers.IO) {
-            if (pendingFollowUp.get() || pendingManualOverride.get() ||
-                automaticSyncState.hasUnsentAutomaticState()
-            ) null
+            if (pendingFollowUp.get() || pendingManualOverride.get()) null
             else VerifiedManualSync.candidate(appContext)
         }
         if (manualSyncGeneration.get() != requestGeneration) return false
@@ -406,7 +403,7 @@ object PhoneToWatchSyncCoordinator {
             // Never replace a newer worker phase or bring back a cancelled overlay.
             _manualSyncUiState.compareAndSet(probing, probing.copy(peerReachable = true))
         }
-        val verified = challenge != null && withContext(Dispatchers.IO) { challenge.stillValid(appContext) }
+        val verifiedProfiles = withContext(Dispatchers.IO) { challenge?.verifiedProfiles(appContext).orEmpty() }
         val activeWork = WorkManager.getInstance(appContext)
             .getWorkInfosByTagFlow(MobileSyncToWatchWorker.SYNC_TAG).first().filterNot { it.state.isFinished }
         val workerStartedDuringEndpointProbe = activeWork.any { it.state == WorkInfo.State.RUNNING }
@@ -417,10 +414,11 @@ object PhoneToWatchSyncCoordinator {
                 return false
             }
             activeWorkerSyncState.get()?.let(::setManualSyncState)
+            val canSkip = activeWork.isEmpty() && !pendingFollowUp.get() && !pendingManualOverride.get()
+            val fullyVerified = challenge != null && verifiedProfiles.size == challenge.manifest.profiles.size
             if (workerStartedDuringEndpointProbe || isWorkerRunning.get()) {
                 Log.d(TAG, "manual sync: attached foreground state to worker started during endpoint probe")
-            } else if (verified && challenge != null && activeWork.isEmpty() &&
-                !pendingFollowUp.get() && !pendingManualOverride.get() &&
+            } else if (fullyVerified && canSkip &&
                 !automaticSyncState.hasUnsentAutomaticState()
             ) {
                 val done = ManualSyncUiState(SyncPhase.COMPLETED, 1f, verification = SyncVerification.UNCHANGED)
@@ -436,7 +434,10 @@ object PhoneToWatchSyncCoordinator {
             } else {
                 if (challenge != null) setManualSyncState(probing.copy(verification = null, peerReachable = true))
                 // A miss takes the normal manual path, never a reduced retention snapshot.
-                MobileSyncToWatchWorker.enqueueManual(appContext, inventoryId = batch.id)
+                MobileSyncToWatchWorker.enqueueManual(
+                    appContext, inventoryId = batch.id,
+                    verifiedProfiles = if (canSkip && !fullyVerified) verifiedProfiles else emptySet(),
+                )
                 // [cancelManualSyncToWatch] bumps the generation outside this mutex and then
                 // cancels the unique chain. If the bump lands while the chain is being enqueued,
                 // that cancellation can run before the chain exists, which would let the

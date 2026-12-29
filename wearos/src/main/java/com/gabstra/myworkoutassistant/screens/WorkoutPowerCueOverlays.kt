@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
@@ -22,26 +21,21 @@ import androidx.compose.material.icons.filled.SensorsOff
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.Dp
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.Icon
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
-import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.composables.SetValueSection
 import com.gabstra.myworkoutassistant.composables.TightNumericText
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
-import com.gabstra.myworkoutassistant.composables.FadingText
 import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerStatus
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
@@ -79,7 +73,7 @@ internal fun WorkoutCyclingPowerPage(
         modifier = Modifier.fillMaxSize().testTag("cycling-power-overlay")
             .clickable(enabled = retryEnabled, onClick = onRetry),
     ) {
-        val secondary = MaterialTheme.colorScheme.tertiaryContent
+        val secondary = MaterialTheme.colorScheme.workoutSecondaryContent
         // Scale the supporting metrics, not the primary number. The pager has
         // already removed the timer and heart-rate rows from these constraints.
         val scale = (maxWidth / 198.dp).coerceIn(0.9f, 1.2f)
@@ -142,46 +136,6 @@ internal fun WorkoutCyclingPowerPage(
                     ) {
                         TightNumericText(text = "$left/$right", style = metricValue)
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun WorkoutTimedCueOverlay(text: String, maxWidth: Dp, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.testTag("timed-cue-overlay").widthIn(max = maxWidth).padding(horizontal = 4.dp),
-    ) {
-        Box {
-            val style = LocalTextStyle.current.merge(
-                MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 10.sp)
-            )
-            // Leave a little room for differences between measured advance and painted glyphs.
-            val width = with(LocalDensity.current) { (maxWidth - 4.dp).roundToPx().coerceAtLeast(1) }
-            val words = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-            val measurer = rememberTextMeasurer()
-            fun fits(line: String): Boolean = measurer.measure(
-                line, style = style, softWrap = false, maxLines = 1,
-            ).size.width <= width
-            var nextWord = 0
-            fun nextLine(): String {
-                if (nextWord >= words.size) return ""
-                var line = words[nextWord++]
-                while (nextWord < words.size && fits("$line ${words[nextWord]}")) {
-                    line += " ${words[nextWord++]}"
-                }
-                return line
-            }
-            val first = nextLine()
-            val rest = words.drop(nextWord).joinToString(" ")
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                listOf(first, rest).filter { it.isNotEmpty() }.forEach { line ->
-                    if (fits(line)) Text(line, textAlign = TextAlign.Center,
-                        modifier = Modifier.testTag("cue-line"), color = MaterialTheme.colorScheme.onSurface,
-                        style = style, maxLines = 1, softWrap = false)
-                    else FadingText(line, modifier = Modifier.testTag("cue-line"), style = style, color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center)
                 }
             }
         }

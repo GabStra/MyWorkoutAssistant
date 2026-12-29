@@ -32,7 +32,7 @@ class FtpAssessmentTest {
             birthDateYear = 1990, weightKg = 70.0, progressionPercentageAmount = 2.5,
         ))
         assertTrue(workout.cyclingPowerEnabled)
-        assertTrue(steps.all { it.hasPowerIndicator(true, true) && !it.hasPowerIndicator(true, false) })
+        assertTrue(steps.all { it.hasPowerIndicator(true, true, 200) && !it.hasPowerIndicator(true, false, 200) })
         assertTrue(steps.all { !it.shortCue.isNullOrBlank() && it.shortCue!!.length <= 26 })
         assertTrue(steps.all { !it.sets.single().note.isNullOrBlank() })
         assertEquals(listOf(60, 300, 600, 900, 1140), effort.timedCues.map { it.elapsedSeconds })
@@ -78,12 +78,16 @@ class FtpAssessmentTest {
         assertEquals(210, restored.sharedContentOnly().mergedWithPersonalSettingsOf(
             store.copy(cyclingFtpWatts = 210).personalSettingsOnly()).cyclingFtpWatts)
         val exercise = restored.workouts.single().workoutComponents.single() as Exercise
-        assertTrue(exercise.hasPowerIndicator(true, true))
-        assertFalse(exercise.hasPowerIndicator(false, true))
-        assertFalse(exercise.hasPowerIndicator(true, false))
-        assertFalse(exercise.copy(exerciseType = ExerciseType.RUNNING).hasPowerIndicator(true, true))
-        assertFalse(steps.first().copy(cyclingFtpEnabled = false).hasPowerIndicator(true, true))
-        assertTrue(effort.hasPowerIndicator(true, true))
+        assertTrue(exercise.hasPowerIndicator(true, true, 200))
+        assertFalse(exercise.hasPowerIndicator(false, true, 200))
+        assertFalse(exercise.hasPowerIndicator(true, false, 200))
+        assertFalse(exercise.copy(exerciseType = ExerciseType.RUNNING).hasPowerIndicator(true, true, 200))
+        assertFalse(steps.first().copy(cyclingFtpEnabled = false).hasPowerIndicator(true, true, 200))
+        for (missing in listOf(null, 0, -1)) {
+            assertFalse(effort.hasPowerIndicator(true, true, missing))
+            assertFalse(exercise.hasPowerIndicator(true, true, missing))
+        }
+        assertTrue(effort.hasPowerIndicator(true, true, 200))
         assertEquals(CyclingPowerTarget(120, 160), exercise.resolvedPowerTarget(200))
         assertEquals(CyclingPowerTarget(150, 200), exercise.resolvedPowerTarget(250))
         assertNull(exercise.resolvedPowerTarget(null))

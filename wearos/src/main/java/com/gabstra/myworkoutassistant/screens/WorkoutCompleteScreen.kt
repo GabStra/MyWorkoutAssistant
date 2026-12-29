@@ -62,7 +62,7 @@ import androidx.wear.compose.material3.ScrollIndicatorDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
-import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.composables.wearMetricSuffixes
 import com.gabstra.myworkoutassistant.composables.SetValueSection
 import com.gabstra.myworkoutassistant.composables.ProgressionComparisonHeader
 import com.gabstra.myworkoutassistant.composables.ProgressionInfo
@@ -79,7 +79,7 @@ import com.gabstra.myworkoutassistant.data.SensorDataViewModel
 import com.gabstra.myworkoutassistant.data.cancelWorkoutInProgressNotification
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
-import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import com.gabstra.myworkoutassistant.presentation.theme.asNumeral
 import com.gabstra.myworkoutassistant.presentation.theme.baseline
 import com.gabstra.myworkoutassistant.presentation.theme.darkScheme
@@ -1037,7 +1037,7 @@ private fun WorkoutRecapStatRow(
     compact: Boolean,
     suffix: String = "",
 ) {
-    val styledValue = styledMetricSuffixes(value, MaterialTheme.colorScheme.tertiaryContent, suffix)
+    val styledValue = wearMetricSuffixes(value, suffix)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1052,7 +1052,7 @@ private fun WorkoutRecapStatRow(
             modifier = Modifier.weight(1f),
             text = label,
             style = MaterialTheme.typography.bodyExtraSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.workoutSecondaryContent,
             softWrap = true,
         )
         Text(

@@ -68,10 +68,13 @@ internal object VerifiedManualSync {
         return Challenge(node, manifest)
     }
 
-    data class Challenge(val node: String, val manifest: String) {
+    data class Challenge(val node: String, val manifest: SyncProof.Manifest) {
         val transaction = java.util.UUID.randomUUID().toString()
-        @Volatile var verified = false
+        @Volatile var peerManifest: String? = null
 
-        fun stillValid(context: Context): Boolean = verified && candidate(context) == this
+        fun verifiedProfiles(context: Context): Set<String> {
+            val matches = manifest.matchingProfiles(peerManifest)
+            return if (matches.isNotEmpty() && candidate(context) == this) matches else emptySet()
+        }
     }
 }

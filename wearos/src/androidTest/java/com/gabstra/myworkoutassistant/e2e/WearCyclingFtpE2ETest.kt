@@ -72,7 +72,7 @@ class WearCyclingFtpE2ETest {
         var watts by mutableStateOf<Int?>(140)
         rule.setContent {
             MyWorkoutAssistantTheme {
-                val eligible = exercise.hasPowerIndicator(true, associated)
+                val eligible = exercise.hasPowerIndicator(true, associated, ftp)
                 var power by remember(eligible) { mutableStateOf(eligible) }
                 var percent by remember { mutableStateOf(true) }
                 Box(Modifier.fillMaxSize()) {
@@ -92,7 +92,10 @@ class WearCyclingFtpE2ETest {
         val arc = rule.onNodeWithTag("ftp-arc")
         value.assertDoesNotExist()
         rule.runOnIdle { associated = true }
-        rule.onNodeWithText("140 W").assertIsDisplayed()
+        value.assertDoesNotExist()
+        rule.onNodeWithTag("hr-readout").assertIsDisplayed()
+        rule.onNodeWithTag("hr-readout").performTouchInput { longClick() }
+        value.assertDoesNotExist()
         arc.assertDoesNotExist()
         rule.runOnIdle { ftp = 200 }
         rule.onNodeWithText("70% FTP").assertIsDisplayed()
@@ -110,6 +113,11 @@ class WearCyclingFtpE2ETest {
         rule.runOnIdle { watts = null }
         arc.assertDoesNotExist()
         rule.onNodeWithText("— W").assertIsDisplayed()
+        rule.runOnIdle { ftp = null }
+        value.assertDoesNotExist()
+        rule.onNodeWithTag("hr-readout").assertIsDisplayed()
+        rule.runOnIdle { ftp = 200 }
+        value.assertIsDisplayed()
         rule.runOnIdle { associated = false }
         value.assertDoesNotExist()
     }
@@ -172,7 +180,7 @@ class WearCyclingFtpE2ETest {
                     ),
                     includeWorkoutHeader = true,
                     indicator = { modifier ->
-                        if (showHr) {
+                        if (showHr || !exercise.hasPowerIndicator(true, true, baseline)) {
                             com.gabstra.myworkoutassistant.composables.HeartRateCircularChart(
                                 modifier = modifier, appViewModel = app, hapticsViewModel = haptics,
                                 hr = pulse, age = 30, measuredMaxHeartRate = 195, restingHeartRate = 49,
@@ -186,16 +194,15 @@ class WearCyclingFtpE2ETest {
             }
         }
         fun capture(file: String, label: String) {
-            val value = rule.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val cue = rule.onNodeWithTag("timed-cue-overlay").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            check(cue.bottom <= value.top)
+            rule.onNodeWithText(label).assertIsDisplayed()
+            rule.onNodeWithTag("workout-cue-banner").assertIsDisplayed()
             rule.mainClock.advanceTimeBy(800)
             rule.waitForIdle()
             File(output, "$file.png").outputStream().use { stream ->
                 check(rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, stream))
             }
         }
-        capture("baseline", "140 W")
+        capture("baseline", "140\u202fbpm")
         rule.runOnIdle { baseline = 200 }
         rule.onNodeWithTag("ftp-target").assertIsDisplayed()
         capture("percent", "70% FTP")

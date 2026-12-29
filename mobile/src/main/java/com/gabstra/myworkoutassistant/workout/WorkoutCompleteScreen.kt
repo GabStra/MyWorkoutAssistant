@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.workout
 
+import com.gabstra.myworkoutassistant.composables.FtpAssessmentCard
 import com.gabstra.myworkoutassistant.shared.cycling.ftpAssessment
 import android.content.Context
 import android.widget.Toast
@@ -303,15 +304,7 @@ private fun RecapStats(recap: StructuredWorkoutRecap, unit: DistanceUnit) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(formatRecapElapsedSeconds(recap.elapsedSeconds), style = workoutValueStyle())
-    recap.ftpAssessment?.let { assessment ->
-        Text(
-            assessment.ftpWatts?.let { stringResource(R.string.ftp_estimate, it) }
-                ?: stringResource(R.string.ftp_incomplete),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-        )
-        assessment.averageWatts?.let { Text(stringResource(R.string.ftp_power_average, it)) }
-    }
+    recap.ftpAssessment?.let { FtpAssessmentCard(it) }
     recap.estimatedKcal?.let {
         RecapStatRow(stringResource(R.string.recap_active_calories), stringResource(R.string.recap_calories_value, it))
     }

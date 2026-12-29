@@ -1008,7 +1008,7 @@ fun WorkoutScreen(
                             powerPage = if (cyclingActive) ({
                                 val power = cyclingReading
                                 val step = workoutViewModel.exercisesById[state.exerciseId]
-                                val showFtp = step?.hasPowerIndicator(cyclingActive, hasCyclingTarget) == true
+                                val showFtp = step?.hasPowerIndicator(cyclingActive, hasCyclingTarget, ftpWatts) == true
                                 val target = if (showFtp) step.resolvedPowerTarget(ftpWatts) else step?.cyclingPowerTarget
                                 val displayWatts = when (cyclingDisplayMode) {
                                     CyclingPowerDisplayMode.INSTANTANEOUS -> power?.measurement?.watts

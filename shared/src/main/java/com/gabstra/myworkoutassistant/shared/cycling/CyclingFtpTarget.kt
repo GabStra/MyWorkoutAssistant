@@ -23,8 +23,8 @@ data class CyclingFtpTarget(val minimumPercent: Int, val maximumPercent: Int) {
 fun ftpPercent(watts: Int, ftpWatts: Int?): Int? =
     ftpWatts?.takeIf { it > 0 }?.let { (watts * 100.0 / it).roundToInt() }
 
-fun Exercise.hasPowerIndicator(workoutEnabled: Boolean, meterAssociated: Boolean): Boolean =
-    workoutEnabled && meterAssociated && enabled &&
+fun Exercise.hasPowerIndicator(workoutEnabled: Boolean, meterAssociated: Boolean, ftpWatts: Int?): Boolean =
+    ftpWatts != null && ftpWatts > 0 && workoutEnabled && meterAssociated && enabled &&
         (exerciseType == ExerciseType.COUNTUP || exerciseType == ExerciseType.COUNTDOWN) &&
         (cyclingFtpEnabled || cyclingPowerTarget != null || ftpTest20Min)
 

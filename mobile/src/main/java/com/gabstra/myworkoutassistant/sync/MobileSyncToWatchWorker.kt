@@ -209,13 +209,17 @@ class MobileSyncToWatchWorker(
             enqueueInternal(context, ExistingWorkPolicy.KEEP, fingerprint = fingerprint)
         }
 
-        /** Manual sync exchanges every profile, even those previously confirmed. */
-        suspend fun enqueueManual(context: Context, fingerprint: String? = null, inventoryId: String? = null) {
+        /** Only fresh two-sided proofs from this probe may skip a manual exchange. */
+        suspend fun enqueueManual(
+            context: Context, fingerprint: String? = null, inventoryId: String? = null,
+            verifiedProfiles: Set<String> = emptySet(),
+        ) {
             enqueueInternal(
                 context,
                 ExistingWorkPolicy.REPLACE,
                 isManualSync = true,
                 inventoryId = inventoryId,
+                verifiedProfiles = verifiedProfiles,
                 fingerprint = fingerprint,
             )
         }
@@ -247,11 +251,14 @@ class MobileSyncToWatchWorker(
             policy: ExistingWorkPolicy,
             isManualSync: Boolean = false,
             inventoryId: String? = null,
+            verifiedProfiles: Set<String> = emptySet(),
             fingerprint: String? = null,
         ) {
             val appContext = context.applicationContext
             val profiles = Profiles.profiles(appContext)
-            val jobs = planAutomaticProfileSyncJobs(appContext, profiles, isManualSync)
+            val jobs = planAutomaticProfileSyncJobs(
+                appContext, profiles.filterNot { it.id in verifiedProfiles }, isManualSync,
+            )
             if (jobs.isEmpty()) {
                 Log.w(TAG, "No phone profiles need a sync transfer")
                 // Keep the automatic fingerprint bookkeeping consistent even when every profile

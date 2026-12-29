@@ -1,0 +1,5 @@
+<resources>
+    <string name="ftp_estimate">FTP stimata %1$d W</string>
+    <string name="ftp_power_average">Media sui 20 min %1$d W</string>
+    <string name="ftp_incomplete">FTP non disponibile · Verifica durata del test e segnale di potenza</string>
+</resources>

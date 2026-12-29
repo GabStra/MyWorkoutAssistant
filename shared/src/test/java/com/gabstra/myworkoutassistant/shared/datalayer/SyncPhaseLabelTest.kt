@@ -11,6 +11,13 @@ class SyncPhaseLabelTest {
         assertEquals(R.string.sync_status_preparing, SyncPhase.CONNECTING.statusLabelRes(true))
     }
 
+    @Test fun completionDropsTheLastProfileAndItsPosition() {
+        val label = "Alex · 2/2"
+        assertEquals("Alex · 2/2 · 50%", SyncPhase.TRANSFERRING.syncProgressDetail(label, 50))
+        assertEquals(label, SyncPhase.PROCESSING.syncProgressDetail(label, null))
+        assertNull(SyncPhase.COMPLETED.syncProgressDetail(label, null))
+    }
+
     @Test fun displayOnlyAcknowledgedTransferPercentAndNeverRoundUpToCompletion() {
         val transfer = SyncPhase.TRANSFERRING
         assertEquals(0, transfer.transferPercent(0f))

@@ -83,7 +83,6 @@ fun BodyWeightSetScreen(
     extraInfo: (@Composable (WorkoutState.Set) -> Unit)? = null,
     exerciseTitleComposable:  @Composable () -> Unit,
     targetRepRange: String? = null,
-    reserveCueSpace: Boolean = false,
     customComponentWrapper: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
@@ -235,7 +234,7 @@ fun BodyWeightSetScreen(
     }
 
     val headerStyle = MaterialTheme.typography.bodyExtraSmall
-    val (contentScroll, compactLevel) = rememberAdaptiveStrengthLayout(state.set.id, reserveCueSpace)
+    val (contentScroll, compactLevel) = rememberAdaptiveStrengthLayout()
     val itemStyle = setValueStyle(compactLevel)
 
     LaunchedEffect(currentSetData) {
@@ -474,7 +473,7 @@ fun BodyWeightSetScreen(
             bodyWeightAbbrev
         }
         val repsText = repCountFormatter().formatDetail(viewModel.exercisesById[state.exerciseId], currentSetData.actualReps)
-        val columnSpacing = if (compactScreen) 8.dp else 16.dp
+        val columnSpacing = 12.dp
 
         Column (
             modifier = customModifier,

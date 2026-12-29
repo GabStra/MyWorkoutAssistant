@@ -46,6 +46,19 @@ class PhoneToWearContentDigestTest {
         assertNotEquals(PhoneToWearContentDigest.of(a), PhoneToWearContentDigest.of(renamed))
     }
 
+    @Test
+    fun plannedDigestMatchesFrozenSend() {
+        val planned = baseBackup(listOf(history(HISTORY_A))).copy(
+            PhoneCompletedHistoryIds = listOf(HISTORY_A),
+            PhoneDeletedHistoryIds = emptyList(),
+        )
+        val snapshot = freezePhoneToWearSendSnapshot(
+            planned.copy(SyncSenderId = "phone", SyncGeneration = 1L), null,
+        )
+        val frozen = com.gabstra.myworkoutassistant.shared.fromJSONtoAppBackup(snapshot.payloadJson)
+        assertEquals(PhoneToWearContentDigest.of(planned), PhoneToWearContentDigest.of(frozen))
+    }
+
     private fun baseBackup(histories: List<WorkoutHistory>): AppBackup = AppBackup(
         WorkoutStore = WorkoutStore(
             workouts = emptyList(),

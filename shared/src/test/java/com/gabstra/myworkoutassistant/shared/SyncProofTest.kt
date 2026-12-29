@@ -17,6 +17,35 @@ import org.robolectric.annotation.Config
 @Config(sdk = [30])
 class SyncProofTest {
     @Test
+    fun onlyMatchingProfilesCanSkipTheTransferAfterOneProfileChanges() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val first = Profiles.activeProfileId(context)
+        val second = Profiles.create(context, "Second").id
+        WorkoutStoreRepository.sharedFile(context).writeText("{}")
+        for (id in listOf(first, second)) {
+            Profiles.directory(context, id).mkdirs()
+            File(Profiles.directory(context, id), "workout_store.json").writeText("{}")
+            val marker = requireNotNull(SyncProof.begin(context, id))
+            val receipt = SyncProof.Receipt(id, "sender", 1, "digest", "tx-$id", "watch")
+            SyncProof.finish(context, receipt, "peer", requireNotNull(SyncProof.files(context, id)), marker)
+        }
+        fun capture() = requireNotNull(SyncProof.manifest(context) { _, _ -> true })
+        val before = capture()
+        check(before.fullyMatches(before.wire))
+        AppDatabase.getDatabase(context, first).openHelper.writableDatabase
+            .execSQL("INSERT OR REPLACE INTO retired_sync_sender VALUES ('old')")
+        val after = capture()
+        assertEquals(setOf(second), after.matchingProfiles(before.wire))
+        assertEquals(setOf(second), before.matchingProfiles(after.wire))
+        assertEquals(setOf(second), after.matchingProfiles(after.wire))
+        check(!after.fullyMatches(after.wire))
+        assertEquals(emptySet<String>(), after.matchingProfiles(null))
+        assertEquals(emptySet<String>(), after.matchingProfiles("legacy"))
+        WorkoutStoreRepository.sharedFile(context).writeText("changed")
+        assertNull(SyncProof.manifest(context) { _, _ -> true })
+    }
+
+    @Test
     fun onlyStableAppliedSnapshotsSurviveFileChangesAndCommittedWrites() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         context.applicationInfo.sourceDir = "/installed/app.apk"

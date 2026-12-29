@@ -19,6 +19,7 @@ import java.util.UUID
  */
 object SyncProof {
     const val KEY = "verifiedManualV1"
+    const val MANIFEST_PREFIX = "p2:"
     const val RESULT_PATH = "/sync/phase/verified-v1/"
     private const val TABLE = "manual_sync_seal"
     private val gson = Gson()
@@ -138,32 +139,54 @@ object SyncProof {
     private fun read(db: SupportSQLiteDatabase): String =
         db.query("SELECT value FROM $TABLE WHERE id=1").use { check(it.moveToFirst()); it.getString(0) }
 
-    /** All profiles or none. Recheck the seals after file I/O to catch concurrent writes. */
-    fun manifest(context: Context, validate: (Receipt, String) -> Boolean): String? = runCatching {
+    /** Sorted slots are bound to the profile list and each receipt includes its own profile id.
+     * A missing seal must never match another missing seal, even on identical manifests. */
+    data class Manifest internal constructor(val profiles: List<String>, private val slots: List<String>) {
+        val wire = MANIFEST_PREFIX + slots.joinToString(":")
+        fun matchingProfiles(peer: String?): Set<String> {
+            if (peer == null || !peer.startsWith(MANIFEST_PREFIX)) return emptySet()
+            val other = peer.removePrefix(MANIFEST_PREFIX).split(':')
+            if (other.size != slots.size || other.first() != slots.first()) return emptySet()
+            return profiles.indices.filter { i ->
+                slots[i + 1] != "-" && slots[i + 1] == other[i + 1]
+            }.mapTo(mutableSetOf()) { profiles[it] }
+        }
+
+        fun fullyMatches(peer: String?) = wire == peer && "-" !in slots
+    }
+
+    /** Recheck each seal after file I/O. Only that profile loses proof on a local write. */
+    fun manifest(context: Context, validate: (Receipt, String) -> Boolean): Manifest? = runCatching {
         val profiles = Profiles.profiles(context).map { it.id }.sorted()
-        require(profiles.isNotEmpty() && profiles.distinct() == profiles)
+        require(profiles.size in 1..32 && profiles.distinct() == profiles)
         val shared by lazy { sharedFiles(context) }
         val snapshots = profiles.map { profile ->
-            val db = database(context, profile)
-            val raw = read(db)
-            val seal = gson.fromJson(raw, Seal::class.java)
-            val receipt = seal.receipt
-            require(receipt.profile == profile && clean(db))
-            if (seal.node.isEmpty()) {
-                db.query("SELECT sender,generation FROM incoming_sync_fence").use { fence ->
-                    require(fence.moveToFirst() && fence.getString(0) == receipt.sender &&
-                        fence.getLong(1) == receipt.generation && !fence.moveToNext())
+            runCatching {
+                val db = database(context, profile)
+                val raw = read(db)
+                val seal = gson.fromJson(raw, Seal::class.java)
+                val receipt = seal.receipt
+                require(receipt.profile == profile && clean(db))
+                if (seal.node.isEmpty()) {
+                    db.query("SELECT sender,generation FROM incoming_sync_fence").use { fence ->
+                        require(fence.moveToFirst() && fence.getString(0) == receipt.sender &&
+                            fence.getLong(1) == receipt.generation && !fence.moveToNext())
+                    }
                 }
-            }
-            require(raw == encodeSeal(db, receipt, seal.node, profileFiles(context, profile, shared)))
-            Triple(db, raw, seal)
+                require(raw == encodeSeal(db, receipt, seal.node, profileFiles(context, profile, shared)))
+                Triple(db, raw, seal)
+            }.getOrNull()
         }
-        hash(snapshots.map { (db, raw, seal) ->
-            require(read(db) == raw && validate(seal.receipt, seal.node))
+        val proofs = snapshots.map { snapshot ->
+            if (snapshot == null) return@map "-"
+            val (db, raw, seal) = snapshot
+            if (read(db) != raw || !validate(seal.receipt, seal.node)) return@map "-"
             with(seal.receipt) {
                 hash(listOf(profile, sender, generation.toString(), digest, transaction, install))
             }
-        })
+        }
+        if (proofs.all { it == "-" }) null
+        else Manifest(profiles, listOf(hash(profiles)) + proofs)
     }.onFailure {
         android.util.Log.d("DataLayerSync", "Manual proof unavailable: ${it.javaClass.simpleName} at ${it.stackTrace.firstOrNull()?.lineNumber}")
     }.getOrNull()

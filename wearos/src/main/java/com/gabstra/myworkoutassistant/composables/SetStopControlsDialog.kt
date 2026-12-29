@@ -181,7 +181,9 @@ private fun SetStopControlsContent(isSingleSetExercise: Boolean, onStop: () -> U
 }
 
 @Preview(name = "Stop controls - English", device = WearPreviewDevices.GALAXY_WATCH4_40MM, locale = "en", showBackground = true)
+@Preview(name = "Stop controls - English", device = WearPreviewDevices.GALAXY_WATCH7_44MM, locale = "en", showBackground = true)
 @Preview(name = "Stop controls - Italian", device = WearPreviewDevices.GALAXY_WATCH4_40MM, locale = "it", showBackground = true)
+@Preview(name = "Stop controls - Italian", device = WearPreviewDevices.GALAXY_WATCH7_44MM, locale = "it", showBackground = true)
 @Composable
 private fun SetStopControlsPreview() {
     MaterialTheme(colorScheme = darkScheme) {

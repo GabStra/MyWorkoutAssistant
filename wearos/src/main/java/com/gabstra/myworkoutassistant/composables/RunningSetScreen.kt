@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -62,6 +61,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.data.AppViewModel
@@ -105,7 +105,6 @@ internal fun RunningSetScreen(
     exerciseTitleComposable: @Composable () -> Unit,
     customComponentWrapper: @Composable (@Composable () -> Unit) -> Unit,
     previewState: RunningSetScreenPreviewState? = null,
-    reserveCueSpace: Boolean = false,
 ) {
     val context = LocalContext.current
     val liveTracker by RunningTrackingService.state.collectAsState()
@@ -280,9 +279,9 @@ internal fun RunningSetScreen(
                 tracker.running && !tracker.paused && !completed
             val showLiveMetrics = tracker.running && !tracker.paused && !completed
             val itemSpacing = when {
-                showLiveMetrics && !reserveCueSpace && gpsStatus == null ->
+                showLiveMetrics && gpsStatus == null ->
                     if (compactRoundScreen) 5.dp else 10.dp
-                compactRoundScreen && !(tracker.running && reserveCueSpace) -> CompactRunningSetItemSpacing
+                compactRoundScreen -> CompactRunningSetItemSpacing
                 else -> 5.dp
             }
             val primaryPlayAction: Pair<String, () -> Unit>? = when {
@@ -298,8 +297,7 @@ internal fun RunningSetScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
-                        if (isCompletedTreadmill) Modifier else Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
-                            .then(if (reserveCueSpace) Modifier.wrapContentHeight().reportSetContentBottom() else Modifier),
+                        if (isCompletedTreadmill) Modifier else Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
                     )
                     // Padding inside the scroll (scrolls with content) so resting title/footer
                     // sit at the mask's edge bands and dissolve like side content.
@@ -351,9 +349,10 @@ internal fun RunningSetScreen(
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                     )
-                } else if (!compactRoundScreen || !tracker.running || !reserveCueSpace) {
+                } else {
                     Text(
                         text = environmentLabel,
+                        color = MaterialTheme.colorScheme.workoutSecondaryContent,
                         style = MaterialTheme.typography.bodyExtraSmall,
                         maxLines = 1,
                     )
@@ -644,7 +643,7 @@ private fun CompactGoalInline(
         Text(
             text = goalLabel,
             style = MaterialTheme.typography.bodyExtraSmall,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = MaterialTheme.colorScheme.workoutSecondaryContent,
             maxLines = 1,
         )
         TightNumericText(

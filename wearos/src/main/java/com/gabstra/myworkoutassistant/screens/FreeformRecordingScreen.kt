@@ -75,7 +75,7 @@ import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
 import com.gabstra.myworkoutassistant.composables.FullScreenLoadingIndicator
 import com.gabstra.myworkoutassistant.composables.HeartRateCircularChart
 import com.gabstra.myworkoutassistant.composables.PermissionRequestDialog
-import com.gabstra.myworkoutassistant.composables.styledMetricSuffixes
+import com.gabstra.myworkoutassistant.composables.wearMetricSuffixes
 import com.gabstra.myworkoutassistant.composables.SetValueSection
 import com.gabstra.myworkoutassistant.composables.TimeViewer
 import com.gabstra.myworkoutassistant.composables.NumericLineHeightScale
@@ -94,7 +94,6 @@ import com.gabstra.myworkoutassistant.data.FreeformHeartRateSource
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.data.Screen
 import com.gabstra.myworkoutassistant.data.circleMask
-import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
 import com.gabstra.myworkoutassistant.services.FreeformHeartRateStatus
 import com.gabstra.myworkoutassistant.services.FreeformRecordingFailure
@@ -1044,7 +1043,7 @@ private fun FreeformTimerMetrics(
         ) {
             ScalableFadingText(
                 modifier = Modifier.fillMaxWidth().height(calorieHeight),
-                text = styledMetricSuffixes(calories, MaterialTheme.colorScheme.tertiaryContent, "kcal"),
+                text = wearMetricSuffixes(calories, "kcal"),
                 style = MaterialTheme.typography.numeralMicro,
                 minTextSize = 10.sp,
                 color = MaterialTheme.colorScheme.onBackground,
