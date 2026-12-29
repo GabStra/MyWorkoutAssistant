@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -106,7 +109,12 @@ fun ControlButtonsVertical(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Column(
-            modifier = modifier.fillMaxSize().background(Color.Black).padding(vertical = 12.dp),
+            // Share extra height above and below the editor so the lower controls clear the bezel.
+            modifier = modifier.fillMaxSize().background(Color.Black)
+                .wrapContentHeight()
+                .heightIn(max = 198.dp)
+                .fillMaxHeight()
+                .padding(top = 12.dp, bottom = if (hasSecondaryControls) 16.dp else 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {

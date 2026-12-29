@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import com.gabstra.myworkoutassistant.composables.wearWeight
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import com.gabstra.myworkoutassistant.data.FormatTime
 import com.gabstra.myworkoutassistant.composables.StepControlButton
 import com.gabstra.myworkoutassistant.composables.WearPrimaryButton
@@ -103,7 +105,7 @@ internal fun CompletedSetEditor(
             )
             Stepper(
                 stringResource(if (body != null) R.string.completed_set_editor_additional_load else R.string.completed_set_editor_weight),
-                AnnotatedString(formatWeight(load)), load - 0.5 >= minimum, true,
+                wearWeight(formatWeight(load)), load - 0.5 >= minimum, true,
                 { load -= 0.5 }, { load += 0.5 }
             )
         }
@@ -131,7 +133,7 @@ private fun Stepper(
     decrease: () -> Unit, increase: () -> Unit
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.workoutSecondaryContent,
             textAlign = TextAlign.Center)
         Row(verticalAlignment = Alignment.CenterVertically) {
             StepControlButton(

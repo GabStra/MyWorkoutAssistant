@@ -3,6 +3,7 @@ package com.gabstra.myworkoutassistant.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -17,6 +18,8 @@ import com.github.takahirom.roborazzi.RoborazziTaskType
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +49,7 @@ class CalendarGoalPreviewTest {
             .map { (day, count) -> today.withDayOfMonth(day) to DailyWorkoutGoal(
                 listOf(ScheduledWorkout(run, count > 0), ScheduledWorkout(gym, count > 1))
             ) }.toMap()
+        val schedule = mutableStateOf(goals)
         compose.setContent {
             MyWorkoutAssistantTheme {
                 WorkoutsCalendar(
@@ -53,7 +57,7 @@ class CalendarGoalPreviewTest {
                     selectedDate = CalendarDay(today, DayPosition.MonthDate),
                     selectedWeekStart = week,
                     selectedWeekEnd = week.plusDays(6),
-                    dailyGoals = goals,
+                    dailyGoals = schedule.value,
                     currentDate = today,
                     onDayClicked = { _, _ -> },
                     activityKindForDay = {
@@ -63,10 +67,24 @@ class CalendarGoalPreviewTest {
                 )
             }
         }
-        compose.waitForIdle()
+        fun monthHeight() = compose.onNodeWithTag("month").fetchSemanticsNode().size.height
+        val plannedHeight = monthHeight()
         compose.onNodeWithTag("month").captureRoboImage(
             filePath = "build/outputs/roborazzi/calendar-goals.png",
             roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
         )
+
+        val otherMonth = goals.mapKeys { (date, _) -> date.plusMonths(2) }
+        compose.runOnIdle { schedule.value = otherMonth }
+        val compactHeight = monthHeight()
+        compose.onNodeWithTag("month").captureRoboImage(
+            filePath = "build/outputs/roborazzi/calendar-no-plans.png",
+            roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record),
+        )
+        compose.runOnIdle { schedule.value = emptyMap() }
+        assertEquals(compactHeight, monthHeight())
+        compose.runOnIdle { schedule.value = goals.filterKeys { it == today } }
+        val oneWeekHeight = monthHeight()
+        assertTrue(compactHeight < oneWeekHeight && oneWeekHeight < plannedHeight)
     }
 }

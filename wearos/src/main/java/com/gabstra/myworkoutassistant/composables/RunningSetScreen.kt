@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +57,9 @@ import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
@@ -115,7 +119,8 @@ internal fun RunningSetScreen(
     val trackingErrorMessage = tracker.error?.let { stringResource(it.messageResId) }
     val showRunningControlsDialog = previewState?.showControlsDialog ?: runningControlsDialogOpen
     val isInspectionMode = LocalInspectionMode.current
-    val distanceUnit = if (isInspectionMode) DistanceUnit.KILOMETERS else viewModel.workoutStore.distanceUnit
+    val distanceUnit = previewState?.distanceUnit
+        ?: if (isInspectionMode) DistanceUnit.KILOMETERS else viewModel.workoutStore.distanceUnit
     val distanceUnitLabel = distanceUnit.abbreviation()
     val elapsedMillis = previewState?.elapsedMillis ?: tracker.elapsedTimeMillis
     var completed by remember(state.set.id, previewState) { mutableStateOf(previewState?.completed ?: false) }
@@ -236,9 +241,9 @@ internal fun RunningSetScreen(
                             hapticsViewModel.doGentleVibration()
                         },
                     ) {
-                        SetValueSection(label = stringResource(R.string.run_label_distance, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                        SetValueSection(label = stringResource(R.string.run_label_distance), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
                             TightNumericText(
-                                text = formatDistanceValue(correctionMeters, distanceUnit),
+                                text = wearMeasurement(formatDistanceValue(correctionMeters, distanceUnit), distanceUnitLabel),
                                 style = MaterialTheme.typography.numeralSmall,
                             )
                         }
@@ -334,8 +339,8 @@ internal fun RunningSetScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = if (paceValue == null) gpsStatus.orEmpty()
-                                else "${gpsStatus.orEmpty()} · $paceValue/$distanceUnitLabel",
+                            text = if (paceValue == null) AnnotatedString(gpsStatus.orEmpty())
+                                else AnnotatedString("${gpsStatus.orEmpty()} · ") + wearMeasurement(paceValue, "/$distanceUnitLabel"),
                             modifier = Modifier.padding(start = 4.dp),
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
@@ -344,7 +349,7 @@ internal fun RunningSetScreen(
                 } else if (paceTarget != null && !completed) {
                     // Reuse the header height so the live goal stays above the round display mask.
                     Text(
-                        text = paceTarget,
+                        text = wearMetricSuffixes(paceTarget, "/$distanceUnitLabel"),
                         style = MaterialTheme.typography.bodyExtraSmall,
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
@@ -358,19 +363,37 @@ internal fun RunningSetScreen(
                     )
                 }
                 if (completed && !isOutdoor) {
+                    val elapsed = AnnotatedString(formatElapsed(elapsedMillis))
+                    val distance = wearMeasurement(formatDistanceValue(correctionMeters, distanceUnit), distanceUnitLabel)
+                    val iconSpace = 18.dp
+                    val gap = 10.dp
+                    val density = LocalDensity.current
+                    val base = MaterialTheme.typography.numeralExtraSmall
+                    val layout = measureSharedValueTextLayout(
+                        measurer = rememberTextMeasurer(),
+                        texts = listOf(elapsed, distance),
+                        minimumColumnWidthsPx = emptyList(),
+                        // The column reserves 8 dp on each side. Leave room for the edit affordance.
+                        maxWidthPx = with(density) { (this@BoxWithConstraints.maxWidth - 16.dp - iconSpace - 12.dp).toPx() },
+                        spacingPx = with(density) { gap.toPx() },
+                        baseStyle = base,
+                        minTextSize = 10.sp,
+                        density = density,
+                    )
+                    val valueStyle = base.copy(fontSize = layout.fontSize)
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(gap),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
-                            Modifier.weight(1f).heightIn(min = 48.dp),
+                            Modifier.weight(layout.columnWidths.first().value).heightIn(min = 48.dp),
                             contentAlignment = Alignment.TopCenter,
                         ) {
                             SetValueSection(label = stringResource(R.string.run_label_elapsed), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
                                 TightNumericText(
-                                    text = formatElapsed(elapsedMillis),
-                                    style = MaterialTheme.typography.numeralExtraSmall,
+                                    text = elapsed,
+                                    style = valueStyle,
                                 )
                             }
                         }
@@ -380,7 +403,7 @@ internal fun RunningSetScreen(
                         )
                         Box(
                             modifier = Modifier
-                                .weight(1f)
+                                .weight((layout.columnWidths.last() + iconSpace).value)
                                 .heightIn(min = 48.dp)
                                 .semantics(mergeDescendants = true) {
                                     contentDescription = editDistanceDescription
@@ -391,15 +414,12 @@ internal fun RunningSetScreen(
                                 },
                             contentAlignment = Alignment.TopCenter,
                         ) {
-                            SetValueSection(label = stringResource(R.string.run_label_distance, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                            SetValueSection(label = stringResource(R.string.run_label_distance), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
                                 Row(
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    TightNumericText(
-                                        text = formatDistanceValue(correctionMeters, distanceUnit),
-                                        style = MaterialTheme.typography.numeralExtraSmall,
-                                    )
+                                    TightNumericText(text = distance, style = valueStyle)
                                     Icon(
                                         imageVector = Icons.Default.Edit,
                                         contentDescription = null,
@@ -441,7 +461,7 @@ internal fun RunningSetScreen(
                     ) {
                         val distanceUnavailableLabel = stringResource(R.string.run_distance_unavailable)
                         Box(Modifier.weight(1f,false), contentAlignment = Alignment.Center) {
-                            SetValueSection(label = stringResource(R.string.run_label_distance, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                            SetValueSection(label = stringResource(R.string.run_label_distance), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
                                 DistanceValueText(
                                     text = formatDistanceValue(currentDistanceMeters.takeIf { it > 0.0 }, distanceUnit),
                                     currentDistanceMeters = currentDistanceMeters,
@@ -452,10 +472,13 @@ internal fun RunningSetScreen(
                             }
                         }
                         Box(Modifier.weight(1f,false), contentAlignment = Alignment.Center) {
-                            SetValueSection(label = stringResource(R.string.run_label_avg_pace, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                            SetValueSection(label = stringResource(R.string.run_label_avg_pace), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
                                 TightNumericText(
-                                    text = if (gpsStatus != null && paceTarget != null) "—:—"
+                                    text = wearMeasurement(
+                                        if (gpsStatus != null && paceTarget != null) "—:—"
                                         else formatAveragePaceValue(elapsedMillis, currentDistanceMeters, distanceUnit),
+                                        "/$distanceUnitLabel",
+                                    ),
                                     style = MaterialTheme.typography.numeralMicro,
                                 )
                             }
@@ -631,7 +654,7 @@ private fun RunPlayIconButton(contentDescription: String, onClick: () -> Unit) {
 @Composable
 private fun CompactGoalInline(
     goalLabel: String,
-    goalValue: String,
+    goalValue: AnnotatedString,
     goalReached: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -668,7 +691,7 @@ private fun RunningControlsDialog(
     distance: String,
     averagePace: String,
     goalLabel: String,
-    goalValue: String,
+    goalValue: AnnotatedString,
     distanceUnitLabel: String,
     onPauseResume: () -> Unit,
     onFinish: () -> Unit,
@@ -698,17 +721,17 @@ private fun RunningControlsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.weight(1f,false), contentAlignment = Alignment.Center) {
-                        SetValueSection(label = stringResource(R.string.run_label_distance, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                        SetValueSection(label = stringResource(R.string.run_label_distance), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
                             TightNumericText(
-                                text = distance,
+                                text = wearMeasurement(distance, distanceUnitLabel),
                                 style = MaterialTheme.typography.numeralMicro,
                             )
                         }
                     }
                     Box(Modifier.weight(1f,false), contentAlignment = Alignment.Center) {
-                        SetValueSection(label = stringResource(R.string.run_label_avg_pace, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
+                        SetValueSection(label = stringResource(R.string.run_label_avg_pace), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
                             TightNumericText(
-                                text = averagePace,
+                                text = wearMeasurement(averagePace, "/$distanceUnitLabel"),
                                 style = MaterialTheme.typography.numeralMicro,
                             )
                         }
@@ -869,7 +892,7 @@ private fun DistanceValueText(
     style: TextStyle,
 ) {
     TightNumericText(
-        text = text,
+        text = wearMeasurement(text, distanceUnit.abbreviation()),
         modifier = Modifier.semantics {
             contentDescription = currentDistanceMeters
                 .takeIf { it > 0.0 }
@@ -884,13 +907,11 @@ private fun DistanceValueText(
 private fun goalLabelAndValue(
     prescription: RunningPrescription,
     distanceUnit: DistanceUnit,
-): Pair<String, String> = when (prescription.targetType) {
+): Pair<String, AnnotatedString> = when (prescription.targetType) {
     RunningTargetType.TIME -> stringResource(R.string.run_goal_time_label) to
-        formatElapsed((prescription.targetValue * 1000).toLong())
-    RunningTargetType.DISTANCE -> stringResource(
-        R.string.run_goal_distance_label,
-        distanceUnit.abbreviation(),
-    ) to formatDistanceValue(prescription.targetValue, distanceUnit)
+        AnnotatedString(formatElapsed((prescription.targetValue * 1000).toLong()))
+    RunningTargetType.DISTANCE -> stringResource(R.string.run_goal_distance_label) to
+        wearMeasurement(formatDistanceValue(prescription.targetValue, distanceUnit), distanceUnit.abbreviation())
 }
 
 private fun DistanceUnit.abbreviation(): String = when (this) {
@@ -930,6 +951,7 @@ internal data class RunningSetScreenPreviewState(
     val locationGranted: Boolean = true,
     val correctionMeters: Double? = null,
     val targetAlerted: Boolean = false,
+    val distanceUnit: DistanceUnit? = null,
 )
 
 internal data class RunningSetPreviewFixture(
@@ -1163,6 +1185,38 @@ internal fun buildRunningSetPreviewFixture(
     setFieldValue(viewModel, "stateMachine", stateMachine)
     setFieldValue(viewModel, "setStates", java.util.LinkedList(listOf(state)))
     return RunningSetPreviewFixture(viewModel, state, prescription)
+}
+
+@Preview(
+    name = "Running in miles [Watch4 40mm]",
+    group = "RunningSetScreen",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+)
+@Preview(
+    name = "Running in miles [Watch7 44mm]",
+    group = "RunningSetScreen",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+)
+@Composable
+private fun RunningMilesSetScreenPreview() {
+    val fixture = remember {
+        buildRunningSetPreviewFixture(RunningEnvironment.OUTDOOR, RunningTargetType.DISTANCE, 5_000.0)
+    }
+    RunningSetScreenPreview(
+        fixture,
+        RunningSetScreenPreviewState(
+            tracker = RunningTrackingState(
+                running = true,
+                elapsedTimeMillis = 300_000,
+                distanceMeters = 1_000.0,
+                heartRates = listOf(131, 136, 142),
+                locationAvailable = true,
+            ),
+            distanceUnit = DistanceUnit.MILES,
+        ),
+    )
 }
 
 @Preview(

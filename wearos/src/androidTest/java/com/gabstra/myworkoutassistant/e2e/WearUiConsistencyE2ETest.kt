@@ -143,7 +143,7 @@ class WearUiConsistencyE2ETest {
                                         val equipment = remember { viewModel.getEquipmentById(state.equipmentId!!)!! }
                                         val weights = remember { viewModel.getWeightByEquipment(equipment).sorted() }
                                         val weight = if (case.page == "load_min") weights.first() else weights.last()
-                                        expectedLoadLabel = equipment.formatWeight(weight)
+                                        expectedLoadLabel = "${equipment.formatWeight(weight)}\u202fkg"
                                         val loadData = remember {
                                             mutableStateOf<SetData>((state.currentSetData as WeightSetData).copy(actualWeight = weight))
                                         }
@@ -224,10 +224,10 @@ class WearUiConsistencyE2ETest {
                         composeRule.onNodeWithText(expectedLoadLabel).performTouchInput { longClick() }
                         settle()
                         assertFits(expectedLoadLabel)
-                        assertFits("WEIGHT (KG)")
+                        assertFits("WEIGHT")
                         visibleText(expectedLoadLabel).assertIsDisplayed()
-                        visibleText("WEIGHT (KG)").assertIsDisplayed()
-                        val headerBounds = visibleText("WEIGHT (KG)").fetchSemanticsNode().boundsInRoot
+                        visibleText("WEIGHT").assertIsDisplayed()
+                        val headerBounds = visibleText("WEIGHT").fetchSemanticsNode().boundsInRoot
                         val valueBounds = visibleText(expectedLoadLabel).fetchSemanticsNode().boundsInRoot
                         assertTrue(device.takeScreenshot(File(captures, "${page}_editing_${width}_font_$fontScale.png")))
                         assertTrue("Weight label must clear the value: header=$headerBounds value=$valueBounds", headerBounds.bottom <= valueBounds.top + 1f)

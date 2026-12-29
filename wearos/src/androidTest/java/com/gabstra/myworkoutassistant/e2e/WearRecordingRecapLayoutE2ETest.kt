@@ -139,14 +139,14 @@ class WearRecordingRecapLayoutE2ETest {
         composeRule.onNodeWithTag("freeformVerticalPager").performTouchInput { swipeUp() }
         capture("freeform-recording-scrolled.png")
         composeRule.runOnIdle { scale.floatValue = 1.3f }
-        composeRule.onNodeWithText("08:06").assertIsDisplayed()
+        composeRule.onNodeWithText("08:06/km").assertIsDisplayed()
         capture("freeform-running-large-text.png")
         composeRule.runOnIdle { scale.floatValue = 1f }
-        composeRule.onNodeWithText("08:06").assertIsDisplayed()
-        composeRule.onNodeWithText("132").assertIsDisplayed()
+        composeRule.onNodeWithText("08:06/km").assertIsDisplayed()
+        composeRule.onNodeWithText("132\u202fbpm").assertIsDisplayed()
         // The live readout must be moving pace, never the legacy total-duration average pace.
         composeRule.onNodeWithText(
-            context.getString(com.gabstra.myworkoutassistant.R.string.run_label_avg_pace, "km"),
+            context.getString(com.gabstra.myworkoutassistant.R.string.run_label_avg_pace),
         ).assertDoesNotExist()
         capture("freeform-recording-pace.png")
         composeRule.runOnIdle { saved.value = true }
@@ -213,11 +213,11 @@ class WearRecordingRecapLayoutE2ETest {
             }
         }
         composeRule.onNodeWithTag("freeformVerticalPager").performTouchInput { swipeUp() }
-        composeRule.onNodeWithText("08:06").assertIsDisplayed()
+        composeRule.onNodeWithText("08:06/km").assertIsDisplayed()
         composeRule.onNodeWithTag("freeformSecondaryElapsed_RUNNING").assertIsDisplayed()
         composeRule.onNodeWithTag("freeformVerticalPager").performTouchInput { swipeUp() }
         composeRule.onNodeWithText("Sensor reconnecting").assertIsDisplayed()
-        composeRule.onNodeWithText("200 W").assertDoesNotExist()
+        composeRule.onNodeWithText("200\u202fW").assertDoesNotExist()
     }
 
     @Test fun structuredWorkoutRecapOnRoundScreen() {

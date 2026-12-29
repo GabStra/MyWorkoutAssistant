@@ -116,6 +116,8 @@ import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
+import com.gabstra.myworkoutassistant.shared.equipments.BaseWeight
+import com.gabstra.myworkoutassistant.shared.equipments.Dumbbells
 import com.gabstra.myworkoutassistant.shared.sets.WeightedEffortSet
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
@@ -855,6 +857,7 @@ internal data class ExercisePreviewScenario(
     val showTargetChip: Boolean = false,
     val calorieGoal: Double? = null,
     val weightedEffort: Boolean = false,
+    val pairedLoad: Boolean = false,
     /** Preview-only route; stands in for the live tracker so the map page can be inspected. */
     val previewRunRoute: List<RunningRoutePoint>? = null,
     val previewRunTracker: com.gabstra.myworkoutassistant.services.RunningTrackingState? = null,
@@ -923,6 +926,7 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
     val altExerciseId = UUID.fromString("10000000-0000-0000-0000-000000000002")
     val barbellId = UUID.fromString("10000000-0000-0000-0000-000000000101")
     val accessoryId = UUID.fromString("10000000-0000-0000-0000-000000000201")
+    val dumbbellsId = UUID.fromString("10000000-0000-0000-0000-000000000102")
     val previewBarbell = Barbell(
         id = barbellId,
         name = "Olympic Barbell",
@@ -947,6 +951,7 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         ExercisePreviewSetType.TIMED_DURATION -> TimedDurationSet(
             id = UUID.fromString("20000000-0000-0000-0000-000000000003"),
             timeInMillis = scenario.timedDurationMillis,
+            targetWeight = if (scenario.pairedLoad) 20.0 else null,
             autoStart = false,
             autoStop = true
         )
@@ -1049,10 +1054,10 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         maxReps = 12,
         lowerBoundMaxHRPercent = null,
         upperBoundMaxHRPercent = null,
-        equipmentId = if (scenario.hasPreviewBarbellEquipment()) {
-            barbellId
-        } else {
-            null
+        equipmentId = when {
+            scenario.pairedLoad -> dumbbellsId
+            scenario.hasPreviewBarbellEquipment() -> barbellId
+            else -> null
         },
         bodyWeightPercentage = if (scenario.setType == ExercisePreviewSetType.BODY_WEIGHT) 1.0 else null,
         keepScreenOn = false,
@@ -1136,7 +1141,10 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
                     val remaining = scenario.timedElapsedMillis
                         ?.let { (scenario.timedDurationMillis - it).coerceIn(0, scenario.timedDurationMillis) }
                         ?: scenario.timedDurationMillis
-                    TimedDurationSetData(scenario.timedDurationMillis, remaining, autoStart = false, autoStop = true)
+                    TimedDurationSetData(
+                        scenario.timedDurationMillis, remaining, autoStart = false, autoStop = true,
+                        actualWeight = (mainSet as TimedDurationSet).targetWeight,
+                    )
                 }
                 ExercisePreviewSetType.ENDURANCE -> {
                     if (mainSet is WeightedEffortSet) {
@@ -1249,6 +1257,8 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
     val equipments = mutableListOf<com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment>()
     if (mainExercise.equipmentId == barbellId) {
         equipments += previewBarbell
+    } else if (mainExercise.equipmentId == dumbbellsId) {
+        equipments += Dumbbells(dumbbellsId, "Dumbbells", listOf(BaseWeight(10.0), BaseWeight(12.0)))
     }
 
     viewModel.workoutStore = viewModel.workoutStore.copy(
@@ -1978,11 +1988,18 @@ private fun ExerciseScreenPreviewWeightedEffortNote() {
     ExerciseScreenPreviewScenario(weightedEffortNoteScenario)
 }
 
+@Preview(name = "Paired carry", device = WearPreviewDevices.GALAXY_WATCH4_40MM)
+@Preview(name = "Paired carry", device = WearPreviewDevices.GALAXY_WATCH7_44MM)
+@Composable
+private fun PairedCarryPreview() {
+    ExerciseScreenPreviewScenario(weightedEffortNoteScenario.copy(pairedLoad = true, previewShortCue = null))
+}
+
 @Preview(name = "Active carry", device = WearPreviewDevices.GALAXY_WATCH4_40MM)
 @Preview(name = "Active carry", device = WearPreviewDevices.GALAXY_WATCH7_44MM)
 @Composable
 private fun ActiveCarryPreview() {
-    ExerciseScreenPreviewScenario(weightedEffortNoteScenario.copy(timedElapsedMillis = 15_000))
+    ExerciseScreenPreviewScenario(weightedEffortNoteScenario.copy(timedElapsedMillis = 15_000, previewShortCue = null))
 }
 
 @Preview(name = "Carry notes [Watch4 40mm]", group = "ExerciseScreen/Pages", device = WearPreviewDevices.GALAXY_WATCH4_40MM)
@@ -2105,7 +2122,8 @@ private fun SetPageLayout(badgeHeight: Dp, content: @Composable (Dp) -> Unit) {
         Box(
             Modifier.fillMaxSize()
                 .circleMask(radiusOffset = SetRingInset, fadeWidth = SetEdgeFade)
-                .padding(top = top, bottom = WorkoutPagerLayoutTokens.HorizontalPagerBottomContentPadding),
+                .padding(top = top, bottom = WorkoutPagerLayoutTokens.HorizontalPagerBottomContentPadding)
+                .testTag("set-content-viewport"),
         ) {
             content(titleWidth)
         }

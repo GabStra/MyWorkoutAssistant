@@ -6,6 +6,7 @@ import json
 import subprocess
 import tempfile
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Sequence
 
@@ -59,8 +60,10 @@ def fetch(video_id: str) -> Path:
         with tempfile.TemporaryDirectory(dir=kept.parent, prefix="partial-") as partial:
             done = Path(partial) / f"{video_id}.mp4"
             # Nothing reads audio. ``-N`` fetches the pieces of a fragmented stream side by side.
+            # Cap downloads to the first 120s so long videos do not bloat network or cache disk usage.
             with resources.timed("download"):
-                _run(["yt-dlp", "-f", VIDEO_FORMAT, "--remux-video", "mp4", "-N", str(DOWNLOAD_FRAGMENTS),
+                _run(["yt-dlp", "-f", VIDEO_FORMAT, "--download-sections", "*0-120",
+                      "--remux-video", "mp4", "-N", str(DOWNLOAD_FRAGMENTS),
                       "-o", str(Path(partial) / f"{video_id}.%(ext)s"),
                       f"https://www.youtube.com/watch?v={video_id}"], 600)
             if not done.is_file() or not done.stat().st_size:
@@ -109,16 +112,19 @@ def review_frames(path: Path, window: Window) -> list[bytes]:
 
 
 def frames_at(path: Path, times_s: Sequence[float], width: int = policy.MAX_FRAME_WIDTH) -> list[bytes]:
-    """One JPEG per requested time, at most ``width`` wide."""
-    frames = []
-    for time_s in times_s:
+    """One JPEG per requested time, at most ``width`` wide, extracted in parallel."""
+    def _one(time_s: float) -> bytes:
         raw = _run(["ffmpeg", "-v", "error", "-ss", f"{max(time_s, 0.0):.4f}", "-i", str(path), "-frames:v", "1",
                     "-vf", f"scale='min({width},iw)':-2", "-f", "image2pipe", "-vcodec", "mjpeg",
                     "-q:v", "2", "-"], 60)
         if not raw:
             raise ClientError(f"no frame at {time_s:.3f}s in {path.name}")
-        frames.append(raw)
-    return frames
+        return raw
+
+    if not times_s:
+        return []
+    with ThreadPoolExecutor(max(1, min(4, len(times_s)))) as pool:
+        return list(pool.map(_one, times_s))
 
 
 _POSE_MODELS: dict = {}  # one model per (weights, card): many exercises measure their videos at once

@@ -26,6 +26,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.composables.SetValueSection
 import com.gabstra.myworkoutassistant.composables.TightNumericText
+import com.gabstra.myworkoutassistant.composables.wearMeasurement
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
 import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
@@ -76,23 +77,22 @@ internal fun FreeformDistancePace(
         MaterialTheme.typography.numeralMicro
     }
 
-    val distanceLabel = stringResource(R.string.run_label_distance, unitLabel)
+    val distanceLabel = stringResource(R.string.run_label_distance)
     val paceLabel = stringResource(
         if (isMovingPace) R.string.run_label_moving_pace else R.string.run_label_avg_pace,
-        unitLabel,
     )
     // Equal-column layouts have roughly half the width. Keep the moving-pace meaning while
     // avoiding a two-line label that grows the block back over the freeform viewport edge.
     val compactPaceLabel = stringResource(
         if (isMovingPace) R.string.run_label_moving_pace_compact else R.string.run_label_avg_pace,
-        unitLabel,
     )
-    val distanceValue = formatFreeformDistanceValue(distanceMeters, unit)
-    val paceValue = formatFreeformAveragePaceValue(elapsedMillis, paceDistanceMeters, unit)
-    val distanceDescription = if (distanceValue == DistanceUnavailableValue) {
+    val distance = formatFreeformDistanceValue(distanceMeters, unit)
+    val distanceValue = wearMeasurement(distance, unitLabel)
+    val paceValue = wearMeasurement(formatFreeformAveragePaceValue(elapsedMillis, paceDistanceMeters, unit), "/$unitLabel")
+    val distanceDescription = if (distance == DistanceUnavailableValue) {
         stringResource(R.string.run_distance_unavailable)
     } else {
-        "$distanceValue $unitLabel"
+        "$distance $unitLabel"
     }
 
     val distanceCell: @Composable () -> Unit = {
@@ -116,12 +116,12 @@ internal fun FreeformDistancePace(
     // Measure like LabeledNumericValue: single-line natural widths at the current font scale,
     // so accessibility scaling and longer localized labels drive the fallback decision.
     val measurer = rememberTextMeasurer()
-    fun naturalWidth(text: String, style: TextStyle): Int =
-        measurer.measure(AnnotatedString(text), style, maxLines = 1, softWrap = false).size.width
+    fun naturalWidth(text: AnnotatedString, style: TextStyle): Int =
+        measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
 
     // Each cell is a centered column, so its required width is its wider part.
-    val requiredWidth = maxOf(naturalWidth(distanceLabel, labelStyle), naturalWidth(distanceValue, valueStyle)) +
-        maxOf(naturalWidth(paceLabel, labelStyle), naturalWidth(paceValue, valueStyle)) +
+    val requiredWidth = maxOf(naturalWidth(AnnotatedString(distanceLabel), labelStyle), naturalWidth(distanceValue, valueStyle)) +
+        maxOf(naturalWidth(AnnotatedString(paceLabel), labelStyle), naturalWidth(paceValue, valueStyle)) +
         with(LocalDensity.current) { FreeformMetricCellGap.toPx() }.toInt()
 
     if (stacked) {
@@ -181,7 +181,7 @@ internal fun FreeformDistancePace(
 @Composable
 private fun MetricCell(
     label: String,
-    value: String,
+    value: AnnotatedString,
     labelStyle: TextStyle,
     valueStyle: TextStyle,
     modifier: Modifier = Modifier,

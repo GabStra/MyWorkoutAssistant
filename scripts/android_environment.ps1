@@ -25,6 +25,47 @@ function Get-GradleWrapperPath {
     return Join-Path $RepoRoot $(if ($isWindowsHost) { "gradlew.bat" } else { "gradlew" })
 }
 
+# Restrict only targeted debug installs. A single Gradle invocation shares one ABI
+# across modules, so mixed devices and failed probes need a universal APK.
+function Get-EmulatorAbiGradleArgument {
+    param(
+        [Parameter(Mandatory)][string[]]$Serials,
+        [string]$BuildType = "debug",
+        [string]$AdbPath = "adb"
+    )
+
+    if ($BuildType -ne "debug") { return }
+    $target = $null
+    foreach ($serial in $Serials) {
+        if ($serial -notmatch '^emulator-\d+$') { return }
+        try {
+            $abi = ((& $AdbPath -s $serial shell getprop ro.product.cpu.abi 2>$null) -join "").Trim()
+            if ($LASTEXITCODE -ne 0 -or $abi -cnotin @("x86", "x86_64", "arm64-v8a", "armeabi-v7a")) { return }
+        } catch {
+            return
+        }
+        if ($target -and $target -ne $abi) { return }
+        $target = $abi
+    }
+    if ($target) { return "-Pandroid.injected.build.abi=$target" }
+}
+
+# AGP puts injected builds under intermediates and leaves older universal APKs in outputs.
+# Only allow falling back to an existing universal build when assembly was explicitly skipped.
+function Get-AndroidApkRoot {
+    param(
+        [Parameter(Mandatory)][string]$Module,
+        [string[]]$AbiArgs,
+        [switch]$Reuse
+    )
+
+    $targeted = "$Module/build/intermediates/apk"
+    if ($AbiArgs.Count -and (!$Reuse -or (Test-Path "$targeted/debug/$Module-debug.apk"))) {
+        return $targeted
+    }
+    return "$Module/build/outputs/apk"
+}
+
 function Get-EmulatorQemuProcesses {
     # Returns ProcessId/CommandLine for the emulator's qemu processes on any host.
     if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {

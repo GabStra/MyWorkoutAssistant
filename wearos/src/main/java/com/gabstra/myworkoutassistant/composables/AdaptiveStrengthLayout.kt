@@ -29,19 +29,17 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
-import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import java.util.UUID
 
 @Composable
@@ -85,6 +83,9 @@ internal class CenteredSetArrangement(
 }
 
 internal val SetDetailArrangement = CenteredSetArrangement(maxGap = 10.dp)
+
+internal fun wearTimedGoal(value: String) =
+    wearMetricSuffixes(value, "cal", if (value.contains("km")) "km" else "m")
 
 /** Title, timer, calories and load/goal of a timed set, all separated by the same gap. */
 private val TimedSetArrangement = CenteredSetArrangement(maxGap = 12.dp)
@@ -163,7 +164,7 @@ internal fun SetTimerRow(
 @Composable
 internal fun TimedSetContent(
     title: @Composable () -> Unit,
-    load: String?,
+    load: AnnotatedString?,
     goal: String?,
     loadModifier: Modifier,
     extraInfo: @Composable () -> Unit,
@@ -208,7 +209,7 @@ internal fun TimedSetContent(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                TimedSetDetails(load, goal, loadModifier, inline = tight && compact)
+                TimedSetDetails(load, goal, loadModifier)
                 extraInfo()
             }
         }
@@ -223,36 +224,22 @@ internal fun timerActionModifier(compact: Boolean): Modifier =
     else Modifier
 
 @Composable
-private fun TimedSetDetails(load: String?, goal: String?, loadModifier: Modifier, inline: Boolean) {
+private fun TimedSetDetails(load: AnnotatedString?, goal: String?, loadModifier: Modifier) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         if (load != null) {
-            TimedSetMetric(stringResource(R.string.set_label_load), load, inline, loadModifier)
+            TimedSetMetric(stringResource(R.string.set_label_load), load, loadModifier)
         }
         if (goal != null) {
-            TimedSetMetric(stringResource(R.string.set_label_goal), goal, inline)
+            TimedSetMetric(stringResource(R.string.set_label_goal), wearTimedGoal(goal))
         }
     }
 }
 
 @Composable
-private fun TimedSetMetric(label: String, value: String, inline: Boolean, modifier: Modifier = Modifier) {
-    val styledValue = wearMetricSuffixes(
-        value, "kg", "lb", "cal", if (value.contains("km")) "km" else "m",
-    )
-    if (inline) {
-        Row(
-            modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(label, style = MaterialTheme.typography.bodyExtraSmall, color = MaterialTheme.colorScheme.workoutSecondaryContent)
-            TightNumericText(text = styledValue, style = MaterialTheme.typography.numeralMicro)
-        }
-        return
-    }
+private fun TimedSetMetric(label: String, styledValue: AnnotatedString, modifier: Modifier = Modifier) {
     SetValueSection(
         label = label,
         headerStyle = MaterialTheme.typography.bodyExtraSmall,

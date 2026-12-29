@@ -219,7 +219,7 @@ def equipment_constraints(points, names, *, equipment, handles, pads, floor_y, v
     build = (lambda side: _held(family, side, handles[side], len(points), shift)) if family else (
         lambda side: _dumbbell(side, handles[side], len(points), shift, palms))
     objects = [build(side) for side in sorted(handles)]
-    if "RACK" in kinds:
+    if "RACK" in kinds and objects:
         objects.append(_rack(objects[0], points, names, floor_y, shift, "BENCH" in kinds))
     if "WEIGHTVEST" in kinds:
         if vest is None:  # its shape follows the torso, which the caller owns

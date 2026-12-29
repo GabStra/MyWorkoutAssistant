@@ -422,6 +422,11 @@ fun WorkoutsCalendar(
     val firstDayOfWeek = remember(locale) { WeekFields.of(locale).firstDayOfWeek }
     val daysOfWeek = remember(firstDayOfWeek) { daysOfWeek(firstDayOfWeek) }
 
+    // Keep cells aligned within a week without reserving a counter line in unrelated weeks.
+    val weeksWithGoals = remember(dailyGoals, firstDayOfWeek) {
+        dailyGoals.keys.mapTo(mutableSetOf()) { getStartOfWeek(it, firstDayOfWeek) }
+    }
+
     val calendarState = rememberCalendarState(
         startMonth = startMonth,
         endMonth = endMonth,
@@ -456,7 +461,7 @@ fun WorkoutsCalendar(
                     isSelectedWeekEnd = day.date == selectedWeekEnd,
                     isInCompletedWeek = isCompletedWeek,
                     goal = dailyGoals[day.date],
-                    showDayProgress = dailyGoals.isNotEmpty(),
+                    showDayProgress = dayWeekStart in weeksWithGoals,
                     selected = selectedDate.date == day.date,
                     activityKind = activityKindForDay(day),
                 ) { selectedCalendarDay ->

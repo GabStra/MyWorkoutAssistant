@@ -191,9 +191,9 @@ object ProgressionComparisonPageFixture {
             exercise = exercise,
             state = currentState,
             equipment = equipment,
-            priorWeightText = equipment.formatWeight(PRIOR_WEIGHT_KG),
+            priorWeightText = equipment.formatWeight(PRIOR_WEIGHT_KG) + "\u202fkg",
             priorRepsText = PRIOR_REPS.toString(),
-            currentWeightText = equipment.formatWeight(CURRENT_WEIGHT_KG),
+            currentWeightText = equipment.formatWeight(CURRENT_WEIGHT_KG) + "\u202fkg",
             currentRepsText = CURRENT_REPS.toString(),
         )
     }

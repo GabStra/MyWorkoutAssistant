@@ -153,7 +153,8 @@
 <string name="sync_notif_syncing_text">Updating workout data…</string>
 <string name="sync_notif_channel_phone_sync">Phone sync</string>
 <string name="sync_notif_channel_phone_sync_desc">Keeps Wear Data Layer active while the phone syncs</string>
-<string name="set_label_weight_kg">WEIGHT (KG)</string>
+<string name="set_label_weight">WEIGHT</string>
+<string name="set_label_weight_kg">WEIGHT (kg)</string>
 <string name="set_reps_per_side_suffix">/side</string>
 <string name="set_label_reps">REPS</string>
 <string name="set_body_weight_abbrev">BW</string>
@@ -188,10 +189,10 @@
 <string name="dialog_hold_to_confirm">HOLD TO CONFIRM</string>
 <string name="dialog_cd_close">Close</string>
 <string name="dialog_cd_done">Done</string>
-<string name="run_label_distance">DISTANCE (%1$s)</string>
-<string name="run_label_avg_pace">AVG PACE (%1$s)</string>
-    <string name="run_label_moving_pace">MOVING PACE (%1$s)</string>
-    <string name="run_label_moving_pace_compact">MOVE PACE (%1$s)</string>
+<string name="run_label_distance">DISTANCE</string>
+<string name="run_label_avg_pace">AVG PACE</string>
+    <string name="run_label_moving_pace">MOVING PACE</string>
+    <string name="run_label_moving_pace_compact">MOVE PACE</string>
 <string name="run_label_elapsed">ELAPSED</string>
 <string name="run_outdoor">OUTDOOR RUN</string>
 <string name="run_treadmill">TREADMILL RUN</string>
@@ -214,8 +215,8 @@
 <string name="run_controls_title">RUN CONTROLS</string>
 <string name="run_goal_time">Goal: %1$s</string>
 <string name="run_goal_time_label">Goal:</string>
-<string name="run_goal_distance">Goal (%1$s): %2$s</string>
-<string name="run_goal_distance_label">Goal (%1$s):</string>
+<string name="run_goal_distance">Goal: %2$s %1$s</string>
+<string name="run_goal_distance_label">Goal:</string>
 <string name="run_cd_route_map">Zoomable live GPS route map, %1$d route points</string>
 <string name="page_progression_last">LAST</string>
 <string name="page_progression_exercise">EXERCISE</string>

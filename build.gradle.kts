@@ -15,10 +15,25 @@ check(versionPropsFile.isFile) {
 }
 val versionProps = Properties().apply { load(versionPropsFile.inputStream()) }
 extra["appVersionCode"] = versionProps.getProperty("VERSION_CODE").toInt()
-val commitHash = providers.exec {
-    commandLine("git", "rev-parse", "--short", "HEAD")
-}.standardOutput.asText.get().trim()
-extra["appVersionName"] = "${versionProps.getProperty("VERSION_NAME")}-$commitHash"
+val baseVersionName = versionProps.getProperty("VERSION_NAME")
+extra["appVersionName"] = baseVersionName
+
+// Only release outputs consume Git metadata. Debug configuration survives HEAD changes.
+val releaseVersionName = baseVersionName.let { version ->
+    providers.exec {
+        commandLine("git", "rev-parse", "--short", "HEAD")
+    }.standardOutput.asText.map { hash -> "$version-${hash.trim()}" }
+}
+
+subprojects {
+    pluginManager.withPlugin("com.android.application") {
+        extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
+            onVariants(selector().withBuildType("release")) { variant ->
+                variant.outputs.forEach { it.versionName.set(releaseVersionName) }
+            }
+        }
+    }
+}
 
 val keystorePropsFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply {

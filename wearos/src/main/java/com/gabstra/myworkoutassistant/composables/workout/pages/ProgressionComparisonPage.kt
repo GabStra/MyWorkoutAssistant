@@ -334,7 +334,7 @@ fun ProgressionComparisonPage(
         // Fit both rows together so different value lengths cannot shift the columns.
         val fitted = remember(previous, current, setIndex, width, rowHeight, style, measurer, density, restFormat) {
             buildExercisesPageFittedRows(
-                ExercisesPagePreparedRows(listOf(previous, current), setIndex),
+                ExercisesPagePreparedRows(listOf(previous, current), setIndex, showHeader = false),
                 width, rowHeight, style, measurer, density, restFormat,
             )
         }
@@ -447,8 +447,10 @@ private data class ProgressionComparisonPreviewFixture(
 
 private fun buildProgressionComparisonPreviewFixture(
     context: Context,
+    timed: Boolean,
 ): ProgressionComparisonPreviewFixture {
-    val equipmentId = UUID.fromString("30000000-0000-0000-0000-000000000001")
+    val barbellId = UUID.fromString("30000000-0000-0000-0000-000000000001")
+    val equipmentId = barbellId.takeUnless { timed }
     val exerciseId = UUID.fromString("30000000-0000-0000-0000-000000000002")
     val workoutId = UUID.fromString("30000000-0000-0000-0000-000000000003")
     val workoutGlobalId = UUID.fromString("30000000-0000-0000-0000-000000000004")
@@ -458,7 +460,7 @@ private fun buildProgressionComparisonPreviewFixture(
     val previewTime = LocalDateTime.of(2026, 3, 10, 18, 0)
 
     val equipment = Barbell(
-        id = equipmentId,
+        id = barbellId,
         name = "Olympic Barbell",
         availablePlates = listOf(
             Plate(20.0, 40.0),
@@ -472,9 +474,11 @@ private fun buildProgressionComparisonPreviewFixture(
     val exercise = Exercise(
         id = exerciseId,
         enabled = true,
-        name = "Bench Press Comparison",
+        name = if (timed) "Plank" else "Bench Press Comparison",
         notes = "",
-        sets = listOf(
+        sets = if (timed) {
+            listOf(TimedDurationSet(setId, 60_000, autoStart = false, autoStop = true))
+        } else listOf(
             WeightSet(
                 id = setId,
                 reps = 9,
@@ -482,7 +486,7 @@ private fun buildProgressionComparisonPreviewFixture(
                 subCategory = SetSubCategory.WorkSet,
             )
         ),
-        exerciseType = ExerciseType.WEIGHT,
+        exerciseType = if (timed) ExerciseType.COUNTDOWN else ExerciseType.WEIGHT,
         minReps = 6,
         maxReps = 12,
         lowerBoundMaxHRPercent = null,
@@ -519,7 +523,8 @@ private fun buildProgressionComparisonPreviewFixture(
         setIndex = 0u,
         previousSetData = null,
         currentSetDataState = mutableStateOf(
-            WeightSetData(
+            if (timed) TimedDurationSetData(60_000, 0, autoStart = false, autoStop = true)
+            else WeightSetData(
                 actualReps = 9,
                 actualWeight = 85.0,
                 volume = 85.0 * 9,
@@ -544,7 +549,8 @@ private fun buildProgressionComparisonPreviewFixture(
         order = 1u,
         startTime = previewTime,
         endTime = previewTime.plusMinutes(1),
-        setData = WeightSetData(
+        setData = if (timed) TimedDurationSetData(45_000, 0, autoStart = false, autoStop = true)
+        else WeightSetData(
             actualReps = 8,
             actualWeight = 82.5,
             volume = 82.5 * 8,
@@ -608,9 +614,17 @@ private fun buildProgressionComparisonPreviewFixture(
     backgroundColor = 0xFF000000,
 )
 @Composable
-private fun ProgressionComparisonPagePreview() {
+private fun ProgressionComparisonPagePreview() = ComparisonPreviewContent(timed = false)
+
+@Preview(name = "Timed comparison [Watch4]", device = WearPreviewDevices.GALAXY_WATCH4_40MM, showBackground = true)
+@Preview(name = "Timed comparison [Watch7]", device = WearPreviewDevices.GALAXY_WATCH7_44MM, showBackground = true)
+@Composable
+private fun TimedComparisonPreview() = ComparisonPreviewContent(timed = true)
+
+@Composable
+private fun ComparisonPreviewContent(timed: Boolean) {
     val context = LocalContext.current
-    val fixture = remember(context) { buildProgressionComparisonPreviewFixture(context) }
+    val fixture = remember(context, timed) { buildProgressionComparisonPreviewFixture(context, timed) }
     MyWorkoutAssistantTheme {
         val hapticsViewModel = remember(context) {
             HapticsViewModel(context.applicationContext, HapticsHelper(context.applicationContext))

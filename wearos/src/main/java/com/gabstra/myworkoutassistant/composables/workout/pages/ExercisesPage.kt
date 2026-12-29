@@ -108,7 +108,6 @@ import androidx.wear.compose.material3.lazy.TransformationVariableSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import com.gabstra.myworkoutassistant.R
-import com.gabstra.myworkoutassistant.composables.ExerciseSetsHeaderType
 import com.gabstra.myworkoutassistant.composables.ExerciseSetsTableHeader
 import com.gabstra.myworkoutassistant.composables.ExerciseSetsViewer
 import com.gabstra.myworkoutassistant.composables.ExercisesPageRowContentType
@@ -139,6 +138,7 @@ import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightSet
+import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.workout.display.ExerciseSetDisplayRow
 import com.gabstra.myworkoutassistant.shared.workout.display.buildExerciseSetDisplayRows
 import com.gabstra.myworkoutassistant.shared.workout.display.resolveSupersetExercisePrefix
@@ -1028,17 +1028,7 @@ private fun ExerciseStep(
         selectedPagePreparedRows == null -> null
         else -> resolveExercisesPageScrollTargetIndex(selectedPagePreparedRows.setIndex)
     }
-    val headerType = remember(selectedPagePreparedRows) {
-        val rows = selectedPagePreparedRows?.rowModels ?: return@remember null
-        var hasReps = false
-        var hasTime = false
-        for (row in rows) {
-            if (row.contentType != ExercisesPageRowContentType.Set) continue
-            if (row.repsText == null) hasTime = true else hasReps = true
-            if (hasReps && hasTime) return@remember ExerciseSetsHeaderType.MIXED
-        }
-        if (hasReps) ExerciseSetsHeaderType.WEIGHT else ExerciseSetsHeaderType.TIME
-    }
+    val headerType = selectedPagePreparedRows?.headerType
     val isSelectedPageScrollable = selectedPageItem !is ExercisesPageItem.RestPage
     val titleStyle = exercisePageTitleStyle()
     val titleHeightDp = if (selectedPageItem is ExercisesPageItem.RestPage) rememberTitleHeight(titleStyle) else 0.dp
@@ -1367,7 +1357,7 @@ private data class ExercisesPageManySetsPreviewFixture(
     val lastSetState: WorkoutState.Set,
 )
 
-private fun buildExercisesPagePreviewFixture(): ExercisesPagePreviewFixture {
+private fun buildExercisesPagePreviewFixture(mixed: Boolean = false): ExercisesPagePreviewFixture {
     val viewModel = AppViewModel()
     val firstExercise = Exercise(
         id = UUID.fromString("71000000-0000-0000-0000-000000000001"),
@@ -1469,9 +1459,11 @@ private fun buildExercisesPagePreviewFixture(): ExercisesPagePreviewFixture {
     val supersetExerciseB = Exercise(
         id = UUID.fromString("71000000-0000-0000-0000-000000000004"),
         enabled = true,
-        name = "Single-Arm Dumbbell Row",
+        name = if (mixed) "Plank" else "Single-Arm Dumbbell Row",
         notes = "",
-        sets = listOf(
+        sets = if (mixed) {
+            listOf(TimedDurationSet(UUID.fromString("72000000-0000-0000-0000-000000000007"), 45_000, false, true))
+        } else listOf(
             WeightSet(
                 id = UUID.fromString("72000000-0000-0000-0000-000000000007"),
                 reps = 12,
@@ -1479,7 +1471,7 @@ private fun buildExercisesPagePreviewFixture(): ExercisesPagePreviewFixture {
                 subCategory = SetSubCategory.WorkSet
             )
         ),
-        exerciseType = ExerciseType.WEIGHT,
+        exerciseType = if (mixed) ExerciseType.COUNTDOWN else ExerciseType.WEIGHT,
         minReps = 8,
         maxReps = 15,
         lowerBoundMaxHRPercent = null,
@@ -1581,9 +1573,10 @@ private fun buildExercisesPagePreviewFixture(): ExercisesPagePreviewFixture {
         exerciseId = supersetExerciseB.id,
         set = supersetExerciseB.sets.first(),
         setIndex = 1u,
-        previousSetData = WeightSetData(actualReps = 10, actualWeight = 20.0, volume = 200.0),
+        previousSetData = if (mixed) null else WeightSetData(actualReps = 10, actualWeight = 20.0, volume = 200.0),
         currentSetDataState = androidx.compose.runtime.mutableStateOf(
-            WeightSetData(actualReps = 12, actualWeight = 22.0, volume = 264.0)
+            if (mixed) TimedDurationSetData(45_000, 45_000, autoStart = false, autoStop = true)
+            else WeightSetData(actualReps = 12, actualWeight = 22.0, volume = 264.0)
         ),
         hasNoHistory = false,
         skipped = false,
@@ -1886,8 +1879,15 @@ private fun ExercisesPageExercisePageDoneSetsPreview() {
     showBackground = true,
 )
 @Composable
-private fun ExercisesPageSupersetPagePreview() {
-    val fixture = remember { buildExercisesPagePreviewFixture() }
+private fun ExercisesPageSupersetPagePreview() = SupersetPreviewContent(mixed = false)
+
+@WearDevicePreviews
+@Composable
+private fun MixedSupersetPreview() = SupersetPreviewContent(mixed = true)
+
+@Composable
+private fun SupersetPreviewContent(mixed: Boolean) {
+    val fixture = remember(mixed) { buildExercisesPagePreviewFixture(mixed) }
     val context = LocalContext.current
     val hapticsViewModel = remember(context) { HapticsViewModel(context, HapticsHelper(context)) }
 

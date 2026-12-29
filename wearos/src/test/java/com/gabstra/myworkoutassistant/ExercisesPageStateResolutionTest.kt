@@ -3,7 +3,11 @@ package com.gabstra.myworkoutassistant
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import com.gabstra.myworkoutassistant.composables.ExerciseSetsHeaderType
 import com.gabstra.myworkoutassistant.composables.ExerciseTable
+import com.gabstra.myworkoutassistant.composables.ExercisesPagePreparedRows
+import com.gabstra.myworkoutassistant.composables.ExercisesPageRowContentType
+import com.gabstra.myworkoutassistant.composables.ExercisesPageRowModel
 import com.gabstra.myworkoutassistant.composables.ExercisesPageFittedRows
 import com.gabstra.myworkoutassistant.composables.ExercisesPageRowLabels
 import com.gabstra.myworkoutassistant.composables.RepCountFormatter
@@ -39,6 +43,24 @@ import org.junit.Test
 import java.util.UUID
 
 class ExercisesPageStateResolutionTest {
+
+    @Test
+    fun onlyDedicatedWeightHeaderReplacesUnitOnSetValues() {
+        val weight = ExercisesPageRowModel(
+            0, "weight", ExercisesPageRowContentType.Set, valueText = "20", repsText = AnnotatedString("12")
+        )
+        val time = ExercisesPageRowModel(1, "time", ExercisesPageRowContentType.Set, valueText = "00:30")
+        val strength = ExercisesPagePreparedRows(listOf(weight), setIndex = 0)
+        assertEquals(ExerciseSetsHeaderType.WEIGHT, strength.headerType)
+        assertEquals("20", strength.formattedValue(weight).text)
+        assertEquals("20\u202fkg", strength.copy(showHeader = false).formattedValue(weight).text)
+
+        val mixed = strength.copy(rowModels = listOf(weight, time))
+        assertEquals(ExerciseSetsHeaderType.MIXED, mixed.headerType)
+        assertEquals("20\u202fkg", mixed.formattedValue(weight).text)
+        assertEquals("00:30", mixed.formattedValue(time).text)
+        assertEquals("BW", mixed.formattedValue(weight.copy(valueText = "BW")).text)
+    }
 
     @Test
     fun `returning to a table reuses fits until dimensions, set data or selection change`() {

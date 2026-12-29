@@ -390,6 +390,7 @@ fun WeightSetScreen(
         // kilogram value instead of crashing when the set screen opens.
         val weightText = text ?: equipment?.formatWeight(currentSetData.getWeight())
             ?: formatWeight(currentSetData.getWeight())
+        val displayedWeight = wearWeight(weightText)
         val weightDeltaText = historicalSetDifference.weightText
         val weightValueDescription = stringResource(R.string.components_semantics_weight_value)
         val focusWeightLabel = stringResource(R.string.set_action_focus_weight)
@@ -425,7 +426,7 @@ fun WeightSetScreen(
                 )
                 .semantics(mergeDescendants = true) {
                     contentDescription = buildString {
-                        append("$weightValueDescription: $weightText")
+                        append("$weightValueDescription: ${displayedWeight.text}")
                         if (weightDeltaText != null) {
                             append(resources.getString(R.string.set_delta_suffix, weightDeltaText))
                         }
@@ -448,7 +449,7 @@ fun WeightSetScreen(
         ) {
             ScalableFadingText(
                 modifier = Modifier,
-                text = weightText,
+                text = displayedWeight,
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -459,7 +460,7 @@ fun WeightSetScreen(
     @Composable
     fun SetScreen(customModifier: Modifier) {
         val compactScreen = LocalConfiguration.current.screenWidthDp <= 200
-        val weightHeader = stringResource(R.string.set_label_weight_kg)
+        val weightHeader = stringResource(R.string.set_label_weight)
         val repsHeader = stringResource(R.string.set_label_reps)
         val weightText = equipment?.formatWeight(currentSetData.getWeight())
             ?: formatWeight(currentSetData.getWeight())
@@ -482,7 +483,7 @@ fun WeightSetScreen(
                     listOf(weightHeader, repsHeader)
                 }
                 val valueTexts = remember(weightText, repsText) {
-                    listOf(AnnotatedString(weightText), repsText)
+                    listOf(wearWeight(weightText), repsText)
                 }
                 val rowWidthPx = with(density) { maxWidth.toPx() }
                 val spacingPx = with(density) { columnSpacing.toPx() }
@@ -647,7 +648,7 @@ fun WeightSetScreen(
                             horizontalArrangement = Arrangement.spacedBy(15.dp, Alignment.CenterHorizontally)
                         ) {
                             if (isWeightInEditMode) {
-                                SetValueSection(label = stringResource(R.string.set_label_weight_kg), headerStyle = headerStyle, headerToValueSpacing = 0.dp, modifier = Modifier.weight(1f, fill = false)) {
+                                SetValueSection(label = stringResource(R.string.set_label_weight), headerStyle = headerStyle, headerToValueSpacing = 0.dp, modifier = Modifier.weight(1f, fill = false)) {
                                     WeightRow(style = itemStyle)
                                 }
                             }

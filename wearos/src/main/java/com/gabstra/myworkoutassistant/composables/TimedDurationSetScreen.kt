@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -36,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.R
-import com.gabstra.myworkoutassistant.shared.formatWeight
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.shared.Green
@@ -636,10 +636,7 @@ fun TimedDurationSetScreen(
                     content = {
                         SetValueSection(label = stringResource(R.string.set_label_load), headerStyle = headerStyle) {
                             TightNumericText(
-                                text = currentSet.actualWeight?.let {
-                                    equipment?.formatWeight(it)
-                                        ?: stringResource(R.string.components_weight_kg, formatWeight(it))
-                                } ?: "-",
+                                text = currentSet.actualWeight?.let { wearLoad(it, equipment) } ?: AnnotatedString("—"),
                                 style = itemStyle,
                             )
                         }
@@ -680,9 +677,7 @@ fun TimedDurationSetScreen(
             } else {
                 TimedSetContent(
                     title = exerciseTitleComposable,
-                    load = currentSet.actualWeight?.let { weight ->
-                        equipment?.formatWeight(weight) ?: stringResource(R.string.components_weight_kg, formatWeight(weight))
-                    },
+                    load = currentSet.actualWeight?.let { wearLoad(it, equipment) },
                     goal = buildTimedSetGoalLabel(state.set),
                     loadModifier = Modifier.combinedClickable(
                         onClick = {},

@@ -212,10 +212,10 @@ function Install-WearApks {
     )
 
     Write-Host "Installing APKs on $serial..." -ForegroundColor Cyan
-    Invoke-ExternalCommand -commandPath $adb -arguments @("-s", $serial, "install", "-r", $appApk) 2>&1 | Out-Host
+    Invoke-ExternalCommand -commandPath $adb -arguments @("-s", $serial, "install", "-r", "-t", $appApk) 2>&1 | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Failed to install app APK on $serial" }
 
-    Invoke-ExternalCommand -commandPath $adb -arguments @("-s", $serial, "install", "-r", $testApk) 2>&1 | Out-Host
+    Invoke-ExternalCommand -commandPath $adb -arguments @("-s", $serial, "install", "-r", "-t", $testApk) 2>&1 | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Failed to install test APK on $serial" }
 }
 
@@ -505,8 +505,10 @@ trap {
 
 try {
     $buildTypePascal = Get-BuildTypePascalCase $BuildType
-    $appApk = Resolve-RepoPath "wearos/build/outputs/apk/$BuildType/wearos-$BuildType.apk"
-    $testApk = Resolve-RepoPath "wearos/build/outputs/apk/androidTest/$BuildType/wearos-$BuildType-androidTest.apk"
+    $abiArgs = @(Get-EmulatorAbiGradleArgument -Serials $targetWearSerial -BuildType $BuildType -AdbPath $adb)
+    $apkRoot = Get-AndroidApkRoot -Module wearos -AbiArgs $abiArgs -Reuse:$SkipAssemble
+    $appApk = Resolve-RepoPath "$apkRoot/$BuildType/wearos-$BuildType.apk"
+    $testApk = Resolve-RepoPath "$apkRoot/androidTest/$BuildType/wearos-$BuildType-androidTest.apk"
     $runner = Get-InstrumentationRunnerForBuildType $BuildType
 
     if (-not $SkipAssemble) {
@@ -516,6 +518,7 @@ try {
             ":wearos:assemble${buildTypePascal}AndroidTest",
             "-Pe2eTestBuildType=$BuildType"
         )
+        $gradleArgs += $abiArgs
         $cmdDisplay = "$gradlewPath " + ($gradleArgs -join " ")
         Write-Host "Executing: $cmdDisplay" -ForegroundColor Yellow
         Write-Host "Press Ctrl+C to cancel the test execution" -ForegroundColor Gray

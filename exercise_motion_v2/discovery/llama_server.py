@@ -60,9 +60,10 @@ def chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schem
 
 
 def _body(prompt: str, images: Sequence[bytes], schema: dict | None, name: str) -> dict:
-    content = [{"type": "image_url", "image_url": {"url": "data:image/{};base64,{}".format(
+    # Text before images lets prefix-caching engines (basalt) reuse shared instructions across calls.
+    content = [{"type": "text", "text": prompt}]
+    content += [{"type": "image_url", "image_url": {"url": "data:image/{};base64,{}".format(
         "png" if image.startswith(b"\x89PNG") else "jpeg", base64.b64encode(image).decode())}} for image in images]
-    content.append({"type": "text", "text": prompt})
     shape = ({"type": "json_schema", "json_schema": {"name": name, "schema": schema}} if schema
              else {"type": "json_object"})
     return {"messages": [{"role": "user", "content": content}], "temperature": 0, "top_p": 1, "top_k": 1,
@@ -76,11 +77,20 @@ def _served(url: str) -> list | None:
         with urllib.request.urlopen(url.rstrip("/") + "/props", timeout=3) as response:
             props = json.load(response)
         model = str(props["model_path"])
+        files = [[Path(path).name, Path(path).stat().st_size, Path(path).stat().st_mtime_ns] if Path(path).is_file()
+                 else [Path(path).name] for path in (model, _model_files()[1])]
+        return [Path(model).name, props.get("build_info"), files, SETTINGS]
     except (urllib.error.URLError, OSError, KeyError, TypeError, ValueError):
+        pass
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/v1/models", timeout=3) as response:
+            data = json.load(response).get("data") or []
+        entry = data[0]
+        model_id = str(entry["id"])
+        meta = [BASALT_MODEL.name, BASALT_MODEL.stat().st_size, BASALT_MODEL.stat().st_mtime_ns] if BASALT_MODEL.is_file() else [model_id]
+        return [model_id, entry.get("owned_by"), [meta], ["reasoning_effort=none", "reasoning_budget=0"]]
+    except (urllib.error.URLError, OSError, KeyError, IndexError, TypeError, ValueError):
         return None
-    files = [[Path(path).name, Path(path).stat().st_size, Path(path).stat().st_mtime_ns] if Path(path).is_file()
-             else [Path(path).name] for path in (model, _model_files()[1])]
-    return [Path(model).name, props.get("build_info"), files, SETTINGS]
 
 
 def _complete(reply: str, schema: dict) -> bool:
@@ -149,7 +159,10 @@ class LlamaCppClient:
 def healthy(url: str) -> bool:
     try:
         with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=3) as response:
-            return response.status == 200
+            if response.status != 200:
+                return False
+            data = json.loads(response.read().decode("utf-8", "ignore") or "{}")
+            return not (isinstance(data, dict) and (data.get("loading") is True or data.get("loaded") is False))
     except (urllib.error.URLError, OSError, ValueError):
         return False
 

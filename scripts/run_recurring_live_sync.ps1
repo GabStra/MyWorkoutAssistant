@@ -70,7 +70,8 @@ foreach ($serial in $devices) {
 if (!$pair.Contains("Peer:[$($peers[$Phone]),true,true]")) { throw "Watch not paired to requested phone" }
 Push-Location $root
 try {
-    & (Get-GradleWrapperPath -RepoRoot $root) -I scripts/recurring_live.gradle '-Pandroid.injected.build.abi=x86_64' `
+    $abiArgs = @(Get-EmulatorAbiGradleArgument -Serials $devices)
+    & (Get-GradleWrapperPath -RepoRoot $root) -I scripts/recurring_live.gradle @abiArgs `
         :mobile:assembleDebug :wearos:assembleDebug :mobile:assembleDebugAndroidTest :wearos:assembleDebugAndroidTest `
         *> "$logs/build.log"
     if ($LASTEXITCODE) { throw "Build failed: inspect $logs/build.log" }
@@ -80,7 +81,7 @@ try {
         foreach ($test in @($false, $true)) {
             $id = if ($test) { "$package.test" } else { $package }
             $apk = if ($test) { "androidTest/debug/$module-debug-androidTest.apk" } else { "debug/$module-debug.apk" }
-            $path = "$module/build/intermediates/apk/$apk"
+            $path = "$(Get-AndroidApkRoot -Module $module -AbiArgs $abiArgs)/$apk"
             $badging = (& $aapt.FullName dump badging $path)[0]
             if (!$badging.StartsWith("package: name='$id'")) { throw "Unexpected APK: $badging" }
             adb -s $serial install -t $path

@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.composables.workout.pages
 
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
+import com.gabstra.myworkoutassistant.shared.formatWeight
 import com.gabstra.myworkoutassistant.composables.*
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -108,20 +110,16 @@ fun CalibrationLoadPage(
 
     val typography = MaterialTheme.typography
     val headerStyle = MaterialTheme.typography.bodyExtraSmall
-    val weightHeader = stringResource(R.string.set_label_weight_kg)
+    val weightHeader = stringResource(R.string.set_label_weight)
     val bodyWeightAbbrev = stringResource(R.string.set_body_weight_abbrev)
     val itemStyle = remember(typography) { 
         typography.numeralSmall.copy(fontWeight = FontWeight.Medium)
     }
     
-    val weightText = if (equipment != null) {
-        if (isBodyWeightSet && selectedWeight == 0.0) {
-            bodyWeightAbbrev
-        } else {
-            equipment.formatWeight(selectedWeight)
-        }
+    val weightText = if (isBodyWeightSet && selectedWeight == 0.0) {
+        bodyWeightAbbrev
     } else {
-        selectedWeight.toString()
+        equipment?.formatWeight(selectedWeight) ?: formatWeight(selectedWeight)
     }
     
     val reps = remember(state.calibrationSet) {
@@ -186,7 +184,7 @@ fun CalibrationLoadPage(
         ) {
             Box(Modifier.fillMaxWidth().heightIn(min = 32.dp), contentAlignment = Alignment.Center) {
                 ScalableText(
-                    text = weightText,
+                    text = wearWeight(weightText),
                     modifier = Modifier.fillMaxWidth(),
                     style = style,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -259,7 +257,7 @@ fun CalibrationLoadPage(
                         text = weightHeader,
                         style = headerStyle,
                         textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = MaterialTheme.colorScheme.workoutSecondaryContent,
                     )
                     WeightRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -296,7 +294,7 @@ fun CalibrationLoadPage(
                             text = weightHeader,
                             style = headerStyle,
                             textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onBackground,
+                            color = MaterialTheme.colorScheme.workoutSecondaryContent,
                         )
                         WeightRow(modifier = Modifier.fillMaxWidth(), style = itemStyle)
                     }

@@ -46,7 +46,7 @@ def equipment_kinds(equipment):
     """Keep the geometry declaration identical at input and export."""
     kinds = set(equipment)
     if (len(kinds) != len(equipment) or kinds - {*FREE_WEIGHTS, *HELD_KINDS, *WORN, *FIXED, "BENCH", "RACK"}
-            or len(kinds & {*FREE_WEIGHTS, *HELD_KINDS}) > 1 or ("RACK" in kinds and "BARBELL" not in kinds)):
+            or len(kinds & {*FREE_WEIGHTS, *HELD_KINDS}) > 1):
         raise ValueError("unsupported equipment declaration")
     return kinds
 

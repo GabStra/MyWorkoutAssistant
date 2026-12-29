@@ -39,7 +39,7 @@ class CyclingPowerPickerE2ETest {
                     onChangeDisplayMode = { mode++ })
             }
         }
-        composeRule.onNodeWithText("185 W", useUnmergedTree = true).performTouchInput { longClick() }
+        composeRule.onNodeWithText("185\u202fW", useUnmergedTree = true).performTouchInput { longClick() }
         composeRule.onNodeWithText("INSTANT POWER", useUnmergedTree = true).assertIsDisplayed()
     }
 

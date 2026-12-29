@@ -142,7 +142,6 @@ class WearCompletionRoundDisplayE2ETest {
     fun recapLabelsWrapWithoutTruncationAtLargeText() {
         setVerifiedRecapContent(fontScale = 1.3f) {}
         listOf(
-            R.string.wear_recap_active_calories,
             R.string.wear_recap_total_calories,
             R.string.wear_recap_average_heart_rate,
         ).forEach { labelRes ->
@@ -154,12 +153,21 @@ class WearCompletionRoundDisplayE2ETest {
             assertTrue("Recap label must not overflow: ${context.getString(labelRes)}", !layout.hasVisualOverflow)
             assertTrue("Recap label must not be ellipsized", (0 until layout.lineCount).none { layout.isLineEllipsized(it) })
         }
-        val distanceLabel = context.getString(R.string.run_label_distance, "km")
+        composeRule.onNodeWithText(context.getString(R.string.wear_recap_active_calories)).assertDoesNotExist()
+        val distanceLabel = context.getString(R.string.wear_recap_distance)
         val distanceNode = composeRule.onNodeWithText(distanceLabel, useUnmergedTree = true)
         distanceNode.performScrollTo()
         val distanceLayouts = mutableListOf<TextLayoutResult>()
         distanceNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(distanceLayouts) }
         assertTrue("Distance label must wrap without overflow", !distanceLayouts.single().hasVisualOverflow)
+    }
+
+    @Test
+    fun recapWithoutSessionTotalLabelsTheAvailableEstimateAsActive() {
+        setVerifiedRecapContent(1f, WATCH4_RECAP.copy(totalSessionKcal = null)) {}
+        composeRule.onNodeWithText(context.getString(R.string.wear_recap_active_calories))
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.wear_recap_total_calories)).assertDoesNotExist()
     }
 
     @Test
@@ -274,9 +282,9 @@ class WearCompletionRoundDisplayE2ETest {
         val result = com.gabstra.myworkoutassistant.shared.cycling.FtpAssessment(220.0)
         setVerifiedRecapContent(1f, WATCH4_RECAP.copy(ftpAssessment = result)) {}
         val node = composeRule.onNodeWithTag("workoutRecapFtp", useUnmergedTree = true)
-        node.performScrollTo().assertIsDisplayed().assertTextEquals(context.getString(R.string.ftp_estimate, 209))
+        node.performScrollTo().assertIsDisplayed().assertTextEquals(context.getString(R.string.ftp_estimate, 209).replace(" W", "\u202fW"))
         assertTextLinesInsideRoundSurface(node, watch4RoundSurface(), "estimated FTP")
-        composeRule.onNodeWithText(context.getString(R.string.ftp_power_average, 220))
+        composeRule.onNodeWithText(context.getString(R.string.ftp_power_average, 220).replace(" W", "\u202fW"))
             .performScrollTo().assertIsDisplayed()
     }
 

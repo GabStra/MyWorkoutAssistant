@@ -37,7 +37,7 @@ _PLACED: dict[str, tuple[int, ...]] = {}  # phase overrides of the stage cards
 _RELEASERS: dict[tuple[str, str], Callable[[int], None]] = {}  # models we keep loaded, by (owner, model)
 # Free memory wanted before a job (MiB). Estimates: too little only costs an eviction or a wait, since the
 # job is then attempted anyway and an out-of-memory failure is retried alone.
-DETECT_MIB, FECO_MIB, GVHMR_LOAD_MIB, GVHMR_JOB_MIB = 2500, 4000, 7000, 2500
+DETECT_MIB, FECO_MIB, GVHMR_LOAD_MIB, GVHMR_JOB_MIB = 4096, 4000, 7000, 2500
 LLAMA_MIB = 10800  # the whole vision model, encoder included, on one card
 WAIT_S, POLL_S = 300.0, 5.0
 RETRY_WAITS_S = (0.0, 60.0)  # before each further attempt of a job that ran out of memory

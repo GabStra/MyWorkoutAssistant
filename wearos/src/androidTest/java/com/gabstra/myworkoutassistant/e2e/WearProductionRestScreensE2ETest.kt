@@ -44,7 +44,7 @@ class WearProductionRestScreensE2ETest : WearBaseE2ETest() {
         assertRestTimerPageVisibleWithRunningTimer()
         assertUpcomingSet(
             exerciseName = "Bench Press",
-            weightText = "100",
+            weightText = "100\u202fkg",
             repsText = "8",
         )
         assertNoObsoleteNextExerciseWording()
@@ -63,7 +63,7 @@ class WearProductionRestScreensE2ETest : WearBaseE2ETest() {
         assertRestTimerPageVisibleWithRunningTimer()
         assertUpcomingSet(
             exerciseName = "Barbell Row",
-            weightText = "70",
+            weightText = "70\u202fkg",
             repsText = "10",
         )
         assertNoObsoleteNextExerciseWording()

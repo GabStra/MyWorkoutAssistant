@@ -23,8 +23,7 @@ import com.gabstra.myworkoutassistant.presentation.theme.asNumeral
 
 /**
  * Label and its value with a real gap between them: the label keeps [style], the value
- * renders [style]'s numeral variant (same size, tabular, tight), and [suffix] (e.g. " reps")
- * trails the value in the label style.
+ * renders [style]'s numeral variant (same size, tabular, tight), and [suffix] stays attached to the value on either layout.
  *
  * When the parts do not fit the available width side by side, they stack vertically
  * (label above value) instead of clipping.
@@ -41,19 +40,28 @@ fun LabeledNumericValue(
     gap: Dp = 3.dp,
     suffix: String = "",
 ) {
+    LabeledNumericValue(
+        label, if (suffix.isBlank()) AnnotatedString(value) else wearMeasurement(value, suffix.trim()),
+        modifier, style, valueStyle, color, gap,
+    )
+}
+
+@Composable
+internal fun LabeledNumericValue(
+    label: String,
+    value: AnnotatedString,
+    modifier: Modifier = Modifier,
+    style: TextStyle = LocalTextStyle.current,
+    valueStyle: TextStyle = style.asNumeral(),
+    color: Color = Color.Unspecified,
+    gap: Dp = 3.dp,
+) {
     val labelColor = MaterialTheme.colorScheme.workoutSecondaryContent
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labelWidth = measurer.measure(AnnotatedString(label), style, maxLines = 1, softWrap = false).size.width
-    val valueWidth = measurer.measure(AnnotatedString(value), valueStyle, maxLines = 1, softWrap = false).size.width
-    val suffixWidth = if (suffix.isEmpty()) {
-        0
-    } else {
-        measurer.measure(AnnotatedString(suffix), style, maxLines = 1, softWrap = false).size.width
-    }
-    val gapPx = with(density) { gap.toPx() }
-    val parts = 2 + if (suffix.isEmpty()) 0 else 1
-    val requiredWidth = labelWidth + valueWidth + suffixWidth + gapPx * (parts - 1)
+    val valueWidth = measurer.measure(value, valueStyle, maxLines = 1, softWrap = false).size.width
+    val requiredWidth = labelWidth + valueWidth + with(density) { gap.toPx() }
 
     BoxWithConstraints(modifier = modifier) {
         val fitsInRow = constraints.maxWidth == Constraints.Infinity ||
@@ -66,7 +74,6 @@ fun LabeledNumericValue(
             ) {
                 LabelText(label, style, labelColor)
                 ValueText(value, valueStyle, color)
-                if (suffix.isNotEmpty()) LabelText(suffix, style, color)
             }
         } else {
             Column(
@@ -75,7 +82,6 @@ fun LabeledNumericValue(
             ) {
                 LabelText(label, style, labelColor)
                 ValueText(value, valueStyle, color)
-                if (suffix.isNotEmpty()) LabelText(suffix, style, color)
             }
         }
     }
@@ -87,6 +93,6 @@ private fun LabelText(text: String, style: TextStyle, color: Color) {
 }
 
 @Composable
-private fun ValueText(text: String, style: TextStyle, color: Color) {
+private fun ValueText(text: AnnotatedString, style: TextStyle, color: Color) {
     Text(text = text, style = style, color = color, maxLines = 1, softWrap = false)
 }

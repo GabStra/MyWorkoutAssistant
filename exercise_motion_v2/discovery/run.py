@@ -21,17 +21,21 @@ from exercise_motion_v2.resources import carried, is_out_of_memory
 
 
 def list_sources(name: str, contract: dict | None = None) -> list[Source]:
-    """Search every planned query; keep the best rank per video; a failing query is skipped."""
+    """Search every planned query in parallel; keep the best rank per video; a failing query is skipped."""
     queries = build_queries(name, query_aliases(contract), (contract or {}).get("completionMode"),
                             motion_view(contract or {}))
-    found: dict[str, Source] = {}
-    for q in queries:
+    def _search(q: str) -> list[Source]:
         try:
-            for s in edge.search_youtube(q):
+            return edge.search_youtube(q)
+        except ClientError:
+            return []
+
+    found: dict[str, Source] = {}
+    with ThreadPoolExecutor(max(1, min(4, len(queries)))) as pool:
+        for batch in pool.map(_search, queries):
+            for s in batch:
                 if s.video_id not in found or s.query_rank < found[s.video_id].query_rank:
                     found[s.video_id] = s
-        except ClientError:
-            continue
     return list(found.values())
 
 
@@ -101,21 +105,26 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
             queued.add(s.video_id)
             ahead.submit(carried(edge.fetch), s.video_id)
 
-        def measured(s: Source) -> dict | None:
-            try:
-                return suitability.survey(video(s), detector, contract or {})
-            except ClientError:
-                return None  # reported when the review reaches it
-
-        best = [pool[i] for i in suitability.rank([measured(s) for s in pool])]
-
         def screen_key(s: Source) -> tuple[int, float]:
             try:
                 return screen_order(screen(video(s)))
             except ClientError:
                 return screen_order(None)  # reported when the review reaches it
 
-        best = sorted(best, key=screen_key) + ranked[SUITABILITY_POOL:]  # stable: suitability breaks ties
+        # Screen cheaply first so expensive 60s YOLO suitability surveys skip rejected videos.
+        screened_pool = [(s, screen_key(s)) for s in pool]
+        ok_items = [s for s, sk in screened_pool if sk[0] < 2]
+        bad_items = [s for s, sk in screened_pool if sk[0] >= 2]
+
+        def measured(s: Source) -> dict | None:
+            try:
+                return suitability.survey(video(s), detector, contract or {})
+            except ClientError:
+                return None  # reported when the review reaches it
+
+        ok_ranked = [ok_items[i] for i in suitability.rank([measured(s) for s in ok_items])] if ok_items else []
+        sk_map = {s.video_id: sk for s, sk in screened_pool}
+        best = sorted(ok_ranked + bad_items, key=lambda s: sk_map[s.video_id]) + ranked[SUITABILITY_POOL:]
         order[:] = [s.video_id for s in best]
         return best
 

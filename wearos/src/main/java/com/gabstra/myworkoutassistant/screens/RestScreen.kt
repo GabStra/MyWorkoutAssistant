@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +38,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.composables.CenteredSetArrangement
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -60,6 +61,8 @@ import com.gabstra.myworkoutassistant.composables.workout.pages.PlatesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.CompletedReview
 import com.gabstra.myworkoutassistant.composables.workout.pages.PreviousSessionPage
 import com.gabstra.myworkoutassistant.composables.PagerPrimaryPageBackHandler
+import com.gabstra.myworkoutassistant.composables.ExerciseSetsHeaderType
+import com.gabstra.myworkoutassistant.composables.ExerciseSetsTableHeader
 import com.gabstra.myworkoutassistant.composables.SetTableRow
 import com.gabstra.myworkoutassistant.composables.SetValueSection
 import com.gabstra.myworkoutassistant.composables.TimeViewer
@@ -73,6 +76,9 @@ import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.equipments.EquipmentType
+import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
+import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
+import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
 import com.gabstra.myworkoutassistant.shared.setdata.RestSetData
 import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
@@ -87,7 +93,6 @@ import com.google.android.horologist.annotations.ExperimentalHorologistApi
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.util.UUID
-import kotlin.math.roundToInt
 
 private enum class RestHorizontalPage {
     BUTTONS,
@@ -137,7 +142,6 @@ private fun RestTimerBlock(
     var editInitialAmountToWait by remember(set.id) { mutableIntStateOf(amountToWait) }
     var lastInteractionTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val isPaused by viewModel.isPaused
-    val restHrvRmssdMs by viewModel.restHrvRmssdMs
 
     isEditModeState.value = isTimerInEditMode
 
@@ -341,7 +345,7 @@ private fun RestTimerBlock(
         if (!isTimerInEditMode) {
             Column(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Top,
+                verticalArrangement = CenteredSetArrangement(maxGap = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -356,35 +360,18 @@ private fun RestTimerBlock(
                     },
                     maxLines = 1,
                 )
-                Spacer(modifier = Modifier.height(2.5.dp))
                 textComposable(seconds = currentSeconds)
-                if (restHrvRmssdMs != null) {
-                    Spacer(modifier = Modifier.height(2.5.dp))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        restHrvRmssdMs?.let { hrvMs ->
-                            Text(
-                                text = stringResource(R.string.wear_hrv_value, hrvMs.roundToInt()),
-                                style = timerHeaderStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(15.dp))
                 Text(
                     text = stringResource(R.string.page_exercises_up_next),
-                    style = timerHeaderStyle,
-                    color = MaterialTheme.colorScheme.onBackground
+                    style = MaterialTheme.typography.bodyExtraSmall,
+                    color = MaterialTheme.colorScheme.workoutSecondaryContent
                 )
-                Spacer(modifier = Modifier.height(2.5.dp))
                 ExerciseNameText(
                     text = nextExercise.name,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(5.dp))
                 if (nextSetState != null) {
                     UpcomingSetPreview(
                         viewModel = viewModel,
@@ -405,10 +392,8 @@ private fun UpcomingSetPreview(
     exercise: Exercise,
     setState: WorkoutState.Set,
 ) {
-    val useWeightHeader = exercise.exerciseType == ExerciseType.WEIGHT ||
-        exercise.exerciseType == ExerciseType.BODY_WEIGHT
     val borderColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-    val textColor = borderColor
+    val textColor = MaterialTheme.colorScheme.primary
 
     val rowShape = RoundedCornerShape(25)
     val sideBadge = if (setState.isUnilateral) {
@@ -420,11 +405,15 @@ private fun UpcomingSetPreview(
         null
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 25.dp),
-        verticalArrangement = Arrangement.spacedBy(2.5.dp)
-    ) {
-        //ExerciseSetsTableHeader(useWeightHeader = useWeightHeader)
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp)) {
+        ExerciseSetsTableHeader(
+            headerType = when (setState.currentSetData) {
+                is TimedDurationSetData, is EnduranceSetData -> ExerciseSetsHeaderType.TIME
+                else -> ExerciseSetsHeaderType.WEIGHT
+            },
+            compact = true,
+            singleSet = true,
+        )
         val rowModifier = Modifier
             .height(25.dp)
             .border(BorderStroke(1.dp, borderColor), rowShape)
@@ -725,7 +714,7 @@ private data class RestPreviewFixture(
     val state: WorkoutState.Rest,
 )
 
-private fun buildRestPreviewFixture(): RestPreviewFixture {
+private fun buildRestPreviewFixture(timed: Boolean): RestPreviewFixture {
     val viewModel = AppViewModel()
     val exerciseId = UUID.fromString("30000000-0000-0000-0000-000000000001")
     val nextExerciseId = UUID.fromString("30000000-0000-0000-0000-000000000002")
@@ -733,19 +722,17 @@ private fun buildRestPreviewFixture(): RestPreviewFixture {
         id = UUID.fromString("40000000-0000-0000-0000-000000000001"),
         timeInSeconds = 90
     )
-    val nextSet = WeightSet(
-        id = UUID.fromString("40000000-0000-0000-0000-000000000002"),
-        reps = 8,
-        weight = 80.0
-    )
+    val nextId = UUID.fromString("40000000-0000-0000-0000-000000000002")
+    val nextSet = if (timed) TimedDurationSet(nextId, 45_000, autoStart = false, autoStop = true)
+        else WeightSet(id = nextId, reps = 8, weight = 80.0)
 
     val nextExercise = Exercise(
         id = nextExerciseId,
         enabled = true,
-        name = "Bench Press",
+        name = if (timed) "Plank" else "Bench Press",
         notes = "",
         sets = listOf(nextSet),
-        exerciseType = ExerciseType.WEIGHT,
+        exerciseType = if (timed) ExerciseType.COUNTDOWN else ExerciseType.WEIGHT,
         minReps = 6,
         maxReps = 10,
         lowerBoundMaxHRPercent = null,
@@ -778,8 +765,11 @@ private fun buildRestPreviewFixture(): RestPreviewFixture {
         exerciseId = nextExerciseId,
         set = nextSet,
         setIndex = 0u,
-        previousSetData = WeightSetData(8, 77.5, 620.0),
-        currentSetDataState = mutableStateOf(WeightSetData(8, 80.0, 640.0)),
+        previousSetData = if (timed) null else WeightSetData(8, 77.5, 620.0),
+        currentSetDataState = mutableStateOf(
+            if (timed) TimedDurationSetData(45_000, 45_000, autoStart = false, autoStop = true)
+            else WeightSetData(8, 80.0, 640.0)
+        ),
         hasNoHistory = false,
         startTime = null,
         skipped = false,
@@ -834,9 +824,14 @@ private fun RestScreenPreview() {
     RestScreenPreviewContent(initialRestTimerEditMode = false)
 }
 
+@Preview(name = "Next timed set [Watch4]", device = WearPreviewDevices.GALAXY_WATCH4_40MM, showBackground = true)
+@Preview(name = "Next timed set [Watch7]", device = WearPreviewDevices.GALAXY_WATCH7_44MM, showBackground = true)
 @Composable
-private fun RestScreenPreviewContent(initialRestTimerEditMode: Boolean) {
-    val fixture = remember { buildRestPreviewFixture() }
+private fun RestTimedSetPreview() = RestScreenPreviewContent(initialRestTimerEditMode = false, timed = true)
+
+@Composable
+private fun RestScreenPreviewContent(initialRestTimerEditMode: Boolean, timed: Boolean = false) {
+    val fixture = remember(timed) { buildRestPreviewFixture(timed) }
     val context = LocalContext.current
     val navController = remember(context) { NavController(context) }
     val hapticsViewModel = remember(context) { HapticsViewModel(context, HapticsHelper(context)) }

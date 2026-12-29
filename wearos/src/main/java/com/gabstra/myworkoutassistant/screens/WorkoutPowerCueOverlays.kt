@@ -33,7 +33,11 @@ import androidx.wear.compose.material3.Icon
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.composables.CyclingFtpIndicator
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerTarget
 import com.gabstra.myworkoutassistant.composables.SetValueSection
+import com.gabstra.myworkoutassistant.composables.styledWorkoutTarget
+import com.gabstra.myworkoutassistant.composables.wearMeasurement
 import com.gabstra.myworkoutassistant.composables.TightNumericText
 import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
 import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
@@ -92,12 +96,12 @@ internal fun WorkoutCyclingPowerPage(
         // The pager already reserves the timer and heart-rate rows. The round mask
         // leaves less width for the first and last lines than at the centre.
         Column(
-            modifier = Modifier.fillMaxSize().padding(top = 5.dp),
+            modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.Top),
+            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
         ) {
             val powerLabel = displayLabel ?: stringResource(R.string.wear_power_page_label)
-            BasicText("$powerLabel (W)",
+            BasicText(powerLabel,
                 modifier = Modifier.fillMaxWidth(0.58f), style = labelStyle.copy(color = secondary),
                 maxLines = 1, autoSize = labelSizing)
             if (watts == null && sensorDisconnected) {
@@ -107,14 +111,14 @@ internal fun WorkoutCyclingPowerPage(
                 Text(statusText, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
             } else {
                 TightNumericText(
-                    text = watts?.toString() ?: "—",
+                    text = wearMeasurement(watts?.toString() ?: "—", "W"),
                     style = MaterialTheme.typography.numeralSmall,
                     modifier = Modifier.fillMaxWidth(0.69f)
                         .combinedClickable(onClick = {}, onLongClick = onChangeDisplayMode),
                 )
             }
             targetText?.let {
-                BasicText(it, modifier = Modifier.fillMaxWidth(0.69f), style = labelStyle.copy(color = secondary),
+                BasicText(styledWorkoutTarget(it, "W"), modifier = Modifier.fillMaxWidth(0.69f), style = labelStyle.copy(color = secondary),
                     maxLines = 1, autoSize = labelSizing)
             }
             if (hasReading) {
@@ -127,7 +131,7 @@ internal fun WorkoutCyclingPowerPage(
                         headerStyle = metricHeader,
                         modifier = Modifier.weight(1.15f),
                     ) {
-                        TightNumericText(text = cadence, style = metricValue)
+                        TightNumericText(text = wearMeasurement(cadence, "rpm"), style = metricValue)
                     }
                     SetValueSection(
                         label = stringResource(R.string.wear_power_page_balance),
@@ -184,3 +188,27 @@ private fun WorkoutPowerPreviewNoCadence() =
 @Preview(name = "Timed cue [Watch7]", device = WearPreviewDevices.GALAXY_WATCH7_44MM, showBackground = true)
 @Composable
 private fun WorkoutCuePreview() = WorkoutPowerCueVisualScenario(true)
+
+@Composable
+private fun FtpReadoutPreview(showPercent: Boolean) {
+    MyWorkoutAssistantTheme {
+        ExerciseScreenPreviewScenario(
+            ExercisePreviewScenario("ftp", ExercisePreviewSetType.TIMED_DURATION, timedElapsedMillis = 35_000),
+            Modifier.fillMaxSize(),
+            includeWorkoutHeader = true,
+            indicator = { modifier ->
+                CyclingFtpIndicator(modifier, 185, 250, CyclingPowerTarget(160, 200), showPercent, {}, {})
+            },
+        )
+    }
+}
+
+@Preview(name = "FTP watts [Watch4]", device = WearPreviewDevices.GALAXY_WATCH4_40MM, showBackground = true)
+@Preview(name = "FTP watts [Watch7]", device = WearPreviewDevices.GALAXY_WATCH7_44MM, showBackground = true)
+@Composable
+private fun FtpWattsPreview() = FtpReadoutPreview(false)
+
+@Preview(name = "FTP percent [Watch4]", device = WearPreviewDevices.GALAXY_WATCH4_40MM, showBackground = true)
+@Preview(name = "FTP percent [Watch7]", device = WearPreviewDevices.GALAXY_WATCH7_44MM, showBackground = true)
+@Composable
+private fun FtpPercentPreview() = FtpReadoutPreview(true)

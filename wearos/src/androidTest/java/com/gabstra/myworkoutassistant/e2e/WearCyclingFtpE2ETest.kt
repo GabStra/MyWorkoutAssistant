@@ -98,13 +98,13 @@ class WearCyclingFtpE2ETest {
         value.assertDoesNotExist()
         arc.assertDoesNotExist()
         rule.runOnIdle { ftp = 200 }
-        rule.onNodeWithText("70% FTP").assertIsDisplayed()
+        rule.onNodeWithText("70%\u202fFTP").assertIsDisplayed()
         arc.assertRangeInfoEquals(ProgressBarRangeInfo(70f, 0f..100f))
         value.performClick()
-        rule.onNodeWithText("140 W").assertIsDisplayed()
+        rule.onNodeWithText("140\u202fW").assertIsDisplayed()
         value.performClick()
         rule.runOnIdle { watts = 230 }
-        rule.onNodeWithText("115% FTP").assertIsDisplayed()
+        rule.onNodeWithText("115%\u202fFTP").assertIsDisplayed()
         arc.assertRangeInfoEquals(ProgressBarRangeInfo(100f, 0f..100f))
         value.performTouchInput { longClick() }
         value.assertDoesNotExist()
@@ -112,7 +112,7 @@ class WearCyclingFtpE2ETest {
         value.assertIsDisplayed()
         rule.runOnIdle { watts = null }
         arc.assertDoesNotExist()
-        rule.onNodeWithText("— W").assertIsDisplayed()
+        rule.onNodeWithText("—").assertIsDisplayed()
         rule.runOnIdle { ftp = null }
         value.assertDoesNotExist()
         rule.onNodeWithTag("hr-readout").assertIsDisplayed()
@@ -195,19 +195,20 @@ class WearCyclingFtpE2ETest {
         }
         fun capture(file: String, label: String) {
             rule.onNodeWithText(label).assertIsDisplayed()
-            rule.onNodeWithTag("workout-cue-banner").assertIsDisplayed()
             rule.mainClock.advanceTimeBy(800)
             rule.waitForIdle()
             File(output, "$file.png").outputStream().use { stream ->
                 check(rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, stream))
             }
         }
+        rule.onNodeWithTag("workout-cue-banner").assertIsDisplayed()
         capture("baseline", "140\u202fbpm")
         rule.runOnIdle { baseline = 200 }
         rule.onNodeWithTag("ftp-target").assertIsDisplayed()
-        capture("percent", "70% FTP")
+        rule.onNodeWithTag("workout-cue-banner").assertIsDisplayed()
+        capture("percent", "70%\u202fFTP")
         rule.runOnIdle { percent = false }
-        capture("watts", "140 W")
+        capture("watts", "140\u202fW")
         rule.runOnIdle { showHr = true }
         capture("bpm", "140\u202fbpm")
         rule.runOnIdle { pulse = 150 }
@@ -220,6 +221,7 @@ class WearCyclingFtpE2ETest {
         rule.runOnIdle { showHr = false; percent = true; watts = 160 }
         rule.mainClock.advanceTimeBy(6000)
         rule.onNodeWithText(context.getString(R.string.wear_power_above)).assertIsDisplayed()
-        capture("above", "80% FTP")
+        rule.onNodeWithTag("workout-cue-banner").assertDoesNotExist()
+        capture("above", "80%\u202fFTP")
     }
 }

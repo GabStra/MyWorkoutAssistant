@@ -60,9 +60,9 @@ function Uninstall-PackageIfPresent([string]$serial, [string]$packageName) {
     & adb -s $serial uninstall $packageName | Out-Null
 }
 
-function Install-MobileApks([string]$serial, [string]$appPackage) {
-    $mobileApk = "mobile/build/outputs/apk/debug/mobile-debug.apk"
-    $mobileTestApk = "mobile/build/outputs/apk/androidTest/debug/mobile-debug-androidTest.apk"
+function Install-MobileApks([string]$serial, [string]$appPackage, [string]$apkRoot) {
+    $mobileApk = "$apkRoot/debug/mobile-debug.apk"
+    $mobileTestApk = "$apkRoot/androidTest/debug/mobile-debug-androidTest.apk"
     if (-not (Test-Path $mobileApk)) {
         throw "Mobile APK not found at $mobileApk"
     }
@@ -70,8 +70,8 @@ function Install-MobileApks([string]$serial, [string]$appPackage) {
         throw "Mobile test APK not found at $mobileTestApk"
     }
 
-    Invoke-Adb -AdbArgs @("-s", $serial, "install", "-r", $mobileApk) -FailureMessage "Failed to install mobile APK."
-    Invoke-Adb -AdbArgs @("-s", $serial, "install", "-r", $mobileTestApk) -FailureMessage "Failed to install mobile androidTest APK."
+    Invoke-Adb -AdbArgs @("-s", $serial, "install", "-r", "-t", $mobileApk) -FailureMessage "Failed to install mobile APK."
+    Invoke-Adb -AdbArgs @("-s", $serial, "install", "-r", "-t", $mobileTestApk) -FailureMessage "Failed to install mobile androidTest APK."
 }
 
 function Run-MobileInstrumentationClass([string]$serial, [string]$className, [string]$appPackage) {
@@ -94,9 +94,10 @@ try {
     $phoneSerial = Resolve-PhoneEmulatorSerial -preferredSerial $PhoneEmulatorSerial
     Write-Host "Using phone emulator: $phoneSerial" -ForegroundColor Green
 
+    $abiArgs = @(Get-EmulatorAbiGradleArgument -Serials $phoneSerial)
     if (-not $SkipAssemble) {
         Write-Host "Building mobile debug and androidTest APKs..." -ForegroundColor Cyan
-        & (Get-GradleWrapperPath -RepoRoot $repoRoot) :mobile:assembleDebug :mobile:assembleDebugAndroidTest
+        & (Get-GradleWrapperPath -RepoRoot $repoRoot) :mobile:assembleDebug :mobile:assembleDebugAndroidTest @abiArgs
         if ($LASTEXITCODE -ne 0) {
             throw "Failed to assemble mobile debug/test APKs."
         }
@@ -107,7 +108,8 @@ try {
     Write-Host "Installing a fresh app and test APK..." -ForegroundColor Cyan
     Uninstall-PackageIfPresent -serial $phoneSerial -packageName $testPackage
     Uninstall-PackageIfPresent -serial $phoneSerial -packageName $AppPackage
-    Install-MobileApks -serial $phoneSerial -appPackage $AppPackage
+    $apkRoot = Get-AndroidApkRoot -Module mobile -AbiArgs $abiArgs -Reuse:$SkipAssemble
+    Install-MobileApks -serial $phoneSerial -appPackage $AppPackage -apkRoot $apkRoot
 
     # Scoped storage blocks a freshly reinstalled app from discovering non-media JSON files
     # created by a previous UID, so this stages the file after install but before first activity launch.

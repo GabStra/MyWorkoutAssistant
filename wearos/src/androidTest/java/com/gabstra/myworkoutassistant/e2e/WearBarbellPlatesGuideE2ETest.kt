@@ -66,6 +66,7 @@ class WearBarbellPlatesGuideE2ETest {
 
         val captures = screenshotDirectory()
         val targetText = context.getString(R.string.page_plates_target, fixture.formattedTargetWeight)
+            .replace(" kg", "\u202fkg")
         val firstStepText = context.getString(R.string.page_plates_step, 1, fixture.expectedStepCount)
         val secondStepText = context.getString(R.string.page_plates_step, 2, fixture.expectedStepCount)
         val previousDescription = context.getString(R.string.page_nav_cd_previous)
@@ -103,6 +104,7 @@ class WearBarbellPlatesGuideE2ETest {
 
         val captures = screenshotDirectory()
         val targetText = context.getString(R.string.page_plates_target, fixture.formattedTargetWeight)
+            .replace(" kg", "\u202fkg")
         waitForDisplayedText(targetText)
         waitForDisplayedText(context.getString(R.string.page_plates_already_loaded))
         assertDisplayedText(targetText)
@@ -130,6 +132,7 @@ class WearBarbellPlatesGuideE2ETest {
 
         val captures = screenshotDirectory()
         val targetText = context.getString(R.string.page_plates_target, fixture.formattedTargetWeight)
+            .replace(" kg", "\u202fkg")
         val changeLoadedPlatesDescription =
             context.getString(R.string.page_plates_cd_change_loaded_plates)
         val pickerTitle = context.getString(R.string.components_what_is_loaded)

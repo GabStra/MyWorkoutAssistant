@@ -76,7 +76,7 @@ class WearExtremeSetValueE2ETest {
 
     @Test
     fun weightSetDetail_rendersMaxRepsAndMaxEquipmentWeightFullyVisible() {
-        val weightText = formatWeight(MAX_INDIVIDUAL_EQUIPMENT_WEIGHT_KG)
+        val weightText = "${formatWeight(MAX_INDIVIDUAL_EQUIPMENT_WEIGHT_KG)}\u202fkg"
         val repsText = MAX_SET_REPS.toString()
         val fixture = buildBoundaryFixture(ExercisePreviewSetType.WEIGHT) { state ->
             state.currentSetData = WeightSetData(
@@ -101,7 +101,7 @@ class WearExtremeSetValueE2ETest {
 
     @Test
     fun bodyWeightSetDetail_rendersMaxRepsAndMaxAdditionalWeightFullyVisible() {
-        val weightText = formatWeight(MAX_INDIVIDUAL_EQUIPMENT_WEIGHT_KG)
+        val weightText = "${formatWeight(MAX_INDIVIDUAL_EQUIPMENT_WEIGHT_KG)}\u202fkg"
         val repsText = MAX_SET_REPS.toString()
         val fixture = buildBoundaryFixture(ExercisePreviewSetType.BODY_WEIGHT) { state ->
             state.currentSetData = BodyWeightSetData(

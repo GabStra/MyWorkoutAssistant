@@ -297,7 +297,7 @@ function Ensure-SinglePackageVariant([string]$serial, [string]$appPackage) {
 }
 
 function Invoke-AdbInstall([string]$serial, [string]$apkPath) {
-    $output = Invoke-ExternalCommand -commandPath $adb -arguments @("-s", $serial, "install", "-r", $apkPath) 2>&1
+    $output = Invoke-ExternalCommand -commandPath $adb -arguments @("-s", $serial, "install", "-r", "-t", $apkPath) 2>&1
     return [PSCustomObject]@{
         Output = $output
         ExitCode = $LASTEXITCODE
@@ -326,13 +326,15 @@ function Assert-PackageInstalled([string]$serial, [string]$deviceLabel, [string]
 function Install-WearAppAndTestApks([string]$watchSerial, [string]$buildType) {
     $buildTypePascal = Get-BuildTypePascalCase $buildType
     Write-Host "Building wear $buildType app + androidTest APKs..." -ForegroundColor Cyan
-    & $gradlewPath ":wearos:assemble${buildTypePascal}" ":wearos:assemble${buildTypePascal}AndroidTest" "-Pe2eTestBuildType=$buildType"
+    $abiArgs = @(Get-EmulatorAbiGradleArgument -Serials $watchSerial -BuildType $buildType -AdbPath $adb)
+    & $gradlewPath ":wearos:assemble${buildTypePascal}" ":wearos:assemble${buildTypePascal}AndroidTest" "-Pe2eTestBuildType=$buildType" @abiArgs
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to assemble wear $buildType APKs."
     }
 
-    $wearApk = Resolve-RepoPath "wearos/build/outputs/apk/$buildType/wearos-$buildType.apk"
-    $wearTestApk = Resolve-RepoPath "wearos/build/outputs/apk/androidTest/$buildType/wearos-$buildType-androidTest.apk"
+    $apkRoot = Get-AndroidApkRoot -Module wearos -AbiArgs $abiArgs
+    $wearApk = Resolve-RepoPath "$apkRoot/$buildType/wearos-$buildType.apk"
+    $wearTestApk = Resolve-RepoPath "$apkRoot/androidTest/$buildType/wearos-$buildType-androidTest.apk"
     if (-not (Test-Path $wearApk)) {
         throw "Wear APK not found at $wearApk"
     }
@@ -356,9 +358,10 @@ function Install-WearAppAndTestApks([string]$watchSerial, [string]$buildType) {
 
 function Install-MobileAppAndTestApks([string]$phoneSerial, [string]$buildType, [string]$appPackage) {
     $buildTypePascal = Get-BuildTypePascalCase $buildType
+    $abiArgs = @(Get-EmulatorAbiGradleArgument -Serials $phoneSerial -BuildType $buildType -AdbPath $adb)
     if (-not $SkipMobileAssemble) {
         Write-Host "Building mobile $buildType app + androidTest APKs..." -ForegroundColor Cyan
-        & $gradlewPath ":mobile:assemble${buildTypePascal}" ":mobile:assemble${buildTypePascal}AndroidTest" "-Pe2eTestBuildType=$buildType"
+        & $gradlewPath ":mobile:assemble${buildTypePascal}" ":mobile:assemble${buildTypePascal}AndroidTest" "-Pe2eTestBuildType=$buildType" @abiArgs
         if ($LASTEXITCODE -ne 0) {
             throw "Failed to assemble mobile $buildType APKs."
         }
@@ -371,8 +374,9 @@ function Install-MobileAppAndTestApks([string]$phoneSerial, [string]$buildType, 
         return
     }
 
-    $mobileApk = Resolve-RepoPath "mobile/build/outputs/apk/$buildType/mobile-$buildType.apk"
-    $mobileTestApk = Resolve-RepoPath "mobile/build/outputs/apk/androidTest/$buildType/mobile-$buildType-androidTest.apk"
+    $apkRoot = Get-AndroidApkRoot -Module mobile -AbiArgs $abiArgs -Reuse:$SkipMobileAssemble
+    $mobileApk = Resolve-RepoPath "$apkRoot/$buildType/mobile-$buildType.apk"
+    $mobileTestApk = Resolve-RepoPath "$apkRoot/androidTest/$buildType/mobile-$buildType-androidTest.apk"
 
     if (-not (Test-Path $mobileApk)) {
         throw "Mobile APK not found at $mobileApk"

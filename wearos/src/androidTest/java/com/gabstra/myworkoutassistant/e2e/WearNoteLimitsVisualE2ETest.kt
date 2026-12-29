@@ -89,11 +89,11 @@ class WearNoteLimitsVisualE2ETest {
                     .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
                 assertTrue("Cue line clips its text: ${layouts.map { "${it.layoutInput.text} size=${it.size} overflow=${it.hasVisualOverflow}" }}", layouts.isNotEmpty() && layouts.none { it.hasVisualOverflow })
             }
-            composeRule.onNodeWithText("3.11").assertIsDisplayed()
-            val goal = composeRule.onNodeWithText("3.11").fetchSemanticsNode().boundsInRoot
+            composeRule.onNodeWithText("3.11\u202fmi").assertIsDisplayed()
+            val goal = composeRule.onNodeWithText("3.11\u202fmi").fetchSemanticsNode().boundsInRoot
             val elapsed = composeRule.onNodeWithText("05:00").fetchSemanticsNode().boundsInRoot
-            val distance = composeRule.onNodeWithText("0.62").fetchSemanticsNode().boundsInRoot
-            val pace = composeRule.onNodeWithText("08:03").fetchSemanticsNode().boundsInRoot
+            val distance = composeRule.onNodeWithText("0.62\u202fmi").fetchSemanticsNode().boundsInRoot
+            val pace = composeRule.onNodeWithText("08:03/mi").fetchSemanticsNode().boundsInRoot
             assertTrue("Running metrics overlap elapsed time", distance.top >= elapsed.bottom && pace.top >= elapsed.bottom)
             assertTrue("Running goal overlaps metrics", goal.top >= distance.bottom && goal.top >= pace.bottom)
         }
@@ -105,7 +105,7 @@ class WearNoteLimitsVisualE2ETest {
             val targetCoordinates = targetNode.layoutInfo.coordinates!!
             val targetBottom = targetCoordinates.positionInRoot().y + targetCoordinates.size.height
             assertTrue("Rep target clipped by viewport: bottom=$targetBottom / $viewport", targetBottom <= viewport.bottom)
-            val load = composeRule.onAllNodesWithText(if (type == ExercisePreviewSetType.WEIGHT) "80" else "20")
+            val load = composeRule.onAllNodesWithText(if (type == ExercisePreviewSetType.WEIGHT) "80\u202fkg" else "20\u202fkg")
                 .fetchSemanticsNodes().first { it.boundsInRoot.left in 0f..396f }.boundsInRoot
             assertTrue("Rep target overlaps load: $target / $load", target.top >= load.bottom)
         }
@@ -133,11 +133,38 @@ class WearNoteLimitsVisualE2ETest {
         composeRule.setContent { ExerciseScreenPreviewScenario(ExercisePreviewScenario("edit_$type", type)) }
         composeRule.onNodeWithContentDescription("Weight value: $initial", substring = true)
             .performTouchInput { longClick() }
-        composeRule.onNode(hasText(initial) and hasAnyAncestor(isDialog()), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNode(hasText("$initial\u202fkg") and hasAnyAncestor(isDialog()), useUnmergedTree = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Add").performClick()
-        composeRule.onNode(hasText(next) and hasAnyAncestor(isDialog()), useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNode(hasText("$next\u202fkg") and hasAnyAncestor(isDialog()), useUnmergedTree = true).assertIsDisplayed()
+        captureLoadEditor(type)
+    }
+
+    private fun captureLoadEditor(type: ExercisePreviewSetType) {
+        // Compose idleness does not include the platform dialog enter animation.
+        android.os.SystemClock.sleep(500)
         assertTrue(device.takeScreenshot(File(directory, "weight-edit-$type.png")))
     }
+
+    private fun editPairedLoad(type: ExercisePreviewSetType) {
+        composeRule.setContent {
+            ExerciseScreenPreviewScenario(
+                ExercisePreviewScenario(
+                    "paired_load", type, pairedLoad = true,
+                    weightedEffort = type == ExercisePreviewSetType.ENDURANCE,
+                )
+            )
+        }
+        composeRule.onNodeWithText("10\u202fkg × 2", useUnmergedTree = true)
+            .assertIsDisplayed().performTouchInput { longClick() }
+        composeRule.onNodeWithContentDescription("Add").performClick()
+        composeRule.onNodeWithText("12\u202fkg × 2", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.waitForIdle()
+        captureLoadEditor(type)
+    }
+
+    @Test fun timedLoadEditor() = editPairedLoad(ExercisePreviewSetType.TIMED_DURATION)
+    @Test fun enduranceLoadEditor() = editPairedLoad(ExercisePreviewSetType.ENDURANCE)
+
     @Test fun weightEditingUsesCompactWholeWeights() = editWeightUsesCompactWholeWeights(ExercisePreviewSetType.WEIGHT, "80", "85")
     @Test fun bodyWeightEditingUsesCompactWholeWeights() = editWeightUsesCompactWholeWeights(ExercisePreviewSetType.BODY_WEIGHT, "20", "25")
     @Test fun largerScreenKeepsStrengthValuesLargeWithCue() {
@@ -149,7 +176,7 @@ class WearNoteLimitsVisualE2ETest {
                     previewShortCue = if (showCue.value) "Keep a steady 90 rpm pace." else null))
             }
         }
-        fun valueHeight() = composeRule.onAllNodesWithText("80").fetchSemanticsNodes()
+        fun valueHeight() = composeRule.onAllNodesWithText("80\u202fkg").fetchSemanticsNodes()
             .first { it.boundsInRoot.left in 0f..device.displayWidth.toFloat() }.layoutInfo.coordinates.size.height
         val withoutCue = valueHeight()
         composeRule.runOnIdle { showCue.value = true }
@@ -189,7 +216,7 @@ class WearNoteLimitsVisualE2ETest {
         }
         composeRule.onNodeWithContentDescription("Start run").assertIsDisplayed()
         composeRule.onNodeWithTag("workout-cue-banner").assertDoesNotExist()
-        composeRule.onNodeWithText("3.11").assertDoesNotExist()
+        composeRule.onNodeWithText("3.11\u202fmi").assertDoesNotExist()
         composeRule.waitForIdle()
         assertTrue(device.takeScreenshot(File(directory, "run-ready.png")))
     }
@@ -200,7 +227,7 @@ class WearNoteLimitsVisualE2ETest {
         assertEquals(500, note.length)
         composeRule.setContent {
             ExerciseScreenPreviewScenario(ExercisePreviewScenario("full_note", ExercisePreviewSetType.TIMED_DURATION,
-                includeTitledLinesPage = true, previewNotes = note, openPage = ExercisePreviewPage.NOTES),
+                includeTitledLinesPage = true, previewNotes = note, openPage = ExercisePreviewPage.DETAIL),
                 includeWorkoutHeader = true)
         }
         composeRule.waitForIdle()

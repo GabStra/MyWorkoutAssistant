@@ -11,7 +11,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.items
@@ -50,6 +50,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.FormatTime
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
@@ -288,7 +289,10 @@ internal fun ExerciseSetsTableHeader(
     modifier: Modifier = Modifier,
     headerType: ExerciseSetsHeaderType,
     compact: Boolean,
+    singleSet: Boolean = false,
 ) {
+    val color = if (singleSet) MaterialTheme.colorScheme.workoutSecondaryContent else MaterialTheme.colorScheme.onBackground
+    val weightHeader = stringResource(if (singleSet) R.string.set_label_weight else R.string.set_label_weight_kg)
     val baseStyle = MaterialTheme.typography.bodyExtraSmall
     val density = LocalDensity.current
     // Keep a gap between adjacent labels even when the system font scale is large.
@@ -298,7 +302,6 @@ internal fun ExerciseSetsTableHeader(
     } else baseStyle
     val minSize = with(density) { minOf(8.sp.toDp(), 8.dp).toSp() }
     val setHeader = stringResource(R.string.components_table_set)
-    val weightHeader = stringResource(R.string.set_label_weight_kg)
     val repsHeader = stringResource(R.string.set_label_reps)
     val timeHeader = stringResource(R.string.components_table_time_only)
     val resultHeader = stringResource(R.string.components_table_result)
@@ -310,7 +313,7 @@ internal fun ExerciseSetsTableHeader(
     ) {
         ScalableFadingText(
             text = setHeader, modifier = Modifier.weight(1f).height(16.dp).padding(horizontal = 2.dp),
-            style = headerStyle, minTextSize = minSize,
+            style = headerStyle, minTextSize = minSize, color = color,
         )
         ScalableFadingText(
             text = when (headerType) {
@@ -319,15 +322,13 @@ internal fun ExerciseSetsTableHeader(
                 ExerciseSetsHeaderType.MIXED -> resultHeader
             },
             modifier = Modifier.weight(SetValueColumnWeight).height(16.dp).padding(horizontal = 2.dp),
-            style = headerStyle, minTextSize = minSize,
+            style = headerStyle, minTextSize = minSize, color = color,
         )
-        if (headerType == ExerciseSetsHeaderType.TIME) {
-            Spacer(Modifier.weight(1f))
-        } else {
+        if (headerType != ExerciseSetsHeaderType.TIME) {
             ScalableFadingText(
                 text = if (headerType == ExerciseSetsHeaderType.MIXED) detailHeader else repsHeader,
                 modifier = Modifier.weight(1f).height(16.dp).padding(horizontal = 2.dp),
-                style = headerStyle, minTextSize = minSize,
+                style = headerStyle, minTextSize = minSize, color = color,
             )
         }
     }
@@ -440,12 +441,12 @@ fun SetTableRow(
                     }
 
                     Row(
-                        modifier = Modifier.weight(2f),
+                        modifier = Modifier.weight(SetValueColumnWeight),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
                         ExerciseSetRowFadingCell(
-                            text = AnnotatedString(displayWeightText),
+                            text = wearWeight(displayWeightText),
                             hideSetListRowText = hideSetListRowText,
                             style = itemStyle,
                             color = textColor,
@@ -468,9 +469,10 @@ fun SetTableRow(
                 is BodyWeightSetData -> {
                     val bodyWeightSetData = (setState.currentSetData as BodyWeightSetData)
 
-                    val baseWeightText = if(equipment != null && bodyWeightSetData.additionalWeight != 0.0) {
-                        equipment.formatWeight(bodyWeightSetData.additionalWeight)
-                    }else {
+                    val baseWeightText = if (bodyWeightSetData.additionalWeight != 0.0) {
+                        equipment?.formatWeight(bodyWeightSetData.additionalWeight)
+                            ?: formatWeight(bodyWeightSetData.additionalWeight)
+                    } else {
                         bodyWeightAbbrev
                     }
                     val displayWeightText = when {
@@ -481,12 +483,12 @@ fun SetTableRow(
                     }
 
                     Row(
-                        modifier = Modifier.weight(2f),
+                        modifier = Modifier.weight(SetValueColumnWeight),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
                         ExerciseSetRowFadingCell(
-                            text = AnnotatedString(displayWeightText),
+                            text = wearWeight(displayWeightText),
                             hideSetListRowText = hideSetListRowText,
                             style = itemStyle,
                             color = textColor,
@@ -510,7 +512,7 @@ fun SetTableRow(
                     val timedDurationSetData = (setState.currentSetData as TimedDurationSetData)
 
                     Row(
-                        modifier = Modifier.weight(3f),
+                        modifier = Modifier.weight(SetValueColumnWeight),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
@@ -527,7 +529,7 @@ fun SetTableRow(
                     val enduranceSetData = (setState.currentSetData as EnduranceSetData)
 
                     Row(
-                        modifier = Modifier.weight(3f),
+                        modifier = Modifier.weight(SetValueColumnWeight),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.5.dp,Alignment.CenterHorizontally)
                     ) {
@@ -787,7 +789,7 @@ internal class ExerciseTable(
 }
 
 private data class SetColumn(val start: Int, val width: Int)
-private data class SetColumns(val set: SetColumn, val value: SetColumn, val reps: SetColumn)
+private data class SetColumns(val set: SetColumn, val value: SetColumn, val reps: SetColumn? = null)
 
 /** Start at the fixed 1:2:1 header centers. Borrow unused space before reducing type. */
 private fun setColumns(inner: Int, gap: Int, set: Int, value: Int, reps: Int): SetColumns {
@@ -823,15 +825,19 @@ internal fun buildExercisesPageFittedRows(
     fun needed(value: (ExercisesPageRowModel) -> AnnotatedString?) =
         sets.maxOfOrNull { value(it)?.let(body::width) ?: 0 } ?: 0
 
-    val setWidth = needed { it.setText?.let(::AnnotatedString) }
-    val columns = setColumns(
-        inner = innerWidth,
-        gap = minOf(3.dp.roundToPx(), (innerWidth - 3) / 2),
-        set = setWidth,
-        value = needed { it.valueText?.let(::AnnotatedString) },
-        // Balance the empty side of time-only rows so durations stay centered.
-        reps = if (sets.any { it.repsText != null }) needed { it.repsText } else setWidth,
-    )
+    val columns = if (preparedRows.headerType == ExerciseSetsHeaderType.TIME) {
+        // Match the SET / TIME weights used by the header and the upcoming set on Rest.
+        val split = (innerWidth / (1f + SetValueColumnWeight)).roundToInt()
+        SetColumns(SetColumn(0, split), SetColumn(split, innerWidth - split))
+    } else {
+        setColumns(
+            inner = innerWidth,
+            gap = minOf(3.dp.roundToPx(), (innerWidth - 3) / 2),
+            set = needed { it.setText?.let(::AnnotatedString) },
+            value = needed { preparedRows.formattedValue(it) },
+            reps = needed { it.repsText },
+        )
+    }
     fun cell(text: AnnotatedString, column: SetColumn) =
         body.fit(text, column.width).copy(start = column.start.toDp())
 
@@ -841,8 +847,8 @@ internal fun buildExercisesPageFittedRows(
             ExercisesPageFittedRow(
                 key = model.key,
                 setText = cell(AnnotatedString(model.setText.orEmpty()), columns.set),
-                valueText = cell(AnnotatedString(model.valueText.orEmpty()), columns.value),
-                repsText = model.repsText?.let { cell(it, columns.reps) },
+                valueText = cell(preparedRows.formattedValue(model), columns.value),
+                repsText = model.repsText?.let { cell(it, requireNotNull(columns.reps)) },
             )
         } else {
             val fitter = if (model.contentType == ExercisesPageRowContentType.Rest) body else calibration
@@ -985,8 +991,29 @@ internal enum class ExercisesPageRowContentType {
 @Immutable
 internal data class ExercisesPagePreparedRows(
     val rowModels: List<ExercisesPageRowModel>,
-    val setIndex: Int
-)
+    val setIndex: Int,
+    val showHeader: Boolean = true,
+) {
+    val headerType: ExerciseSetsHeaderType = run {
+        var hasReps = false
+        var hasTime = false
+        for (row in rowModels) {
+            if (row.contentType != ExercisesPageRowContentType.Set) continue
+            if (row.repsText == null) hasTime = true else hasReps = true
+            if (hasReps && hasTime) return@run ExerciseSetsHeaderType.MIXED
+        }
+        if (hasReps) ExerciseSetsHeaderType.WEIGHT else ExerciseSetsHeaderType.TIME
+    }
+
+    fun formattedValue(row: ExercisesPageRowModel): AnnotatedString {
+        val text = row.valueText.orEmpty()
+        return if (row.repsText != null && (!showHeader || headerType == ExerciseSetsHeaderType.MIXED)) {
+            wearWeight(text)
+        } else {
+            AnnotatedString(text)
+        }
+    }
+}
 
 @Immutable
 internal data class ExercisesPageRowModel(
@@ -1278,8 +1305,9 @@ internal fun buildExercisesPageSetRowTexts(
         }
 
         is BodyWeightSetData -> {
-            val baseWeightText = if (equipment != null && currentSetData.additionalWeight != 0.0) {
-                equipment.formatWeight(currentSetData.additionalWeight)
+            val baseWeightText = if (currentSetData.additionalWeight != 0.0) {
+                equipment?.formatWeight(currentSetData.additionalWeight)
+                    ?: formatWeight(currentSetData.additionalWeight)
             } else {
                 labels.bodyWeightAbbrev
             }

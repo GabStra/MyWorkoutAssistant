@@ -87,18 +87,20 @@ class WearExerciseScreenshotE2ETest {
                     assertTrue("Timer off center: $timer", abs(timer.center.x - center) < 3f)
                     composeRule.onNodeWithText("245", substring = true).assertIsDisplayed()
                     if (scenario.calorieGoal != null) {
-                        val goal = composeRule.onNodeWithText("350", substring = true).assertIsDisplayed()
-                        assertTrue("Goal must follow timer", goal.fetchSemanticsNode().boundsInRoot.top >= timer.bottom)
+                        val goal = composeRule.onNodeWithText("350", substring = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                        assertTrue("Goal must follow timer", goal.top >= timer.bottom)
                         composeRule.onNodeWithTag("workout-cue-banner").assertIsDisplayed()
                         val screen = viewport.fetchSemanticsNode().boundsInRoot
                         val title = composeRule.onNode(
                             hasText("Main Set") and hasAnyAncestor(hasTestTag("exercise-vertical-pager"))
                         ).fetchSemanticsNode().boundsInRoot
-                        val stackCenter = (title.top + goal.fetchSemanticsNode().boundsInRoot.bottom) / 2f
+                        val stackCenter = (title.top + goal.bottom) / 2f
+                        val contentCenter = composeRule.onNodeWithTag("set-content-viewport")
+                            .fetchSemanticsNode().boundsInRoot.center.y
                         assertTrue("Set stack off center: $title / $goal / $screen",
-                            abs(stackCenter - screen.center.y) <= screen.height * 0.015f)
-                        val hr = composeRule.onNodeWithText("152").fetchSemanticsNode().boundsInRoot
-                        assertTrue("Goal overlaps heart rate", goal.fetchSemanticsNode().boundsInRoot.bottom <= hr.top)
+                            abs(stackCenter - contentCenter) <= screen.height * 0.015f)
+                        val hr = composeRule.onNodeWithText("152", substring = true, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                        assertTrue("Goal overlaps heart rate: $goal / $hr", goal.bottom <= hr.top)
                     }
                 }
                 val image = viewport.captureToImage().asAndroidBitmap()
@@ -145,7 +147,7 @@ class WearExerciseScreenshotE2ETest {
             Thread.sleep(500)
             assertTrue("Failed to capture ${scenario.name}", device.takeScreenshot(File(captures, "${scenario.name}.png")))
             if (scenario.openPage == ExercisePreviewPage.DETAIL && hasPlates) {
-                val weight = if (scenario.setType == ExercisePreviewSetType.WEIGHT) "80" else "20"
+                val weight = if (scenario.setType == ExercisePreviewSetType.WEIGHT) "80\u202fkg" else "20\u202fkg"
                 val layouts = mutableListOf<TextLayoutResult>()
                 val nodes = composeRule.onAllNodesWithText(weight, useUnmergedTree = true)
                 val visibleIndex = nodes.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.left in 0f..device.displayWidth.toFloat() }
@@ -164,7 +166,7 @@ class WearExerciseScreenshotE2ETest {
             }
             if (scenario.openPage == ExercisePreviewPage.EXERCISES) {
                 val context = instrumentation.targetContext
-                val column = if (hasPlates) R.string.set_label_reps else R.string.components_table_detail
+                val column = if (hasPlates) R.string.set_label_reps else R.string.components_table_time_only
                 for (label in listOf(R.string.components_table_set, column)) {
                     val nodes = composeRule.onAllNodesWithText(context.getString(label))
                     val visibleIndex = nodes.fetchSemanticsNodes().indices.firstOrNull { nodes[it].isDisplayed() } ?: -1

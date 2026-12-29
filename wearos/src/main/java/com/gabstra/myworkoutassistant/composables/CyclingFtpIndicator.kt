@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -88,9 +89,9 @@ internal fun CyclingFtpIndicator(
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.23f)
     val color = if (inRange) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
     val readout = when {
-        watts == null -> "— W"
-        showPercent && percent != null -> "$percent% FTP"
-        else -> "$watts W"
+        watts == null -> AnnotatedString("—")
+        showPercent && percent != null -> wearMeasurement("$percent%", "FTP")
+        else -> wearMeasurement(watts.toString(), "W")
     }
     Box(modifier, contentAlignment = Alignment.BottomCenter) {
         // The arc saturates at FTP. The readout and classification retain above-threshold power.

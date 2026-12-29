@@ -154,7 +154,7 @@ object CalibrationLoadScreenFixture {
             state = calibrationState,
             exercise = exercise,
             equipment = equipment,
-            formattedLoad = equipment.formatWeight(LOAD_WEIGHT_KG),
+            formattedLoad = "${equipment.formatWeight(LOAD_WEIGHT_KG)}\u202fkg",
         )
     }
 }

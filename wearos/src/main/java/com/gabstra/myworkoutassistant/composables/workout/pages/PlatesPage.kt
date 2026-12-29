@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.composables.workout.pages
 
+import com.gabstra.myworkoutassistant.composables.styledWorkoutTarget
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import com.gabstra.myworkoutassistant.composables.workoutPagerTitleTextStyle
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerTitle
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerLayoutTokens
@@ -668,9 +670,12 @@ private fun PlatesPageContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(R.string.page_plates_target, formatWeight(currentWeightTotal)),
+                    text = styledWorkoutTarget(
+                        stringResource(R.string.page_plates_target, formatWeight(currentWeightTotal)),
+                        "kg",
+                    ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = MaterialTheme.colorScheme.workoutSecondaryContent,
                     maxLines = 1,
                 )
                 if (loadedPlateConfigurations.size > 1) {

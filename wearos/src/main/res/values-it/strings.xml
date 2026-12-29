@@ -154,7 +154,8 @@
     <string name="sync_notif_syncing_text">Aggiornamento dati allenamento…</string>
     <string name="sync_notif_channel_phone_sync">Sincronizzazione telefono</string>
     <string name="sync_notif_channel_phone_sync_desc">Mantiene attivo Wear Data Layer durante la sincronizzazione del telefono</string>
-    <string name="set_label_weight_kg">PESO (KG)</string>
+    <string name="set_label_weight">PESO</string>
+    <string name="set_label_weight_kg">PESO (kg)</string>
     <string name="set_reps_per_side_suffix">/lato</string>
     <string name="set_label_reps">RIP.</string>
     <string name="set_body_weight_abbrev">PC</string>
@@ -189,10 +190,10 @@
     <string name="dialog_hold_to_confirm">TIENI PREMUTO PER CONFERMARE</string>
     <string name="dialog_cd_close">Chiudi</string>
     <string name="dialog_cd_done">Fatto</string>
-    <string name="run_label_distance">DISTANZA (%1$s)</string>
-    <string name="run_label_avg_pace">RITMO MEDIO (%1$s)</string>
-    <string name="run_label_moving_pace">RITMO IN MOVIMENTO (%1$s)</string>
-    <string name="run_label_moving_pace_compact">RITMO MOV. (%1$s)</string>
+    <string name="run_label_distance">DISTANZA</string>
+    <string name="run_label_avg_pace">RITMO MEDIO</string>
+    <string name="run_label_moving_pace">RITMO IN MOVIMENTO</string>
+    <string name="run_label_moving_pace_compact">RITMO MOV.</string>
     <string name="run_label_elapsed">TEMPO TRASCORSO</string>
     <string name="run_outdoor">CORSA ALL\'APERTO</string>
     <string name="run_treadmill">CORSA SU TAPIS ROULANT</string>
@@ -215,8 +216,8 @@
     <string name="run_controls_title">CONTROLLI CORSA</string>
     <string name="run_goal_time">Obiettivo: %1$s</string>
     <string name="run_goal_time_label">Obiettivo:</string>
-    <string name="run_goal_distance">Obiettivo (%1$s): %2$s</string>
-    <string name="run_goal_distance_label">Obiettivo (%1$s):</string>
+    <string name="run_goal_distance">Obiettivo: %2$s %1$s</string>
+    <string name="run_goal_distance_label">Obiettivo:</string>
     <string name="run_cd_route_map">Mappa GPS del percorso in tempo reale con zoom, %1$d punti percorso</string>
     <string name="page_progression_last">ULTIMA</string>
     <string name="page_progression_exercise">ESERCIZIO</string>

@@ -78,6 +78,8 @@ import com.gabstra.myworkoutassistant.composables.CustomBackHandler
 import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
 import com.gabstra.myworkoutassistant.composables.HeartRateLive
 import com.gabstra.myworkoutassistant.composables.TightNumericText
+import com.gabstra.myworkoutassistant.composables.wearWeight
+import com.gabstra.myworkoutassistant.presentation.theme.workoutSecondaryContent
 import com.gabstra.myworkoutassistant.composables.HeartRateStatus
 import com.gabstra.myworkoutassistant.composables.HrStatusBadge
 import com.gabstra.myworkoutassistant.composables.LifecycleObserver
@@ -1372,7 +1374,7 @@ private fun AmbientWorkoutMetricsRow(metrics: List<AmbientWorkoutMetric>) {
             ) {
                 Text(
                     text = metric.label,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.workoutSecondaryContent,
                     style = MaterialTheme.typography.bodyExtraSmall,
                     textAlign = TextAlign.Center,
                     maxLines = 1
@@ -1382,10 +1384,10 @@ private fun AmbientWorkoutMetricsRow(metrics: List<AmbientWorkoutMetric>) {
                         contentDescription = resources.getString(
                             R.string.wear_ambient_metric_cd,
                             metric.label.lowercase(),
-                            metric.value,
+                            metric.styledValue.text,
                         )
                     },
-                    text = metric.value,
+                    text = metric.styledValue,
                     color = Color.White,
                     style = MaterialTheme.typography.numeralSmall.copy(fontWeight = FontWeight.Medium),
                     textAlign = TextAlign.Center,
@@ -1415,8 +1417,10 @@ private data class AmbientWorkoutOverlayModel(
 
 private data class AmbientWorkoutMetric(
     val label: String,
-    val value: String
-)
+    val styledValue: AnnotatedString,
+) {
+    constructor(label: String, value: String) : this(label, AnnotatedString(value))
+}
 
 private fun ambientOverlayModel(
     exercise: Exercise?,
@@ -1447,8 +1451,8 @@ private fun ambientMetrics(
             when (val setData = workoutState.currentSetData) {
                 is WeightSetData -> listOf(
                     AmbientWorkoutMetric(
-                        label = context.getString(R.string.set_label_weight_kg),
-                        value = formatWeightForState(setData.getWeight(), workoutState.equipmentId)
+                        label = context.getString(R.string.set_label_weight),
+                        styledValue = wearWeight(formatWeightForState(setData.getWeight(), workoutState.equipmentId))
                     ),
                     AmbientWorkoutMetric(
                         label = context.getString(R.string.set_label_reps),
@@ -1457,12 +1461,12 @@ private fun ambientMetrics(
                 )
                 is BodyWeightSetData -> listOf(
                     AmbientWorkoutMetric(
-                        label = context.getString(R.string.set_label_weight_kg),
-                        value = if (setData.additionalWeight == 0.0) {
+                        label = context.getString(R.string.set_label_weight),
+                        styledValue = wearWeight(if (setData.additionalWeight == 0.0) {
                             context.getString(R.string.set_body_weight_abbrev)
                         } else {
                             formatWeightForState(setData.additionalWeight, workoutState.equipmentId)
-                        }
+                        })
                     ),
                     AmbientWorkoutMetric(
                         label = context.getString(R.string.set_label_reps),
@@ -1602,7 +1606,7 @@ private fun AmbientWorkoutOverlayPreview() {
                 metadataText = "Set 2/4",
                 progressText = "4/18",
                 metrics = listOf(
-                    AmbientWorkoutMetric(label = "WEIGHT (KG)", value = "80"),
+                    AmbientWorkoutMetric(label = "WEIGHT", styledValue = wearWeight("80")),
                     AmbientWorkoutMetric(label = "REPS", value = "8")
                 )
             ),

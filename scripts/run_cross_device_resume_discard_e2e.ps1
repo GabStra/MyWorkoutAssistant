@@ -190,17 +190,19 @@ function Resolve-EmulatorSerial([string]$preferredSerial, [string]$kind, [string
 
 function Install-WearDebugApp([string]$watchSerial) {
     Write-Host "Building and installing Wear debug app on watch emulator..." -ForegroundColor Cyan
-    & (Get-GradleWrapperPath -RepoRoot $repoRoot) :wearos:assembleDebug
+    $abiArgs = @(Get-EmulatorAbiGradleArgument -Serials $watchSerial)
+    & (Get-GradleWrapperPath -RepoRoot $repoRoot) :wearos:assembleDebug @abiArgs
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to assemble wear debug app."
     }
 
-    $wearApk = "wearos/build/outputs/apk/debug/wearos-debug.apk"
+    $apkRoot = Get-AndroidApkRoot -Module wearos -AbiArgs $abiArgs
+    $wearApk = "$apkRoot/debug/wearos-debug.apk"
     if (-not (Test-Path $wearApk)) {
         throw "Wear APK not found at $wearApk"
     }
 
-    & adb -s $watchSerial install -r $wearApk | Out-Null
+    & adb -s $watchSerial install -r -t $wearApk | Out-Null
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to install wear debug app on $watchSerial"
     }
@@ -222,7 +224,7 @@ function Reset-PhoneAppInstallState([string]$serial, [string]$appPackage) {
 }
 
 function Invoke-AdbInstall([string]$serial, [string]$apkPath) {
-    $output = & adb -s $serial install -r $apkPath 2>&1
+    $output = & adb -s $serial install -r -t $apkPath 2>&1
     return [PSCustomObject]@{
         Output = $output
         ExitCode = $LASTEXITCODE
@@ -238,13 +240,15 @@ function Recover-PhoneInstallSpace([string]$serial, [string]$appPackage) {
 
 function Install-MobileDebugAndTestApks([string]$phoneSerial) {
     Write-Host "Building and installing mobile debug + androidTest APKs on phone emulator..." -ForegroundColor Cyan
-    & (Get-GradleWrapperPath -RepoRoot $repoRoot) :mobile:assembleDebug :mobile:assembleDebugAndroidTest
+    $abiArgs = @(Get-EmulatorAbiGradleArgument -Serials $phoneSerial)
+    & (Get-GradleWrapperPath -RepoRoot $repoRoot) :mobile:assembleDebug :mobile:assembleDebugAndroidTest @abiArgs
     if ($LASTEXITCODE -ne 0) {
         throw "Failed to assemble mobile debug/test APKs."
     }
 
-    $mobileApk = "mobile/build/outputs/apk/debug/mobile-debug.apk"
-    $mobileTestApk = "mobile/build/outputs/apk/androidTest/debug/mobile-debug-androidTest.apk"
+    $apkRoot = Get-AndroidApkRoot -Module mobile -AbiArgs $abiArgs
+    $mobileApk = "$apkRoot/debug/mobile-debug.apk"
+    $mobileTestApk = "$apkRoot/androidTest/debug/mobile-debug-androidTest.apk"
     if (-not (Test-Path $mobileApk)) {
         throw "Mobile APK not found at $mobileApk"
     }

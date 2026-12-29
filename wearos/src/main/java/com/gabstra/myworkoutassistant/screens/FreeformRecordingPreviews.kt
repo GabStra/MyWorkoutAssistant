@@ -100,11 +100,13 @@ private fun FreeformTimerLargePreview() = FreeformRecordingStatusPreview(
     nowEpochMs = PREVIEW_START_EPOCH_MS + 45_296_000L,
 )
 
+@Preview(name = "Watch7 44mm", device = WearPreviewDevices.GALAXY_WATCH7_44MM, showBackground = true)
 @Watch4Previews
 @Composable
 private fun FreeformRunningPreview() =
     FreeformRecordingStatusPreview(previewRecordingState(), ring = true, metricPage = 1)
 
+@Preview(name = "Watch7 44mm", device = WearPreviewDevices.GALAXY_WATCH7_44MM, showBackground = true)
 @Watch4Previews
 @Composable
 private fun FreeformRunningLargePreview() = FreeformRecordingStatusPreview(

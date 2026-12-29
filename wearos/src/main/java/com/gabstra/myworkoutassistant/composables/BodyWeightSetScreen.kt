@@ -389,6 +389,7 @@ fun BodyWeightSetScreen(
         } else {
             stringResource(R.string.set_body_weight_abbrev)
         }
+        val displayedWeight = wearWeight(weightText)
         val weightDeltaText = historicalSetDifference.weightText
         val focusWeightLabel = stringResource(R.string.set_action_focus_weight)
         val editWeightLabel = stringResource(R.string.set_action_edit_weight)
@@ -429,7 +430,7 @@ fun BodyWeightSetScreen(
                 )
                 .semantics(mergeDescendants = true) {
                     contentDescription = buildString {
-                        append("$weightValueDescription: $weightText")
+                        append("$weightValueDescription: ${displayedWeight.text}")
                         if (weightDeltaText != null) {
                             append(resources.getString(R.string.set_delta_suffix, weightDeltaText))
                         }
@@ -452,7 +453,7 @@ fun BodyWeightSetScreen(
         ) {
             ScalableFadingText(
                 modifier = Modifier,
-                text = weightText,
+                text = displayedWeight,
                 style = style,
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -464,7 +465,7 @@ fun BodyWeightSetScreen(
     fun SetScreen(customModifier: Modifier) {
         val compactScreen = LocalConfiguration.current.screenWidthDp <= 200
         val shouldShowWeights = currentSetData.additionalWeight == 0.0 || availableWeights.isNotEmpty()
-        val weightHeader = stringResource(R.string.set_label_weight_kg)
+        val weightHeader = stringResource(R.string.set_label_weight)
         val repsHeader = stringResource(R.string.set_label_reps)
         val bodyWeightAbbrev = stringResource(R.string.set_body_weight_abbrev)
         val weightText = if (shouldShowWeights && currentSetData.additionalWeight != 0.0) {
@@ -492,7 +493,7 @@ fun BodyWeightSetScreen(
                     if (shouldShowWeights) listOf(weightHeader, repsHeader) else listOf(repsHeader)
                 }
                 val valueTexts = remember(shouldShowWeights, weightText, repsText) {
-                    if (shouldShowWeights) listOf(AnnotatedString(weightText), repsText) else listOf(repsText)
+                    if (shouldShowWeights) listOf(wearWeight(weightText), repsText) else listOf(repsText)
                 }
                 val rowWidthPx = with(density) { maxWidth.toPx() }
                 val spacingPx = with(density) { columnSpacing.toPx() }
@@ -659,7 +660,7 @@ fun BodyWeightSetScreen(
                             horizontalArrangement = Arrangement.spacedBy(15.dp, Alignment.CenterHorizontally)
                         ) {
                             if (isWeightInEditMode) {
-                                SetValueSection(label = stringResource(R.string.set_label_weight_kg), headerStyle = headerStyle, headerToValueSpacing = 0.dp, modifier = Modifier.weight(1f, fill = false)) {
+                                SetValueSection(label = stringResource(R.string.set_label_weight), headerStyle = headerStyle, headerToValueSpacing = 0.dp, modifier = Modifier.weight(1f, fill = false)) {
                                     WeightRow(style = itemStyle)
                                 }
                             }

@@ -800,12 +800,11 @@ class WearWorkoutDriver(
     private fun readWeightFromScreenFallback(timeoutMs: Long): Double? {
         device.waitForIdle(E2ETestTimings.MEDIUM_IDLE_MS)
         val deadline = System.currentTimeMillis() + timeoutMs
-        val weightPattern = Pattern.compile("^[0-9]+([.,][0-9]+)?$")
+        val weightPattern = Pattern.compile("""^[0-9]+([.,][0-9]+)?\p{Zs}kg( × [0-9]+)?$""")
         while (System.currentTimeMillis() < deadline) {
             val nodes = device.findObjects(By.text(weightPattern))
             for (node in nodes) {
-                val text = node.text?.trim()?.replace(",", ".") ?: continue
-                val value = text.toDoubleOrNull() ?: continue
+                val value = node.text?.let(::parseLeadingNumber) ?: continue
                 if (value in 0.0..500.0) return value
             }
             device.waitForIdle(300)

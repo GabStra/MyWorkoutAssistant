@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +63,7 @@ import androidx.wear.compose.material3.ScrollIndicatorDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
+import com.gabstra.myworkoutassistant.composables.wearMeasurement
 import com.gabstra.myworkoutassistant.composables.wearMetricSuffixes
 import com.gabstra.myworkoutassistant.composables.SetValueSection
 import com.gabstra.myworkoutassistant.composables.ProgressionComparisonHeader
@@ -619,7 +621,7 @@ internal fun WorkoutCompleteScreenContent(
                             top = if (showingComparison) 0.dp else WorkoutPagerHeaderReservedHeight + 4.dp,
                             bottom = 44.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact && showingRecap) 3.dp else 6.dp),
                 ) {
                     if (!showingComparison) Text(
                         text = stringResource(R.string.wear_completed_label),
@@ -728,6 +730,33 @@ private fun EmptyWorkoutCompleteScreenPreview() {
 }
 
 @Preview(
+    name = "Completed - FTP assessment [Watch4 40mm]",
+    device = WearPreviewDevices.GALAXY_WATCH4_40MM,
+    showBackground = true,
+    backgroundColor = 0xFF000000,
+)
+@Preview(
+    name = "Completed - FTP assessment [Watch7 44mm]",
+    device = WearPreviewDevices.GALAXY_WATCH7_44MM,
+    showBackground = true,
+    backgroundColor = 0xFF000000,
+)
+@Composable
+private fun FtpWorkoutCompleteScreenPreview() {
+    RecapPreviewContent(
+        workoutName = "FTP Test",
+        recap = StructuredWorkoutRecap(
+            elapsedSeconds = 1_200,
+            estimatedKcal = 260,
+            totalSessionKcal = 285,
+            totalDistanceMeters = null,
+            averageHeartRateBpm = 158,
+            ftpAssessment = com.gabstra.myworkoutassistant.shared.cycling.FtpAssessment(220.0),
+        ),
+    )
+}
+
+@Preview(
     name = "Completed - recap stats [Watch4 40mm]",
     device = WearPreviewDevices.GALAXY_WATCH4_40MM,
     showBackground = true,
@@ -741,21 +770,30 @@ private fun EmptyWorkoutCompleteScreenPreview() {
 )
 @Composable
 private fun RecapWorkoutCompleteScreenPreview() {
+    RecapPreviewContent(
+        workoutName = "Push Day",
+        recap = StructuredWorkoutRecap(
+            elapsedSeconds = 3_134,
+            estimatedKcal = 286,
+            totalSessionKcal = 340,
+            totalDistanceMeters = 4_320.0,
+            averageHeartRateBpm = 128,
+        ),
+    )
+}
+
+@Composable
+private fun RecapPreviewContent(workoutName: String, recap: StructuredWorkoutRecap) {
     MaterialTheme(
         colorScheme = darkScheme,
         typography = baseline,
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             WorkoutCompleteScreenContent(
-                workoutName = "Push Day",
+                workoutName = workoutName,
                 progressionDataCalculated = true,
                 progressionIsEmpty = true,
-                recap = StructuredWorkoutRecap(
-                    elapsedSeconds = 3_134,
-                    estimatedKcal = 286,
-                    totalDistanceMeters = 4_320.0,
-                    averageHeartRateBpm = 128,
-                ),
+                recap = recap,
                 distanceUnit = DistanceUnit.KILOMETERS,
                 persistenceSettledAndVerified = true,
                 onDoneClick = {},
@@ -956,7 +994,7 @@ private fun WorkoutRecapStatsBlock(
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
     ) {
         Text(
             text = workoutName,
@@ -974,13 +1012,18 @@ private fun WorkoutRecapStatsBlock(
         )
         recap.ftpAssessment?.let { assessment ->
             Text(
-                text = assessment.ftpWatts?.let { stringResource(R.string.ftp_estimate, it) }
-                    ?: stringResource(R.string.ftp_incomplete),
+                text = assessment.ftpWatts?.let { wearMetricSuffixes(stringResource(R.string.ftp_estimate, it), "W") }
+                    ?: AnnotatedString(stringResource(R.string.ftp_incomplete)),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.testTag("workoutRecapFtp"),
             )
-            assessment.averageWatts?.let { Text(stringResource(R.string.ftp_power_average, it)) }
+            assessment.averageWatts?.let {
+                Text(
+                    wearMetricSuffixes(stringResource(R.string.ftp_power_average, it), "W"),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         SetValueSection(
             label = stringResource(R.string.wear_recap_time),
@@ -994,34 +1037,27 @@ private fun WorkoutRecapStatsBlock(
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            recap.estimatedKcal?.let { kcal ->
+            // The session total already includes active energy. Never add the two estimates.
+            (recap.totalSessionKcal ?: recap.estimatedKcal)?.let { kcal ->
+                val label = if (recap.totalSessionKcal != null) R.string.wear_recap_total_calories
+                    else R.string.wear_recap_active_calories
                 WorkoutRecapStatRow(
-                    label = stringResource(R.string.wear_recap_active_calories),
-                    value = stringResource(R.string.wear_recap_calories_value, kcal),
-                    suffix = "kcal",
-                    compact = compact,
-                )
-            }
-            recap.totalSessionKcal?.let { kcal ->
-                WorkoutRecapStatRow(
-                    label = stringResource(R.string.wear_recap_total_calories),
-                    value = stringResource(R.string.wear_recap_calories_value, kcal),
-                    suffix = "kcal",
+                    label = stringResource(label),
+                    value = wearMetricSuffixes(stringResource(R.string.wear_recap_calories_value, kcal), "kcal"),
                     compact = compact,
                 )
             }
             recap.totalDistanceMeters?.let { meters ->
                 WorkoutRecapStatRow(
-                    label = stringResource(R.string.run_label_distance, distanceUnit.recapAbbreviation()),
-                    value = formatRecapDistanceValue(meters, distanceUnit),
+                    label = stringResource(R.string.wear_recap_distance),
+                    value = wearMeasurement(formatRecapDistanceValue(meters, distanceUnit), distanceUnit.recapAbbreviation()),
                     compact = compact,
                 )
             }
             recap.averageHeartRateBpm?.let { bpm ->
                 WorkoutRecapStatRow(
                     label = stringResource(R.string.wear_recap_average_heart_rate),
-                    value = "$bpm bpm",
-                    suffix = "bpm",
+                    value = wearMeasurement(bpm.toString(), "bpm"),
                     compact = compact,
                 )
             }
@@ -1033,16 +1069,14 @@ private fun WorkoutRecapStatsBlock(
 @Composable
 private fun WorkoutRecapStatRow(
     label: String,
-    value: String,
+    value: AnnotatedString,
     compact: Boolean,
-    suffix: String = "",
 ) {
-    val styledValue = wearMetricSuffixes(value, suffix)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = if (compact) 12.dp else 24.dp,
+                horizontal = if (compact) 8.dp else 20.dp,
                 vertical = 1.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
@@ -1057,7 +1091,7 @@ private fun WorkoutRecapStatRow(
         )
         Text(
             modifier = Modifier.padding(start = 8.dp),
-            text = styledValue,
+            text = value,
             style = MaterialTheme.typography.bodySmall.asNumeral(),
             textAlign = TextAlign.End,
             maxLines = 1,

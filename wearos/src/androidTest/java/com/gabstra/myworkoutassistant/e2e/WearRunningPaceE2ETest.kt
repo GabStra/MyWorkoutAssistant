@@ -60,7 +60,7 @@ class WearRunningPaceE2ETest {
         }
         val surface = composeRule.onNodeWithTag("round-running-surface").fetchSemanticsNode().boundsInRoot
         val target = composeRule.activity.getString(R.string.run_target_pace, "05:30", "km")
-        for (text in listOf(target, "05:00", "%.2f".format(5.0))) {
+        for (text in listOf(target, "05:00/km", "%.2f".format(5.0) + "\u202fkm")) {
             val node = composeRule.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
             val bounds = node.fetchSemanticsNode().boundsInRoot
             for (point in listOf(bounds.topLeft, bounds.topRight, bounds.bottomLeft, bounds.bottomRight)) {
