@@ -440,3 +440,17 @@ def test_review_distinguishes_inclusive_straight_rests_from_transitions():
     assert checks == [dict(rule='RULE', inclusiveSeconds=[90, 150], observedSeconds=[90, 150], outsideBounds=[])]
     blocks[0][2] = 89
     assert plan_review._straight_rest_comparisons(context)[0]['outsideBounds'] == [89]
+
+
+def test_timed_technical_instructions_survive_mixed_week_strength_rir():
+    from workout_generator_pkg.planning_tools import exercise_coaching_notes
+    target = {'minimum': 1, 'maximum': 2}
+    timed = {'durationSeconds': 600, 'effortAcceptance': {'kind': 'technical_criteria',
+        'acceptanceCriterion': 'Alternate easy jogging and walking.',
+        'terminationCriterion': 'Walk if talking becomes difficult.'}}
+    lift = {'minReps': 6, 'maxReps': 8}
+    _bind_effort_acceptance({'workouts': [{'exercises': [timed, lift]}]}, target)
+    assert timed['effortAcceptance']['kind'] == 'technical_criteria'
+    assert exercise_coaching_notes(timed, {}, target) == (
+        'Alternate easy jogging and walking. Walk if talking becomes difficult.')
+    assert exercise_coaching_notes(lift, {}, target) == '1–2 RIR'

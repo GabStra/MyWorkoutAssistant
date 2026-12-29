@@ -68,7 +68,7 @@ def test_sparse_intake_is_code_normalized_without_inventing_training_targets():
     assert arguments == {'sessionsPerWeek': 3}
     requirements = result['requirements']
     assert requirements['auditTargets'] == {
-        'weeklyEffectiveSets': {}, 'perSessionEffectiveSets': {}, 'maximumSessionSeconds': None}
+        'weeklyEffectiveSets': {}, 'perSessionEffectiveSets': {}}
     assert 'workingSetRIR' not in requirements
     assert 'durationBalanceToleranceSeconds' not in requirements
     assert 'objectiveOrder' not in requirements
@@ -102,7 +102,7 @@ def test_structured_soft_volume_ranges_survive_intake_and_render_separately_from
     from test_workout_generator_planning_tools import capability_requirement_messages
 
     equipment, _, _, draft = planning_case()
-    supplied = {'sessionsPerWeek': 1, 'objectiveOrder': ['volume_target', 'duration_economy'],
+    supplied = {'sessionsPerWeek': 1, 'objectiveOrder': ['volume_target', 'workload_economy'],
         'auditTargets': {'weeklyEffectiveSets': {'chest': {'minimum': 0, 'maximum': None,
             'preferredMinimum': 10, 'preferredMaximum': 15}},
             'perSessionEffectiveSets': {}, 'maximumSessionSeconds': 5400}}
@@ -156,10 +156,11 @@ def test_vague_duration_preference_does_not_become_a_numeric_tolerance(monkeypat
         lambda *a, **k: (json.dumps({'findings': []}), None, None))
     messages = [{'role': 'user', 'content': 'Three sessions. Keep their durations reasonably similar.'}]
     response = handle_function_call(None, messages, 'set_workout_requirements',
-        {'sessionsPerWeek': 3, 'objectiveOrder': ['duration_balance']}, planning_case()[0])
+        {'sessionsPerWeek': 3}, planning_case()[0])
     result = json.loads(response['result'])
     assert result['passed']
     assert 'durationBalanceToleranceSeconds' not in result['requirements']
+    assert 'maximumSessionSeconds' not in result['requirements']['auditTargets']
     assert response['requirements_pending']
     assert not planning_tools.requirements_approved(messages, result)
 

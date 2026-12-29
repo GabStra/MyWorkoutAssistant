@@ -1479,8 +1479,12 @@ def validate_audit_targets(targets):
                             or not math.isfinite(preferred_upper) or not preferred_lower <= preferred_upper <= 100)
                         or upper is not None and (preferred_upper is None or preferred_upper > upper)):
                     raise ContractValidationError(f"Invalid {field} preferred range for {muscle}: {bounds}.")
-    if targets.get("maximumSessionSeconds") is not None:
-        raise ContractValidationError("Session-duration estimation is unavailable. Remove maximumSessionSeconds.")
+    limit = targets.get('maximumSessionSeconds')
+    if limit is not None and (type(limit) is not int or limit <= 0):
+        raise ContractValidationError("maximumSessionSeconds must be a positive integer.")
+    if 'trainingRotation' in targets:
+        from .training_rotation import validate_training_rotation
+        validate_training_rotation(targets['trainingRotation'])
 
 
 
@@ -1539,7 +1543,7 @@ def weekly_volume_within_bounds(values, bounds):
 
 
 
-def selected_definition_ids_by_workout(package, equipment):
+def selected_definition_ids_by_workout(package, equipment, general_warmups=None):
     """Use stable identities across draft, plan-index and emitted-package representations."""
     by_reference = {f'LIBRARY_{index}': item['id'] for index, item in enumerate(
         sorted(equipment.get('exerciseDefinitions', []), key=lambda item: item['id']))}
@@ -1554,14 +1558,18 @@ def selected_definition_ids_by_workout(package, equipment):
                     else [component] if component['type'] == 'Exercise' else [])]
         else:
             exercises = day.get('exercises', [])
+        warmup = (general_warmups or {}).get(day.get('id'), {}).get('exerciseId')
         result.append({item.get('libraryDefinitionId') or item.get('exerciseDefinitionId')
                 or by_reference.get(item.get('definition_id'), item.get('definition_id'))
-            for item in exercises if item.get('numWorkSets', 0) > 0
-                or any(target.get('subCategory') == 'WorkSet' for target in item.get('sets', []))})
+            for item in exercises if (not warmup or item.get('id') != warmup)
+            and (item.get('numWorkSets', 0) > 0 or any(
+                target.get('type') in ('RunningSet', 'EnduranceSet', 'TimedDurationSet')
+                or (target.get('type') != 'RestSet' and target.get('subCategory') == 'WorkSet')
+                for target in item.get('sets', [])))})
     return result
 
 
-def audit_semantic_selection(report, package, selection, equipment):
+def audit_semantic_selection(report, package, selection, equipment, *, general_warmups=None):
     """Check the selector's variable menu; the solver cannot replace semantic decisions."""
     from .programming_policy import semantic_selection_ids
 
@@ -1569,7 +1577,7 @@ def audit_semantic_selection(report, package, selection, equipment):
     if expected is None:
         return
     prefix = selection.get('fixedWorkouts', [])
-    days = selected_definition_ids_by_workout(package, equipment)
+    days = selected_definition_ids_by_workout(package, equipment, general_warmups)
     expected_prefix = selected_definition_ids_by_workout({'workouts': prefix}, equipment)
     raw_prefix_changed = any('exercises' in actual and actual['exercises'] != source['exercises']
         for actual, source in zip(package['workouts'][:len(prefix)], prefix))
@@ -1587,14 +1595,14 @@ def audit_semantic_selection(report, package, selection, equipment):
             path='/semanticSelection')
 
 
-def audit_required_exercises(report, package, requirements, equipment):
+def audit_required_exercises(report, package, requirements, equipment, *, general_warmups=None):
     """Check positive exercise requirements independently of permission and muscle credit."""
     from .programming_policy import resolve_exercise_choices
 
     required = resolve_exercise_choices(requirements, equipment)['required']
     if not required:
         return
-    selected = set().union(*selected_definition_ids_by_workout(package, equipment))
+    selected = set().union(*selected_definition_ids_by_workout(package, equipment, general_warmups))
     names = {item['id']: item['name'] for item in equipment.get('exerciseDefinitions', [])}
     for identifier in sorted(required - selected):
         add_audit_issue(report, 'required_exercise_missing',
@@ -2227,13 +2235,15 @@ def family_set_audit_options(requirements, equipment):
         for reference, family in tuple(family_by_reference.items()):
             family_by_reference[definitions[reference]['id']] = family
         options.update(family_set_requirements=requirements, family_by_reference=family_by_reference)
-    if any(rule.get('kind') == 'exerciseExposure' for rule in requirements.get('executionRules', [])):
+    if ((requirements.get('auditTargets') or {}).get('trainingRotation')
+            or any(rule.get('kind') == 'exerciseExposure' for rule in requirements.get('executionRules', []))):
         from .recipe_contracts import library_definitions_by_reference
         definitions = library_definitions_by_reference(equipment or {})
         by_reference = {reference: definition['id'] for reference, definition in definitions.items()}
         by_reference.update({definition['id']: definition['id'] for definition in definitions.values()})
-        options.update(exercise_exposure_requirements=requirements,
-            exercise_definition_by_reference=by_reference)
+        options['exercise_definition_by_reference'] = by_reference
+        if any(rule.get('kind') == 'exerciseExposure' for rule in requirements.get('executionRules', [])):
+            options['exercise_exposure_requirements'] = requirements
     return options
 
 
@@ -2356,7 +2366,7 @@ def audit_exercise_exposure(report, package, requirements, definition_by_referen
 def audit_workout_package(package, targets, *, coverage_by_exercise=None,
                           family_set_requirements=None, family_by_reference=None,
                           exercise_exposure_requirements=None, exercise_definition_by_reference=None,
-                          general_warmup_by_workout=None):
+                          general_warmup_by_workout=None, rep_durations=None):
     from .domain_ops import general_warmup_matches
     general_warmups = (general_warmup_by_workout if general_warmup_by_workout is not None
         else package.get('generalWarmupByWorkout', {}))
@@ -2375,9 +2385,11 @@ def audit_workout_package(package, targets, *, coverage_by_exercise=None,
     weekly = _empty_volume()
     report = {"assumptions": ASSUMPTIONS,
               "targets": {key: copy.deepcopy(value) for key, value in targets.items()
-                          if key != "maximumSessionSeconds"},
+                          if key != 'maximumSessionSeconds' or value is not None},
               "workouts": [], "weeklyVolume": weekly,
               "weeklyWorkingSets": 0, "issues": [], "errors": []}
+    if rep_durations:
+        report['repDurationSecondsByOccurrence'] = copy.deepcopy(rep_durations)
     regional_targets = ({muscle for field in ('weeklyEffectiveSets', 'perSessionEffectiveSets')
         for muscle in targets.get(field, {})} & REGIONAL_MUSCLE_LABELS.keys())
     regional_unknowns = {region: [] for region in regional_targets}
@@ -2468,6 +2480,19 @@ def audit_workout_package(package, targets, *, coverage_by_exercise=None,
         result = {"name": workout["name"], "workingSets": logical_sets, "volume": volume,
             "contributions": contributions}
         report["workouts"].append(result)
+        limit = targets.get('maximumSessionSeconds')
+        if limit is not None:
+            from .session_duration import estimate_session
+            estimate = estimate_session(workout, rep_durations=rep_durations)
+            result['durationEstimate'] = estimate
+            seconds = estimate['seconds']
+            if seconds is None or seconds > limit:
+                detail = ('cannot estimate ' + ', '.join(estimate['reasons']) if seconds is None
+                          else f'estimated {seconds}s exceeds {limit}s by {seconds - limit}s')
+                add_audit_issue(report, 'session_time_unknown' if seconds is None else 'session_time_exceeded',
+                    f"{workout['name']}: {detail}.",
+                    'Supply bounded work or redistribute optional work. Preserve approved rest and volume.',
+                    path=f'/workouts/{workout_index}', maximumSessionSeconds=limit, estimatedSeconds=seconds)
         # shortcut: each enabled workout runs once weekly unless frequency is supplied; audit phases separately for periodized packages.
         frequency = workout.get("timesCompletedInAWeek") or 1
         result['timesCompletedInAWeek'] = frequency
@@ -2509,6 +2534,9 @@ def audit_workout_package(package, targets, *, coverage_by_exercise=None,
     if exercise_exposure_requirements:
         audit_exercise_exposure(report, package, exercise_exposure_requirements,
             exercise_definition_by_reference or {})
+    if targets.get('trainingRotation'):
+        from .training_rotation import audit_training_rotation
+        audit_training_rotation(report, package, targets['trainingRotation'], exercise_definition_by_reference)
     report['muscleCreditReliance'] = muscle_credit_reliance_sensitivity(package, report)
     return report
 
@@ -2807,6 +2835,7 @@ def muscle_credit_reliance_sensitivity(package, report):
 def plan_audit_package(plan, allow_educated_load_guesses=True):
     """Materialize prescribed sets and grouping for deterministic volume auditing."""
     from .domain_ops import general_warmup_exercises, general_warmup_audit_options
+    from .interval_targets import running_target, timed_goals, weighted_effort
     general_warmups = general_warmup_exercises(plan)
     by_id = {}
     for entry in plan["exercises"]:
@@ -2820,21 +2849,21 @@ def plan_audit_package(plan, allow_educated_load_guesses=True):
         for index in range(entry.get("numWorkSets", 1)):
             if index:
                 sets.append({"type": "RestSet", "timeInSeconds": entry.get("restBetweenSetsSeconds", 0)})
-            if entry.get("targetDistanceMeters") is not None and entry["exerciseType"] in ("WEIGHT", "BODY_WEIGHT", "COUNTDOWN"):
-                distance = entry["targetDistanceMeters"]
-                weight = entry.get("targetWeight")
-                sets.append({"type": "WeightedEffortSet", "autoStart": True, "autoStop": False,
-                             "targetDistanceMeters": distance,
-                             "targetWeight": weight,
-                             "note": f"{int(distance)} m" + (f" @ {int(weight)} kg" if weight is not None else "")})
+            if effort := weighted_effort(entry):
+                sets.append(effort)
             elif entry["exerciseType"] in ("WEIGHT", "BODY_WEIGHT"):
                 targets = entry.get("targetSetPrescriptions") or []
                 reps = targets[index]["reps"] if targets else entry["maxReps"]
                 sets.append({"type": "WeightSet" if entry["exerciseType"] == "WEIGHT" else "BodyWeightSet", "reps": reps})
             elif entry["exerciseType"] == "RUNNING":
+                exercise['runningPrescription'] = running_target(entry)
                 sets.append({"type": "RunningSet"})
             else:
-                sets.append({"type": "EnduranceSet", "timeInMillis": entry.get("timeInMillis", 0)})
+                timed = entry.get('timedSetPrescriptions')
+                target = timed[index] if timed else {'timeInMillis': entry.get('timeInMillis')
+                    if entry.get('timeInMillis') is not None else (entry.get('durationSeconds') or 0) * 1000}
+                sets.append({"type": "TimedDurationSet" if entry["exerciseType"] == "COUNTDOWN" else "EnduranceSet",
+                             **timed_goals(entry), **target})
         exercise["sets"] = sets
         by_id[entry["id"]] = exercise
     workouts = []

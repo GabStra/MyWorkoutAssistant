@@ -77,3 +77,11 @@ actual pedal pairing or a real disconnect/reconnect. Physical verification needs
 an updated BLE-capable Wear device, charged/activated Assioma DUO in default
 combined mode, permissions, and a ride/spin with a known comparison power/cadence
 display. Phone sync verification additionally needs a connected phone.
+
+## One-time 20-minute FTP assessment
+
+Import [the 55-minute template](../workout_templates/FTP-20.json) as a workout plan with the updated phone and watch. Select the meter on the recording device and verify live watts before starting. The five timed steps are 15 minutes of progressive warm-up, a 5-minute hard effort, 10 minutes easy, a 20-minute evenly paced best effort, and 5 minutes easy. The assessment uses its own exercise and set. Other bike sessions do not trigger it.
+
+The completion recap and phone history calculate a provisional estimate from stored power samples. The marked countdown must last 20 minutes. The estimate uses 95% of the time-weighted average watts during that effort, rounded once at the end. See the [FTP20 review](https://pubmed.ncbi.nlm.nih.gov/34304689/) for limitations. No power zones or profile thresholds are changed.
+
+The calculation requires a normally completed workout, one marked timer, one uninterrupted segment, a positive mean and monotonic sample timestamps. To allow for Bluetooth notification timing, the observed span must be 1197–1201 seconds with no gap over five seconds. These are data-quality safeguards. Coasting at zero watts counts. Inadequate data yields an unavailable result. The app cannot verify maximal effort, calibration or the athlete's readiness.

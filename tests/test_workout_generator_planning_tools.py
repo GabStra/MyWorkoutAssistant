@@ -313,7 +313,7 @@ def test_fresh_requirements_include_the_code_owned_two_set_floor_and_updates_pre
     equipment, requirements, stored, _ = planning_case()
     rules = stored['requirements']['executionRules']
     assert rules == [MINIMUM_WORK_SETS_RULE, SESSION_STRUCTURE_RULE, DEFAULT_ISOLATION_REST_RULE]
-    assert 'All applicable exercises: 2–20 working sets per occurrence.' in stored['requirementsPreview']
+    assert 'Strength exercises only: 2–20 working sets per occurrence.' in stored['requirementsPreview']
 
     messages = requirement_messages(stored)
     messages.append({'role': 'user', 'content': 'Clear optional execution rules.'})
@@ -1371,3 +1371,26 @@ def test_oversized_execution_rules_keep_validation_and_share_a_bounded_retry_sig
             assert result['errors'][0]['actualCount'] == 500
         signatures.append(planning_failure_signature('set_workout_requirements', requirements, result, []))
     assert signatures[0] == signatures[1]
+
+
+def test_strength_only_work_sets_allow_one_continuous_timer_without_relaxing_lifts():
+    from workout_generator_pkg.programming_guidelines import (
+        approved_work_set_bounds, audit_execution_rules, normalize_work_set_bounds)
+    equipment, requirements, _, _ = planning_case()
+    requirements['executionRules'] = [dict(kind='workSets', coverageKey=None,
+        strengthOnly=True, minimumSets=2, maximumSets=3)]
+    result = set_workout_requirements(requirements, [{'role': 'user', 'content': '2-3 sets for lifts only'}], equipment)
+    assert 'Strength exercises only' in result['requirementsPreview']
+    policy = result['requirements']
+    types = ['RUNNING', 'COUNTUP', 'COUNTDOWN', 'BODY_WEIGHT', 'WEIGHT']
+    definitions = [dict(id=str(n), exerciseType=kind) for n, kind in enumerate(types)]
+    items = [dict(definition_id=f'LIBRARY_{n}', numWorkSets=1, superset=None) for n in range(len(types))]
+    draft = dict(workouts=[dict(name='Mixed', exercises=items, timesCompletedInAWeek=1)])
+    normalized = normalize_work_set_bounds(draft, dict(exerciseDefinitions=definitions), policy)
+    assert [i.get('allocationBounds', {}).get('minimum', 1) for i in normalized['workouts'][0]['exercises']] == [1, 1, 1, 2, 2]
+    plan = dict(exercises=definitions, workouts=[dict(exerciseIds=[d['id'] for d in definitions])])
+    report = dict(issues=[], errors=[])
+    audit_execution_rules(normalized, policy, report, plan)
+    assert [e['path'] for e in report['errors']] == [f'/workouts/0/exercises/{n}/numWorkSets' for n in (3, 4)]
+    del policy['executionRules'][0]['strengthOnly']
+    assert approved_work_set_bounds(items[0], definitions[0], policy)['minimum'] == 2

@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.sync
 
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -253,6 +254,68 @@ class ProfileSyncConfirmationStoreTest {
         assertTrue(store.acceptReceipt(receipt(installId = "install-new", payloadDigest = digest("content"))))
         assertFalse(store.isContentConfirmed(NODE, "install-old", PROFILE, digest("content")))
         assertTrue(store.isContentConfirmed(NODE, "install-new", PROFILE, digest("content")))
+    }
+
+    @Test
+    fun `any profile digest confirmation accepts compact without computing full digest`() = runBlocking {
+        val store = store(newFile())
+        val compact = digest("compact")
+        assertTrue(store.acceptReceipt(receipt(payloadDigest = compact)))
+        var fullComputed = false
+
+        val confirmed = isAnyProfileDigestConfirmed(
+            confirmationStore = store,
+            nodeId = NODE,
+            installId = INSTALL,
+            profileId = PROFILE,
+            compactDigest = compact,
+            fullDigestProvider = {
+                fullComputed = true
+                digest("full")
+            },
+        )
+
+        assertTrue(confirmed)
+        assertFalse(fullComputed)
+    }
+
+    @Test
+    fun `any profile digest confirmation accepts full manual-sync digest when compact differs`() = runBlocking {
+        val store = store(newFile())
+        val compact = digest("compact")
+        val full = digest("full")
+        assertTrue(store.acceptReceipt(receipt(payloadDigest = full)))
+
+        assertTrue(
+            isAnyProfileDigestConfirmed(
+                confirmationStore = store,
+                nodeId = NODE,
+                installId = INSTALL,
+                profileId = PROFILE,
+                compactDigest = compact,
+                fullDigestProvider = { full },
+            )
+        )
+        assertFalse(
+            isAnyProfileDigestConfirmed(
+                confirmationStore = store,
+                nodeId = NODE,
+                installId = "install-other",
+                profileId = PROFILE,
+                compactDigest = compact,
+                fullDigestProvider = { full },
+            )
+        )
+        assertFalse(
+            isAnyProfileDigestConfirmed(
+                confirmationStore = store,
+                nodeId = NODE,
+                installId = INSTALL,
+                profileId = PROFILE,
+                compactDigest = compact,
+                fullDigestProvider = { digest("different-full") },
+            )
+        )
     }
 
     private fun newFile(name: String = "state.json"): File = File(temporaryDirectory, name)

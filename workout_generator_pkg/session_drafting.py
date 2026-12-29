@@ -612,10 +612,16 @@ def _expand_weekly_shortlist(arguments, messages, equipment):
         raise PlanningInputError('preparation_frequency_mismatch',
             'The weekly shortlist needs remaining session slots within the approved frequency domain.', '/definition_ids',
             'Resolve the approved schedule before selecting the weekly recipe pool.')
-    sessions = [{'name': f'Session {completed + index + 1}', 'description': 'Workout',
+    calendar = requirements.get('concurrentSchedule')
+    if calendar:
+        fixed_names = {day['name'] for day in fixed_workouts}
+        names = [row['session'] for row in calendar['sessions'] if row['session'] not in fixed_names]
+    else:
+        names = [f'Session {completed + index + 1}' for index in range(remaining)]
+    sessions = [{'name': name, 'description': 'Workout',
         'timesCompletedInAWeek': 1, 'exercises': [
             {'definition_id': reference, 'numWorkSets': 1, 'superset': None, 'satisfiesCoverage': []}
-            for reference in arguments['definition_ids']]} for index in range(remaining)]
+            for reference in arguments['definition_ids']]} for name in names]
     result = {'requirementsId': arguments['requirementsId'], 'baseDraftId': arguments['baseDraftId'],
         'name': (existing or {}).get('name') or 'Workout program', 'sessions': sessions}
     if arguments.get('selectionMode') == 'selected_menu':
@@ -2860,8 +2866,9 @@ def _straight_weight_schema(choice_schema, policy):
     result = copy.deepcopy(choice_schema)
     for schema in result['properties'].values():
         fields = schema['properties']
-        for field in ('sessionRole', 'targetSetPrescriptions', 'workSetTemplate', 'setTextOverrides',
-                      'targetWeight', 'targetCalories', 'targetDistanceMeters'):
+        for field in ('sessionRole', 'targetSetPrescriptions', 'workSetTemplate', 'setTextOverrides', 'timedCues',
+                      'targetWeight', 'targetCalories', 'targetDistanceMeters', 'targetPaceSecondsPerKilometer',
+                      'lowerBoundMaxHRPercent', 'upperBoundMaxHRPercent'):
             if field not in schema['required']:
                 fields.pop(field, None)
         for field in ('minReps', 'maxReps'):
@@ -3895,6 +3902,12 @@ def _draft_workout_sessions(client, arguments, messages, equipment, planning_sta
                 'Omit optional sessionRole unless a role label is requested. Keep guidance independent of neighbors or final counts. Apply programmingGuidelines to suitability, effort, rest and equipment. '
                 'Do not calculate week totals or claim unresolved conflicts are solved. The final reviewer sees the solved week. '
                 'Include repDurationSeconds only for an explicit or deliberately non-default tempo; omit it otherwise and use null for timed/running work. '
+                'For timed or running work copy prescribed % HRR to lowerBoundMaxHRPercent and upperBoundMaxHRPercent. Never put BPM or % HRmax in these fields. HR guides intensity only. '
+                'For timers and runs, use timedCues for useful mid-set guidance such as pacing checks or phase changes. '
+                'Use concise text and increasing elapsedSeconds from each set start, before the shortest prescribed finish. '
+                'Keep start instructions in shortCue. Omit timedCues for rep work or when no reminder helps. '
+                'For RUNNING, choose durationSeconds or targetDistanceMeters. Copy an agreed pace into targetPaceSecondsPerKilometer (seconds/km). '
+                'Leave unpaced runs unpaced. A pace target never bounds the duration of a distance run. '
                 'Omit routine model-authored loads and per-set targets; preserve targets explicitly required by the source. '
                 'The app owns native load calibration: do not prescribe calibration sets, trial counts, bracketing or calibration rests. '
                 'Use only confirmed equipment and represented assistance configurations; notes cannot introduce variants or transfer strength. '

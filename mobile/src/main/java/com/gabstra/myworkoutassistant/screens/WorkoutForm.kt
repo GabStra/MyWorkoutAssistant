@@ -488,6 +488,8 @@ fun WorkoutForm(
                                 recurringSessionId = workout?.recurringSessionId,
                                 prescriptionOrdinal = workout?.prescriptionOrdinal,
                                 prescriptionLabel = workout?.prescriptionLabel,
+                                scheduledDates = workout?.scheduledDates.orEmpty(),
+                                nativeWeeklyProgression = workout?.nativeWeeklyProgression ?: false,
                             )
                             onWorkoutUpsert(newWorkout, schedules.toList())
                         },

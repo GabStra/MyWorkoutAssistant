@@ -278,14 +278,17 @@ def test_qualified_family_profiles_stay_stable_when_selected_options_expose_subs
     assert score(profiles) == 2
 
 
-def test_unavailable_duration_cap_cannot_be_ignored_during_selection():
+def test_duration_cap_is_enforced_during_selection():
     from test_workout_generator_joint_prescriptions import two_recipe_order_case
 
     equipment, requirements, sessions = two_recipe_order_case()
     requirements['auditTargets']['maximumSessionSeconds'] = 5000
     seed = joint._solve_prescribed_week(sessions, requirements, equipment, _selection_only=True)
-    assert not seed['feasible'] and seed['status'] == 'invalid_options'
-    assert any('maximumSessionSeconds' in option['message'] for option in seed['rejectedOptions'])
+    assert seed['feasible'], seed
+    assert seed['audit']['workouts'][0]['durationEstimate']['seconds'] <= 5000
+    requirements['auditTargets']['maximumSessionSeconds'] = 450
+    rejected = joint._solve_prescribed_week(sessions, requirements, equipment, _selection_only=True)
+    assert not rejected['feasible'] and rejected['status'] == 'infeasible'
 
 
 def test_prefix_workload_bounds_preserve_work_and_terminal_recovery():

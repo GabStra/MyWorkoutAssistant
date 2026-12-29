@@ -11,7 +11,16 @@ data class RunningPrescription(
     val targetType: RunningTargetType,
     /** Target seconds for TIME, target meters for DISTANCE. */
     val targetValue: Double,
-)
+    /** Optional pacing guidance. Only the time or distance goal determines completion. */
+    val targetPaceSecondsPerKilometer: Double? = null,
+) {
+    init {
+        require(targetPaceSecondsPerKilometer == null ||
+            (targetPaceSecondsPerKilometer.isFinite() && targetPaceSecondsPerKilometer > 0.0)) {
+            "Running target pace must be a positive finite number of seconds per kilometer"
+        }
+    }
+}
 
 data class RunningRoutePoint(
     val latitude: Double,

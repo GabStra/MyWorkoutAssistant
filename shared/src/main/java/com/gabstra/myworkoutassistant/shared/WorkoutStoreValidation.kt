@@ -138,7 +138,7 @@ fun WorkoutStore.findRecurringMetadataIssues(): List<WorkoutStoreRecurringMetada
             }
         }
         if (sessionId == null) {
-            if (workout.prescriptionOrdinal != null || exercises.any {
+            if (workout.nativeWeeklyProgression || workout.prescriptionOrdinal != null || exercises.any {
                     it.recurringExerciseId != null || it.loadHistoryPolicy == LoadHistoryPolicy.LAST_WORKING_LOAD
                 }
             ) {

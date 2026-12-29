@@ -1,6 +1,9 @@
 package com.gabstra.myworkoutassistant.screens
 
 import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import com.gabstra.myworkoutassistant.shared.cycling.hasPowerIndicator
+import com.gabstra.myworkoutassistant.shared.cycling.resolvedPowerTarget
 import com.gabstra.myworkoutassistant.composables.SensorsConnectedScreen
 import com.gabstra.myworkoutassistant.composables.SENSORS_CONNECTED_DISPLAY_MS
 import com.gabstra.myworkoutassistant.composables.ConnectedSensor
@@ -366,6 +369,10 @@ fun WorkoutScreen(
     }
     val cyclingActive = selectedWorkout.cyclingPowerEnabled && workoutState !is WorkoutState.Completed
     val hasCyclingTarget = cyclingDevice != null || cyclingName != null
+    val manualFtp = workoutViewModel.workoutStore.cyclingFtpWatts
+    val ftpWatts by produceState<Int?>(manualFtp, selectedWorkout.id, cyclingActive && hasCyclingTarget, manualFtp) {
+        value = if (cyclingActive && hasCyclingTarget) workoutViewModel.effectiveCyclingFtpWatts() else null
+    }
     var showCyclingPicker by remember(selectedWorkout.id, cyclingActive, hasCyclingTarget) {
         mutableStateOf(cyclingActive && !hasCyclingTarget)
     }
@@ -638,6 +645,10 @@ fun WorkoutScreen(
             return@LaunchedEffect
         }
         while (true) {
+            val active = PhoneRunTracker.state.value
+            if (active.running && !active.paused && active.setId != null) {
+                workoutViewModel.updateRunningCues(active.setId, active.startedAtRealtime, active.elapsedMillis())
+            }
             PhoneRunTracker.addHeartRate(workoutViewModel.latestHeartRateBpm.value)
             delay(1000)
         }
@@ -996,7 +1007,9 @@ fun WorkoutScreen(
                             state,
                             powerPage = if (cyclingActive) ({
                                 val power = cyclingReading
-                                val target = workoutViewModel.exercisesById[state.exerciseId]?.cyclingPowerTarget
+                                val step = workoutViewModel.exercisesById[state.exerciseId]
+                                val showFtp = step?.hasPowerIndicator(cyclingActive, hasCyclingTarget) == true
+                                val target = if (showFtp) step.resolvedPowerTarget(ftpWatts) else step?.cyclingPowerTarget
                                 val displayWatts = when (cyclingDisplayMode) {
                                     CyclingPowerDisplayMode.INSTANTANEOUS -> power?.measurement?.watts
                                     CyclingPowerDisplayMode.THREE_SECOND -> cyclingDisplay.threeSecondWatts
@@ -1005,6 +1018,8 @@ fun WorkoutScreen(
                                 }
                                 CyclingPowerPage(
                                     watts = if (power == null) null else displayWatts,
+                                    ftpWatts = ftpWatts.takeIf { showFtp },
+                                    target = target,
                                     hasReading = power != null,
                                     displayLabel = stringResource(cyclingDisplayMode.labelRes()).uppercase(),
                                     statusText = stringResource(

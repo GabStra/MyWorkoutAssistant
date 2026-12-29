@@ -2,6 +2,7 @@ package com.gabstra.myworkoutassistant.shared.workout.progression
 
 import android.util.Log
 import com.gabstra.myworkoutassistant.shared.ExerciseInfoDao
+import com.gabstra.myworkoutassistant.shared.RecurringWorkoutAuthoring
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionSnapshot
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgressionDao
 import com.gabstra.myworkoutassistant.shared.ProgressionMode
@@ -18,6 +19,8 @@ import com.gabstra.myworkoutassistant.shared.applySetHistoryToProgrammedSet
 import com.gabstra.myworkoutassistant.shared.removeRestAndRestPause
 import com.gabstra.myworkoutassistant.shared.round
 import com.gabstra.myworkoutassistant.shared.toSets
+import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
+import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
 import com.gabstra.myworkoutassistant.shared.setdata.SetSubCategory
 import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
@@ -73,7 +76,8 @@ class WorkoutProgressionService(
         bodyWeightKg: Double,
         getEquipmentById: (UUID) -> WeightLoadedEquipment?,
         getWeightByEquipment: (WeightLoadedEquipment?) -> kotlin.collections.Set<Double>,
-        weightsByEquipment: MutableMap<UUID, kotlin.collections.Set<Double>>
+        weightsByEquipment: MutableMap<UUID, kotlin.collections.Set<Double>>,
+        latestSetHistoriesByExerciseId: Map<UUID, List<SetHistory>> = emptyMap()
     ): ProgressionGenerationResult {
         val progressions = mutableMapOf<UUID, Pair<DoubleProgressionHelper.Plan, ProgressionState>>()
         val plateauReasons = mutableMapOf<UUID, PlateauReason?>()
@@ -104,7 +108,13 @@ class WorkoutProgressionService(
             .filter { WorkoutExecutableSets.hasExecutableWorkSet(it) }
 
         validExercises.forEach { exercise ->
+            val weeklyHistory = if (RecurringWorkoutAuthoring.supportsNativeProgression(selectedWorkout, exercise)) {
+                // The lifecycle loader has already selected one compatible, completed occurrence.
+                // A first exposure uses the prescription unchanged, never as evidence of success.
+                latestSetHistoriesByExerciseId[exercise.id]?.takeIf { it.isNotEmpty() } ?: return@forEach
+            } else null
             val progression = processExercise(
+                weeklyHistory = weeklyHistory,
                 exercise = exercise,
                 bodyWeightKg = bodyWeightKg,
                 getEquipmentById = getEquipmentById,
@@ -124,9 +134,28 @@ class WorkoutProgressionService(
     fun buildExerciseWithProgression(
         exercise: Exercise,
         plan: DoubleProgressionHelper.Plan,
-        bodyWeightKg: Double
+        bodyWeightKg: Double,
+        nativeWeeklyProgression: Boolean = false
     ): Exercise {
         if (exercise.loadHistoryPolicy == LoadHistoryPolicy.PRESCRIBED_WEIGHT) return exercise
+        if (nativeWeeklyProgression && exercise.recurringExerciseId != null &&
+            exercise.loadHistoryPolicy == LoadHistoryPolicy.LAST_WORKING_LOAD
+        ) {
+            val targets = plan.sets.iterator()
+            return exercise.copy(sets = exercise.sets.map { set ->
+                if (!WorkoutExecutableSets.isExecutableWorkSet(set)) return@map set
+                val target = targets.next()
+                when (set) {
+                    is WeightSet -> set.copy(weight = target.weight, reps = target.reps, shouldReapplyHistoryToSet = false)
+                    is BodyWeightSet -> set.copy(
+                        reps = target.reps,
+                        additionalWeight = target.weight - bodyWeightKg * (exercise.bodyWeightPercentage!! / 100),
+                        shouldReapplyHistoryToSet = false
+                    )
+                    else -> set
+                }
+            })
+        }
         val validSets = removeRestAndRestPause(
             sets = exercise.sets,
             isRestPause = {
@@ -226,6 +255,7 @@ class WorkoutProgressionService(
     }
 
     private suspend fun processExercise(
+        weeklyHistory: List<SetHistory>?,
         exercise: Exercise,
         bodyWeightKg: Double,
         getEquipmentById: (UUID) -> WeightLoadedEquipment?,
@@ -236,19 +266,28 @@ class WorkoutProgressionService(
         // Only genuine work sets are progression inputs. Rest, warm-up, calibration and
         // rest-pause sets must not shape the next target, and an exercise without any of them
         // has nothing to progress from (double-progression would throw on an empty list).
-        val previousSets = exercise.sets
-            .filter(WorkoutExecutableSets::isExecutableWorkSet)
-            .map { set ->
-                when (set) {
-                    is BodyWeightSet -> {
-                        val relativeBodyWeight = bodyWeightKg * (exercise.bodyWeightPercentage!! / 100)
-                        SimpleSet(set.getWeight(relativeBodyWeight), set.reps)
-                    }
-
-                    is WeightSet -> SimpleSet(set.weight, set.reps)
-                    else -> throw IllegalStateException("Unknown set type encountered after filtering.")
+        val workSets = exercise.sets.filter(WorkoutExecutableSets::isExecutableWorkSet)
+        val programmedSets = workSets.map { set ->
+            when (set) {
+                is BodyWeightSet -> {
+                    val relativeBodyWeight = bodyWeightKg * (exercise.bodyWeightPercentage!! / 100)
+                    SimpleSet(set.getWeight(relativeBodyWeight), set.reps)
                 }
+
+                is WeightSet -> SimpleSet(set.weight, set.reps)
+                else -> throw IllegalStateException("Unknown set type encountered after filtering.")
             }
+        }
+        val previousSets = weeklyHistory?.map { row ->
+            when (val data = row.setData) {
+                is WeightSetData -> SimpleSet(data.actualWeight, data.actualReps)
+                is BodyWeightSetData -> SimpleSet(
+                    bodyWeightKg * (exercise.bodyWeightPercentage!! / 100) + data.additionalWeight,
+                    data.actualReps
+                )
+                else -> return null
+            }
+        } ?: programmedSets
         if (previousSets.isEmpty()) {
             return null
         }
@@ -272,13 +311,17 @@ class WorkoutProgressionService(
 
             else -> throw IllegalArgumentException("Unknown exercise type")
         }
-        val sessionDecision = computeSessionDecision(exercise)
-        val setHistories = setHistoryDao().getSetHistoriesByExerciseId(exercise.id)
+        if (weeklyHistory != null && (baseAvailableWeights.isEmpty() || repsRange.first <= 0 ||
+                repsRange.isEmpty() || previousSets.any { !it.weight.isFinite() || it.weight <= 0 || it.reps < 0 })
+        ) return null
+        val sourceId = weeklyHistory?.firstOrNull()?.exerciseId ?: exercise.id
+        val sessionDecision = computeSessionDecision(exercise.copy(id = sourceId))
+        val setHistories = setHistoryDao().getSetHistoriesByExerciseId(sourceId)
         val workoutHistoryIds = setHistories.mapNotNull { it.workoutHistoryId }.toSet()
         val workoutHistories = workoutHistoryDao().getAllWorkoutHistories()
             .filter { it.id in workoutHistoryIds && it.isNormallyCompleted() }
             .associateBy { it.id }
-        val exerciseProgressions = exerciseSessionProgressionDao().getByExerciseId(exercise.id)
+        val exerciseProgressions = exerciseSessionProgressionDao().getByExerciseId(sourceId)
         val progressionStatesByWorkoutHistoryId = exerciseProgressions
             .filter { it.workoutHistoryId in workoutHistoryIds }
             .associate { it.workoutHistoryId to it.progressionState }
@@ -296,7 +339,7 @@ class WorkoutProgressionService(
 
         val previousVolume = previousSets.sumOf { it.weight * it.reps }
         val availableWeights = baseAvailableWeights.toSet()
-        val exerciseProgression = when (sessionDecision.progressionState) {
+        val nativePlan = when (sessionDecision.progressionState) {
             ProgressionState.DELOAD -> DoubleProgressionHelper.planDeloadSession(
                 previousSets = previousSets,
                 availableWeights = availableWeights,
@@ -334,6 +377,22 @@ class WorkoutProgressionService(
 
             else -> throw IllegalStateException("Unknown progression state")
         }
+        // Respect the week's set count and exact targets. For ranges the app can progress
+        // reps within the same bounds used to audit rotation and session duration.
+        val exerciseProgression = if (weeklyHistory == null) nativePlan else {
+            val targets = programmedSets.mapIndexed { index, target ->
+                val suggested = nativePlan.sets[index.coerceAtMost(nativePlan.sets.lastIndex)]
+                val reps = if (workSets[index].shouldReapplyHistoryToSet && index < nativePlan.sets.size) {
+                    suggested.reps.coerceIn(repsRange)
+                } else target.reps
+                SimpleSet(suggested.weight, reps)
+            }
+            nativePlan.copy(
+                sets = targets,
+                newVolume = targets.sumOf { it.weight * it.reps },
+                previousExerciseId = sourceId
+            )
+        }
         val progressIncrease = if (exerciseProgression.previousVolume == 0.0) {
             0.0
         } else {
@@ -345,7 +404,7 @@ class WorkoutProgressionService(
         )
         val couldNotFindProgression =
             sessionDecision.progressionState == ProgressionState.PROGRESS &&
-                exerciseProgression.previousVolume.round(2) == exerciseProgression.newVolume.round(2)
+                nativePlan.previousVolume.round(2) == nativePlan.newVolume.round(2)
         val progressionState = if (couldNotFindProgression) {
             ProgressionState.FAILED
         } else {

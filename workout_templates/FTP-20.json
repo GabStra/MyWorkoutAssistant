@@ -1,0 +1,316 @@
+{
+  "name": "Cycling FTP assessment",
+  "schemaVersion": 4,
+  "suggestNextPrescription": false,
+  "exerciseDefinitions": [
+    {
+      "name": "Seated Spin Bike High Cadence Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_HAMSTRING",
+        "FRONT_CALVES",
+        "FRONT_ABS"
+      ],
+      "exerciseCategory": null,
+      "id": "e07b983d-c481-5009-bfc3-8da8fdccd1ce"
+    }
+  ],
+  "equipments": [
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [],
+  "exerciseMovements": [],
+  "workouts": [
+    {
+      "id": "fd9faf07-f82b-4dc7-aa2e-a6fdd8a023ca",
+      "globalId": "67e44460-c733-4c8f-8d52-1cbf09814f4c",
+      "name": "FTP baseline",
+      "description": "55 min · Record power throughout",
+      "creationDate": "2026-12-29",
+      "type": 9,
+      "cyclingPowerEnabled": true,
+      "motionCaptureEnabled": false,
+      "workoutComponents": [
+        {
+          "name": "Seated Spin Bike High Cadence Hold",
+          "exerciseType": "COUNTDOWN",
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "muscleGroups": [
+            "FRONT_QUADRICEPS"
+          ],
+          "secondaryMuscleGroups": [
+            "BACK_HAMSTRING",
+            "FRONT_CALVES",
+            "FRONT_ABS"
+          ],
+          "exerciseCategory": null,
+          "id": "a591c1d6-3e5c-4946-9eec-e48f6a9b2c42",
+          "type": "Exercise",
+          "exerciseDefinitionId": "e07b983d-c481-5009-bfc3-8da8fdccd1ce",
+          "enabled": true,
+          "nameOverride": "Progressive warm-up",
+          "placementNotes": "Start easy. Build gradually. Check live watts.",
+          "notes": "Start easy. Build gradually. Check live watts.",
+          "progressionMode": "OFF",
+          "keepScreenOn": true,
+          "showCountDownTimer": true,
+          "sets": [
+            {
+              "type": "TimedDurationSet",
+              "id": "fae4f1e8-2d72-461f-bd01-cc001394542f",
+              "timeInMillis": 900000,
+              "autoStart": true,
+              "autoStop": true,
+              "shouldReapplyHistoryToSet": false,
+              "note": "Start easy. Build gradually. Check live watts."
+            }
+          ],
+          "cyclingFtpEnabled": true,
+          "shortCue": "Build up. Check watts.",
+          "timedCues": [
+            {
+              "elapsedSeconds": 30,
+              "text": "Check live watts."
+            },
+            {
+              "elapsedSeconds": 300,
+              "text": "Add a little resistance."
+            },
+            {
+              "elapsedSeconds": 600,
+              "text": "Build to moderate effort."
+            },
+            {
+              "elapsedSeconds": 840,
+              "text": "Hard opener in 1 min."
+            }
+          ]
+        },
+        {
+          "name": "Seated Spin Bike High Cadence Hold",
+          "exerciseType": "COUNTDOWN",
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "muscleGroups": [
+            "FRONT_QUADRICEPS"
+          ],
+          "secondaryMuscleGroups": [
+            "BACK_HAMSTRING",
+            "FRONT_CALVES",
+            "FRONT_ABS"
+          ],
+          "exerciseCategory": null,
+          "id": "183e3fe3-d235-4894-91aa-8bc2f870fdad",
+          "type": "Exercise",
+          "exerciseDefinitionId": "e07b983d-c481-5009-bfc3-8da8fdccd1ce",
+          "enabled": true,
+          "nameOverride": "Hard opener",
+          "placementNotes": "Hard, sustained effort. Avoid a sprint start.",
+          "notes": "Hard, sustained effort. Avoid a sprint start.",
+          "progressionMode": "OFF",
+          "keepScreenOn": true,
+          "showCountDownTimer": true,
+          "sets": [
+            {
+              "type": "TimedDurationSet",
+              "id": "1cd663dd-8f00-45d0-9f72-ba78a6b261bc",
+              "timeInMillis": 300000,
+              "autoStart": true,
+              "autoStop": true,
+              "shouldReapplyHistoryToSet": false,
+              "note": "Hard, sustained effort. Avoid a sprint start."
+            }
+          ],
+          "cyclingFtpEnabled": true,
+          "shortCue": "Hard and steady.",
+          "timedCues": [
+            {
+              "elapsedSeconds": 30,
+              "text": "Settle in. No sprint."
+            },
+            {
+              "elapsedSeconds": 240,
+              "text": "1 min left. Stay steady."
+            }
+          ]
+        },
+        {
+          "name": "Seated Spin Bike High Cadence Hold",
+          "exerciseType": "COUNTDOWN",
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "muscleGroups": [
+            "FRONT_QUADRICEPS"
+          ],
+          "secondaryMuscleGroups": [
+            "BACK_HAMSTRING",
+            "FRONT_CALVES",
+            "FRONT_ABS"
+          ],
+          "exerciseCategory": null,
+          "id": "86312ada-5ace-4669-ab72-cb2b9d15ffef",
+          "type": "Exercise",
+          "exerciseDefinitionId": "e07b983d-c481-5009-bfc3-8da8fdccd1ce",
+          "enabled": true,
+          "nameOverride": "Easy spin",
+          "placementNotes": "Recover at light resistance.",
+          "notes": "Recover at light resistance.",
+          "progressionMode": "OFF",
+          "keepScreenOn": true,
+          "showCountDownTimer": true,
+          "sets": [
+            {
+              "type": "TimedDurationSet",
+              "id": "9a6e2a9d-c272-49a8-8988-8a134d80c2db",
+              "timeInMillis": 600000,
+              "autoStart": true,
+              "autoStop": true,
+              "shouldReapplyHistoryToSet": false,
+              "note": "Recover at light resistance."
+            }
+          ],
+          "cyclingFtpEnabled": true,
+          "shortCue": "Easy spin. Recover.",
+          "timedCues": [
+            {
+              "elapsedSeconds": 300,
+              "text": "Keep resistance light."
+            },
+            {
+              "elapsedSeconds": 540,
+              "text": "Check watts. Test in 1 min."
+            }
+          ]
+        },
+        {
+          "name": "Seated Spin Bike High Cadence Hold",
+          "exerciseType": "COUNTDOWN",
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "muscleGroups": [
+            "FRONT_QUADRICEPS"
+          ],
+          "secondaryMuscleGroups": [
+            "BACK_HAMSTRING",
+            "FRONT_CALVES",
+            "FRONT_ABS"
+          ],
+          "exerciseCategory": null,
+          "id": "27e80eaf-4fc3-44c2-ad10-844faa76a662",
+          "type": "Exercise",
+          "exerciseDefinitionId": "e07b983d-c481-5009-bfc3-8da8fdccd1ce",
+          "enabled": true,
+          "nameOverride": "20-minute FTP test",
+          "placementNotes": "Best steady effort for 20 min. Do not pause.",
+          "notes": "Best steady effort for 20 min. Do not pause.",
+          "progressionMode": "OFF",
+          "keepScreenOn": true,
+          "showCountDownTimer": true,
+          "sets": [
+            {
+              "type": "TimedDurationSet",
+              "id": "dfa1d60b-e71c-4324-8148-297e45930344",
+              "timeInMillis": 1200000,
+              "autoStart": true,
+              "autoStop": true,
+              "shouldReapplyHistoryToSet": false,
+              "note": "Best steady effort for 20 min. Do not pause."
+            }
+          ],
+          "ftpTest20Min": true,
+          "cyclingFtpEnabled": true,
+          "shortCue": "Best steady pace. No pause",
+          "timedCues": [
+            {
+              "elapsedSeconds": 60,
+              "text": "Settle into a steady pace."
+            },
+            {
+              "elapsedSeconds": 300,
+              "text": "15 min left. Hold steady."
+            },
+            {
+              "elapsedSeconds": 600,
+              "text": "Halfway. Check your pace."
+            },
+            {
+              "elapsedSeconds": 900,
+              "text": "5 min left. Build if able."
+            },
+            {
+              "elapsedSeconds": 1140,
+              "text": "Last minute. Finish strong."
+            }
+          ]
+        },
+        {
+          "name": "Seated Spin Bike High Cadence Hold",
+          "exerciseType": "COUNTDOWN",
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "bodyWeightPercentage": null,
+          "requiredAccessoryEquipmentIds": [],
+          "muscleGroups": [
+            "FRONT_QUADRICEPS"
+          ],
+          "secondaryMuscleGroups": [
+            "BACK_HAMSTRING",
+            "FRONT_CALVES",
+            "FRONT_ABS"
+          ],
+          "exerciseCategory": null,
+          "id": "8899476d-92f7-4682-9f23-55d675479ba9",
+          "type": "Exercise",
+          "exerciseDefinitionId": "e07b983d-c481-5009-bfc3-8da8fdccd1ce",
+          "enabled": true,
+          "nameOverride": "Cool down",
+          "placementNotes": "Spin easily and gradually reduce resistance.",
+          "notes": "Spin easily and gradually reduce resistance.",
+          "progressionMode": "OFF",
+          "keepScreenOn": true,
+          "showCountDownTimer": true,
+          "sets": [
+            {
+              "type": "TimedDurationSet",
+              "id": "8f267b5c-6028-418a-bbd6-1dd48a4910fb",
+              "timeInMillis": 300000,
+              "autoStart": true,
+              "autoStop": true,
+              "shouldReapplyHistoryToSet": false,
+              "note": "Spin easily and gradually reduce resistance."
+            }
+          ],
+          "cyclingFtpEnabled": true,
+          "shortCue": "Ease off gradually.",
+          "timedCues": [
+            {
+              "elapsedSeconds": 120,
+              "text": "Reduce resistance."
+            },
+            {
+              "elapsedSeconds": 240,
+              "text": "Last minute. Spin easily."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

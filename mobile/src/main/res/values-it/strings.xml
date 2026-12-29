@@ -844,4 +844,8 @@
     <string name="recap_exercise">ESERCIZIO</string>
     <string name="recap_vs_last">VS ULTIMA</string>
     <string name="recap_column_set">Serie</string>
+    <string name="running_target_pace_input">Passo facoltativo (mm:ss/%1$s)</string>
+    <string name="running_invalid_pace">Inserisci un passo positivo, ad esempio 05:30.</string>
+    <string name="running_target_pace">Passo obiettivo %1$s/%2$s</string>
+    <string name="running_pace_column">PASSO (MIN/%1$s)</string>
 </resources>

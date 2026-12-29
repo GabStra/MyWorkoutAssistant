@@ -12,7 +12,7 @@ from .json_patching import apply_json_patch
 from .training_history import (compact_training_evidence, merge_training_evidence, pool_execution_contexts,
                                selection_training_evidence)
 from .planning_decisions import resolved_decisions, latest_decision_receipt, _active_reusable_decision_state
-from .programming_guidelines import GUIDELINE_POLICY
+from .programming_guidelines import DEFAULT_PROGRESSION_SELECTION, GUIDELINE_POLICY
 from .planning_tools import is_metadata_error, description_text_contract
 from .review_assessment import validate_assessment
 
@@ -185,7 +185,7 @@ def _movement_selection_context(state, *, selected_menu_definition_ids=None):
     state['volumeCreditCoupling'] = muscle_credit_coupling_evidence(
         [{'id': reference, **entry} for reference, entry in candidates.items()],
         state.get('requirements', {}), selected_definition_ids=selected_menu_definition_ids)
-    state['progressionSelectionPolicy'] = ('Assess movement-level progression practicality against approved requirements and preferences using comparable and related performance, resistance ceilings and increments, and setup constraints. '
+    state['progressionSelectionPolicy'] = (DEFAULT_PROGRESSION_SELECTION + ' Assess movement-level progression practicality against approved requirements and preferences using comparable and related performance, resistance ceilings and increments, and setup constraints. '
         'This semantic comparison is independent of numeric objectiveOrder. Load headroom alone does not establish training quality. '
         'Missing history is unknown capacity. For bodyweight work, added resistance and native load calibration do not establish unassisted ability or assistance. '
         'Ask about material unresolved capability or setup through the supplied gates. The app owns calibration and double progression.')
@@ -204,6 +204,14 @@ def _preparation_selection_context(state, messages, equipment, training_history)
     options = preparation_selection_options(messages, equipment, training_history)
     state['preparationSelectionOptions'] = options
     admitted = set(options['admissibleDefinitionIds'])
+    if state.get('preparationRepairTask'):
+        from .training_history import confirmed_capability_references
+        from .recipe_contracts import library_definitions_by_reference
+        confirmed = admitted & confirmed_capability_references(messages, equipment)
+        if confirmed:
+            definitions = library_definitions_by_reference(equipment)
+            options['admissibleConfirmedCapabilities'] = {
+                ref: definitions[ref]['name'] for ref in sorted(confirmed)}
     task = state.get('constructionTask') or {}
     initial_selection = task.get('stage') in ('discover_movements', 'choose_movements')
     if initial_selection:
@@ -214,6 +222,19 @@ def _preparation_selection_context(state, messages, equipment, training_history)
         _, receipt = active_requirement_result(messages)
         catalog, _ = search_catalog(equipment, effective_restrictions(receipt, equipment))
         entries = [entry for entry in catalog if entry['id'] in admitted]
+        from .recipe_contracts import library_definitions_by_reference, progression_capability
+        definitions = library_definitions_by_reference(equipment)
+        adjustable = {}
+        for entry in entries:
+            if entry.get('exerciseType') not in ('WEIGHT', 'BODY_WEIGHT'):
+                continue
+            definition = definitions[entry['id']]
+            if not definition.get('equipmentId'):
+                continue
+            key = (definition['exerciseType'], definition['equipmentId'])
+            if key not in adjustable:
+                adjustable[key] = progression_capability(definition, equipment)['supportsLoadProgression']
+            entry['supportsLoadProgression'] = adjustable[key]
         if training_history is not None:
             training_history.annotate_search({'results': [{'exercises': entries}]}, equipment)
         for entry in entries:
@@ -2462,6 +2483,8 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
         _preparation_selection_context(state, original, equipment, training_history)
         return [{'role': 'system', 'content':
             'Repair the rejected preparation through prepare_workout_sessions. '
+            'Check preparationSelectionOptions.admissibleConfirmedCapabilities first for missing coverage. '
+            'Current admissibility supersedes stale setup exclusions in earlier messages. '
             'When blockRepair is supplied, use sessionBlocks: copy existing occurrence-reference strings into ordered blocks. '
             'One member means straight sets; several members mean a superset. Python generates group IDs and preserves occurrence data. '
             'For groupingOnly, use every occurrence exactly once and change no exercise data. '

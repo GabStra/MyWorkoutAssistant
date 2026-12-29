@@ -36,7 +36,7 @@ class RecurringPrescriptionBackupTest {
             reps = 8,
             weight = 42.5,
             notes = "Keep the same tempo",
-        )
+        ).copy(progressionMode = ProgressionMode.AUTO_REGULATION)
         val prescribedExercise = exercise(
             id = UUID.randomUUID(),
             trackId = prescribedTrackId,
@@ -73,6 +73,7 @@ class RecurringPrescriptionBackupTest {
             recurringSessionId = sessionId,
             prescriptionOrdinal = 2,
             prescriptionLabel = "Progression",
+            nativeWeeklyProgression = true,
         )
         val originalStore = WorkoutStore(
             workouts = listOf(workout),
@@ -101,6 +102,8 @@ class RecurringPrescriptionBackupTest {
             val restoredWorkout = restoredWorkoutStore.workouts.single()
             val restoredExercises = restoredWorkout.workoutComponents.filterIsInstance<Exercise>()
 
+            assertEquals(true, restoredWorkout.nativeWeeklyProgression)
+            assertEquals(ProgressionMode.AUTO_REGULATION, restoredExercises.first().progressionMode)
             assertEquals(sessionId, restoredWorkout.recurringSessionId)
             assertEquals(2, restoredWorkout.prescriptionOrdinal)
             assertEquals("Progression", restoredWorkout.prescriptionLabel)
@@ -157,6 +160,7 @@ class RecurringPrescriptionBackupTest {
         val restored = fromJSONtoAppBackup(legacyJson).WorkoutStore
 
         assertEquals(true, restored.workoutPlans.single().suggestNextPrescription)
+        assertEquals(false, restored.workouts.single().nativeWeeklyProgression)
         assertNull(restored.workouts.single().recurringSessionId)
         assertNull(restored.workouts.single().prescriptionOrdinal)
         assertNull(restored.workouts.single().prescriptionLabel)

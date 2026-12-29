@@ -184,7 +184,7 @@ def test_required_name_completion_reviews_only_missing_and_reuses_on_resume(tmp_
     from workout_generator_pkg.session_library import SessionLibrary
 
     def catalog():
-        return {'exerciseDefinitions': [{'id': 'existing', 'name': 'Push-Up'}],
+        return {'exerciseDefinitions': [{'id': 'existing', 'name': 'Push-Up', 'exerciseType': 'BODY_WEIGHT'}],
                 'equipments': [], 'accessoryEquipments': []}
 
     calls = []
@@ -192,7 +192,9 @@ def test_required_name_completion_reviews_only_missing_and_reuses_on_resume(tmp_
     def classify(client, messages, *args, **kwargs):
         payload = json.loads(messages[-1]['content'])
         if 'vocabulary' in payload:
-            return json.dumps({'M0': {'patterns': ['isometric'],
+            return json.dumps({'M0': {'movementPlan': dict(pattern='isometric', laterality='unilateral',
+                                      position='side_lying', bearing='floor', target='obliques', contact='body',
+                                      actions=[['trunk', 'stabilization']], prescription='hold'),
                                       'setupCue': 'Lie on your side with your elbow under your shoulder.',
                                       'executionCue': 'Keep hips level.'}})
         slots = payload['movements']
@@ -205,7 +207,15 @@ def test_required_name_completion_reviews_only_missing_and_reuses_on_resume(tmp_
             **candidate, 'muscleGroups': ['FRONT_OBLIQUES'], 'secondaryMuscleGroups': ['FRONT_ABS']})
 
     def profile_review(client, messages, *args, **kwargs):
-        assert json.loads(messages[-1]['content'])['proposals']['M0']['patterns'] == ['isometric']
+        payload = json.loads(messages[-1]['content'])
+        if 'requiredCues' in payload:
+            return json.dumps({'M0': dict.fromkeys(payload['requiredCues'], 'ok')})
+        if 'Reconstruct literal movements' in messages[0]['content']:
+            return json.dumps({'M0': dict(actor='body', owner='none', position='plank', elbows='bent',
+                contacts=['foot_floor'], phases=[dict(position='plank', elbows='bent', action='hold',
+                    drivers=[], braces=['obliques'], path='stays_fixed', owner='none', travel='stationary',
+                    supportHands='1', handoff='no', role='hold')])})
+        assert payload['proposals']['M0']['patterns'] == ['isometric']
         return json.dumps({'M0': ['patterns', 'setupCue', 'executionCue']})
 
     monkeypatch.setattr(generator, 'json_call_reasoner_only_with_loading', profile_review)

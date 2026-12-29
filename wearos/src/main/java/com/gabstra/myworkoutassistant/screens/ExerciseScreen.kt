@@ -832,6 +832,8 @@ internal data class ExercisePreviewScenario(
      * progress fractions that the production timer service would produce.
      */
     val timedElapsedMillis: Int? = null,
+    val timedDurationMillis: Int = 60_000,
+    val exerciseTitle: String? = null,
     val enduranceOverLimit: Boolean = false,
     val liveEndurance: Boolean = false,
     val showTargetChip: Boolean = false,
@@ -928,7 +930,7 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         )
         ExercisePreviewSetType.TIMED_DURATION -> TimedDurationSet(
             id = UUID.fromString("20000000-0000-0000-0000-000000000003"),
-            timeInMillis = 60_000,
+            timeInMillis = scenario.timedDurationMillis,
             autoStart = false,
             autoStop = true
         )
@@ -972,7 +974,7 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
                     )
                     ExercisePreviewSetType.TIMED_DURATION -> TimedDurationSet(
                         id = id,
-                        timeInMillis = 60_000,
+                        timeInMillis = scenario.timedDurationMillis,
                         autoStart = false,
                         autoStop = true
                     )
@@ -1010,7 +1012,7 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         id = mainExerciseId,
         repCountingMode = scenario.repCountingMode,
         enabled = true,
-        name = when {
+        name = scenario.exerciseTitle ?: when {
             scenario.liveEndurance -> "Main Set"
             scenario.weightedEffort -> "Farmer’s Carry"
             scenario.setType == ExercisePreviewSetType.RUNNING -> "Easy Run"
@@ -1095,7 +1097,7 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         previousSetData = when (scenario.setType) {
             ExercisePreviewSetType.WEIGHT -> WeightSetData(8, 75.0, 600.0)
             ExercisePreviewSetType.BODY_WEIGHT -> BodyWeightSetData(10, 15.0, 75.0, 900.0)
-            ExercisePreviewSetType.TIMED_DURATION -> TimedDurationSetData(60_000, 60_000, autoStart = false, autoStop = true)
+            ExercisePreviewSetType.TIMED_DURATION -> TimedDurationSetData(scenario.timedDurationMillis, scenario.timedDurationMillis, autoStart = false, autoStop = true)
             ExercisePreviewSetType.ENDURANCE -> EnduranceSetData(45_000, 10_000, autoStart = false, autoStop = !scenario.enduranceOverLimit)
             ExercisePreviewSetType.RUNNING -> EnduranceSetData(45_000, 0, autoStart = false, autoStop = false)
         },
@@ -1116,9 +1118,9 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
                 )
                 ExercisePreviewSetType.TIMED_DURATION -> {
                     val remaining = scenario.timedElapsedMillis
-                        ?.let { (60_000 - it).coerceIn(0, 60_000) }
-                        ?: 60_000
-                    TimedDurationSetData(60_000, remaining, autoStart = false, autoStop = true)
+                        ?.let { (scenario.timedDurationMillis - it).coerceIn(0, scenario.timedDurationMillis) }
+                        ?: scenario.timedDurationMillis
+                    TimedDurationSetData(scenario.timedDurationMillis, remaining, autoStart = false, autoStop = true)
                 }
                 ExercisePreviewSetType.ENDURANCE -> {
                     if (mainSet is WeightedEffortSet) {
@@ -1139,7 +1141,7 @@ internal fun buildExercisePreviewFixture(scenario: ExercisePreviewScenario): Exe
         historicalSetData = when (scenario.setType) {
             ExercisePreviewSetType.WEIGHT -> WeightSetData(8, 75.0, 600.0)
             ExercisePreviewSetType.BODY_WEIGHT -> BodyWeightSetData(10, 15.0, 75.0, 900.0)
-            ExercisePreviewSetType.TIMED_DURATION -> TimedDurationSetData(60_000, 60_000, autoStart = false, autoStop = true)
+            ExercisePreviewSetType.TIMED_DURATION -> TimedDurationSetData(scenario.timedDurationMillis, scenario.timedDurationMillis, autoStart = false, autoStop = true)
             ExercisePreviewSetType.ENDURANCE -> EnduranceSetData(45_000, 10_000, autoStart = false, autoStop = !scenario.enduranceOverLimit)
             ExercisePreviewSetType.RUNNING -> EnduranceSetData(45_000, 0, autoStart = false, autoStop = false)
         },
@@ -1356,6 +1358,7 @@ internal fun ExerciseScreenPreviewScenario(
     timedCue: String? = null,
     powerPage: (@Composable () -> Unit)? = null,
     includeWorkoutHeader: Boolean = false,
+    indicator: (@Composable (Modifier) -> Unit)? = null,
 ) {
     MyWorkoutAssistantTheme {
         ExerciseScreenPreviewScenarioContent(
@@ -1364,6 +1367,7 @@ internal fun ExerciseScreenPreviewScenario(
             timedCue = timedCue,
             powerPage = powerPage,
             includeWorkoutHeader = includeWorkoutHeader,
+            indicator = indicator,
         )
     }
 }
@@ -1375,6 +1379,7 @@ private fun ExerciseScreenPreviewScenarioContent(
     timedCue: String? = null,
     powerPage: (@Composable () -> Unit)? = null,
     includeWorkoutHeader: Boolean = false,
+    indicator: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val fixture = remember(scenario) {
         buildExercisePreviewFixture(scenario).also { fixture ->
@@ -1406,7 +1411,7 @@ private fun ExerciseScreenPreviewScenarioContent(
                 hrBadgeHeight = hrBadgeHeight,
                 hapticsViewModel = hapticsViewModel,
                 state = fixture.state,
-                hearthRateChart = { modifier ->
+                hearthRateChart = indicator ?: { modifier ->
                     HeartRateCircularChart(
                         modifier = modifier,
                         appViewModel = fixture.viewModel,

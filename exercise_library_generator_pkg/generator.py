@@ -3243,10 +3243,13 @@ def _require_review_retention(
     payload: dict[str, Any],
     source_definitions: list[dict[str, Any]],
     progress_callback: Callable[[dict[str, Any]], None] | None = None,
+    *,
+    min_retention: float | None = None,
 ) -> None:
     retained_count = len(payload["exerciseDefinitions"])
     source_count = len(source_definitions)
-    if retained_count and retained_count >= source_count * (1 - MAX_SEMANTIC_DISCARD_FRACTION):
+    threshold = (1 - MAX_SEMANTIC_DISCARD_FRACTION) if min_retention is None else min_retention
+    if retained_count and retained_count >= source_count * threshold:
         return
     failed = copy.deepcopy(payload)
     failed["reviewStatus"] = "FAILED"
@@ -3256,7 +3259,7 @@ def _require_review_retention(
         progress_callback(failed)
     raise ValueError(
         f"Review retained {retained_count}/{source_count} definitions, below the "
-        f"{int((1 - MAX_SEMANTIC_DISCARD_FRACTION) * 100)}% safety limit "
+        f"{int(threshold * 100)}% safety limit "
         "(at least one definition is required). Source definitions were preserved "
         "when a checkpoint callback was supplied."
     )
@@ -4093,7 +4096,8 @@ def generate_exercise_library(
         for definition in definitions:
             definition["id"] = build_exercise_definition_id(definition)
     semantic_discards = list(feasibility_payload.get("semanticDiscards", []))
-    _require_review_retention(feasibility_payload, source_definitions, save_review_state)
+    additive_floor = 0.25 if (update and update.retained) else None
+    _require_review_retention(feasibility_payload, source_definitions, save_review_state, min_retention=additive_floor)
     if review_checkpoint_callback is not None:
         save_review_state(
             _library_payload(
@@ -4140,6 +4144,7 @@ def generate_exercise_library(
             _library_payload(definitions, equipment, generation_failures, semantic_discards),
             source_definitions,
             save_review_state,
+            min_retention=additive_floor,
         )
     report["semanticDiscards"] = semantic_discards
     check_publication(candidates, definitions, equipment)
@@ -4282,7 +4287,7 @@ def generate_exercise_library(
         record_plans(supported, physical_plans, report)
         library["exerciseDefinitions"] = supported
         library["semanticDiscards"] = semantic_discards
-        _require_review_retention(library, source_definitions, save_review_state)
+        _require_review_retention(library, source_definitions, save_review_state, min_retention=additive_floor)
     if mechanics_call:
         from . import catalogue_review
 
@@ -4347,7 +4352,7 @@ def generate_exercise_library(
                         semantic_discards.append(message)
             library["exerciseDefinitions"] = [r for r in rows if r["id"] not in blocked]
             library["semanticDiscards"] = semantic_discards
-            _require_review_retention(library, source_definitions, save_review_state)
+            _require_review_retention(library, source_definitions, save_review_state, min_retention=additive_floor)
     report["published"] = [row["name"] for row in library["exerciseDefinitions"]]
     published = set(report["published"])
     report["unresolved"] = sorted(set(report["selected"]) - published)

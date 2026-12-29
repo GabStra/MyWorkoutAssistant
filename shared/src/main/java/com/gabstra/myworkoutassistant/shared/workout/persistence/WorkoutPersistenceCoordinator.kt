@@ -5,6 +5,7 @@ import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplay
 
 import android.util.Log
 import com.gabstra.myworkoutassistant.shared.ExerciseInfoDao
+import com.gabstra.myworkoutassistant.shared.RecurringWorkoutAuthoring
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionSnapshot
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgression
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgressionDao
@@ -874,9 +875,20 @@ internal class WorkoutPersistenceCoordinator(
                             exercise.exerciseType != ExerciseType.BODY_WEIGHT) return@forEach
                         val merge = mergeByExerciseId.getValue(exercise.id)
                         if (!hasCompletedAllTrackableWorkSets(merge.snapshot)) return@forEach
+                        val progression = progressionByExerciseIdSnapshot[exercise.id]
+                        val currentInfo = exerciseInfoDaoRef.getExerciseInfoById(exercise.id)
+                        // Continue the same track selected at hydration, but persist against this
+                        // occurrence's own ID and sync version. Never mutate the previous week.
+                        val priorId = progression?.first?.previousExerciseId?.takeIf {
+                            it != exercise.id && RecurringWorkoutAuthoring.supportsNativeProgression(
+                                selectedWorkoutSnapshot, exercise
+                            )
+                        }
+                        val trackInfo = priorId?.let { exerciseInfoDaoRef.getExerciseInfoById(it) }
+                            ?.copy(id = exercise.id, version = currentInfo?.version ?: 0u)
                         val baseline = CompletionBaseline(
-                            exercise, exerciseInfoDaoRef.getExerciseInfoById(exercise.id),
-                            progressionByExerciseIdSnapshot[exercise.id],
+                            exercise, trackInfo ?: currentInfo,
+                            progression,
                             comparisonBaselineByExerciseIdSnapshot[exercise.id].orEmpty(),
                             LocalDate.now(), workoutStoreForComparison
                         )

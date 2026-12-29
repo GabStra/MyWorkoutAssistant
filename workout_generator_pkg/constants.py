@@ -14,6 +14,14 @@ PLACEHOLDER_OR_UUID_PATTERN = (
     r")$"
 )
 
+TIMED_CUES_SCHEMA = {
+    "type": "array",
+    "description": "Optional brief prompts at increasing elapsed seconds from each timer or run start, before its end.",
+    "items": {"type": "object", "additionalProperties": False, "required": ["elapsedSeconds", "text"],
+              "properties": {"elapsedSeconds": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+                             "text": {"type": "string", "minLength": 1}}},
+}
+
 JSON_SCHEMA = {                                                                                                                                                                                                                                  
     "$schema": "https://json-schema.org/draft/2020-12/schema",                                                                                                                                                                                   
     "title": "WorkoutPlanPackage",                                                                                                                                                                                                               
@@ -256,6 +264,7 @@ JSON_SCHEMA = {
                 "type": {"const": "Exercise"},                                                                                                                                                                                                   
                 "enabled": {"type": "boolean"},                                                                                                                                                                                                  
                 "name": {"type": "string"},                                                                                                                                                                                                      
+                "timedCues": TIMED_CUES_SCHEMA,
                 "nameOverride": {"type": ["string", "null"]},
                 "notes": {"type": "string"},
                 "shortCue": {"type": ["string", "null"]},
@@ -330,7 +339,8 @@ JSON_SCHEMA = {
             "properties": {
                 "environment": {"enum": ["OUTDOOR", "TREADMILL"]},
                 "targetType": {"enum": ["TIME", "DISTANCE"]},
-                "targetValue": {"type": "number", "exclusiveMinimum": 0}
+                "targetValue": {"type": "number", "exclusiveMinimum": 0},
+                "targetPaceSecondsPerKilometer": {"type": ["number", "null"], "exclusiveMinimum": 0}
             }
         },
         "Superset": {
@@ -854,6 +864,9 @@ JSON_SCHEMA['$defs']['Exercise']['properties'].update({
     "loadHistoryPolicy": {"$ref": "#/$defs/LoadHistoryPolicy"},
 })
 JSON_SCHEMA['$defs']['Workout']['properties'].update({
+    "scheduledDates": {"type": "array", "uniqueItems": True,
+                       "items": {"type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}},
+    "nativeWeeklyProgression": {"type": "boolean"},
     "recurringSessionId": {
         "anyOf": [{"$ref": "#/$defs/UUID"}, {"type": "null"}]
     },

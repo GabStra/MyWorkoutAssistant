@@ -155,6 +155,9 @@ class WorkoutStoreAdapter : JsonDeserializer<WorkoutStore> {
                 ?.takeUnless { it.isJsonNull }
                 ?.let { context.deserialize<List<WeeklyProgressOverride>>(it, weeklyProgressOverridesType) },
             externalHeartRateConfigs = migratedExternalConfigs,
+            cyclingFtpWatts = jsonObject.get("cyclingFtpWatts")
+                ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                ?.asString?.toIntOrNull()?.takeIf { it > 0 },
             cyclingPowerDeviceName = jsonObject.get("cyclingPowerDeviceName")
                 ?.takeUnless { it.isJsonNull }?.asString,
             birthDateYear = birthDateYear,

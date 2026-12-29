@@ -79,6 +79,9 @@ data class Exercise (
     val repCountingMode: RepCountingMode = RepCountingMode.TOTAL,
     /** The exercise this entry was before a correction moved it. Its recorded sets still count. */
     val previousDefinitionId: UUID? = null,
+    val ftpTest20Min: Boolean = false,
+    val cyclingFtpEnabled: Boolean = false,
+    val cyclingFtpTarget: com.gabstra.myworkoutassistant.shared.cycling.CyclingFtpTarget? = null,
     ): WorkoutComponent(id,enabled) {
 
     /** Whether sets recorded under [definitionId] were sets of this entry's exercise. */
@@ -141,6 +144,9 @@ data class Exercise (
         result = 31 * result + loadHistoryPolicy.hashCode()
         result = 31 * result + (cyclingPowerTarget?.hashCode() ?: 0)
         result = 31 * result + timedCues.hashCode()
+        result = 31 * result + ftpTest20Min.hashCode()
+        result = 31 * result + cyclingFtpEnabled.hashCode()
+        result = 31 * result + (cyclingFtpTarget?.hashCode() ?: 0)
         result = 31 * result + repCountingMode.hashCode()
         result = 31 * result + timedPerSide.hashCode()
         result = 31 * result + (shortCue?.hashCode() ?: 0)
@@ -188,6 +194,9 @@ data class Exercise (
         if (recurringExerciseId != other.recurringExerciseId) return false
         if (loadHistoryPolicy != other.loadHistoryPolicy) return false
         if (cyclingPowerTarget != other.cyclingPowerTarget) return false
+        if (ftpTest20Min != other.ftpTest20Min) return false
+        if (cyclingFtpEnabled != other.cyclingFtpEnabled) return false
+        if (cyclingFtpTarget != other.cyclingFtpTarget) return false
         if (timedCues != other.timedCues) return false
         if (repCountingMode != other.repCountingMode) return false
         if (timedPerSide != other.timedPerSide) return false

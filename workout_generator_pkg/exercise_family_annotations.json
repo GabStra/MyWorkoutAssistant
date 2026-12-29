@@ -183,6 +183,16 @@
         }
       }
     },
+    "e79641ae-0dfa-556f-a86f-c6b0ccc98891": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_lateral"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/40692697/",
+        "basis": "The bilateral dumbbell lateral raise uses shoulder abduction out to the sides. The study measured lateral deltoid growth after dumbbell lateral raises."
+      }
+    },
     "531463a1-bb50-5265-8eda-13fbf9a1b7e2": {
       "anatomy": {
         "primarySubregions": [

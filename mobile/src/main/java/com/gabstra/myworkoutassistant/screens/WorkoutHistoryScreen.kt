@@ -79,6 +79,7 @@ import com.gabstra.myworkoutassistant.composables.ExpandableContainer
 import com.gabstra.myworkoutassistant.composables.ExerciseHistoryRenderer
 import com.gabstra.myworkoutassistant.composables.HeartRateSessionCard
 import com.gabstra.myworkoutassistant.composables.CyclingPowerHistoryCard
+import com.gabstra.myworkoutassistant.shared.cycling.ftpAssessment
 import com.gabstra.myworkoutassistant.cycling.cyclingPowerExerciseAverages
 import com.gabstra.myworkoutassistant.composables.HistoryGraphEmptyState
 import com.gabstra.myworkoutassistant.composables.HistoryGraphTabColumn
@@ -933,6 +934,9 @@ fun WorkoutHistoryScreen(
             }
         }
 
+        val ftp = remember(selectedHistoryWorkout, selectedWorkoutHistory) {
+            selectedHistoryWorkout?.ftpAssessment(selectedWorkoutHistory)
+        }
         val cyclingExerciseAverages = remember(selectedWorkoutHistory?.cyclingPowerSamples) {
             cyclingPowerExerciseAverages(selectedWorkoutHistory?.cyclingPowerSamples.orEmpty())
         }
@@ -940,6 +944,16 @@ fun WorkoutHistoryScreen(
             state = setHistoryLazyListState,
         ) {
             val powerSamples = selectedWorkoutHistory?.cyclingPowerSamples.orEmpty()
+            ftp?.let { assessment ->
+                item(key = "ftp-assessment") {
+                    Text(
+                        text = assessment.ftpWatts?.let { stringResource(R.string.ftp_estimate, it) }
+                            ?: stringResource(R.string.ftp_incomplete),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    assessment.averageWatts?.let { Text(stringResource(R.string.ftp_power_average, it)) }
+                }
+            }
             if (powerSamples.isNotEmpty()) {
                 item(key = "cycling-power") {
                     CyclingPowerHistoryCard(powerSamples, onInteractionChange = { isChartInteractionActive = it })

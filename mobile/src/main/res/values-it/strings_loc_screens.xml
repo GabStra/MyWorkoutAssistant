@@ -175,4 +175,10 @@
     </plurals>
     <string name="watch_sync_action">Sincronizza</string>
     <string name="connected_watches">Orologi connessi</string>
+    <string name="day_goal_title">Allenamenti · %1$s</string>
+    <string name="day_goal_count">Completati %1$d su %2$d</string>
+    <string name="day_goal_completed">Completato</string>
+    <string name="day_goal_missed">Saltato</string>
+    <string name="day_goal_due">Da fare oggi</string>
+    <string name="day_goal_planned">In programma</string>
 </resources>

@@ -327,13 +327,12 @@ def test_refresh_retained_history_adds_current_setup_metadata_without_rewriting_
     assert retained == before
     assert (result['sessions'], result['otherSetupSessions']) == saved_pages
     assert result['candidateContext']['equipmentId'] is None
-    assert [concern['code'] for concern in result['loadSuitabilityConcerns']] == [
-        'related_history_only', 'recorded_loaded_setup_requires_reassessment',
-        'unverified_fixed_bodyweight_capability']
-    assert result['loadSuitabilityConcerns'][0] == {'code': 'related_history_only', 'message': 'keep this'}
-    loaded = result['loadSuitabilityConcerns'][1]['records'][0]
-    assert loaded['equipmentId'] == 'vest' and loaded['loadKg'] == 18
+    assert result['loadSuitabilityConcerns'] == [{'code': 'related_history_only', 'message': 'keep this'}]
+    loaded = result['otherSetupSessions'][0]['performances'][0]
+    assert loaded['equipmentId'] == 'vest' and loaded['record']['loadKg'] == 18
     assert loaded['equipmentContext']['source'] == 'set_snapshot'
+    assert history.load_suitability_errors({'exercises': [
+        {'id': 'candidate', 'libraryDefinitionId': 'press', 'exerciseType': 'BODY_WEIGHT'}]}, [], equipment) == []
     assert result['loadHeadroom']['latestSessionHeaviestLoadKg'] is None
     assert result['loadHeadroom']['highestObservedComparableLoad'] is None
 
@@ -419,18 +418,15 @@ def test_validator_refreshes_old_history_and_does_not_mutate_reused_evidence():
     assert messages == before_messages
     assert first[0]['code'] == 'training_load_suitability_unresolved'
     codes = {concern['code'] for concern in first[0]['concerns']}
-    assert codes == {'historical_reps_exceed_prescription', 'recorded_loaded_setup_requires_reassessment'}
-    setup = next(concern for concern in first[0]['concerns']
-                 if concern['code'] == 'recorded_loaded_setup_requires_reassessment')
-    assert setup['records'][0]['equipmentContext']['source'] == 'set_snapshot'
+    assert codes == {'historical_reps_exceed_prescription'}
 
 
 @pytest.mark.parametrize('min_reps', [5, 6, 7, 12])
 @pytest.mark.parametrize('change,blocked', [
-    ('recorded_vest', True), ('accounting_changed', True),
+    ('recorded_vest', False), ('accounting_changed', True), ('unknown_type', True),
     ('inferred_equipment', False), ('different_movement', False),
-    ('below_target_reps', True), ('newer_unweighted', False),
-    ('loadable_candidate', False), ('older_page', True),
+    ('below_target_reps', False), ('newer_unweighted', False),
+    ('loadable_candidate', False), ('older_page', False),
 ])
 def test_recorded_loaded_setup_evidence_is_independent_of_proposed_reps(monkeypatch, change, blocked, min_reps):
     monkeypatch.setattr('workout_generator_pkg.training_history.confirmed_capability_references',
@@ -440,6 +436,8 @@ def test_recorded_loaded_setup_evidence_is_independent_of_proposed_reps(monkeypa
     record.update(equipmentIdSnapshot='vest', equipmentTypeSnapshot='WEIGHTVEST')
     record['setData'].update(actualReps=6, additionalWeight=18,
         bodyWeightPercentageSnapshot=100 if change == 'accounting_changed' else 65)
+    if change == 'unknown_type':
+        record['equipmentTypeSnapshot'] = 'UNKNOWN'
     if change == 'inferred_equipment':
         record.pop('equipmentIdSnapshot')
         record.pop('equipmentTypeSnapshot')
@@ -467,7 +465,7 @@ def test_recorded_loaded_setup_evidence_is_independent_of_proposed_reps(monkeypa
     assert bool(errors) is blocked
     concerns = evidence['exercises'][0]['loadSuitabilityConcerns']
     assert any(concern['code'] == 'recorded_loaded_setup_requires_reassessment' for concern in concerns) is (
-        change not in ('inferred_equipment', 'different_movement', 'newer_unweighted'))
+        change in ('accounting_changed', 'unknown_type'))
     if blocked:
         assert errors[0]['repairStage'] == 'candidate_reassessment'
         concern = errors[0]['concerns'][0]

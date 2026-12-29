@@ -1,6 +1,11 @@
 package com.gabstra.myworkoutassistant.screens
 
 import com.gabstra.myworkoutassistant.composables.ConnectedSensor
+import com.gabstra.myworkoutassistant.composables.CyclingFtpIndicator
+import com.gabstra.myworkoutassistant.composables.workoutTargetAlert
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode
+import com.gabstra.myworkoutassistant.shared.cycling.hasPowerIndicator
+import com.gabstra.myworkoutassistant.shared.cycling.resolvedPowerTarget
 import com.gabstra.myworkoutassistant.shared.datalayer.findExercisePrescription
 import androidx.compose.runtime.produceState
 import com.gabstra.myworkoutassistant.composables.workout.pages.CompletedReview
@@ -250,6 +255,13 @@ fun WorkoutScreen(
     val screenState by viewModel.screenState.collectAsState()
     val workoutState = screenState.workoutState
     val cueExecution = (workoutState as? WorkoutState.Set)?.let { Triple(it.exerciseId, it.set.id, it.startTime) }
+    LaunchedEffect(viewModel) {
+        RunningTrackingService.state.collect { run ->
+            if (run.running && !run.paused && run.setId != null) {
+                viewModel.updateRunningCues(run.setId, run.startedAtRealtime, run.elapsedTimeMillis)
+            }
+        }
+    }
     val timedCueEvent by viewModel.timedCueEvent.collectAsState()
     var displayedTimedCue by remember(cueExecution) { mutableStateOf<com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCueEvent?>(null) }
     LaunchedEffect(timedCueEvent?.id) {
@@ -305,6 +317,25 @@ fun WorkoutScreen(
     }
     val cyclingActive = selectedWorkout.cyclingPowerEnabled && sessionPhase != WorkoutSessionPhase.COMPLETED
     val hasCyclingTarget = cyclingDevice != null || cyclingName != null
+    val powerSet = workoutState as? WorkoutState.Set
+    val currentExercise = powerSet?.let { viewModel.exercisesById[it.exerciseId] }
+    val supportsPower = currentExercise?.hasPowerIndicator(cyclingActive, hasCyclingTarget) == true
+    val ftpWatts by produceState<Int?>(null, selectedWorkout.id, cyclingActive, hasCyclingTarget) {
+        value = if (cyclingActive && hasCyclingTarget) viewModel.effectiveCyclingFtpWatts() else null
+    }
+    val powerTarget = currentExercise?.resolvedPowerTarget(ftpWatts)
+    var preferPower by remember(currentExercise?.id, supportsPower) { mutableStateOf(supportsPower) }
+    var showPercent by remember(selectedWorkout.id) { mutableStateOf(true) }
+    val showPower = supportsPower && preferPower
+    val displayWatts = if (cyclingReading == null || cyclingStatus != CyclingPowerStatus.STREAMING) null
+        else when (cyclingDisplayMode) {
+            CyclingPowerDisplayMode.INSTANTANEOUS -> cyclingReading?.measurement?.watts
+            CyclingPowerDisplayMode.THREE_SECOND -> cyclingDisplay.threeSecondWatts
+            CyclingPowerDisplayMode.EXERCISE_AVERAGE -> powerSet?.let { cyclingDisplay.exerciseAverages[it.exerciseId] }
+        }
+    val targetAlert = key(powerSet?.set?.id, cyclingDisplayMode) {
+        workoutTargetAlert(hrStatus, showPower, displayWatts, powerTarget)
+    }
     var showCyclingPicker by remember(selectedWorkout.id, cyclingActive, hasCyclingTarget) {
         mutableStateOf(cyclingActive && !hasCyclingTarget)
     }
@@ -451,6 +482,8 @@ fun WorkoutScreen(
             restingHeartRate = restingHeartRate,
             lowerBoundMaxHRPercent = lowerBoundMaxHRPercent,
             upperBoundMaxHRPercent = upperBoundMaxHRPercent,
+            visible = !showPower,
+            onCycleToPower = if (supportsPower) ({ preferPower = true }) else null,
             onHrStatusChange = { status -> hrStatus = status }
         )
     }
@@ -864,7 +897,7 @@ fun WorkoutScreen(
                                 if (!showSetScreenTutorial) {
                                     key(workoutState.exerciseId) {
                                         ExerciseScreen(
-                                            hrBadgeHeight = if (hrStatus == null) 0.dp else hrBadgeHeight,
+                                            hrBadgeHeight = if (targetAlert.status == null) 0.dp else hrBadgeHeight,
                                             previousSession = previousSession,
                                             viewModel = viewModel,
                                             hapticsViewModel = hapticsViewModel,
@@ -875,28 +908,37 @@ fun WorkoutScreen(
                                                     lowerBoundMaxHRPercent = workoutState.lowerBoundMaxHRPercent,
                                                     upperBoundMaxHRPercent = workoutState.upperBoundMaxHRPercent
                                                 )
+                                                if (showPower) CyclingFtpIndicator(
+                                                    modifier = modifier,
+                                                    watts = displayWatts,
+                                                    ftpWatts = ftpWatts,
+                                                    target = powerTarget,
+                                                    showPercent = showPercent,
+                                                    onToggleUnits = {
+                                                        showPercent = !showPercent
+                                                        hapticsViewModel.doGentleVibration()
+                                                    },
+                                                    onShowHeartRate = {
+                                                        preferPower = false
+                                                        hapticsViewModel.doGentleVibration()
+                                                    },
+                                                )
                                             },
                                             navController = navController,
                                             onBeforeGoHome = onBeforeGoHome,
                                             timedCue = displayedTimedCue?.text,
                                             powerPage = if (cyclingActive) ({
                                                 val power = cyclingReading
-                                                val target = viewModel.exercisesById[workoutState.exerciseId]?.cyclingPowerTarget
-                                                val displayWatts = when (cyclingDisplayMode) {
-                                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.INSTANTANEOUS -> power?.measurement?.watts
-                                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.THREE_SECOND -> cyclingDisplay.threeSecondWatts
-                                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.EXERCISE_AVERAGE -> cyclingDisplay.exerciseAverages[workoutState.exerciseId]
-                                                }
                                                 WorkoutCyclingPowerPage(
                                                     watts = if (power == null) null else displayWatts,
                                                     hasReading = power != null,
                                                     displayLabel = stringResource(when (cyclingDisplayMode) {
-                                                        com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.THREE_SECOND -> R.string.wear_power_display_three_second
-                                                        com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.INSTANTANEOUS -> R.string.wear_power_display_instant
-                                                        com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.EXERCISE_AVERAGE -> R.string.wear_power_display_exercise
+                                                        CyclingPowerDisplayMode.THREE_SECOND -> R.string.wear_power_display_three_second
+                                                        CyclingPowerDisplayMode.INSTANTANEOUS -> R.string.wear_power_display_instant
+                                                        CyclingPowerDisplayMode.EXERCISE_AVERAGE -> R.string.wear_power_display_exercise
                                                     }),
                                                     onChangeDisplayMode = {
-                                                        val modes = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.entries
+                                                        val modes = CyclingPowerDisplayMode.entries
                                                         cyclingDisplayMode = modes[(cyclingDisplayMode.ordinal + 1) % modes.size]
                                                         hapticsViewModel.doGentleVibration()
                                                     },
@@ -908,7 +950,7 @@ fun WorkoutScreen(
                                                         CyclingPowerStatus.SUBSCRIBED,
                                                         CyclingPowerStatus.STREAMING,
                                                     ),
-                                                    targetText = target?.let { stringResource(R.string.wear_power_target_range, it.minimumWatts, it.maximumWatts) },
+                                                    targetText = powerTarget?.let { stringResource(R.string.wear_power_target_range, it.minimumWatts, it.maximumWatts) },
                                                     retryEnabled = power == null,
                                                     onRetry = {
                                                         val device = cyclingDevice
@@ -1008,7 +1050,8 @@ fun WorkoutScreen(
 
             // HR target indicators (non-blocking)
             HrStatusBadge(
-                hrStatus = hrStatus,
+                hrStatus = targetAlert.status,
+                messageOverride = targetAlert.message,
                 modifier = Modifier.onSizeChanged { hrBadgeHeight = with(badgeDensity) { it.height.toDp() } },
             )
 

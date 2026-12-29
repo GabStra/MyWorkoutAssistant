@@ -35,7 +35,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -85,13 +84,13 @@ import com.gabstra.myworkoutassistant.shared.running.RunningPrescription
 import com.gabstra.myworkoutassistant.shared.running.RunningResult
 import com.gabstra.myworkoutassistant.shared.running.RunningRoutePoint
 import com.gabstra.myworkoutassistant.shared.running.RunningTargetType
+import com.gabstra.myworkoutassistant.shared.running.formatRunningPace
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
 import com.gabstra.myworkoutassistant.shared.setdata.RunningSetData
 import com.gabstra.myworkoutassistant.shared.sets.RunningSet
 import com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
-import kotlinx.coroutines.delay
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -111,15 +110,15 @@ internal fun RunningSetScreen(
     val context = LocalContext.current
     val liveTracker by RunningTrackingService.state.collectAsState()
     val runningControlsDialogOpen by viewModel.isRunningControlsDialogOpen.collectAsState()
-    val tracker = previewState?.tracker ?: liveTracker
+    val tracker = previewState?.tracker
+        ?: liveTracker.takeIf { it.setId == null || it.setId == state.set.id }
+        ?: RunningTrackingState()
     val trackingErrorMessage = tracker.error?.let { stringResource(it.messageResId) }
     val showRunningControlsDialog = previewState?.showControlsDialog ?: runningControlsDialogOpen
     val isInspectionMode = LocalInspectionMode.current
     val distanceUnit = if (isInspectionMode) DistanceUnit.KILOMETERS else viewModel.workoutStore.distanceUnit
     val distanceUnitLabel = distanceUnit.abbreviation()
-    var elapsedMillis by remember(state.set.id, previewState) {
-        mutableLongStateOf(previewState?.elapsedMillis ?: tracker.elapsedTimeMillis)
-    }
+    val elapsedMillis = previewState?.elapsedMillis ?: tracker.elapsedTimeMillis
     var completed by remember(state.set.id, previewState) { mutableStateOf(previewState?.completed ?: false) }
     var correctionMeters by remember(state.set.id, previewState) {
         mutableDoubleStateOf(previewState?.correctionMeters ?: tracker.distanceMeters ?: 0.0)
@@ -152,15 +151,7 @@ internal fun RunningSetScreen(
             Manifest.permission.ACCESS_FINE_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
         RunningTrackingService.reset()
-        RunningTrackingService.start(context, isOutdoor, useGps = hasLocation && isOutdoor)
-    }
-
-    LaunchedEffect(tracker.running, tracker.paused) {
-        if (previewState != null) return@LaunchedEffect
-        while (tracker.running && !tracker.paused) {
-            delay(1000)
-            elapsedMillis = tracker.elapsedTimeMillis.coerceAtLeast(elapsedMillis) + 1000
-        }
+        RunningTrackingService.start(context, isOutdoor, useGps = hasLocation && isOutdoor, setId = state.set.id)
     }
 
     val currentDistanceMeters = distanceForDisplay(tracker, isOutdoor)
@@ -193,7 +184,7 @@ internal fun RunningSetScreen(
         if (requested.isEmpty()) {
             viewModel.closeRunningControlsDialog()
             RunningTrackingService.reset()
-            RunningTrackingService.start(context, isOutdoor, useGps = isOutdoor && locationGranted)
+            RunningTrackingService.start(context, isOutdoor, useGps = isOutdoor && locationGranted, setId = state.set.id)
         } else {
             permissionsToRequest = requested
             showPermissionRationale = true
@@ -201,7 +192,6 @@ internal fun RunningSetScreen(
     }
 
     fun finishRun() {
-        elapsedMillis = tracker.elapsedTimeMillis.coerceAtLeast(elapsedMillis)
         val measuredDistance = distanceForDisplay(tracker, isOutdoor)
         correctionMeters = measuredDistance
         initialCorrectionMeters = measuredDistance
@@ -270,6 +260,8 @@ internal fun RunningSetScreen(
             } else {
                 stringResource(R.string.run_treadmill)
             }
+            val paceValue = prescription.targetPaceSecondsPerKilometer?.let { formatRunningPace(it, distanceUnit) }
+            val paceTarget = paceValue?.let { stringResource(R.string.run_target_pace, it, distanceUnitLabel) }
             val hasSavedRoute = tracker.route.isNotEmpty()
             val gpsUnavailable = isOutdoor && (!locationGranted || !tracker.locationAvailable)
             val gpsStatus = when {
@@ -322,11 +314,17 @@ internal fun RunningSetScreen(
                     Arrangement.spacedBy(itemSpacing, Alignment.CenterVertically)
                 },
             ) {
-                if (!completed && !tracker.running) exerciseTitleComposable()
+                if (!completed && !tracker.running) {
+                    exerciseTitleComposable()
+                    if (paceTarget != null && elapsedMillis == 0L) {
+                        val (label, value) = goalLabelAndValue(prescription, distanceUnit)
+                        CompactGoalInline(label, value, goalReached = false)
+                    }
+                }
                 if (gpsStatusInline) {
                     Row(
                         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
-                            contentDescription = gpsStatusDescription.orEmpty()
+                            contentDescription = listOfNotNull(gpsStatusDescription, paceTarget).joinToString(". ")
                         },
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
@@ -338,12 +336,21 @@ internal fun RunningSetScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            text = gpsStatus.orEmpty(),
+                            text = if (paceValue == null) gpsStatus.orEmpty()
+                                else "${gpsStatus.orEmpty()} · $paceValue/$distanceUnitLabel",
                             modifier = Modifier.padding(start = 4.dp),
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                         )
                     }
+                } else if (paceTarget != null && !completed) {
+                    // Reuse the header height so the live goal stays above the round display mask.
+                    Text(
+                        text = paceTarget,
+                        style = MaterialTheme.typography.bodyExtraSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
                 } else if (!compactRoundScreen || !tracker.running || !reserveCueSpace) {
                     Text(
                         text = environmentLabel,
@@ -448,7 +455,8 @@ internal fun RunningSetScreen(
                         Box(Modifier.weight(1f,false), contentAlignment = Alignment.Center) {
                             SetValueSection(label = stringResource(R.string.run_label_avg_pace, distanceUnitLabel), headerStyle = MaterialTheme.typography.bodyExtraSmall) {
                                 TightNumericText(
-                                    text = formatAveragePaceValue(elapsedMillis, currentDistanceMeters, distanceUnit),
+                                    text = if (gpsStatus != null && paceTarget != null) "—:—"
+                                        else formatAveragePaceValue(elapsedMillis, currentDistanceMeters, distanceUnit),
                                     style = MaterialTheme.typography.numeralMicro,
                                 )
                             }
@@ -925,7 +933,7 @@ internal data class RunningSetScreenPreviewState(
     val targetAlerted: Boolean = false,
 )
 
-private data class RunningSetPreviewFixture(
+internal data class RunningSetPreviewFixture(
     val viewModel: AppViewModel,
     val state: WorkoutState.Set,
     val prescription: RunningPrescription,
@@ -1109,10 +1117,11 @@ private class RunningSetScreenPreviewProvider : PreviewParameterProvider<Running
     )
 }
 
-private fun buildRunningSetPreviewFixture(
+internal fun buildRunningSetPreviewFixture(
     environment: RunningEnvironment,
     targetType: RunningTargetType,
     targetValue: Double,
+    targetPaceSecondsPerKilometer: Double? = null,
 ): RunningSetPreviewFixture {
     val exerciseId = UUID.fromString("51000000-0000-0000-0000-000000000001")
     val set = RunningSet(
@@ -1132,7 +1141,7 @@ private fun buildRunningSetPreviewFixture(
         isWarmupSet = false,
         equipmentId = null,
     )
-    val prescription = RunningPrescription(environment, targetType, targetValue)
+    val prescription = RunningPrescription(environment, targetType, targetValue, targetPaceSecondsPerKilometer)
     val viewModel = AppViewModel()
     viewModel.exercisesById = mapOf(
         exerciseId to Exercise(
@@ -1185,7 +1194,7 @@ private fun RunningSetScreenStatesPreview(
 }
 
 @Composable
-private fun RunningSetScreenPreview(
+internal fun RunningSetScreenPreview(
     fixture: RunningSetPreviewFixture,
     screenState: RunningSetScreenPreviewState,
 ) {

@@ -9,6 +9,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from .exercise_naming import movement_variant
+from .interval_targets import heart_rate_target, running_target, timed_cues
 from .exercise_contracts import execution_set_mode, execution_semantics_problem, rep_counting_mode
 from .muscle_roles import project_training_muscles
 from .prescribed_recurrence import recurring_prescription_issues
@@ -618,6 +619,22 @@ def _collect_contract_issues_plan_index(
         if "setTextOverrides" in ex:
             issues.extend(_validate_set_text_overrides(ex["setTextOverrides"], ex_name, ex.get("numWorkSets")))
         ex_type = ex.get("exerciseType")
+        try:
+            timed_cues(ex)
+        except ValueError as error:
+            issues.append(ContractIssue("invalid_timed_cues", f"Exercise '{ex_name}': {error}"))
+        try:
+            heart_rate_target(ex)
+        except ValueError as error:
+            issues.append(ContractIssue("invalid_heart_rate_target", f"Exercise '{ex_name}': {error}"))
+        if ex_type == "RUNNING":
+            try:
+                if not running_target(ex):
+                    issues.append(ContractIssue("missing_running_target", f"Exercise '{ex_name}' requires a distance or duration."))
+            except ValueError as error:
+                issues.append(ContractIssue("invalid_running_target", f"Exercise '{ex_name}': {error}"))
+        elif ex.get('targetPaceSecondsPerKilometer') is not None or ex.get('runningPrescription') is not None:
+            issues.append(ContractIssue("invalid_running_target", f"Exercise '{ex_name}' is not a run."))
         if not ex_id:
             issues.append(ContractIssue("missing_exercise_id", f"Exercise '{ex_name}' is missing id."))
         elif not _is_canonical_plan_placeholder(ex_id, "exercise"):
@@ -1188,6 +1205,17 @@ def _collect_contract_issues_for_exercise(plan_ex: Dict[str, Any], actual: Dict[
             )
         )
 
+    try:
+        if heart_rate_target(plan_ex) != heart_rate_target(actual):
+            issues.append(ContractIssue("heart_rate_target_mismatch",
+                f"Exercise '{ex_id}' must preserve the approved heart-rate reserve range."))
+    except ValueError as error:
+        issues.append(ContractIssue("invalid_heart_rate_target", str(error)))
+
+    if plan_type == "RUNNING" and actual.get("runningPrescription") != running_target(plan_ex):
+        issues.append(ContractIssue("running_prescription_mismatch",
+                                    f"Exercise '{ex_id}' must preserve the approved running goal and pace."))
+
     progression_mode = actual.get("progressionMode")
     if progression_mode not in ("OFF", "AUTO_REGULATION", "DOUBLE_PROGRESSION"):
         issues.append(
@@ -1321,7 +1349,7 @@ def _collect_contract_issues_for_exercise(plan_ex: Dict[str, Any], actual: Dict[
             )
 
     plan_equipment_id = plan_ex.get("equipmentId")
-    for field in ("nameOverride", "notes", "generateWarmUpSets", "progressionMode", "requiresLoadCalibration", "shortCue"):
+    for field in ("nameOverride", "notes", "generateWarmUpSets", "progressionMode", "requiresLoadCalibration", "shortCue", "timedCues"):
         if field in plan_ex and actual.get(field) != plan_ex[field]:
             issues.append(ContractIssue(
                 "exercise_guidance_mismatch",

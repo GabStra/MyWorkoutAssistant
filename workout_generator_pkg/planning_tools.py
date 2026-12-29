@@ -9,8 +9,13 @@ import re
 
 from jsonschema import validate, ValidationError, Draft7Validator
 
+from .interval_targets import HR_FIELDS, heart_rate_target, pace_label, positive_running_value
+from .training_rotation import TRAINING_ROTATION_SCHEMA, TrainingExposure
+from .concurrent_schedule import CONCURRENT_SCHEDULE_SCHEMA
+from .weekly_progression import (ADAPTIVE_BASE_SCHEMA, WEEKLY_PROGRESSION_SCHEMA, apply_week,
+                                 validate_adaptive_base, validate_weeks)
 from .exercise_naming import prescription_fields
-from .constants import EXACT_GENERATION_CONFIRMATION, JSON_SCHEMA
+from .constants import EXACT_GENERATION_CONFIRMATION, JSON_SCHEMA, TIMED_CUES_SCHEMA
 from .generation_audit import MUSCLES, ASSUMPTIONS, audit_workout_package, plan_audit_package, add_audit_issue, available_muscle_targets
 from .plan_contract import (LIBRARY_DEFINITION_OWNED_FIELDS, library_exercise_fields, validate_plan_index_contract,
     hydrate_plan_index_from_exercise_library, ContractValidationError, _exercise_requires_unilateral_rest)
@@ -34,8 +39,8 @@ from .repair_capabilities import (has_unresolved_capabilities,
     repair_group_dimensions)
 
 REQUIREMENTS_CONFIRMATION = "CONFIRM REQUIREMENTS"
-AUDIT_VERSION = 45
-REQUIREMENTS_VERSION = 10
+AUDIT_VERSION = 48
+REQUIREMENTS_VERSION = 12
 # Bound model-written cues; deterministic guidance is not squeezed into this allowance.
 _NOTES_SCHEMA = {'type': 'string', 'maxLength': 500}
 # Code-owned fallback for newly selected unilateral recipes with no explicit source prescription.
@@ -74,7 +79,7 @@ def effort_acceptance_guidance(effort_acceptance, working_set_rir=None):
 
 def exercise_coaching_notes(item, definition, working_set_rir=None):
     """Render only effort and counting cues not conveyed by the app's set fields."""
-    effort = effort_acceptance_guidance(item.get('effortAcceptance'), working_set_rir)
+    effort = effort_acceptance_guidance(item.get('effortAcceptance'), rep_effort_target(item, working_set_rir))
     parts = [effort] if effort else []
     if item.get('intraSetRestInSeconds') is not None:
         parts.append('Log both sides as one set.')
@@ -425,6 +430,9 @@ for _muscle_bounds in _WEEKLY_BOUNDS['properties'].values():
         maximumIndirect={'type': 'number', 'minimum': 0, 'maximum': 100, 'multipleOf': 0.5})
 _TARGETS = {"type": "object", "properties": {
     "weeklyEffectiveSets": _WEEKLY_BOUNDS, "perSessionEffectiveSets": _BOUNDS,
+    "maximumSessionSeconds": {"type": "integer", "minimum": 1,
+        "description": "Explicit session ceiling in seconds, including preparation, work, recovery and setup. Omit for a soft time preference."},
+    "trainingRotation": TRAINING_ROTATION_SCHEMA,
 }, "required": ["weeklyEffectiveSets", "perSessionEffectiveSets"], "additionalProperties": False}
 _FAMILY_SET_BOUNDS = {'type': 'array', 'items': {'type': 'object', 'properties': {
     'exerciseFamilyId': {'type': 'string', 'minLength': 1},
@@ -535,6 +543,9 @@ _REQUIREMENTS = {"type": "object", "properties": {
         "exceptNameTerms": {"type": "array", "maxItems": 30, "items": {"type": "string", "minLength": 1}},
     }, "required": ["excludeNameTerms", "exceptNameTerms"], "additionalProperties": False},
     "auditTargets": _TARGETS,
+    "weeklyProgression": WEEKLY_PROGRESSION_SCHEMA,
+    "adaptiveBase": ADAPTIVE_BASE_SCHEMA,
+    "concurrentSchedule": CONCURRENT_SCHEDULE_SCHEMA,
     "sessionsPerWeek": {"type": ["integer", "null"], "minimum": 1, "maximum": 21},
     "trainingDays": {"type": "array", "minItems": 1, "maxItems": 7, "uniqueItems": True,
         "items": {"type": "integer", "minimum": 0, "maximum": 6},
@@ -552,7 +563,7 @@ _REQUIREMENTS = {"type": "object", "properties": {
 SET_WORKOUT_REQUIREMENTS_TOOL = {"type": "function", "function": {
     "name": "set_workout_requirements",
     "description": "Extract structured requirements from the original instructions. After the first source-checked candidate, submit only typed field updates; Python binds the current base and omitted fields stay unchanged. Use null to clear a non-nullable optional field, or the field's normal null value when its schema allows null. Replace arrays explicitly, using [] to clear them. Original instructions remain the source of qualitative intent. Python checks the complete merged result and shows it for confirmation. Never lower targets to resolve conflicts or promote general training advice to a binding rule. For ambiguity, ask and wait.",
-    "parameters": {**_REQUIREMENTS, "required": [], "properties": {key: value for key, value in _REQUIREMENTS['properties'].items() if key != 'notes'}},
+    "parameters": {**_REQUIREMENTS, "required": [], "properties": {key: value for key, value in _REQUIREMENTS['properties'].items() if key not in ('notes', 'adaptiveBase')}},
 }}
 SET_WORKOUT_REQUIREMENTS_TOOL['function']['description'] += ' ' + REQUIREMENT_INTAKE_POLICY
 SET_WORKOUT_REQUIREMENTS_TOOL['function']['parameters']['properties']['auditTargets'] = {
@@ -863,6 +874,10 @@ def _partial_requirement_schema(schema):
     """Allow sparse typed objects; arrays still replace as a whole."""
     result = copy.deepcopy(schema)
     schema_type = result.get('type')
+    # Nullable patch fields use null to clear a selection. JSON Schema also
+    # checks enum separately from type, even when the latter accepts null.
+    if schema_type and 'enum' in result and None not in result['enum']:
+        result['enum'].append(None)
     if schema_type == 'object' or (isinstance(schema_type, list) and 'object' in schema_type):
         result['type'] = ['object', 'null'] if not isinstance(schema_type, list) or 'null' not in schema_type else schema_type
         result.pop('required', None)
@@ -882,7 +897,13 @@ def _partial_requirement_schema(schema):
 def _merge_requirement_updates(base, updates, schema):
     merged = copy.deepcopy(base)
     for key, value in updates.items():
-        field_schema = schema['properties'][key]
+        field_schema = schema.get('properties', {}).get(key, schema.get('additionalProperties'))
+        if not isinstance(field_schema, dict):
+            raise ValueError(f'Unknown requirement update field: {key}')
+        if (key == 'preferredMaximum' and value is None and key not in base
+                and updates.get('preferredMinimum') is None and 'preferredMinimum' not in base):
+            # An open upper bound only has meaning alongside a preferred minimum.
+            continue
         if value is None and 'null' not in (field_schema.get('type') if isinstance(field_schema.get('type'), list)
                                             else [field_schema.get('type')]):
             merged.pop(key, None)
@@ -890,6 +911,11 @@ def _merge_requirement_updates(base, updates, schema):
                 or 'object' in (field_schema.get('type') if isinstance(field_schema.get('type'), list)
                                 else [field_schema.get('type')])):
             existing = merged.get(key)
+            # Strict providers can fill an unselected muscle with an all-null
+            # bounds object. Clearing absent fields must not create a target.
+            if (key not in merged and 'minimum' in field_schema.get('required', [])
+                    and value and all(item is None for item in value.values())):
+                continue
             merged[key] = _merge_requirement_updates(existing if isinstance(existing, dict) else {}, value, field_schema)
         else:
             merged[key] = copy.deepcopy(value)
@@ -958,7 +984,7 @@ def _requirement_update_tool(equipment, base, messages=None):
     from .planning_decisions import record_planning_decisions_tool
     properties = {key: _partial_requirement_schema(value)
                   for key, value in _REQUIREMENTS['properties'].items()
-                  if key not in ('requirementAccounting', 'notes')}
+                  if key not in ('requirementAccounting', 'notes', 'adaptiveBase')}
     properties['relaxationPermissions'] = _partial_requirement_schema(
         _live_relaxation_permissions_schema(equipment, base.get('requirements')))
     supported = available_muscle_targets(equipment)
@@ -966,7 +992,7 @@ def _requirement_update_tool(equipment, base, messages=None):
     properties['requiredCoverage'] = _coverage_role_schema(supported)
     properties['executionRules'] = _partial_requirement_schema(_execution_rules_schema(supported, equipment))
     properties['familySetBounds'] = _family_set_bounds_schema(equipment)
-    properties['generalWarmupDefinitionId'] = _general_warmup_selection_schema(equipment)
+    properties['generalWarmupDefinitionId'] = _partial_requirement_schema(_general_warmup_selection_schema(equipment))
     for field in ('weeklyEffectiveSets', 'perSessionEffectiveSets'):
         properties['auditTargets']['properties'][field]['properties'] = {
             key: value for key, value in properties['auditTargets']['properties'][field]['properties'].items()
@@ -1018,6 +1044,20 @@ def workout_requirements_tool(equipment, messages=None, *, accounting_only=None)
 
 
 def _structured_requirements_tool(tool, messages, base=None):
+    # A clarification can reopen intake after structured fields have already been bound.
+    # Do not ask the provider to reconstruct immutable block policy during an update.
+    from .block_policy import current
+    block = current.get() or {}
+    if block:
+        fields = tool['function']['parameters']['properties']
+        if base:
+            fields = fields['updates']['properties']
+        for key in ('weeklyProgression', 'concurrentSchedule'):
+            if block.get(key) or (key == 'weeklyProgression' and block.get('weeklyProgressionPaused')):
+                fields.pop(key, None)
+        targets = fields.get('auditTargets', {}).get('properties', {})
+        for key in block.get('auditTargets', {}):
+            targets.pop(key, None)
     try:
         authority = _structured_requirement_source(requirement_sources(messages))
     except PlanningInputError:
@@ -1076,6 +1116,7 @@ _EFFORT_ACCEPTANCE_SCHEMA = {'type': 'object', 'properties': {
 # Entry labels come from code. A movement difference is another library definition_id, never a name.
 _SESSION_ROLE_LABELS = {"warm_up": "Warm-up", "main_set": "Main Set", "cool_down": "Cool-down"}
 _EXERCISE = {"type": "object", "properties": {
+    "timedCues": copy.deepcopy(TIMED_CUES_SCHEMA),
     "sessionRole": {"type": "string", "enum": list(_SESSION_ROLE_LABELS),
         "description": "Optional role this occurrence plays in the session; changes its label only, never the movement."},
     "shortCue": {"type": ["string", "null"], "description": "Optional glanceable exercise cue. Aim for 26 characters including spaces where practical; this is guidance, not a hard limit. Preserve explicit user wording and safety information."},
@@ -1094,12 +1135,17 @@ _EXERCISE = {"type": "object", "properties": {
     "minReps": {"type": ["integer", "null"], "minimum": 1, "maximum": 100},
     "maxReps": {"type": ["integer", "null"], "minimum": 1, "maximum": 100},
     "durationSeconds": {"type": ["integer", "null"], "minimum": 1},
+    **{field: {"type": ["number", "null"], "minimum": 0, "maximum": 100,
+        "description": "Optional intensity guidance for RUNNING, COUNTUP or COUNTDOWN. Supply both bounds in percent heart-rate reserve (HRR), never bpm or percent of HRmax. Leave both null unless prescribed."}
+        for field in HR_FIELDS},
+    "targetPaceSecondsPerKilometer": {"type": ["number", "null"], "exclusiveMinimum": 0,
+        "description": "Optional RUNNING pace in seconds per kilometer (5:30/km = 330). Pair with exactly one time or distance target. Leave null for unpaced runs or other movements. Never infer a fixed pace from easy effort. Pace does not bound finish time."},
     "targetDistanceMeters": {"type": ["number", "null"], "exclusiveMinimum": 0,
-        "description": "Distance goal in meters for EVERY work set of this exercise - use instead of reps for weighted distance efforts (sled push 15 m, farmer carry 100 m). The exercise becomes a weighted-effort block: every work set counts up to the distance carrying targetWeight. Rep-based exercises leave it null."},
+        "description": "Meters per running, timed or weighted-distance interval. For RUNNING use either durationSeconds or distance. For a timed goal include durationSeconds. Leave reps null."},
     "targetWeight": {"type": ["number", "null"], "minimum": 0,
         "description": "Load in kg carried during a weighted-effort exercise ( sled push 150, farmer carry 24 per hand). Set it together with targetDistanceMeters; rep-based exercises leave it null."},
     "targetCalories": {"type": ["number", "null"], "exclusiveMinimum": 0,
-        "description": "Calorie goal for EVERY work set of this exercise - use instead of reps. Rep-based exercises leave it null."},
+        "description": "Calorie goal per timer interval. COUNTUP may be open, COUNTDOWN needs durationSeconds. Do not combine with distance or reps."},
     "restBetweenSetsSeconds": {"type": "integer", "minimum": 0, "maximum": 1800, "description": "Straight sets only. Must be 0 for superset members; their rests use restAfterSupersetExerciseSeconds."},
     "restAfterExerciseSeconds": {"type": "integer", "minimum": 0, "maximum": 1800, "description": "Transition after the complete exercise/block, not between superset rounds. Must be 0 on non-final superset members."},
     "superset": {"type": ["string", "null"], "minLength": 1},
@@ -3363,6 +3409,14 @@ def latest_draft_submission(messages, equipment=None):
     return latest or (None, None)
 
 
+def rep_effort_target(item, working_set_rir):
+    """Timed aerobic work can prescribe effort through explicit technical criteria."""
+    if (item.get('durationSeconds') and not item.get('minReps') and not item.get('maxReps')
+            and (item.get('effortAcceptance') or {}).get('kind') == 'technical_criteria'):
+        return None
+    return working_set_rir
+
+
 def _bind_effort_acceptance(draft, working_set_rir=None):
     errors = []
     for workout_index, workout in enumerate(draft.get('workouts', [])):
@@ -3382,7 +3436,7 @@ def _bind_effort_acceptance(draft, working_set_rir=None):
                 errors.append({'code': 'invalid_effort_acceptance', 'path': path, 'message': error.message,
                     'repair': 'Use the typed effortAcceptance schema: a bounded RIR range or concrete technical acceptance/termination cues.'})
                 continue
-            if working_set_rir and isinstance(supplied, dict):
+            if isinstance(supplied, dict) and rep_effort_target(exercise, working_set_rir):
                 supplied = copy.deepcopy(supplied)
                 bounds = (supplied.get('minimumRIR'), supplied.get('maximumRIR'))
                 expected = (working_set_rir['minimum'], working_set_rir['maximum'])
@@ -3601,9 +3655,49 @@ def standalone_structured_policy(sources):
     return True
 
 
-def render_requirements(requirements, restriction_policy=None, confirmation=False, intake=None):
+def render_requirements(requirements, restriction_policy=None, confirmation=False, intake=None, *, calendar=None):
     lines = ["## Program requirements", "", "### Schedule", "",
              f"- Sessions per week: **{requirements['sessionsPerWeek'] or 'unspecified'}**"]
+    targets = requirements['auditTargets']
+    if limit := targets.get('maximumSessionSeconds'):
+        lines.append(f'- Maximum estimated session time **{limit // 60}m {limit % 60:02d}s**, including preparation, work, rest and setup.')
+    if targets.get('trainingRotation'):
+        lines.extend(['', '### Training rotation', ''])
+        for row in targets['trainingRotation']:
+            def bounds(unit):
+                low, high = row.get('minimum' + unit), row.get('maximum' + unit)
+                return f'{low}–{high}' if low and high else f'≥{low}' if low else f'≤{high}'
+            unit = TrainingExposure.model_validate(row).unit
+            unit_label = {'DistanceMeters': 'm', 'Calories': 'cal'}.get(unit, unit.lower())
+            lines.append(f"- **{row['session']}** · {row['movement']} · {row['quality']} · "
+                         f"{bounds('Sets')} sets × {bounds(unit)} {unit_label} · {', '.join(row['exerciseReferences'])}")
+    if requirements.get('concurrentSchedule'):
+        from .schedule_binding import calendar_receipt, render_schedule
+        lines.extend(render_schedule(requirements['concurrentSchedule'], calendar or calendar_receipt(requirements)))
+    if requirements.get('adaptiveBase'):
+        lines.extend(['', '### Adaptive starting targets', ''])
+        units = {'numWorkSets': 'working sets', 'durationSeconds': 's per interval',
+                 'targetDistanceMeters': 'm per interval', 'targetCalories': 'cal per interval'}
+        for row in requirements['adaptiveBase']:
+            field = next(key for key in units if row.get(key) is not None)
+            lines.append(f"- {row['session']} · {row['exerciseReference']} · {row[field]} {units[field]}")
+    if requirements.get('weeklyProgression'):
+        lines.extend(['', '### Weekly progression', '',
+            'Import the block once. Each session advances independently after completion. '
+            'Each week starts from the base prescription. The app manages eligible working loads across weeks.'])
+        for index, week in enumerate(validate_weeks(requirements['weeklyProgression']), 1):
+            lines.append(f'- **{index}. {week.label}**' + ('' if week.changes else ' · base prescription'))
+            for change in week.changes:
+                fields = change.model_dump(exclude_none=True, exclude={'session', 'exerciseReference'})
+                units = {'targetDistanceMeters': 'm per interval', 'targetCalories': 'cal per interval',
+                         'durationSeconds': 's per interval', 'restBetweenSetsSeconds': 's recovery'}
+                dose = ', '.join(pace_label(value) if key == 'targetPaceSecondsPerKilometer'
+                                 else f'{value} {units[key]}' if key in units else f'{key} = {value}'
+                                 for key, value in fields.items() if key not in HR_FIELDS)
+                if HR_FIELDS[0] in fields:
+                    target = f"{fields[HR_FIELDS[0]]:g}–{fields[HR_FIELDS[1]]:g}% HRR"
+                    dose = ', '.join(filter(None, (dose, target)))
+                lines.append(f'  - {change.session} · {change.exerciseReference} · {dose}')
     if 'generalWarmupSeconds' in requirements:
         lines.append(f"- General warm-up: **{requirements['generalWarmupSeconds'] / 60:g} minutes** at the start of every session, then begin the first exercise with **0 seconds prescribed rest**.")
     if 'generalWarmupDefinitionId' in requirements:
@@ -3905,7 +3999,7 @@ def set_workout_requirements(arguments, messages, equipment=None, client=None, p
     elif not accounting_refresh:
         from .block_policy import current, efficient
         intake_defaults = _normalize_requirement_omissions(arguments)
-        if (not authority and 'preferenceResolution' not in arguments
+        if ((not authority or (current.get() or {}).get('auditTargets')) and 'preferenceResolution' not in arguments
                 and (efficient() or (current.get() or {}).get('external_sessions'))):
             # Offer comparisons only under a policy the user sees and approves.
             arguments['preferenceResolution'] = 'explicit_tradeoffs'
@@ -3930,10 +4024,49 @@ def set_workout_requirements(arguments, messages, equipment=None, client=None, p
         if isinstance(arguments.get('executionRules'), list):
             intake_defaults.extend({'path': f'/executionRules/{index}', 'value': copy.deepcopy(rule)}
                 for index, rule in enumerate(arguments['executionRules']) if index >= previous_rules)
+    from .block_policy import current
+    for key, value in ((current.get() or {}).get('auditTargets') or {}).items():
+        targets = arguments.get('auditTargets')
+        if isinstance(targets, dict):
+            if targets.setdefault(key, copy.deepcopy(value)) != value:
+                raise PlanningInputError('block_target_mismatch', f'{key} differs from the active block.',
+                    '/auditTargets/' + key, 'Keep the approved target or revise the rolling plan.')
+    calendar = (current.get() or {}).get('concurrentSchedule')
+    if calendar and arguments.setdefault('concurrentSchedule', copy.deepcopy(calendar)) != calendar:
+        raise PlanningInputError('block_schedule_mismatch', 'Calendar differs from the active block.',
+            '/concurrentSchedule', 'Keep the approved schedule or revise the rolling plan.')
+    adaptive = (current.get() or {}).get('adaptiveBase')
+    if adaptive and arguments.setdefault('adaptiveBase', copy.deepcopy(adaptive)) != adaptive:
+        raise PlanningInputError('block_adaptation_mismatch', 'Adaptive targets differ from the active block.',
+            '/adaptiveBase', 'Use the accepted proposal or revise the adaptive policy.')
+    if 'adaptiveBase' in arguments and not (adaptive or (authority or {}).get('requirements', {}).get('adaptiveBase')):
+        raise PlanningInputError('unapproved_adaptation', 'Adaptive targets require a structured source.',
+            '/adaptiveBase', 'Use the reviewed rolling plan.')
+    scheduled = (current.get() or {}).get('weeklyProgression')
+    if (current.get() or {}).get('weeklyProgressionPaused') and arguments.get('weeklyProgression'):
+        raise PlanningInputError('block_progression_paused', 'Weekly progression is paused in the current block.',
+            '/weeklyProgression', 'Use the approved maintenance or recovery week.')
+    if scheduled and arguments.setdefault('weeklyProgression', copy.deepcopy(scheduled)) != scheduled:
+        raise PlanningInputError('block_progression_mismatch', 'Weekly prescriptions differ from the active block.',
+            '/weeklyProgression', 'Keep the approved schedule or revise the rolling plan.')
     _canonicalize_required_coverage(arguments, supported)
     if not scoped_update and 'relaxationPermissions' not in arguments and 'requirementAccounting' not in arguments:
         arguments['relaxationPermissions'] = []
     validate(arguments, _REQUIREMENTS)
+    if 'weeklyProgression' in arguments:
+        validate_weeks(arguments['weeklyProgression'])
+    if 'adaptiveBase' in arguments:
+        validate_adaptive_base(arguments['adaptiveBase'], arguments.get('weeklyProgression'))
+    if 'concurrentSchedule' in arguments:
+        from .schedule_binding import resolve_schedule
+        try:
+            resolve_schedule(arguments)
+            if arguments['sessionsPerWeek'] is None:
+                arguments['sessionsPerWeek'] = len(arguments['concurrentSchedule']['sessions'])
+                intake_defaults = [item for item in intake_defaults if item['path'] != '/sessionsPerWeek']
+        except ValueError as error:
+            raise PlanningInputError('concurrent_schedule_conflict', str(error), '/concurrentSchedule',
+                'Check names, frequency, available days and recovery constraints before approval.') from error
     if arguments.get('familySetBounds'):
         from .generation_audit import validate_family_set_bounds
         from .recipe_contracts import reviewed_exercise_family_evidence
@@ -3975,6 +4108,24 @@ def set_workout_requirements(arguments, messages, equipment=None, client=None, p
     resolve_exercise_choices(arguments, equipment or {})
     from .generation_audit import validate_audit_targets
     validate_audit_targets(arguments["auditTargets"])
+    if rotation := arguments["auditTargets"].get('trainingRotation'):
+        from .recipe_contracts import library_definitions_by_reference
+        from .training_rotation import validate_training_rotation
+        aliases = {ref: definition['id'] for ref, definition in
+                   library_definitions_by_reference(equipment or {}).items()}
+        rows = validate_training_rotation(rotation, aliases)
+        if arguments.get('sessionsPerWeek') and len({row.session for row in rows}) > arguments['sessionsPerWeek']:
+            raise PlanningInputError('rotation_frequency_exceeds_schedule',
+                'The rotation names more sessions than the weekly schedule permits.', '/auditTargets/trainingRotation',
+                'Resolve the conflicting schedule and session names before approval.')
+        if equipment is not None:
+            available = set(aliases) | set(aliases.values())
+            for index, row in enumerate(rows):
+                if not available.intersection(row.exerciseReferences):
+                    raise PlanningInputError('rotation_movement_unavailable',
+                        f'No approved exercise is available for {row.session} / {row.movement}.',
+                        f'/auditTargets/trainingRotation/{index}/exerciseReferences',
+                        'Check the exercise library or request an approved substitution.')
     requested = {muscle for field in ('weeklyEffectiveSets', 'perSessionEffectiveSets')
                  for muscle, bounds in arguments['auditTargets'][field].items()
                  if bounds['maximum'] is None or bounds['maximum'] > 0}
@@ -4252,23 +4403,43 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
                 continue
             path = f'/workouts/{day_index}/exercises/{exercise_index}'
             kind = definition['exerciseType']
-            distance_goal = item.get('targetDistanceMeters') is not None or item.get('targetCalories') is not None
-            if kind == 'RUNNING':
-                if item.get('targetDistanceMeters') is None:
-                    prescription_errors.append({'code': 'running_requires_distance', 'path': path + '/targetDistanceMeters',
-                        'message': 'Running exercises require a distance goal in meters.',
-                        'repair': 'Set targetDistanceMeters to the prescribed meters; durationSeconds stays null.'})
+            distance, calories = item.get('targetDistanceMeters'), item.get('targetCalories')
+            goal = distance is not None or calories is not None
+            duration = item['durationSeconds']
+            try:
+                heart_rate_target({**item, 'exerciseType': kind})
+            except ValueError as error:
+                prescription_errors.append({'code': 'invalid_heart_rate_target', 'path': path,
+                    'message': str(error), 'repair': 'Supply the agreed HRR range or omit both bounds.'})
+            pace = item.get('targetPaceSecondsPerKilometer')
+            if pace is not None and (kind != 'RUNNING' or not positive_running_value(pace)):
+                prescription_errors.append({'code': 'invalid_running_pace', 'path': path + '/targetPaceSecondsPerKilometer',
+                    'message': 'Only a run can carry a positive, finite pace target.',
+                    'repair': 'Supply the pace in seconds per kilometer for RUNNING only or leave it null.'})
+            if (distance is not None and calories is not None
+                    or calories is not None and kind not in ('COUNTUP', 'COUNTDOWN')
+                    or item.get('targetWeight') is not None and (distance is None or kind == 'RUNNING')
+                    or goal and any(item.get(k) is not None for k in ('minReps', 'maxReps', 'workSetTemplate', 'targetSetPrescriptions'))
+                    or goal and kind in ('WEIGHT', 'BODY_WEIGHT') and duration is not None):
+                prescription_errors.append({'code': 'conflicting_interval_goal', 'path': path,
+                    'message': 'The interval goal conflicts with this exercise or another target.',
+                    'repair': 'Choose distance or calories. Use calories only with timers. Keep reps and weighted distances separate.'})
+            elif kind == 'RUNNING':
+                if (distance is None) == (duration is None):
+                    prescription_errors.append({'code': 'running_requires_target', 'path': path,
+                        'message': 'Running exercises require one distance or time target.',
+                        'repair': 'Specify either targetDistanceMeters or durationSeconds.'})
             elif kind in ('WEIGHT', 'BODY_WEIGHT'):
-                if not distance_goal and (item['minReps'] is None or item['maxReps'] is None or item['minReps'] > item['maxReps']):
+                if not goal and (item['minReps'] is None or item['maxReps'] is None or item['minReps'] > item['maxReps']):
                     prescription_errors.append({'code': 'invalid_rep_range', 'path': path,
-                        'message': 'Rep-based exercises require a valid minReps/maxReps range, or a distance/calorie goal instead of reps.',
+                        'message': 'Rep-based exercises require a valid minReps/maxReps range, or a distance goal instead of reps.',
                         'repair': "Provide integer minReps and maxReps with minReps <= maxReps preserving the user's agreed rep range, or set targetDistanceMeters (+ targetWeight for the load) for a weighted distance effort.",
                         'permittedPaths': {'exact': [path + '/minReps', path + '/maxReps', path + '/targetDistanceMeters', path + '/targetWeight', path + '/targetCalories'], 'descendants': []}})
-            elif (kind not in ('COUNTUP', 'COUNTDOWN') or item['durationSeconds'] is None) and not (
-                    kind == 'COUNTDOWN' and distance_goal):
+            elif kind not in ('COUNTUP', 'COUNTDOWN') or (
+                    duration is None and not (kind == 'COUNTUP' and goal or kind == 'COUNTDOWN' and distance is not None)):
                 prescription_errors.append({'code': 'unsupported_duration', 'path': path + '/durationSeconds',
-                    'message': 'Timed exercises require durationSeconds, unless a distance goal replaces the timer.',
-                    'repair': 'Provide a fixed duration for COUNTUP/COUNTDOWN, or set targetDistanceMeters (+ targetWeight) for a weighted distance effort.'})
+                    'message': 'This timer needs a duration or a compatible work goal.',
+                    'repair': 'Use durationSeconds for a bounded timer or COUNTUP for an open distance or calorie goal.'})
     if prescription_errors:
         first = prescription_errors[0]
         raise PlanningInputError(first['code'], first['message'], first['path'], first['repair'], errors=prescription_errors)
@@ -4350,7 +4521,7 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
                 exercise['progressionMode'] = ('DOUBLE_PROGRESSION'
                     if item['minReps'] < item['maxReps'] and item.get('targetWeight') is None
                     else 'OFF')
-            for goal_field in ("targetDistanceMeters", "targetCalories", "targetWeight"):
+            for goal_field in (*HR_FIELDS, "targetDistanceMeters", "targetCalories", "targetWeight", "targetPaceSecondsPerKilometer"):
                 if item.get(goal_field) is not None:
                     exercise[goal_field] = item[goal_field]
             exercise['satisfiesCoverage'] = copy.deepcopy(item.get('satisfiesCoverage', []))
@@ -4370,6 +4541,8 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
                 exercise['targetSetPrescriptions'] = [
                     {'workSetIndex': index, **copy.deepcopy(item['workSetTemplate'])}
                     for index in range(item['numWorkSets'])]
+            if item.get('timedCues'):
+                exercise['timedCues'] = copy.deepcopy(item['timedCues'])
             if 'setTextOverrides' in item:
                 exercise['setTextOverrides'] = copy.deepcopy(item['setTextOverrides'])
             load_field = 'additionalWeight' if kind == 'BODY_WEIGHT' else 'weight'
@@ -4394,6 +4567,13 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
                 exercise['repDurationSeconds'] = item['repDurationSeconds']
             if item["durationSeconds"] is not None:
                 exercise["timeInMillis"] = int(item["durationSeconds"] * 1000)
+            elif kind == 'COUNTUP':
+                exercise['timeInMillis'] = 0
+            if kind == 'RUNNING':
+                from .interval_targets import running_target
+                exercise['runningPrescription'] = running_target(exercise)
+            if exercise.get('targetDistanceMeters') is not None and kind in ('WEIGHT', 'BODY_WEIGHT'):
+                exercise.update(requiresLoadCalibration=False, progressionMode='OFF')
             plan["exercises"].append(exercise)
             workout["exerciseIds"].append(exercise["id"])
             workout["restToNextSeconds"].append(int(item["restAfterExerciseSeconds"]))
@@ -4459,7 +4639,21 @@ def render_draft(plan, requirements, report, restriction_policy=None, source_dra
     def cell(value):
         return str(value).replace("|", "/").replace("\n", " ")
 
-    lines = [f"# {cell(plan['planName'])}", "", render_requirements(requirements, restriction_policy)]
+    lines = [f"# {cell(plan['planName'])}", "", render_requirements(
+        requirements, restriction_policy, calendar=report.get('concurrentSchedule'))]
+    if any('scheduledDates' in day for day in plan['workouts']):
+        lines.extend(['', '### Daily session goals', ''])
+        for day in plan['workouts']:
+            lines.append(f"- {cell(day['name'])} — {', '.join(day['scheduledDates']) or 'Outside this week'}")
+    if report.get('weeklySchedule'):
+        lines.extend(['', '### Verified weekly prescriptions', '',
+                      '| Week | Session | Working sets | Estimated time |',
+                      '|---|---|---:|---:|'])
+        for week in report['weeklySchedule']:
+            for session in week['sessions']:
+                seconds = session.get('seconds')
+                duration = f'{seconds // 60}m {seconds % 60:02d}s' if seconds is not None else '—'
+                lines.append(f"| {cell(week['label'])} | {cell(session['name'])}{' · ' + ', '.join(session['dates']) if session.get('dates') else ''} | {session['workingSets']} | {duration} |")
     from .generation_audit import render_program_guidance
     guidance = render_program_guidance(report, requirements['auditTargets']['weeklyEffectiveSets'],
         source_draft, requirements.get('requiredCoverage', []))
@@ -4476,8 +4670,12 @@ def render_draft(plan, requirements, report, restriction_policy=None, source_dra
     for day, audit in zip(plan["workouts"], report["workouts"]):
         lines.extend(["", f"## {cell(day['name'])}", cell(day["description"]),
                       f"Frequency: {day['timesCompletedInAWeek']} per week.",
-                      f"Working sets: {audit['workingSets']} (warm-ups excluded).",
-                      "", "| Order | Exercise | Sets | Reps / duration | Effort acceptance | Primary muscles | Secondary muscles | Rest between sets | Rest after exercise | Superset rest after this exercise | Notes |",
+                      f"Working sets: {audit['workingSets']} (warm-ups excluded)."])
+        if estimate := audit.get('durationEstimate'):
+            seconds = estimate['seconds']
+            label = f'{seconds // 60}m {seconds % 60:02d}s' if seconds is not None else 'unknown'
+            lines.append(f"Estimated session time **{label}** including preparation and recovery.")
+        lines.extend(["", "| Order | Exercise | Sets | Reps / duration | Effort acceptance | Primary muscles | Secondary muscles | Rest between sets | Rest after exercise | Superset rest after this exercise | Notes |",
                       "|---|---|---|---|---|---|---|---|---|---|---|"])
         credits = {item['exerciseId']: item['credits'] for item in audit['contributions']}
         groups = {reference: (i + 1, group) for i, group in enumerate(day["supersetGroups"]) for reference in group["exerciseIds"]}
@@ -4487,14 +4685,23 @@ def render_draft(plan, requirements, report, restriction_policy=None, source_dra
         for i, reference in enumerate(day["exerciseIds"]):
             e = by_id[reference]
             if e.get("targetDistanceMeters") is not None:
-                load = f" @ {int(e['targetWeight'])} kg" if e.get("targetWeight") is not None else ""
-                reps = f"{int(e['targetDistanceMeters'])} m{load}"
+                load = f" @ {e['targetWeight']} kg" if e.get("targetWeight") is not None else ""
+                reps = f"{e['targetDistanceMeters']} m{load}"
+            elif e.get('targetCalories') is not None:
+                reps = f"{e['targetCalories']} cal"
             elif e["exerciseType"] in ("WEIGHT", "BODY_WEIGHT"):
                 reps = f"{e['minReps']}–{e['maxReps']}"
             elif e.get("timeInMillis") is not None:
                 reps = f"{e['timeInMillis'] / 1000:g}s"
             else:
                 reps = "—"
+            if (e.get('targetDistanceMeters') or e.get('targetCalories')) and e.get('timeInMillis'):
+                reps += f" in {e['timeInMillis'] / 1000:g}s"
+            pace = (e.get('runningPrescription') or {}).get('targetPaceSecondsPerKilometer')
+            if pace is not None:
+                reps += f" @ {pace_label(pace)}"
+            if target := heart_rate_target(e):
+                reps += f" · {target[HR_FIELDS[0]]:g}–{target[HR_FIELDS[1]]:g}% HRR"
             if e.get("intraSetRestInSeconds") is not None or e.get("repCountingMode") == "PER_SIDE":
                 if e.get('minReps') and e['minReps'] == e.get('maxReps'):
                     reps = str(e['minReps'])
@@ -4523,6 +4730,9 @@ def render_draft(plan, requirements, report, restriction_policy=None, source_dra
                     'minimumRIR': acceptance['minimumRIR'], 'maximumRIR': acceptance['maximumRIR']})
                 coaching = coaching.removeprefix(target).lstrip(' ·')
             notes = ('Straight sets. ' if not pair else f'Superset {pair[0]}. ') + coaching
+            for cue in e.get('timedCues', []):
+                minutes, seconds = divmod(cue['elapsedSeconds'], 60)
+                notes += f" · {minutes}:{seconds:02d} {cue['text']}"
             if e.get('progressionMode'):
                 notes += " Progression: " + e['progressionMode'].replace('_', ' ').lower() + "."
             if e["generateWarmUpSets"]:
@@ -4632,6 +4842,16 @@ def audit_workout_plan(arguments, equipment, messages, allow_educated_load_guess
     requirements = setup_context['requirements']
     execution_definitions = execution_decision_definitions(messages, equipment)
     arguments = normalize_work_set_bounds(arguments, equipment, requirements)
+    if requirements.get('adaptiveBase'):
+        try:
+            arguments = apply_week(arguments, dict(label='Adaptive base', changes=requirements['adaptiveBase']), equipment)
+            _validate_draft_schema(arguments, requirements.get('workingSetRIR'))
+        except (ValueError, ValidationError) as error:
+            raise PlanningInputError('adaptive_base_conflict', str(error), '/adaptiveBase',
+                'Keep the approved target and resolve its exercise, grouping or set bounds before review.') from error
+    if requirements.get('concurrentSchedule'):
+        from .programming_guidelines import complete_training_schedule
+        arguments['workouts'] = complete_training_schedule(arguments['workouts'], requirements)
     _normalize_definition_dependent_fields(arguments, equipment, requirements,
         execution_definitions=execution_definitions)
     _strip_legacy_calibration_fields(arguments)
@@ -4661,7 +4881,10 @@ def audit_workout_plan(arguments, equipment, messages, allow_educated_load_guess
             getattr(training_history, 'fingerprint', None))
     from .user_revision import matches, revision
     change = revision(messages, equipment, stored)
+    from .schedule_binding import block_window, bind_session_dates
+    window = block_window(requirements)
     draft_id = "DRAFT_" + _fingerprint({**({'userWeek': change[1]} if change else {}),
+        **({'blockWindow': window} if window else {}),
         "auditVersion": AUDIT_VERSION, "draft": arguments, "library": fingerprint,
         "history": training_history.fingerprint if training_history else None,
         "calibration": allow_educated_load_guesses, "assumptions": ASSUMPTIONS, 'resolvedDecisions': decisions,
@@ -4678,80 +4901,127 @@ def audit_workout_plan(arguments, equipment, messages, allow_educated_load_guess
             if decisions:
                 cached['preview'] += '\n\nResolved planning choices:\n' + render_decisions(decisions)
         return cached
-    try:
-        plan = build_draft_plan(arguments, equipment, requirements, restriction_policy,
-            execution_definitions=execution_definitions)
-        from .training_history import apply_native_load_calibration_policy
-        apply_native_load_calibration_policy(plan, messages, equipment,
-            training_history.fingerprint if training_history else None,
-            allow_educated_load_guesses=allow_educated_load_guesses)
-    except (ValueError, ValidationError) as error:
-        error.submitted_draft = copy.deepcopy(arguments)
-        error.draft_revision_id = revision_id
-        error.draft_library_fingerprint = fingerprint
-        raise
-    from .generation_audit import family_set_audit_options, audit_programming_preferences
-    report = audit_workout_package(plan_audit_package(plan, allow_educated_load_guesses), requirements["auditTargets"],
-        coverage_by_exercise=draft_coverage_assignments(plan, arguments),
-        **family_set_audit_options(requirements, equipment))
-    from .history_relevance import return_to_training
-    if check := return_to_training(plan, requirements, getattr(training_history, 'exposure', None)):
-        report['returnToTraining'] = check
-    audit_programming_preferences(report, plan, requirements)
-    from .generation_audit import audit_required_exercises
-    audit_required_exercises(report, plan, requirements, equipment)
-    from .generation_audit import audit_semantic_selection
-    audit_semantic_selection(report, arguments, semantic_selection, equipment)
-    if change and not matches(arguments, change[1]):
-        add_audit_issue(report, 'user_week_changed', 'Draft differs from the explicit user revision.',
-                        'Restore the requested days, order, exercises, sets, reps and specified rests.',
-                        path='/workouts')
-    if overrides:
-        report['requirementOverrides'] = overrides
-    _audit_coverage(arguments, requirements, report)
-    audit_execution_rules(arguments, requirements, report, plan)
-    audit_execution_details(arguments, requirements, report)
-    if not training_history:
-        from .training_history import (confirmed_capability_references,
-            unverified_fixed_bodyweight_capability_concern)
-        from .recipe_contracts import library_definitions_by_reference
-        definitions_by_reference = library_definitions_by_reference(equipment)
-        references_by_definition = {definition['id']: reference
-            for reference, definition in definitions_by_reference.items()}
-        positions = {exercise_id: (day_index, exercise_index)
-            for day_index, workout in enumerate(plan.get('workouts', []))
-            for exercise_index, exercise_id in enumerate(workout.get('exerciseIds', []))}
-        unverified = set(unverified_fixed_bodyweight)
-        confirmed = confirmed_capability_references(messages, equipment)
-        for exercise in plan.get('exercises', []):
-            reference = references_by_definition.get(exercise.get('libraryDefinitionId'))
-            if reference not in unverified or reference in confirmed:
+
+    def audit_week(arguments, *, base=False):
+        try:
+            plan = build_draft_plan(arguments, equipment, requirements, restriction_policy,
+                execution_definitions=execution_definitions)
+            from .training_history import apply_native_load_calibration_policy
+            apply_native_load_calibration_policy(plan, messages, equipment,
+                training_history.fingerprint if training_history else None,
+                allow_educated_load_guesses=allow_educated_load_guesses)
+        except (ValueError, ValidationError) as error:
+            error.submitted_draft = copy.deepcopy(arguments)
+            error.draft_revision_id = revision_id
+            error.draft_library_fingerprint = fingerprint
+            raise
+        from .generation_audit import family_set_audit_options, audit_programming_preferences
+        report = audit_workout_package(plan_audit_package(plan, allow_educated_load_guesses), requirements["auditTargets"],
+            coverage_by_exercise=draft_coverage_assignments(plan, arguments),
+            **family_set_audit_options(requirements, equipment))
+        from .history_relevance import return_to_training
+        if check := return_to_training(plan, requirements, getattr(training_history, 'exposure', None)):
+            report['returnToTraining'] = check
+        audit_programming_preferences(report, plan, requirements)
+        from .generation_audit import audit_required_exercises
+        audit_required_exercises(report, plan, requirements, equipment)
+        from .generation_audit import audit_semantic_selection
+        audit_semantic_selection(report, arguments, semantic_selection, equipment)
+        if base and change and not matches(arguments, change[1]):
+            add_audit_issue(report, 'user_week_changed', 'Draft differs from the explicit user revision.',
+                            'Restore the requested days, order, exercises, sets, reps and specified rests.',
+                            path='/workouts')
+        if overrides:
+            report['requirementOverrides'] = overrides
+        _audit_coverage(arguments, requirements, report)
+        audit_execution_rules(arguments, requirements, report, plan)
+        audit_execution_details(arguments, requirements, report)
+        if not training_history:
+            from .training_history import (confirmed_capability_references,
+                unverified_fixed_bodyweight_capability_concern)
+            from .recipe_contracts import library_definitions_by_reference
+            definitions_by_reference = library_definitions_by_reference(equipment)
+            references_by_definition = {definition['id']: reference
+                for reference, definition in definitions_by_reference.items()}
+            positions = {exercise_id: (day_index, exercise_index)
+                for day_index, workout in enumerate(plan.get('workouts', []))
+                for exercise_index, exercise_id in enumerate(workout.get('exerciseIds', []))}
+            unverified = set(unverified_fixed_bodyweight)
+            confirmed = confirmed_capability_references(messages, equipment)
+            for exercise in plan.get('exercises', []):
+                reference = references_by_definition.get(exercise.get('libraryDefinitionId'))
+                if reference not in unverified or reference in confirmed:
+                    continue
+                concern = unverified_fixed_bodyweight_capability_concern(
+                    definitions_by_reference.get(reference, {}))
+                if not concern:
+                    continue
+                day_index, exercise_index = positions[exercise['id']]
+                add_audit_issue(report, 'training_load_suitability_unresolved',
+                    'Capability evidence is missing at the minimum resistance of a bodyweight exercise configuration.',
+                    'Confirm capability with comparable recorded performance, or select a supported variant; selecting the same exercise does not establish capability.',
+                    path=f'/workouts/{day_index}/exercises/{exercise_index}',
+                    exerciseId=exercise['id'], exercise=exercise.get('name', exercise['id']),
+                    definition_id=reference, concerns=[concern], repairStage='candidate_reassessment')
+        frequency = sum(w["timesCompletedInAWeek"] for w in plan["workouts"])
+        if requirements.get('weeklyProgression') and frequency != len(plan['workouts']):
+            add_audit_issue(report, 'weekly_session_frequency',
+                'Each session in a weekly progression must occur once per week.',
+                'Give repeated sessions distinct names and prescribe each once so they advance independently.')
+        if requirements["sessionsPerWeek"] is not None and frequency != requirements["sessionsPerWeek"]:
+            add_audit_issue(report, "weekly_session_count_mismatch", f"Weekly sessions: {frequency}; required {requirements['sessionsPerWeek']}.",
+                            "Adjust the number of workouts or their weekly frequency to match the agreed session count, then re-audit all targets.",
+                            actual=frequency, expected=requirements["sessionsPerWeek"])
+        if training_history:
+            missing = training_history.unreviewed(plan, messages, equipment)
+            if missing:
+                add_audit_issue(report, 'training_evidence_required', 'Current training evidence is missing for selected movements.',
+                    'Retrieve get_training_evidence for definition_ids, reconsider choices and starting loads, and repair these issues together with the numerical findings.',
+                    definition_ids=missing)
+            for error in training_history.load_suitability_errors(plan, messages, equipment):
+                report['errors'].append(error)
+                report['issues'].append(error.get('message', error['code']))
+        return plan, report
+
+    plan, report = audit_week(arguments, base=True)
+    if window and not report['issues']:
+        bind_session_dates(plan['workouts'], report['concurrentSchedule'], window,
+                           0 if requirements.get('weeklyProgression') else None)
+    weeks = validate_weeks(requirements.get('weeklyProgression', []))
+    week_plans = []
+    if weeks and not report['issues']:
+        for index, week in enumerate(weeks):
+            try:
+                if index:
+                    derived = apply_week(arguments, week, equipment)
+                    _validate_draft_schema(derived, requirements.get('workingSetRIR'))
+                    week_plan, audit = audit_week(derived)
+                    if window and not audit['issues']:
+                        bind_session_dates(week_plan['workouts'], audit['concurrentSchedule'], window, index)
+                    for original, updated in zip(plan['exercises'], week_plan['exercises'], strict=True):
+                        for key in ('libraryDefinitionId', 'progressionMode', 'durationProgression',
+                                    'requiresLoadCalibration', 'loadHistoryPolicy'):
+                            if original.get(key) != updated.get(key):
+                                raise ContractValidationError(f"{original['name']} would change {key}.")
+                else:
+                    week_plan, audit = plan, report
+            except (ValueError, ValidationError) as error:
+                add_audit_issue(report, 'invalid_weekly_prescription', f'{week.label}: {error}',
+                    'Check the base exercise, exact targets, set limits and native progression.',
+                    path=f'/weeklyProgression/{index}', week=index + 1)
                 continue
-            concern = unverified_fixed_bodyweight_capability_concern(
-                definitions_by_reference.get(reference, {}))
-            if not concern:
+            if index and audit['errors']:
+                for issue in audit['errors']:
+                    report['errors'].append({**issue, 'week': index + 1, 'weekLabel': week.label,
+                        'message': f"{week.label}: {issue['message']}"})
+                    report['issues'].append(report['errors'][-1]['message'])
                 continue
-            day_index, exercise_index = positions[exercise['id']]
-            add_audit_issue(report, 'training_load_suitability_unresolved',
-                'Capability evidence is missing at the minimum resistance of a bodyweight exercise configuration.',
-                'Confirm capability with comparable recorded performance, or select a supported variant; selecting the same exercise does not establish capability.',
-                path=f'/workouts/{day_index}/exercises/{exercise_index}',
-                exerciseId=exercise['id'], exercise=exercise.get('name', exercise['id']),
-                definition_id=reference, concerns=[concern], repairStage='candidate_reassessment')
-    frequency = sum(w["timesCompletedInAWeek"] for w in plan["workouts"])
-    if requirements["sessionsPerWeek"] is not None and frequency != requirements["sessionsPerWeek"]:
-        add_audit_issue(report, "weekly_session_count_mismatch", f"Weekly sessions: {frequency}; required {requirements['sessionsPerWeek']}.",
-                        "Adjust the number of workouts or their weekly frequency to match the agreed session count, then re-audit all targets.",
-                        actual=frequency, expected=requirements["sessionsPerWeek"])
-    if training_history:
-        missing = training_history.unreviewed(plan, messages, equipment)
-        if missing:
-            add_audit_issue(report, 'training_evidence_required', 'Current training evidence is missing for selected movements.',
-                'Retrieve get_training_evidence for definition_ids, reconsider choices and starting loads, and repair these issues together with the numerical findings.',
-                definition_ids=missing)
-        for error in training_history.load_suitability_errors(plan, messages, equipment):
-            report['errors'].append(error)
-            report['issues'].append(error.get('message', error['code']))
+            sessions = [dict(name=day['name'], workingSets=day['workingSets'],
+                             **({'dates': workout['scheduledDates']} if window else {}),
+                             seconds=day.get('durationEstimate', {}).get('seconds')) for day, workout in zip(audit['workouts'], week_plan['workouts'], strict=True)]
+            week_plans.append(dict(label=week.label, planIndex=week_plan, sessions=sessions))
+        if not report['issues']:
+            report['weeklySchedule'] = [dict(label=w['label'], sessions=w['sessions']) for w in week_plans]
     result = {"passed": not report["issues"], "requirementsId": stored["requirementsId"], "audit": report,
               "auditVersion": AUDIT_VERSION,
               "draftId": draft_id, "errors": report.get("errors", []),
@@ -4760,6 +5030,8 @@ def audit_workout_plan(arguments, equipment, messages, allow_educated_load_guess
               'setupAccessBindings': setup_context['bindings'],
               'resolvedDecisions': decisions,
               "libraryFingerprint": fingerprint, "allowEducatedLoadGuesses": allow_educated_load_guesses}
+    if week_plans and result['passed']:
+        result['weeklyPlans'] = week_plans
     result['historyFingerprint'] = getattr(training_history, 'fingerprint', None)
     if semantic_selection is not None:
         result['semanticSelection'] = copy.deepcopy(semantic_selection)

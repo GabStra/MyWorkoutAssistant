@@ -155,14 +155,18 @@ fun ExerciseOverviewTab(
             val displaySets = if (!showRest) sets.filter { it !is RestSet } else sets
             val tbdText = stringResource(R.string.loc_calibration_tbd)
             val restRowFormat = stringResource(R.string.loc_scr_rest_row)
+            val distanceUnit = appViewModel.workoutStore.distanceUnit
             val previewItems = remember(
                 displaySets,
+                distanceUnit,
+                exercise.runningPrescription,
                 exercise.id,
                 selectedEquipment?.id,
                 tbdText,
                 restRowFormat,
             ) {
                 buildExerciseTemplatePreviewItems(
+                    distanceUnit = distanceUnit,
                     sets = displaySets,
                     exercise = exercise,
                     equipment = selectedEquipment,

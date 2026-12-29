@@ -19,9 +19,27 @@ RELATED_LOAD_TRANSFER_CAUTION = 'Do not convert or transfer loads automatically.
 LOAD_CEILING_CONCERNS = {'recorded_load_exceeds_current_capacity', 'related_history_ceiling_requires_reassessment'}
 
 
+def _demonstrated_without_vest(performance, definition):
+    """Removing a recorded positive vest load supports ability only, never exact reps or load."""
+    record = performance.get('record') or {}
+    equipment = performance.get('equipmentContext') or {}
+    return (definition.get('exerciseType') == 'BODY_WEIGHT' and definition.get('equipmentId') is None
+            and set(performance.get('comparisonLimitations', [])) == {'recorded_equipment_differs_or_is_unresolved'}
+            and equipment.get('source') == 'set_snapshot' and equipment.get('type') == 'WEIGHTVEST'
+            and bool(performance.get('equipmentId'))
+            and record.get('setType') == 'BodyWeightSetData'
+            and record.get('loadMeaning') == 'additional_bodyweight_load'
+            and number(record.get('loadKg')) and record['loadKg'] > 0
+            and number(record.get('actualReps')) and record['actualReps'] > 0)
+
+
 def unverified_fixed_bodyweight_capability_concern(definition, evidence=None):
     """Require capability evidence at the bodyweight floor, including loadable configurations."""
     if definition.get('exerciseType') != 'BODY_WEIGHT':
+        return None
+    if any(_demonstrated_without_vest(p, definition)
+           for session in (evidence or {}).get('otherSetupSessions', [])
+           for p in session.get('performances', [])):
         return None
     comparable_performances = [performance for session in (evidence or {}).get('sessions', [])
         for performance in session.get('performances', [])]
@@ -650,6 +668,8 @@ def _recorded_added_load_setup_concern(evidence):
                 or record.get('loadMeaning') != 'additional_bodyweight_load'
                 or not number(record.get('loadKg')) or record['loadKg'] <= 0
                 or not number(record.get('actualReps')) or record['actualReps'] <= 0):
+            continue
+        if _demonstrated_without_vest(performance, context):
             continue
         records.append({'sessionDate': latest.get('date'), 'sessionEndReason': latest.get('endReason'),
             'equipmentId': performance['equipmentId'], 'loadKg': record['loadKg'],

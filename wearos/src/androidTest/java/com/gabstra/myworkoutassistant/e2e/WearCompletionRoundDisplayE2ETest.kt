@@ -269,14 +269,29 @@ class WearCompletionRoundDisplayE2ETest {
         assertEquals("Skipping the comparison must leave the completion screen", 1, doneClicks)
     }
 
-    private fun setVerifiedRecapContent(fontScale: Float, onDone: () -> Unit) {
+    @Test
+    fun ftpEstimateFitsRoundWatch() {
+        val result = com.gabstra.myworkoutassistant.shared.cycling.FtpAssessment(220.0)
+        setVerifiedRecapContent(1f, WATCH4_RECAP.copy(ftpAssessment = result)) {}
+        val node = composeRule.onNodeWithTag("workoutRecapFtp", useUnmergedTree = true)
+        node.performScrollTo().assertIsDisplayed().assertTextEquals(context.getString(R.string.ftp_estimate, 209))
+        assertTextLinesInsideRoundSurface(node, watch4RoundSurface(), "estimated FTP")
+        composeRule.onNodeWithText(context.getString(R.string.ftp_power_average, 220))
+            .performScrollTo().assertIsDisplayed()
+    }
+
+    private fun setVerifiedRecapContent(
+        fontScale: Float,
+        result: StructuredWorkoutRecap = WATCH4_RECAP,
+        onDone: () -> Unit,
+    ) {
         composeRule.setContent {
             Watch4RoundSurface(fontScale = fontScale) {
                 WorkoutCompleteScreenContent(
                     workoutName = WORKOUT_NAME,
                     progressionDataCalculated = true,
                     progressionIsEmpty = true,
-                    recap = WATCH4_RECAP,
+                    recap = result,
                     distanceUnit = DistanceUnit.KILOMETERS,
                     persistenceSettledAndVerified = true,
                     onDoneClick = onDone,

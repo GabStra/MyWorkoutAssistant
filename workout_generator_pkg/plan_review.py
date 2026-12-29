@@ -19,7 +19,7 @@ from .planning_decisions import (candidate_acceptance_scope, propose_decisions, 
 from .logging_ui import LoadingIndicator
 from .api_metrics import api_metrics_scope, record_submission_rejection
 from .image_attachments import image_message
-from .programming_guidelines import GUIDELINE_POLICY, EXECUTION_RULES_SCHEMA, MINIMUM_WORK_SETS_RULE
+from .programming_guidelines import GUIDELINE_POLICY, EXECUTION_RULES_SCHEMA, MINIMUM_WORK_SETS_RULE, approved_work_set_bounds
 from .json_patching import apply_json_patch, build_allowed_patch_scope, collect_changed_json_paths, validate_changed_paths_scope, validate_patch_operations_scope
 from .parallel_work import parallel_proposals
 from .review_projection import compact_review_request
@@ -225,7 +225,7 @@ def _review_call(client, request, **options):
             return content, reasoning, calls
         return content, None, None
 
-REQUIREMENTS_REVIEW_VERSION = 26
+REQUIREMENTS_REVIEW_VERSION = 27
 DECISION_REVIEW_VERSION = 5
 _DECISION_SCOPE_INSTRUCTIONS = (
     'Delegation to design or repair a workout does not freeze the implementation chosen by the planner. '
@@ -536,7 +536,7 @@ _REQUIREMENTS_PROMPT = (
     'The execution-rule schema below is the actual supported contract. Request only rules it can represent. Conditional advice such as using straight sets when supersets impair performance stays binding in sourceMessages for execution review; do not turn it into an unconditional category prohibition or invent required exercise slots to encode it. '
     'For category-wide rest rules use coverageKey=null and exerciseCategory; do not replace all moderate-compound rests with selected movement-role rules that omit other exercises. Extract explicit recovery-day minima into minimumRestDaysBetweenSessions. '
     'Extract explicit effort targets into workingSetRIR. Use executionRules kind=supersetNoReconfiguration for an explicit prohibition on changing shared adjustable loads between superset partners. This rule enforces common loads only, not a ban on every minor adjustment; other source-backed setup constraints remain binding for execution review. Never infer these constraints merely from generic training advice. '
-    'Extract explicit user limits as workSets rules, but preserve the separate application minimum shown in applicationWorkSetPolicy when present. That code-owned floor is not user intent; do not attribute it to the source or request its removal. Do not infer any other minimum from recommendations. '
+    'Extract explicit user limits as workSets rules, but preserve the separate application minimum shown in applicationWorkSetPolicy when present. The default floor applies only to strength work. A continuous run or timed exercise may use one set. Only an explicit unscoped rule also limits timed work. That code-owned floor is not user intent; do not attribute it to the source or request its removal. Do not infer any other minimum from recommendations. '
     'Extract explicit requests to compare two movement roles as executionRules kind=coverageBalance with first, second (approved requiredCoverage keys) and scope weekly or eachSession. Use relationship=balanced for source-backed balance; use relationship=first_not_less_than_second only when the source explicitly prioritizes the first role at least as much as the second. Preserve separate source-requested pairings rather than merging all push/pull patterns. These are soft comparisons, not hard quotas or authority to invent a ratio or tolerance. Flag missing source-backed relationships before approval. '
     'workingSetRIR is the general/default range, not the union of conditional or exercise-specific exceptions. Preserve those exceptions and their qualifiers in sourceMessages for execution review; do not broaden the default or make an exception unconditional. If no general range is specified, omit the default field. '
     'Do not omit these constraints into prose or invent exact rest bounds from generic advice. An order rule orders complete blocks, not just the first matching exercise. '
@@ -1003,11 +1003,12 @@ def _compact_review_draft(plan, equipment, submitted=None, working_set_rir=None,
         occurrence.pop('placementNotes', None)
         occurrence.pop('progressionPlan', None)
         if index < len(sources):
+            from .planning_tools import rep_effort_target
             source = sources[index]
             occurrence['coachingAuthority'] = {
                 'effortAcceptance': copy.deepcopy(source.get('effortAcceptance')),
                 'generatedEffortAcceptance': effort_acceptance_guidance(
-                    source.get('effortAcceptance'), working_set_rir).strip()}
+                    source.get('effortAcceptance'), rep_effort_target(source, working_set_rir)).strip()}
         identifier = occurrence['libraryDefinitionId']
         if identifier not in references:
             raise ValueError('The review draft references an unknown library definition.')
@@ -1347,6 +1348,18 @@ def _context(result, messages, equipment, history, boundary):
         context['requirements'].get('requiredCoverage', []), priority_execution=joint_receipt.get('priorityExecution'))
     context['draft']['programGuidance'] = guidance
     context['finalArtifact'] = reviewable_workout_artifact(result['planIndex'], guidance)
+    if context['requirements'].get('weeklyProgression'):
+        from .weekly_progression import validate_weeks
+        weeks = validate_weeks(context['requirements']['weeklyProgression'])
+        plans = result.get('weeklyPlans', [])
+        if ([w['label'] for w in plans] != [week.label for week in weeks]
+                or plans[0]['planIndex'] != result['planIndex']):
+            raise ValueError('The weekly sequence requires a fresh audit before review.')
+        context['weeklyArtifacts'] = [
+            dict(label=w['label'], sessions=w['sessions'], artifact=reviewable_workout_artifact(w['planIndex'], ''))
+            for w in plans[1:]]
+        context['reviewAuthority'] += (' Review weeklyArtifacts as subsequent independent prescriptions '
+            'derived from the base. Loads remain app-managed. Each week must pass its own limits.')
     if any(ex.get('intraSetRestInSeconds') is not None or ex.get('repCountingMode') == 'PER_SIDE'
            for day in result['submittedDraft']['workouts'] for ex in day['exercises']):
         from .planning_tools import _EXERCISE
@@ -1355,8 +1368,18 @@ def _context(result, messages, equipment, history, boundary):
             'Rest between working sets is separate. PER_SIDE alone specifies rep counting. '
             + _EXERCISE['properties']['intraSetRestInSeconds']['description'])
     from .generation_audit import audit_workout_package, family_set_audit_options
+    # Restore non-display audit metadata by occurrence, without changing the reviewed artifact.
+    emitted = copy.deepcopy(context['finalArtifact']['workouts'])
+    occurrences = {entry['id']: entry for entry in result['planIndex']['exercises']}
+    for day in emitted:
+        for component in day['components']:
+            for item in component.get('exercises', [component]):
+                source = occurrences.get(item.get('id'), {})
+                for field in ('libraryDefinitionId', 'repDurationSeconds'):
+                    if field in source:
+                        item[field] = source[field]
     emitted_audit = audit_workout_package({'workouts': [{**day, 'workoutComponents': day['components']}
-        for day in context['finalArtifact']['workouts']]}, context['requirements']['auditTargets'],
+        for day in emitted]}, context['requirements']['auditTargets'],
         **family_set_audit_options(context['requirements'], equipment))
     context['programmingSummary'] = build_programming_summary(result['audit'], emitted_audit,
         result['submittedDraft'], result['planIndex'], context['draft'], context['progressionCapabilities'],
@@ -1505,18 +1528,22 @@ def _requirements_context(candidate):
     global_set_rules = [rule for rule in candidate['requirements'].get('executionRules', [])
         if rule.get('kind') == 'workSets' and rule.get('coverageKey') is None
         and rule.get('exerciseCategory') is None]
-    effective_set_rule = ({'kind': 'workSets', 'coverageKey': None,
-        'minimumSets': max(rule['minimumSets'] for rule in global_set_rules),
-        'maximumSets': min(rule['maximumSets'] for rule in global_set_rules)}
-        if global_set_rules else copy.deepcopy(MINIMUM_WORK_SETS_RULE))
+    # Report the same intersections the allocator and execution audit enforce.
+    def effective_rule(kind):
+        bounds = approved_work_set_bounds({}, {'exerciseType': kind}, {'executionRules': global_set_rules})
+        return dict(kind='workSets', coverageKey=None, minimumSets=bounds['minimum'], maximumSets=bounds['maximum'])
+
+    strength_rule = effective_rule('WEIGHT') if global_set_rules else copy.deepcopy(MINIMUM_WORK_SETS_RULE)
+    set_policy = {'rule': strength_rule, 'presentInRequirements': bool(global_set_rules)}
+    if any(rule.get('strengthOnly') for rule in global_set_rules):
+        strength_rule['strengthOnly'] = True
+        if any(not rule.get('strengthOnly') for rule in global_set_rules):
+            set_policy['timedRule'] = effective_rule('COUNTDOWN')
     context = {'requirements': _extracted_context(candidate),
                'sourceMessages': source_message_context(candidate['sourceMessages']),
                'restrictionPolicy': _restriction_context(candidate),
                'resolvedDecisions': candidate.get('resolvedDecisions', {}),
-               'applicationWorkSetPolicy': {
-                   'rule': effective_set_rule,
-                   'presentInRequirements': bool(global_set_rules),
-               },
+               'applicationWorkSetPolicy': set_policy,
                'auditPolicy': audit_policy(candidate.get('supportedMuscleTargets')), 'reviewVersion': REQUIREMENTS_REVIEW_VERSION}
     if candidate.get('intakeNormalization'):
         context['intakeNormalization'] = copy.deepcopy(candidate['intakeNormalization'])

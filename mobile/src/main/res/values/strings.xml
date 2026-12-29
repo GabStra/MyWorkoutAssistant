@@ -837,4 +837,8 @@
     <string name="recap_exercise">EXERCISE</string>
     <string name="recap_vs_last">VS LAST</string>
     <string name="recap_column_set">Set</string>
+    <string name="running_target_pace_input">Optional pace (mm:ss/%1$s)</string>
+    <string name="running_invalid_pace">Enter a positive pace, for example 05:30.</string>
+    <string name="running_target_pace">Target pace %1$s/%2$s</string>
+    <string name="running_pace_column">PACE (MIN/%1$s)</string>
 </resources>

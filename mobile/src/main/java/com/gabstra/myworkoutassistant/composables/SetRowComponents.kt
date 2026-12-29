@@ -143,6 +143,9 @@ internal fun localizedSetColumnLabel(label: String): String = when (label) {
     "DISTANCE" -> stringResource(R.string.loc_col_distance)
     "RUN" -> stringResource(R.string.loc_col_run)
     "RUN_DISTANCE" -> stringResource(R.string.history_running_distance, "KM")
+    "RUN_DISTANCE_MI" -> stringResource(R.string.history_running_distance, "MI")
+    "RUN_PACE" -> stringResource(R.string.running_pace_column, "KM")
+    "RUN_PACE_MI" -> stringResource(R.string.running_pace_column, "MI")
     "DISTANCE_TIME" -> stringResource(R.string.loc_col_distance_time)
     else -> label
 }

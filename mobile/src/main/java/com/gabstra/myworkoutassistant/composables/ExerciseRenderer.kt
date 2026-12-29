@@ -41,6 +41,8 @@ import com.gabstra.myworkoutassistant.shared.sets.BodyWeightSet
 import com.gabstra.myworkoutassistant.shared.sets.WeightedEffortSet
 import com.gabstra.myworkoutassistant.shared.sets.EnduranceSet
 import com.gabstra.myworkoutassistant.shared.sets.RestSet
+import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
+import com.gabstra.myworkoutassistant.shared.running.formatRunningPace
 import com.gabstra.myworkoutassistant.shared.sets.RunningSet
 import com.gabstra.myworkoutassistant.shared.sets.Set
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
@@ -70,6 +72,7 @@ fun buildExerciseTemplateRows(
     equipment: WeightLoadedEquipment?,
     tbdText: String = CalibrationUiLabels.Tbd,
     restRowFormat: String = EnglishWorkoutRestRowFormat,
+    distanceUnit: DistanceUnit = DistanceUnit.KILOMETERS,
 ): List<SetTableRowUiModel> =
     buildExerciseTemplatePreviewItems(
         sets = sets,
@@ -77,6 +80,7 @@ fun buildExerciseTemplateRows(
         equipment = equipment,
         tbdText = tbdText,
         restRowFormat = restRowFormat,
+        distanceUnit = distanceUnit,
     ).flatMap { it.rows }
 
 fun buildExerciseTemplatePreviewItems(
@@ -85,6 +89,7 @@ fun buildExerciseTemplatePreviewItems(
     equipment: WeightLoadedEquipment?,
     tbdText: String = CalibrationUiLabels.Tbd,
     restRowFormat: String = EnglishWorkoutRestRowFormat,
+    distanceUnit: DistanceUnit = DistanceUnit.KILOMETERS,
 ): List<SetPreviewItemUiModel> {
     val previewItems = mutableListOf<SetPreviewItemUiModel>()
     val identifierCounter = SetRowIdentifierCounter()
@@ -207,10 +212,12 @@ fun buildExerciseTemplatePreviewItems(
             is RunningSet -> {
                 val prescription = exercise.runningPrescription
                 val isDistance = prescription?.targetType == com.gabstra.myworkoutassistant.shared.running.RunningTargetType.DISTANCE
+                val miles = distanceUnit == DistanceUnit.MILES
+                val pace = prescription?.targetPaceSecondsPerKilometer?.let { formatRunningPace(it, distanceUnit) }
                 val goalText = when {
                     prescription == null -> "RUN"
                     isDistance ->
-                        String.format(java.util.Locale.US, "%.2f", prescription.targetValue / 1000)
+                        String.format(java.util.Locale.US, "%.2f", prescription.targetValue / (if (miles) 1609.344 else 1000.0))
                     else -> formatTime(prescription.targetValue.toInt())
                 }
                 previewItems += SetPreviewItemUiModel(
@@ -219,7 +226,13 @@ fun buildExerciseTemplatePreviewItems(
                         SetTableRowUiModel.Data(
                             identifier = identifierCounter.nextIdentifier(null),
                             primaryValue = goalText,
-                            primaryLabel = if (isDistance) "RUN_DISTANCE" else "RUN",
+                            primaryLabel = when {
+                                !isDistance -> "RUN"
+                                miles -> "RUN_DISTANCE_MI"
+                                else -> "RUN_DISTANCE"
+                            },
+                            secondaryValue = pace,
+                            secondaryLabel = pace?.let { if (miles) "RUN_PACE_MI" else "RUN_PACE" },
                         )
                     ),
                 )
@@ -658,8 +671,10 @@ fun ExerciseTemplateRenderer(
     val equipment = exercise.equipmentId?.let { appViewModel.getEquipmentById(it) }
     val tbdText = stringResource(R.string.loc_calibration_tbd)
     val restRowFormat = stringResource(R.string.loc_scr_rest_row)
-    val rows = remember(exercise.id, showRest, sets, equipment?.id, tbdText, restRowFormat) {
+    val distanceUnit = appViewModel.workoutStore.distanceUnit
+    val rows = remember(exercise.id, exercise.runningPrescription, distanceUnit, showRest, sets, equipment?.id, tbdText, restRowFormat) {
         buildExerciseTemplateRows(
+            distanceUnit = distanceUnit,
             sets = sets,
             exercise = exercise,
             equipment = equipment,

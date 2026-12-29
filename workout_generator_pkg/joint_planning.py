@@ -46,7 +46,7 @@ from .recipe_contracts import (
     reviewed_execution_properties, CODE_OWNED_DIRECT_COVERAGE_ROLES,
 )
 
-SELECTION_POLICY_VERSION = 11
+SELECTION_POLICY_VERSION = 12
 RECORDED_EVIDENCE_POLICY_VERSION = 1
 _SOLVER_STAGE_SECONDS = 60
 _SOLVER_SEARCH_SECONDS = 120
@@ -87,6 +87,7 @@ JOINT_POLICY_DESCRIPTOR = {
     'groupArrangement': 'compare_per_session_keep_split_variants_as_complete_weeks_then_native_audit_the_selected_week; preserve_dose_and_occurrence_lineage',
 }
 JOINT_REPAIRABLE_AUDIT_ERRORS = frozenset({
+    'session_time_exceeded', 'training_rotation_mismatch',
     'volume_below_target', 'volume_above_target',
     'weekly_direct_below_minimum', 'weekly_indirect_above_maximum',
     'superset_set_count_mismatch', 'execution_sessionStructure', 'execution_order',
@@ -3115,7 +3116,8 @@ def overlapping_movement_pairs(items, family_by_reference=None, execution_by_ref
 def _protect_compounds_in_tied_order(order, blocks, requirements, chosen):
     """Protect demanding lifts on neutral sequence ties, allowing unrelated buffers."""
     goals = requirements.get('objectiveOrder') or []
-    if (len(order) < 2 or not goals or set(goals) - {'workload_economy', *SESSION_BALANCE_METRICS}
+    if (requirements.get('auditTargets', {}).get('maximumSessionSeconds')
+            or len(order) < 2 or not goals or set(goals) - {'workload_economy', *SESSION_BALANCE_METRICS}
             or requirements.get('orderingPreferences') or requirements.get('objectiveTiers')
             or any(rule['kind'] == 'order' or rule.get('context') == 'exerciseTransition'
                    for rule in requirements.get('executionRules', []))
@@ -3677,7 +3679,7 @@ def _polish_selected_execution(seed, full_menu_sessions, requirements, equipment
 
 
 def _add_execution_sequence(blocks, requirements, variable, constraint, day_index, frequency,
-                            session_caps=None):
+                            session_caps=None, warmup_definition=None):
     """Couple optional block selection, opener and exact ordered execution facts."""
     from .programming_guidelines import execution_order_phase, execution_interference_metric_names
     size = len(blocks)
@@ -3751,6 +3753,26 @@ def _add_execution_sequence(blocks, requirements, variable, constraint, day_inde
                     {ranks[head - 1]: 1, ranks[tail - 1]: -1, arc: -size - 1})
     if blocks:
         blocks[0]['sequenceArcs'] = arcs
+    if limit := requirements.get('auditTargets', {}).get('maximumSessionSeconds'):
+        from .session_estimates import SETUP_SECONDS, equipment_key
+        seconds = {}
+        for index, block in enumerate(blocks, 1):
+            # Charge the chosen rest only when this block has a successor.
+            for option_id, option in block['optionValues'].items():
+                rest = option['transitionSeconds']
+                seconds[option_id] = option['sessionSeconds'] + rest
+                if rest:
+                    last = conjunction([option_id, arcs[index, 0]],
+                                       {'workoutIndex': day_index, 'terminalOption': option_id})
+                    seconds[last] = -rest
+        for (tail, head), arc in arcs.items():
+            if head and tail != head and (tail or warmup_definition):
+                before = blocks[tail - 1]['recipe']['definitionRecords'][-1] if tail else warmup_definition
+                after = blocks[head - 1]['recipe']['definitionRecords'][0]
+                if equipment_key(before) != equipment_key(after):
+                    seconds[arc] = SETUP_SECONDS
+        constraint(('session_seconds', day_index), 0, limit, seconds,
+                   requirements.get('generalWarmupSeconds') or 0)
     for after, before_set in predecessors.items():
         for before in before_set:
             constraint(('execution_precedence', day_index, before, after), 1 - 2 * (size + 1), math.inf,
@@ -3939,6 +3961,8 @@ def refine_group_arrangements(sessions, requirements, equipment, restriction_pol
         return output
 
     dose_fields = ('definition_id', 'minReps', 'maxReps', 'durationSeconds',
+        'targetDistanceMeters', 'targetCalories', 'targetWeight', 'targetPaceSecondsPerKilometer',
+        'lowerBoundMaxHRPercent', 'upperBoundMaxHRPercent',
         'workSetTemplate', 'targetSetPrescriptions', 'effortAcceptance',
         'requiresLoadCalibration', 'generateWarmUpSets', 'intraSetRestInSeconds', 'repCountingMode',
         'repDurationSeconds')
@@ -4328,6 +4352,17 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
     # grouping-only error out of the recipe-local set of tolerated numeric
     # audit findings so an unusable source pair cannot enter the qualified domain.
     numeric_errors = JOINT_REPAIRABLE_AUDIT_ERRORS - {'execution_supersetNoReconfiguration'}
+    targets = requirements['auditTargets']
+    session_limit = targets.get('maximumSessionSeconds')
+    warmup_definition = None
+    if session_limit and requirements.get('generalWarmupSeconds'):
+        warmup_definition = next((d for d in definitions.values()
+                                  if d['id'] == requirements.get('generalWarmupDefinitionId')), None)
+    rotation = targets.get('trainingRotation') or []
+    if rotation:
+        from .training_rotation import rotation_dose, validate_training_rotation
+        aliases = {ref: definition['id'] for ref, definition in definitions.items()}
+        rotation = validate_training_rotation(rotation, aliases)
     # Only this public solve's phases share preparation; every audit dependency stays unchanged.
     preparation = {} if _recipe_preparation is None else _recipe_preparation
     unknown_volume_preferences = preparation.setdefault('unknownVolumePreferences', set())
@@ -4420,9 +4455,7 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                             getattr(training_history, 'fingerprint', None),
                             allow_educated_load_guesses=allow_educated_load_guesses)
                         audit_execution_rules(draft, requirements, report, plan)
-                        details = {'issues': [], 'errors': []}
-                        audit_execution_details(draft, requirements, details)
-                        report['errors'].extend(e for e in details['errors'] if not e['code'].startswith('schedule_'))
+                        # Only the complete week has a calendar. It is checked before solving and at export.
                     except (ValueError, ValidationError) as error:
                         rejected.append({'code': 'invalid_recipe', 'message': getattr(error, 'message', str(error))})
                         continue
@@ -4443,8 +4476,16 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                     unknown_volume_preferences.update(_unknown_volume_preference_targets(report, requirements))
                     unknown_relative_exposure.update(unknown_exposure_muscles(report, requirements))
                     workout = report['workouts'][0]
-                    options.append({'items': items, 'count': count, 'volume': workout['volume'],
-                        'coverage': workout.get('coverageSets', {})})
+                    option = {'items': items, 'count': count, 'volume': workout['volume'],
+                        'coverage': workout.get('coverageSets', {})}
+                    if session_limit is not None:
+                        option['sessionSeconds'] = workout['durationEstimate']['seconds']
+                        option['transitionSeconds'] = plan['workouts'][0]['restToNextSeconds'][-1]
+                    if rotation:
+                        from .generation_audit import plan_audit_package
+                        recipe_day = plan_audit_package(plan, allow_educated_load_guesses)['workouts'][0]
+                        option['rotationDose'] = [rotation_dose(recipe_day, row, aliases) for row in rotation]
+                    options.append(option)
                     # The first valid straight-set variant preserves the prescribed rest.
                     # Workload and balance are indifferent to rest. Avoid arbitrary ties
                     # with the rule minimum, retaining the fallback for invalid sources.
@@ -4624,6 +4665,15 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                 {i: 1 for b in blocks if reference in b['recipe']['definitions'] for i in b['options']})
         day_options = [(index, option) for index, option_day, _, option in option_variables
                        if option_day == day_index]
+        for index, row in enumerate(rotation):
+            if row.session != day['name']:
+                continue
+            doses = {i: option['rotationDose'][index] for i, option in day_options}
+            constraint(('training_rotation', day_index, index), row.minimumSets, row.maximumSets or math.inf,
+                       {i: dose[0] for i, dose in doses.items()})
+            incompatible = {i: 1 for i, (_, outside, unbounded) in doses.items() if outside or unbounded}
+            if incompatible:
+                constraint(('rotation_excluded', day_index, index), 0, 0, incompatible)
         session_caps = session_work_set_caps(
                 [item for _, option in day_options for item in option['items']],
                 definitions, requirements)
@@ -4651,7 +4701,8 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                     {index: sum(item['numWorkSets'] for item in option['items']
                         if definitions[item['definition_id']]['id'] == canonical_id)
                         for index, option_day, _, option in option_variables if option_day == day_index})
-        if _selection_only:
+        # A time ceiling makes sequence-dependent recovery and setup part of feasibility.
+        if _selection_only and session_limit is None:
             _add_selection_order_feasibility(blocks, requirements, variable, constraint, day_index)
             execution_evidence.append({'anatomyComplete': False,
                 'setupTransitionsComplete': False, 'resourceReferencesComplete': False})
@@ -4665,7 +4716,7 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                 {block['first']: 1, **dict.fromkeys(block['options'], -1)})
         constraint(('first_block', day_index), 1, 1, {b['first']: 1 for b in blocks})
         sequence_costs, sequence_evidence = _add_execution_sequence(blocks, requirements,
-            variable, constraint, day_index, day['timesCompletedInAWeek'], session_caps)
+            variable, constraint, day_index, day['timesCompletedInAWeek'], session_caps, warmup_definition)
         for name, coefficients in sequence_costs.items():
             execution_costs.setdefault(name, {}).update(coefficients)
         execution_evidence.append(sequence_evidence)

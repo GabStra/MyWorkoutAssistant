@@ -31,9 +31,24 @@ internal fun Exercise.withLastWorkingLoads(historyBySetId: Map<UUID, SetHistory>
     sets = sets.map { set -> historyBySetId[set.id]?.let(set::withLastWorkingLoad) ?: set }
 )
 
-internal fun Exercise.withHistoryPolicyLoads(historyBySetId: Map<UUID, SetHistory>): Exercise =
-    if (loadHistoryPolicy == LoadHistoryPolicy.LAST_WORKING_LOAD && !requiresLoadCalibration) {
-        withLastWorkingLoads(historyBySetId)
-    } else {
-        this
-    }
+internal fun Exercise.withHistoryPolicyLoads(
+    historyBySetId: Map<UUID, SetHistory>,
+    nativeWeeklyProgression: Boolean = false,
+): Exercise {
+    if (loadHistoryPolicy != LoadHistoryPolicy.LAST_WORKING_LOAD) return this
+    if (!requiresLoadCalibration) return withLastWorkingLoads(historyBySetId)
+    if (!nativeWeeklyProgression || recurringExerciseId == null) return this
+
+    // A linked occurrence can reuse a calibrated load only when every work set is covered.
+    val work = sets.filter(WorkoutExecutableSets::isExecutableWorkSet)
+    if (work.isEmpty() || !work.all { set ->
+            val row = historyBySetId[set.id] ?: return@all false
+            !row.skipped && when (val data = row.setData) {
+                is WeightSetData -> set is WeightSet && data.actualWeight.isFinite() && data.actualWeight > 0
+                is BodyWeightSetData -> set is BodyWeightSet && data.getWeight().isFinite() && data.getWeight() > 0
+                else -> false
+            }
+        }
+    ) return this
+    return withLastWorkingLoads(historyBySetId).copy(requiresLoadCalibration = false)
+}

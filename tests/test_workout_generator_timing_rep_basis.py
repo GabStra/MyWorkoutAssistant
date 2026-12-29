@@ -73,7 +73,18 @@ def test_plan_and_emitted_audits_keep_prescriptions_without_session_estimates(ex
         'type': 'RestSet', 'timeInSeconds': 90}
 
 
-def test_obsolete_session_cap_is_rejected_instead_of_silently_ignored():
+def test_session_cap_accepts_exact_boundary_and_rejects_one_second_over():
+    package = _emitted_package([6, 6])
+    seconds = 90 + 3 * (6 * 3 + 10)  # two working sets and calibration
+    report = audit_workout_package(package, {'maximumSessionSeconds': seconds})
+    assert not report['errors']
+    assert report['workouts'][0]['durationEstimate']['seconds'] == seconds
+    over = audit_workout_package(package, {'maximumSessionSeconds': seconds - 1})
+    assert over['errors'][0]['code'] == 'session_time_exceeded'
+
+
+@pytest.mark.parametrize('bad', [True, 0, -1, 1.2])
+def test_malformed_ceiling_is_rejected(bad):
     from workout_generator_pkg.plan_contract import ContractValidationError
-    with pytest.raises(ContractValidationError, match='Session-duration estimation is unavailable'):
-        audit_workout_package(_emitted_package([6, 6]), {'maximumSessionSeconds': 3600})
+    with pytest.raises(ContractValidationError, match='positive integer'):
+        audit_workout_package(_emitted_package([6, 6]), {'maximumSessionSeconds': bad})

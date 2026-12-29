@@ -91,6 +91,7 @@ import com.gabstra.myworkoutassistant.shared.WorkoutHistoryDao
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import com.gabstra.myworkoutassistant.shared.RecurringWorkoutAuthoring
 import com.gabstra.myworkoutassistant.shared.weeklyProgressWorkouts
+import com.gabstra.myworkoutassistant.shared.dailyWorkoutGoals
 import com.gabstra.myworkoutassistant.shared.WeeklyProgressResolver
 import com.gabstra.myworkoutassistant.shared.WeeklyProgressSnapshot
 import com.gabstra.myworkoutassistant.shared.validateWorkoutStoreForRuntimeUse
@@ -309,7 +310,8 @@ fun WorkoutsScreen(
     }
 
     val hasObjectives = weeklyWorkouts.any {
-        (it.timesCompletedInAWeek ?: 0) > 0 || (it.recurringSessionId != null && it.timesCompletedInAWeek == null)
+        it.scheduledDates.isNotEmpty() || (it.timesCompletedInAWeek ?: 0) > 0 ||
+            (it.recurringSessionId != null && it.timesCompletedInAWeek == null)
     }
 
     var selectedWorkouts by remember { mutableStateOf(listOf<Workout>()) }
@@ -479,6 +481,10 @@ fun WorkoutsScreen(
             }
         }
 
+    val dailyGoals = remember(workoutStore, groupedWorkoutsHistories) {
+        groupedWorkoutsHistories?.let { workoutStore.dailyWorkoutGoals(it) }.orEmpty()
+    }
+
     val activityDates = remember(groupedWorkoutsHistories, visibleExternalSessions, freeformSessions) {
         buildSet {
             groupedWorkoutsHistories?.keys?.forEach(::add)
@@ -621,10 +627,6 @@ fun WorkoutsScreen(
     fun onDayClicked(calendarState: CalendarState, day: CalendarDay) {
         scope.launch(Dispatchers.Main) {
             if (!isHistoryStateReady) return@launch
-            // Do nothing when clicking a day within the already selected week
-            if (!day.date.isBefore(selectedWeekStart) && !day.date.isAfter(selectedWeekEnd)) {
-                return@launch
-            }
             val willChangeSelection = selectedDate != day || selectedWeekAnchorDate != day.date
             if (!willChangeSelection) return@launch
 
@@ -1118,11 +1120,12 @@ fun WorkoutsScreen(
                                     0 -> {
                                         WorkoutsStatusTab(
                                             isLoading = isLoading,
-                                            hasObjectives = hasObjectives,
+                                            hasObjectives = selectedWeekSnapshot.eligibleSessions.isNotEmpty(),
                                             selectedDate = selectedDate,
                                             selectedWeekStart = selectedWeekStart,
                                             selectedWeekEnd = selectedWeekEnd,
                                             completedWeekStarts = completedWeekStarts,
+                                            dailyGoals = dailyGoals,
                                             selectedWeekSessionsByDate = selectedWeekSessionsByDate,
                                             weeklyProgressSnapshot = selectedWeekSnapshot,
                                             workoutPlans = allPlans,

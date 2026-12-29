@@ -116,6 +116,8 @@ def _run_turn(folder, request):
         reply['message'] = output.getvalue().strip()[-12000:]
         if result and result.get('success') and result.get('filepath'):
             reply.update(status='completed', filepath=result['filepath'])
+            if result.get('weekly_labels'):
+                reply['week_count'] = len(result['weekly_labels'])
         elif question:
             kind = question['kind']
             reply.update(status='needs_clarification' if kind == 'clarification' else 'awaiting_confirmation',
@@ -175,7 +177,8 @@ def _run_turn(folder, request):
                                           for k in request['prescribed'].get('approved', {})},
                     **library.receipt()}
         main(turn_reader=read_turn, resume_id=request.get('conversation_id'), session_root=str(folder),
-             confirmed_capabilities=request.get('confirmed_capabilities'), session_library=library)
+             confirmed_capabilities=request.get('confirmed_capabilities'), session_library=library,
+             block_template=request.get('block_template'))
     except ValueError as error:
         return {'status': 'failed', 'error': str(error), **library.receipt()}
     except SystemExit:

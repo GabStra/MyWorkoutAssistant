@@ -40,7 +40,7 @@ class WearPowerCueVisualE2ETest {
         composeRule.waitForIdle()
         val cue = composeRule.onNodeWithTag("timed-cue-overlay").fetchSemanticsNode().boundsInRoot
         val timer = composeRule.onNodeWithText("00:25").fetchSemanticsNode().boundsInRoot
-        val heartRate = composeRule.onNodeWithText("140").fetchSemanticsNode().boundsInRoot
+        val heartRate = composeRule.onNodeWithText("140\u202fbpm").fetchSemanticsNode().boundsInRoot
         assertTrue("Timed cue overlaps timer: $cue / $timer", cue.top >= timer.bottom)
         assertTrue("Timed cue overlaps heart rate: $cue / $heartRate", cue.bottom <= heartRate.top)
         assertTrue(device.takeScreenshot(File(directory, "cue.png")))

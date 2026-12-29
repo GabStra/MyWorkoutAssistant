@@ -92,9 +92,23 @@ def upper_paths(coupling, interfaces, supports, independent):
             continue
         if position == 'seated' and action.direction == 'down' and action.pattern != 'vertical_pull':
             continue
+        if (action.joint == 'scapula' and action.motion == 'elevate' and coupling != 'line'
+                and set(support.values()) & {'bench_incline', 'bench_decline'}):
+            continue
+        if coupling == 'free' and position == 'prone' and 'bench_flat' in support.values():
+            continue
+        if (coupling == 'rigid' and position == 'kneeling' and action.pattern == 'isolation'
+                and action.joint in ('shoulder', 'elbow', 'wrist', 'scapula') and action.motion != 'extend'):
+            continue
         anchor = OPPOSITE[direction] if coupling == 'line' else 'none'
         side = 'unilateral' if n == '1' else 'bilateral'
         torso = 'resting' if position in ('supine', 'prone') else 'braced'
+        if coupling == 'rigid' and action.pattern in ('horizontal_press', 'vertical_press') and (support or position == 'standing'):
+            racks = [link for link in links(supports, 'rack_start') if not (link.keys() & support.keys())]
+            if racks:
+                for rack in racks:
+                    yield proposal(action, interface, position, {**support, **rack}, anchor=anchor, torso=torso, side=side)
+                continue
         yield proposal(action, interface, position, support, anchor=anchor, torso=torso, side=side)
         if n == '1' and not support and position in ('standing', 'hinged'):
             for link in links(supports, 'balance'):
@@ -121,6 +135,8 @@ def axial_paths(coupling, interfaces, supports):
             if coupling == 'rigid' and action.pattern != 'lunge':
                 sides = ['bilateral']
             for side in sides:
+                if action.joint == 'ankle' and side == 'unilateral' and not free_hand and not hands:
+                    continue
                 # Coarse effective-mass estimates by moving segments, not
                 # measured loads. A balancing hand is not a suspension point.
                 pct = 65 if action.joint == 'hip' else 95 if action.joint == 'ankle' else 85
@@ -146,7 +162,7 @@ def supported_paths(interface, supports):
             if action.direction == 'down' and action.target == 'back':
                 yield proposal(action, interface, 'hanging', link, hands=2,
                                torso='moving', percentage=100)
-        for joint, target in [('hip', 'abs'), ('knee', 'hamstrings')]:
+        for joint, target in [('hip', 'abs')]:
             action = Action(joint, 'hold', 'sagittal', target, 'up', 'isometric')
             yield proposal(action, interface, 'hanging', link, hands=2, mode='brace')
     for link in links(supports, 'restrain_ankles'):

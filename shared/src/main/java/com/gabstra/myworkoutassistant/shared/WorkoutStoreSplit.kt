@@ -14,6 +14,7 @@ import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSampleRate
 
 fun WorkoutStore.sharedContentOnly(): WorkoutStore = copy(
     externalHeartRateConfigs = emptyList(),
+    cyclingFtpWatts = null,
     cyclingPowerDeviceName = null,
     cyclingPowerDisplayMode = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.THREE_SECOND,
     birthDateYear = 0,
@@ -46,6 +47,7 @@ fun WorkoutStore.personalSettingsOnly(): WorkoutStore = copy(
 
 fun WorkoutStore.mergedWithPersonalSettingsOf(personal: WorkoutStore): WorkoutStore = copy(
     externalHeartRateConfigs = personal.externalHeartRateConfigs,
+    cyclingFtpWatts = personal.cyclingFtpWatts,
     cyclingPowerDeviceName = personal.cyclingPowerDeviceName,
     cyclingPowerDisplayMode = personal.cyclingPowerDisplayMode,
     birthDateYear = personal.birthDateYear,

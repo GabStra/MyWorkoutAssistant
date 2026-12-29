@@ -23,7 +23,7 @@ def intake_case():
 def test_intake_seeds_values_and_exposes_only_unspecified_policy_choices():
     equipment, expected, messages = intake_case()
     tool = planning_tools.workout_requirements_tool(equipment, messages)['function']['parameters']
-    assert 'auditTargets' not in tool['properties']
+    assert set(tool['properties']['auditTargets']['properties']) == {'maximumSessionSeconds', 'trainingRotation'}
     assert 'sessionsPerWeek' not in tool['properties']
     assert 'executionRules' not in tool['properties']
     proposed = {'workingSetRIR': {'minimum': 1, 'maximum': 2}}
@@ -127,8 +127,10 @@ def test_historical_coverage_projection_does_not_revalidate_retired_optimization
     expected['auditTargets'].pop('maximumSessionSeconds')
     projected = _coverage_source_context({'SOURCE_0': source})
     assert projected['SOURCE_0']['content'] == STRUCTURED_REQUIREMENTS_MARKER + '\n' + json.dumps(expected, sort_keys=True)
+    assert structured_requirement_source([source], planning_tools._REQUIREMENTS)['requirements'] == payload
+    invalid = dict(source, content=content.replace('5400', '-1'))
     with pytest.raises(ValidationError):
-        structured_requirement_source([source], planning_tools._REQUIREMENTS)
+        structured_requirement_source([invalid], planning_tools._REQUIREMENTS)
     for malformed in ('{"sessionsPerWeek":3,"sessionsPerWeek":4}',
             '{"preferredSessionSeconds":NaN}', '{}\n' + STRUCTURED_REQUIREMENTS_MARKER + '\n{}'):
         with pytest.raises(ValueError):
@@ -143,7 +145,8 @@ def test_new_structured_amendment_is_seeded_without_recopying_old_requirements()
                          + '\n{"auditTargets":{"weeklyEffectiveSets":{"chest":{"minimum":4,"maximum":6}},"perSessionEffectiveSets":{}}}'})
     update = {'baseRequirementsId': base['requirementsId'], 'updates': {}}
     schema = planning_tools.workout_requirements_tool(equipment, messages)['function']['parameters']
-    assert 'auditTargets' not in schema['properties']['updates']['properties']
+    targets = schema['properties']['updates']['properties']['auditTargets']
+    assert set(targets['properties']) == {'maximumSessionSeconds', 'trainingRotation'}
     result = planning_tools.set_workout_requirements(update, messages, equipment)
     assert result['requirements']['auditTargets']['weeklyEffectiveSets']['chest']['minimum'] == 4
     assert result['requirements']['executionRules'] == base['requirements']['executionRules']

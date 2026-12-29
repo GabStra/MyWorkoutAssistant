@@ -7,10 +7,36 @@ import com.google.gson.JsonDeserializationContext
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
 import com.google.gson.JsonParseException
+import com.google.gson.JsonArray
+import com.google.gson.JsonNull
+import com.google.gson.JsonSerializationContext
+import com.google.gson.JsonSerializer
+import java.time.format.DateTimeParseException
 import com.google.gson.reflect.TypeToken
 import java.time.LocalDate
 import java.lang.reflect.Type
 import java.util.UUID
+
+/** Omit empty dates to preserve the serialized form used by legacy backup hashes. */
+class ScheduledDatesSerializer : JsonSerializer<List<LocalDate>> {
+    override fun serialize(src: List<LocalDate>, type: Type, context: JsonSerializationContext): JsonElement =
+        if (src.isEmpty()) JsonNull.INSTANCE else JsonArray().apply { src.forEach { add(it.toString()) } }
+}
+
+private fun readScheduledDates(value: JsonElement?): List<LocalDate> {
+    if (value == null || value.isJsonNull) return emptyList()
+    if (!value.isJsonArray) throw JsonParseException("scheduledDates must be an array")
+    return value.asJsonArray.map { date ->
+        if (!date.isJsonPrimitive || !date.asJsonPrimitive.isString) {
+            throw JsonParseException("Expected an ISO local date in scheduledDates")
+        }
+        try {
+            LocalDate.parse(date.asString)
+        } catch (error: DateTimeParseException) {
+            throw JsonParseException("Invalid workout date in scheduledDates", error)
+        }
+    }.distinct().sorted()
+}
 
 class WorkoutAdapter : JsonDeserializer<Workout> {
     override fun deserialize(
@@ -51,6 +77,7 @@ class WorkoutAdapter : JsonDeserializer<Workout> {
             enabled = jsonObject.get("enabled")?.asBoolean ?: true,
             heartRateSource = heartRateSource,
             heartRateSources = heartRateSources,
+            scheduledDates = readScheduledDates(jsonObject.get("scheduledDates")),
             creationDate = context.deserialize(jsonObject.get("creationDate"), LocalDate::class.java),
             previousVersionId = jsonObject.get("previousVersionId")
                 ?.takeUnless { it.isJsonNull }
@@ -80,6 +107,8 @@ class WorkoutAdapter : JsonDeserializer<Workout> {
                 ?.takeUnless { it.isJsonNull }?.asInt?.takeIf { it > 0 },
             prescriptionLabel = jsonObject.get("prescriptionLabel")
                 ?.takeUnless { it.isJsonNull }?.asString,
+            nativeWeeklyProgression = jsonObject.get("nativeWeeklyProgression")
+                ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: false,
             cyclingPowerEnabled = jsonObject.get("cyclingPowerEnabled")?.asBoolean ?: false,
             motionCaptureEnabled = jsonObject.get("motionCaptureEnabled")?.takeUnless { it.isJsonNull }?.asBoolean ?: true,
             motionCaptureSampleRate = jsonObject.get("motionCaptureSampleRate")?.takeUnless { it.isJsonNull }?.asString

@@ -107,6 +107,17 @@ def validate_plan(plan, primary, supports):
              'Independent supports require separate contacts')
     _require(plan['position'] not in ('hanging', 'inverted') or roles.intersection({'hang', 'press_support', 'suspend_feet'}),
              'Suspended position lacks a load-bearing contact')
+    _require(not (plan['position'] == 'hanging' and plan['joint'] == 'knee' and plan['motion'] == 'hold'
+                  and plan['contact'] == 'body'),
+             'Unloaded hanging knee flexion provides negligible hamstring resistance')
+    _require(not (plan['joint'] == 'scapula' and plan['motion'] == 'elevate' and plan['anchor'] == 'none'
+                  and roles.intersection({'bench_incline', 'bench_decline'})),
+             'Vertical scapular elevation requires an upright torso, not a reclined bench')
+    _require(not (plan['position'] == 'standing' and plan['joint'] == 'ankle' and plan['laterality'] == 'unilateral'
+                  and grips > 1 and hands == 0),
+             'Single-leg standing calf raise with both hands gripping leaves no free hand for balance')
+    _require(not (coupling == 'free' and plan['position'] == 'prone' and 'bench_flat' in roles),
+             'Prone free-weight work on a flat bench lacks floor clearance for hanging arms')
     contact = plan['contact']
     _require((grips > 0) == (contact in ('grip', 'handle', 'rope', 'bar')), 'Inconsistent load contact')
     if coupling == 'line':

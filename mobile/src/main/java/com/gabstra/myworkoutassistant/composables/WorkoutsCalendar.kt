@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
@@ -32,6 +35,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -39,6 +44,7 @@ import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.getStartOfWeek
 import com.gabstra.myworkoutassistant.optionalClip
 import com.gabstra.myworkoutassistant.screens.WorkoutCalendarActivityKind
+import com.gabstra.myworkoutassistant.shared.DailyWorkoutGoal
 import com.gabstra.myworkoutassistant.shared.DisabledContentGray
 import com.gabstra.myworkoutassistant.shared.Yellow
 import com.kizitonwose.calendar.compose.CalendarState
@@ -113,24 +119,28 @@ private fun Day(
     isSelectedWeekStart: Boolean = false,
     isSelectedWeekEnd: Boolean = false,
     isInCompletedWeek: Boolean = false,
+    goal: DailyWorkoutGoal?,
+    showDayProgress: Boolean,
+    selected: Boolean,
     activityKind: WorkoutCalendarActivityKind = WorkoutCalendarActivityKind.NONE,
     onClick: (CalendarDay) -> Unit = {},
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val borderCaps = selectedWeekBorderCaps(isSelectedWeekStart, isSelectedWeekEnd, layoutDirection)
-    val isToday = remember(day) { day.date == currentDate }
     val primaryColor = MaterialTheme.colorScheme.primary
-    val secondaryColor = MaterialTheme.colorScheme.secondary
     val onBackgroundColor = MaterialTheme.colorScheme.onBackground
 
     val isOutOfBounds = day.position in listOf(DayPosition.InDate, DayPosition.OutDate)
-    val isAfterToday = remember(day) { day.date > currentDate }
+    val isAfterToday = day.date > currentDate
     val currentWeekStart = remember(currentDate, firstDayOfWeek) { getStartOfWeek(currentDate, firstDayOfWeek) }
     val currentWeekEnd = remember(currentWeekStart) { currentWeekStart.plusDays(6) }
     val isFutureInCurrentWeek = remember(day, currentWeekStart, currentWeekEnd, currentDate) {
         day.date.isAfter(currentDate) && !day.date.isBefore(currentWeekStart) && !day.date.isAfter(currentWeekEnd)
     }
-    val isClickEnabled = !isAfterToday || isFutureInCurrentWeek
+    val isClickEnabled = !isAfterToday || isFutureInCurrentWeek || goal != null
+    val progressDescription = goal?.let {
+        stringResource(R.string.day_goal_count, it.completedCount, it.sessions.size)
+    }
 
     val isExternalOnly = activityKind == WorkoutCalendarActivityKind.EXTERNAL_ONLY
     val shouldHighlight = activityKind != WorkoutCalendarActivityKind.NONE
@@ -188,8 +198,11 @@ private fun Day(
                 }
             }
     , contentAlignment = Alignment.Center) {
-        Box(
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
+                .fillMaxWidth()
+                .semantics { if (progressDescription != null) stateDescription = progressDescription }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -198,7 +211,7 @@ private fun Day(
                         onClick(day)
                     },
                 )
-                .padding(5.dp)
+                .padding(vertical = if (showDayProgress) 3.dp else 5.dp)
         ) {
 
             val highlightBackgroundColor = when {
@@ -213,57 +226,76 @@ private fun Day(
                 isExternalOnly -> onBackgroundColor
                 shouldHighlight -> MaterialTheme.colorScheme.background
                 isOutOfBounds -> DisabledContentGray
-                isAfterToday -> DisabledContentGray
+                isAfterToday && goal == null -> DisabledContentGray
                 else -> MaterialTheme.colorScheme.onBackground
             }
 
             val shape = if(shouldHighlight) CircleShape else null
 
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .optionalClip(shape)
-                    .size(30.dp)
-                    .then(
-                        if (shouldHighlight && shape != null && !isExternalOnly) {
-                            Modifier.background(
-                                color = highlightBackgroundColor,
-                                shape = shape
-                            )
-                        } else if (isExternalOnly && shape != null) {
-                            Modifier.border(
-                                width = 1.dp,
-                                color = textColor,
-                                shape = shape
-                            )
-                        } else {
-                            Modifier
-                        }
-                    ),
-                contentAlignment = Alignment.Center
-            ){
-                Text(
-                    modifier = Modifier.fillMaxWidth(),
-                    text = day.date.dayOfMonth.toString(),
-                    color = textColor,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium
-                )
+            Box {
+                Box(
+                    modifier = Modifier
+                        .then(
+                            if (selected && showDayProgress) Modifier.border(2.dp, primaryColor, CircleShape)
+                            else Modifier
+                        )
+                        .optionalClip(shape)
+                        .size(30.dp)
+                        .then(
+                            if (shouldHighlight && shape != null && !isExternalOnly) {
+                                Modifier.background(
+                                    color = highlightBackgroundColor,
+                                    shape = shape
+                                )
+                            } else if (isExternalOnly && shape != null) {
+                                Modifier.border(
+                                    width = 1.dp,
+                                    color = textColor,
+                                    shape = shape
+                                )
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ){
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = day.date.dayOfMonth.toString(),
+                        color = textColor,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                if (showDayProgress && goal != null && !isAfterToday) {
+                    val met = goal.completedCount == goal.sessions.size
+                    if (met || day.date < currentDate) {
+                        val colors = MaterialTheme.colorScheme
+                        Icon(
+                            imageVector = if (met) Icons.Filled.Check else Icons.Filled.Close,
+                            contentDescription = null,
+                            tint = if (met) colors.onSecondary else colors.onError,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .offset(x = 7.dp, y = 3.dp)
+                                .size(15.dp)
+                                .background(colors.background, CircleShape)
+                                .padding(1.5.dp)
+                                .background(if (met) colors.secondary else colors.error, CircleShape)
+                                .padding(1.dp),
+                        )
+                    }
+                }
             }
 
-            /*
-            //set the star yellow
-            Icon(
-                imageVector = Icons.Default.Star,
-                contentDescription = "Star",
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(0.dp, 5.dp)
-                    .alpha(if (showStar) (if(isOutOfBounds) 0.5f else 1f) else 0f)
-                    .size(15.dp),
-                tint = Color.Yellow
-            )
-            */
+            if (showDayProgress) {
+                Text(
+                    text = if (goal == null) "" else "${goal.completedCount}/${goal.sessions.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isAfterToday) MaterialTheme.colorScheme.onSurfaceVariant else onBackgroundColor,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -366,20 +398,21 @@ fun WorkoutsCalendar(
     onDayClicked: (CalendarState,CalendarDay) -> Unit,
     activityKindForDay: (CalendarDay) -> WorkoutCalendarActivityKind,
     activityDates: Set<LocalDate> = emptySet(),
+    dailyGoals: Map<LocalDate, DailyWorkoutGoal> = emptyMap(),
+    currentDate: LocalDate = LocalDate.now(),
 ){
-    val currentDate = remember { LocalDate.now() }
-    val currentMonth = remember { YearMonth.now() }
+    val currentMonth = YearMonth.from(currentDate)
 
     // Calculate available months from all activity dates.
-    val availableMonths = remember(activityDates) {
-        activityDates
+    val availableMonths = remember(activityDates, dailyGoals) {
+        (activityDates + dailyGoals.keys)
             .map { YearMonth.from(it) }
             .distinct()
             .sorted()
     }
 
     val startMonth = remember(availableMonths, currentMonth) {
-        availableMonths.firstOrNull() ?: currentMonth
+        minOf(availableMonths.firstOrNull() ?: currentMonth, currentMonth)
     }
     val endMonth = remember(availableMonths, currentMonth) {
         maxOf(availableMonths.lastOrNull() ?: currentMonth, currentMonth)
@@ -422,6 +455,9 @@ fun WorkoutsCalendar(
                     isSelectedWeekStart = day.date == selectedWeekStart,
                     isSelectedWeekEnd = day.date == selectedWeekEnd,
                     isInCompletedWeek = isCompletedWeek,
+                    goal = dailyGoals[day.date],
+                    showDayProgress = dailyGoals.isNotEmpty(),
+                    selected = selectedDate.date == day.date,
                     activityKind = activityKindForDay(day),
                 ) { selectedCalendarDay ->
                     onDayClicked(calendarState,selectedCalendarDay)

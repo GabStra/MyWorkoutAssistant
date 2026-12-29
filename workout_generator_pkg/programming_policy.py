@@ -50,7 +50,7 @@ def session_balance_count(exercises, definitions, metric, work_sets=None):
 def normalize_programming_policy(requirements):
     """Keep source-owned fields intact; omission never invents a goal or a ranking."""
     return {key: copy.deepcopy(requirements[key]) for key in (
-        'auditTargets', 'sessionsPerWeek', 'trainingDays', 'minimumRestDaysBetweenSessions', 'workingSetRIR',
+        'auditTargets', 'weeklyProgression', 'adaptiveBase', 'concurrentSchedule', 'sessionsPerWeek', 'trainingDays', 'minimumRestDaysBetweenSessions', 'workingSetRIR',
         'requiredCoverage', 'exerciseRestrictions', 'executionRules', 'familySetBounds',
         'objectiveOrder', 'directWorkAllowance', 'exerciseSelection', 'orderingPreferences',
         'preferenceResolution', 'objectiveTiers', 'goalAggregation',
@@ -688,9 +688,14 @@ def programming_policy_errors(requirements):
     if aggregation is not None and (aggregation not in GOAL_AGGREGATION_SCHEMA['enum']
             or not requirements.get('objectiveTiers')):
         errors.append(('goalAggregation', 'An approved aggregation mode requires nonempty goal tiers.'))
-    if ('trainingDays' in requirements and requirements.get('sessionsPerWeek') is not None
-            and len(requirements['trainingDays']) != requirements['sessionsPerWeek']):
-        errors.append(('trainingDays', 'Explicit weekdays must provide one day per approved weekly session.'))
+    if 'trainingDays' in requirements and requirements.get('sessionsPerWeek') is not None:
+        count = requirements['sessionsPerWeek']
+        schedule = requirements.get('concurrentSchedule') or {}
+        if schedule.get('allowSameDay'):
+            from .concurrent_schedule import ConcurrentSchedule, placement_groups
+            count = len(placement_groups(ConcurrentSchedule.model_validate(schedule)))
+        if len(requirements['trainingDays']) != count:
+            errors.append(('trainingDays', 'Explicit weekdays must cover the approved training days exactly.'))
     selection = requirements.get('exerciseSelection')
     if selection and selection.get('muscles') and selection['preferredMinimum'] > selection['preferredMaximum']:
         errors.append(('exerciseSelection', 'The preferred exercise-count minimum exceeds its maximum.'))

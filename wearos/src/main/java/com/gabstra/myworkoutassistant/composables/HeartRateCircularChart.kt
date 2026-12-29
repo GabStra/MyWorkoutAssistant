@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -23,14 +22,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.SensorsOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -51,9 +49,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
@@ -87,10 +84,9 @@ import com.gabstra.myworkoutassistant.shared.getMaxHearthRatePercentage
 import com.gabstra.myworkoutassistant.shared.getZoneFromPercentage
 import com.gabstra.myworkoutassistant.shared.zoneRanges
 import com.google.android.horologist.annotations.ExperimentalHorologistApi
-import kotlinx.coroutines.Job
+import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.roundToInt
 
@@ -103,12 +99,17 @@ enum class HeartRateStatus {
 @Composable
 fun HrStatusBadge(
     hrStatus: HeartRateStatus?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    messageOverride: String? = null
 ) {
     // Store last non-null status so badge content never dereferences null during recomposition or exit animation.
     var lastHrStatus by remember { mutableStateOf<HeartRateStatus?>(null) }
-    LaunchedEffect(hrStatus) {
-        if (hrStatus != null) lastHrStatus = hrStatus
+    var lastMessage by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(hrStatus, messageOverride) {
+        if (hrStatus != null) {
+            lastHrStatus = hrStatus
+            lastMessage = messageOverride
+        }
     }
     AnimatedVisibility(
         visible = hrStatus != null,
@@ -117,7 +118,7 @@ fun HrStatusBadge(
     ) {
         val status = hrStatus ?: lastHrStatus
         if (status != null) {
-            val message = when (status) {
+            val message = (if (hrStatus == null) lastMessage else messageOverride) ?: when (status) {
                 HeartRateStatus.HIGHER_THAN_TARGET -> stringResource(R.string.chart_hr_above_target)
                 HeartRateStatus.LOWER_THAN_TARGET -> stringResource(R.string.chart_hr_below_target)
                 HeartRateStatus.OUT_OF_MAX -> stringResource(R.string.chart_hr_max_exceeded)
@@ -133,44 +134,36 @@ fun HrStatusBadge(
                     .padding(top = 29.dp),
                 contentAlignment = Alignment.TopCenter
             ) {
-                Box(
+                val accent = when (status) {
+                    HeartRateStatus.LOWER_THAN_TARGET -> Color(0xFF8ED5FF)
+                    HeartRateStatus.HIGHER_THAN_TARGET -> Color(0xFFFFC16B)
+                    HeartRateStatus.OUT_OF_MAX -> Color(0xFFFF8080)
+                }
+                val shape = RoundedCornerShape(percent = 50)
+                Row(
                     modifier = Modifier
-                        .background(
-                            color = Color.Black,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        .padding(1.dp)
+                        .background(Color.Black, shape)
+                        .background(accent.copy(alpha = 0.15f), shape)
+                        .border(1.dp, accent.copy(alpha = 0.6f), shape)
+                        // The arrow vector has extra transparent space on its leading edge.
+                        .padding(start = if (status == HeartRateStatus.OUT_OF_MAX) 8.dp else 6.dp,
+                            end = 8.dp, top = 3.dp, bottom = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                color = Color.Black,
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .border(
-                                BorderStroke(1.dp, Red),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .padding(horizontal = 7.5.dp, vertical = 1.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = stringResource(R.string.chart_cd_hr_status),
-                                modifier = Modifier.size(15.dp),
-                                tint = Red
-                            )
-                            Spacer(modifier = Modifier.width(2.5.dp))
-                            Text(
-                                text = message,
-                                style = MaterialTheme.typography.bodyExtraSmall,
-                                color = Red,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = accent
+                    )
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyExtraSmall,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1
+                    )
                 }
             }
         }
@@ -196,98 +189,50 @@ fun HeartRateCircularChart(
     sourceOverride: HeartRateSource? = null,
     sourceLabelOverride: String? = null,
     onCycleSource: (() -> Unit)? = null,
+    visible: Boolean = true,
 ) {
     val mhrPercentage = remember(hr, age, measuredMaxHeartRate, restingHeartRate) {
         getMaxHearthRatePercentage(hr, age, measuredMaxHeartRate, restingHeartRate)
     }
-    val scope = rememberWearCoroutineScope()
-    var alertJob by remember { mutableStateOf<Job?>(null) }
-    var zoneTrackingJob by remember { mutableStateOf<Job?>(null) }
-
-    val currentZone by remember(mhrPercentage) {
-        derivedStateOf { getZoneFromPercentage(mhrPercentage) }
+    val currentZone = getZoneFromPercentage(mhrPercentage)
+    fun bpm(percent: Float) = getHeartRateFromPercentage(percent, age, measuredMaxHeartRate, restingHeartRate)
+    val lower = lowerBoundMaxHRPercent?.let(::bpm)
+    val upper = upperBoundMaxHRPercent?.let(::bpm)
+    val deviation = when {
+        hr <= 0 -> null
+        mhrPercentage > 100 -> HeartRateStatus.OUT_OF_MAX
+        lower == null || upper == null -> null
+        hr < lower -> HeartRateStatus.LOWER_THAN_TARGET
+        hr > upper -> HeartRateStatus.HIGHER_THAN_TARGET
+        else -> null
     }
-
-    val alertCooldown = 1000L
-
-    var hrStatus by remember { mutableStateOf<HeartRateStatus?>(null) }
-
-    fun startAlertJob() {
-        alertJob = scope.launch {
+    val report by rememberUpdatedState(onHrStatusChange)
+    var reachedTarget by remember(lower, upper, sourceOverride) { mutableStateOf(false) }
+    var overMax by remember { mutableStateOf(false) }
+    // A changing pulse in the same band must not restart the five-second delay.
+    LaunchedEffect(lower, upper, sourceOverride, hr > 0, deviation) {
+        if (overMax && deviation != HeartRateStatus.OUT_OF_MAX) appViewModel.lightScreenUp()
+        overMax = deviation == HeartRateStatus.OUT_OF_MAX
+        report?.invoke(if (overMax) deviation else null)
+        if (hr <= 0) {
+            reachedTarget = false
+            return@LaunchedEffect
+        }
+        if (overMax) {
             delay(2000)
             while (isActive) {
                 hapticsViewModel.doShortImpulse()
-                delay(alertCooldown)
+                delay(1000)
             }
         }
+        if (lower == null || upper == null) return@LaunchedEffect
+        // Allow a gradual warm-up, but always warn about sustained overshooting.
+        if (deviation == HeartRateStatus.LOWER_THAN_TARGET && !reachedTarget) return@LaunchedEffect
+        delay(5000)
+        if (deviation == null) reachedTarget = true else report?.invoke(deviation)
     }
 
-    if (lowerBoundMaxHRPercent != null && upperBoundMaxHRPercent != null) {
-        var reachedTargetOnce by remember { mutableStateOf(false) }
-
-        LaunchedEffect(mhrPercentage) {
-            if (alertJob?.isActive == true) return@LaunchedEffect
-
-            if (mhrPercentage in lowerBoundMaxHRPercent..upperBoundMaxHRPercent) {
-                if (hrStatus == HeartRateStatus.LOWER_THAN_TARGET || hrStatus == HeartRateStatus.HIGHER_THAN_TARGET) {
-                    hrStatus = null
-                    onHrStatusChange?.invoke(null)
-                }
-
-                if (zoneTrackingJob?.isActive == true || reachedTargetOnce) {
-                    return@LaunchedEffect
-                }
-
-                zoneTrackingJob = scope.launch {
-                    delay(5000)
-                    reachedTargetOnce = true
-                }
-            } else {
-                zoneTrackingJob?.cancel()
-
-                if (!reachedTargetOnce) {
-                    return@LaunchedEffect
-                }
-
-                delay(5000)
-
-                val newStatus = if (mhrPercentage < lowerBoundMaxHRPercent) {
-                    HeartRateStatus.LOWER_THAN_TARGET
-                } else {
-                    HeartRateStatus.HIGHER_THAN_TARGET
-                }
-                hrStatus = newStatus
-                onHrStatusChange?.invoke(newStatus)
-            }
-        }
-
-        // Update callback when status changes
-        LaunchedEffect(hrStatus) {
-            onHrStatusChange?.invoke(hrStatus)
-        }
-    }
-
-    LaunchedEffect(mhrPercentage) {
-        if (mhrPercentage > 100 && alertJob?.isActive == false) {
-            startAlertJob()
-            hrStatus = HeartRateStatus.OUT_OF_MAX
-            onHrStatusChange?.invoke(HeartRateStatus.OUT_OF_MAX)
-            zoneTrackingJob?.cancel()
-        } else if (alertJob?.isActive == true && mhrPercentage <= 100) {
-            hrStatus = null
-            onHrStatusChange?.invoke(null)
-            appViewModel.lightScreenUp()
-            alertJob?.cancel()
-        }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            alertJob?.cancel()
-            zoneTrackingJob?.cancel()
-        }
-    }
-
+    if (!visible) return
     HeartRateView(
         modifier,
         appViewModel,
@@ -295,6 +240,7 @@ fun HeartRateCircularChart(
         hr,
         mhrPercentage,
         currentZone,
+        hr > 0 && lower != null && upper != null && deviation == null,
         colorsByZone,
         lowerBoundMaxHRPercent,
         upperBoundMaxHRPercent,
@@ -333,14 +279,13 @@ internal fun heartRateSourceLabelWidth(
 
 @Composable
 private fun HeartRateDisplay(
-    bpm: Int,
     textToDisplay: String,
-    currentZone: Int,
-    colorsByZone: Array<Color>,
     contentWidth: Dp,
     contentHeight: Dp,
     larger: Boolean = false,
     isSource: Boolean = false,
+    showBpm: Boolean = false,
+    inTarget: Boolean,
 ) {
     val density = LocalDensity.current
     if (isSource) {
@@ -361,248 +306,71 @@ private fun HeartRateDisplay(
         return
     }
 
-    val chipBorderColor = colorsByZone[currentZone]
-
-    val zoneText = "Z$currentZone"
-    val shape = RoundedCornerShape(percent = 50)
-
-    val heartColor = if (bpm == 0)
-        MediumDarkGray
-    else
-        colorsByZone[currentZone]
-
-    val baseStyle = if (larger) MaterialTheme.typography.numeralExtraSmall else MaterialTheme.typography.numeralMicro
-    val heartSize = if (larger) 20.dp else 15.dp
-    val textMeasurer = rememberTextMeasurer()
-    val zoneStyle = if (larger) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall
-    val gap = if (LocalConfiguration.current.screenWidthDp <= 200) 3.dp else HeartRateIndicatorItemGap
-    val chipWidth = with(density) {
-        val zoneSize = textMeasurer.measure(
-            "Z5",
-            zoneStyle.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
-        ).size
-        val chipHeight = zoneSize.height.toDp() + 5.dp
-        val baseWidth = (zoneSize.width.toDp() + 5.dp)
-            .coerceAtLeast(27.5.dp)
-        maxOf(baseWidth, chipHeight * 1.25f)
-    }
-
-    // Equal side slots keep the digits on the watch centerline, even without a zone.
-    val sideWidth = maxOf(heartSize, chipWidth)
-    val available = (contentWidth - (sideWidth + gap) * 2).coerceAtLeast(1.dp)
-    val naturalWidth = with(density) {
-        maxOf(
-            textMeasurer.measure(if ('%' in textToDisplay) "100%" else "999", baseStyle).size.width,
-            textMeasurer.measure(textToDisplay, baseStyle).size.width,
-        ).toDp()
-    }
-    val valueWidth = naturalWidth.coerceAtLeast(if (larger) 45.dp else 34.dp).coerceAtMost(available)
-    val valueStyle = if (naturalWidth > available) {
-        val size = baseStyle.fontSize * (available / naturalWidth)
-        baseStyle.copy(fontSize = size, lineHeight = size * NumericLineHeightScale)
-    } else baseStyle
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
-    ) {
-        Box(Modifier.width(sideWidth), contentAlignment = Alignment.CenterEnd) {
-            PulsingHeartWithBpm(
-                bpm = bpm,
-                tint = heartColor,
-                size = heartSize,
+    val valueColor = if (inTarget) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
+    TightNumericText(
+        text = if (showBpm) {
+            styledMetricSuffixes(
+                "$textToDisplay bpm", if (inTarget) valueColor else MaterialTheme.colorScheme.tertiaryContent, "bpm",
             )
-        }
-        TightNumericText(
-            text = textToDisplay,
-            modifier = Modifier.width(valueWidth),
-            style = valueStyle,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
-        Box(Modifier.width(sideWidth), contentAlignment = Alignment.CenterStart) {
-            if (currentZone > 0) Box(
-                modifier = Modifier
-                    .width(chipWidth)
-                    .border(BorderStroke(1.dp, chipBorderColor), shape)
-                    .background(
-                        color = MaterialTheme.colorScheme.background,
-                        shape = shape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                BasicText(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(2.5.dp),
-                    text = zoneText,
-                    style = zoneStyle
-                        .copy(
-                            textAlign = TextAlign.Center,
-                            color = chipBorderColor,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        ),
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
-        }
-    }
+        } else {
+            AnnotatedString(textToDisplay)
+        },
+        style = if (larger) MaterialTheme.typography.numeralExtraSmall else MaterialTheme.typography.numeralMicro,
+        color = valueColor,
+        textAlign = TextAlign.Center,
+    )
 }
 
+internal val WorkoutTrackWidth = 4.dp
+
 @Composable
-private fun TargetRangeArc(
-    modifier: Modifier = Modifier,
+internal fun WorkoutTargetArc(
     startAngle: Float,
     endAngle: Float,
-    color: Color,
-    strokeWidth: Dp,
-    borderWidth: Dp,
-    innerBorderWidth: Dp,
+    inTarget: Boolean,
+    modifier: Modifier = Modifier,
 ) {
-    val backgroundColor = MaterialTheme.colorScheme.background
-
-    fun annularArcPath(
-        center: Offset,
-        outerRadius: Float,
-        innerRadius: Float,
-        start: Float,
-        end: Float,
-        roundCaps: Boolean = true
-    ): Path {
-        val sweep = end - start
-        if (outerRadius <= 0f || innerRadius <= 0f || innerRadius >= outerRadius || sweep == 0f) {
-            return Path()
+    val accent = MaterialTheme.colorScheme.primary
+    val background = MaterialTheme.colorScheme.background
+    Canvas(Modifier.fillMaxSize().padding(3.dp).then(modifier)) {
+        // Both indicators inset the track by 10 dp. Keep every mask on its centerline.
+        val trackRadius = WorkoutTrackWidth.toPx() / 2f
+        val radius = size.minDimension / 2f - (10.dp - 3.dp).toPx() - trackRadius
+        val outerCap = 9.dp.toPx()
+        if (radius <= outerCap || endAngle < startAngle) return@Canvas
+        fun degrees(px: Float) = (px / radius * 180f / PI).toFloat()
+        fun cap(angle: Float, halfWidth: Float): Path {
+            val radians = Math.toRadians(angle.toDouble())
+            val point = center + Offset(kotlin.math.cos(radians).toFloat(), kotlin.math.sin(radians).toFloat()) * radius
+            return Path().apply { addOval(Rect(point, halfWidth)) }
         }
 
-        val outerRect = Rect(
-            center.x - outerRadius,
-            center.y - outerRadius,
-            center.x + outerRadius,
-            center.y + outerRadius
-        )
-        val innerRect = Rect(
-            center.x - innerRadius,
-            center.y - innerRadius,
-            center.x + innerRadius,
-            center.y + innerRadius
-        )
-
-        val centerlineRadius = (outerRadius + innerRadius) / 2f
-        val capRadius = (outerRadius - innerRadius) / 2f
-
-        val ring = Path().apply {
-            fillType = androidx.compose.ui.graphics.PathFillType.NonZero
-            arcTo(outerRect, start, sweep, false)
-            arcTo(innerRect, start + sweep, -sweep, false)
-            close()
-        }
-
-        if (!roundCaps) return ring
-        if (capRadius <= 0f) return ring
-
-
-        fun endpointCapPath(angleDeg: Float): Path {
-            val angleRad = Math.toRadians(angleDeg.toDouble())
-            val capCenter = Offset(
-                x = center.x + (kotlin.math.cos(angleRad) * centerlineRadius).toFloat(),
-                y = center.y + (kotlin.math.sin(angleRad) * centerlineRadius).toFloat()
-            )
-
-            return Path().apply {
-                addOval(
-                    Rect(
-                        capCenter.x - capRadius,
-                        capCenter.y - capRadius,
-                        capCenter.x + capRadius,
-                        capCenter.y + capRadius
-                    )
-                )
+        fun band(halfWidth: Float, inset: Float): Path {
+            val trim = minOf(degrees(inset), (endAngle - startAngle) / 2f)
+            val start = startAngle + trim
+            val end = endAngle - trim
+            if (end <= start) return cap(start, halfWidth)
+            val body = Path().apply {
+                arcTo(Rect(center, radius + halfWidth), start, end - start, false)
+                arcTo(Rect(center, radius - halfWidth), end, start - end, false)
+                close()
             }
+            return Path.combine(PathOperation.Union,
+                Path.combine(PathOperation.Union, body, cap(start, halfWidth)), cap(end, halfWidth))
         }
 
-        val startCap = endpointCapPath(start)
-        val endCap = endpointCapPath(start + sweep)
-        return Path.combine(
-            PathOperation.Union,
-            Path.combine(PathOperation.Union, ring, startCap),
-            endCap
-        )
-    }
-
-    Canvas(modifier = modifier) {
-        val diameterPx = size.minDimension
-        if (diameterPx <= 0f) return@Canvas
-
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val outerRadius = diameterPx / 2f
-
-        val strokePx = strokeWidth.toPx()
-        val borderPx = borderWidth.toPx()
-        val innerBorderPx = innerBorderWidth.toPx()
-        val nudgePx = 2.dp.toPx()
-
-        if (strokePx <= 0f || borderPx < 0f || innerBorderPx < 0f) return@Canvas
-
-        fun pxToDegrees(gapPx: Float): Float = (gapPx / (PI.toFloat() * diameterPx)) * 360f
-
-        val nudgeDeg = pxToDegrees(nudgePx)
-        val s = startAngle - nudgeDeg
-        val e = endAngle + nudgeDeg
-
-        val outerExtraDeg = pxToDegrees(  2.dp.toPx())
-        val innerMaskExtraDeg = pxToDegrees(innerBorderPx)
-
-        val outerExpanded = annularArcPath(
-            center = center,
-            outerRadius = outerRadius,
-            innerRadius = outerRadius - strokePx,
-            start = s + pxToDegrees(innerBorderPx) - outerExtraDeg,
-            end = e - pxToDegrees(innerBorderPx) + outerExtraDeg,
-            roundCaps = true
-        )
-
-        val middleOuter = outerRadius - borderPx
-        val middleStroke = strokePx - borderPx * 2f
-        val middle = annularArcPath(
-            center = center,
-            outerRadius = middleOuter,
-            innerRadius = middleOuter - middleStroke,
-            start = startAngle + innerMaskExtraDeg,
-            end = endAngle - innerMaskExtraDeg,
-            roundCaps = true
-        )
-
-        val outerBorder = Path.combine(PathOperation.Difference, outerExpanded, middle)
-
-        val colorExpanded = annularArcPath(
-            center = center,
-            outerRadius = outerRadius,
-            innerRadius = outerRadius - strokePx,
-            start = s + pxToDegrees(innerBorderPx),
-            end = e - pxToDegrees(innerBorderPx),
-            roundCaps = true
-        )
-
-        val innerInset = borderPx - innerBorderPx
-        val innerMaskOuter = outerRadius - innerInset
-        val innerMaskStroke = strokePx - borderPx * 2f + innerBorderPx * 2f
-        val innerMask = annularArcPath(
-            center = center,
-            outerRadius = innerMaskOuter,
-            innerRadius = innerMaskOuter - innerMaskStroke,
-            start = s + pxToDegrees(innerBorderPx),
-            end = e - pxToDegrees(innerBorderPx),
-            roundCaps = true
-        )
-
-        val colorWithoutMiddle = Path.combine(PathOperation.Difference, colorExpanded, middle)
-        val finalColor = Path.combine(PathOperation.Difference, colorWithoutMiddle, innerMask)
-
-        //drawPath(path = outerExpanded, color = Color.Magenta)
-        drawPath(path = outerBorder, color = backgroundColor)
-        drawPath(path = finalColor, color = color)
-        //drawPath(path = middle, color = Color.Magenta)
+        // A wider opening cuts through the track before its semicircle begins.
+        // Match the stroke exactly, including where the track resumes outside the outline.
+        val opening = band(trackRadius, 4.dp.toPx())
+        val outside = degrees(outerCap + trackRadius)
+        var mask = Path.combine(PathOperation.Difference, band(outerCap, -trackRadius), opening)
+        for (angle in listOf(startAngle - outside, endAngle + outside)) {
+            mask = Path.combine(PathOperation.Difference, mask, cap(angle, trackRadius))
+        }
+        drawPath(mask, background)
+        val outline = Path.combine(PathOperation.Difference,
+            band(outerCap, 2.dp.toPx()), band(outerCap - 2.dp.toPx(), 2.dp.toPx()))
+        drawPath(outline, if (inTarget) accent else accent.copy(alpha = 0.5f))
     }
 }
 
@@ -658,7 +426,7 @@ private fun ZoneSegment(
             indicatorColor = colorsByZone[index],
             trackColor = trackColor
         ),
-        strokeWidth = 4.dp,
+        strokeWidth = WorkoutTrackWidth,
         startAngle = startAngle,
         endAngle = endAngle,
     )
@@ -726,6 +494,7 @@ private fun HeartRateView(
     hr: Int,
     mhrPercentage: Float,
     currentZone: Int,
+    inTarget: Boolean,
     colorsByZone: Array<Color>,
     lowerBoundMaxHRPercent: Float?,
     upperBoundMaxHRPercent: Float?,
@@ -842,14 +611,13 @@ private fun HeartRateView(
                     )
                 } else {
                     HeartRateDisplay(
-                        bpm = hr,
                         textToDisplay = textToDisplay,
-                        currentZone = currentZone,
-                        colorsByZone = colorsByZone,
                         contentWidth = readoutWidth,
                         contentHeight = readoutHeight,
                         larger = bottomPositioned,
                         isSource = displayMode == 2,
+                        showBpm = displayMode == 0,
+                        inTarget = inTarget,
                     )
                 }
             }
@@ -893,28 +661,17 @@ private fun HeartRateView(
                 // Lit means "the zone chip currently shows the target zone". When the
                 // flagged bounds are a preset zone, lighting follows zone equality —
                 // a numeric range can never light the arc inside a different zone.
-                // A custom range is not a zone, so it falls back to the raw bounds.
+                // A custom range is not a zone, so it uses the same rounded BPM limits as alerts.
                 val targetZone = zoneRanges.indexOfFirst {
                     it.first == lowerBoundMaxHRPercent && it.second == upperBoundMaxHRPercent
                 }.takeIf { it > 0 }
                 val arcLit = if (targetZone != null) {
                     currentZone == targetZone
                 } else {
-                    mhrPercentage in lowerBoundMaxHRPercent!!..upperBoundMaxHRPercent!!
+                    inTarget
                 }
 
-                TargetRangeArc(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(3.dp)
-                        .then(zoneSegmentsModifier),
-                    startAngle = lowerBoundRotationAngle,
-                    endAngle = upperBoundRotationAngle,
-                    color = if (arcLit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-                    strokeWidth = 18.dp,
-                    borderWidth = 6.dp,
-                    innerBorderWidth = 4.dp
-                )
+                WorkoutTargetArc(lowerBoundRotationAngle, upperBoundRotationAngle, arcLit, zoneSegmentsModifier)
             }
         }
     }
@@ -936,6 +693,8 @@ fun HeartRateLive(
     lowerBoundMaxHRPercent: Float?,
     upperBoundMaxHRPercent: Float?,
     onHrStatusChange: ((HeartRateStatus?) -> Unit)? = null,
+    visible: Boolean = true,
+    onCycleToPower: (() -> Unit)? = null,
 ) {
     val activeSource by appViewModel.activeHeartRateSource.collectAsState()
     val availableSources by appViewModel.availableHeartRateSources.collectAsState()
@@ -974,6 +733,7 @@ fun HeartRateLive(
         lowerBoundMaxHRPercent = lowerBoundMaxHRPercent,
         upperBoundMaxHRPercent = upperBoundMaxHRPercent,
         onHrStatusChange = onHrStatusChange,
+        visible = visible,
         sourceOverride = activeSource,
         sourceLabelOverride = activeDeviceLabel,
         onCycleSource = {
@@ -981,7 +741,11 @@ fun HeartRateLive(
                 source != HeartRateSource.WATCH_SENSOR ||
                     (includeWatchSensor && (watchHeartRate ?: 0) > 0)
             }
-            if (connected.isNotEmpty()) {
+            if (onCycleToPower != null && (connected.isEmpty() || activeSource == connected.last())) {
+                connected.firstOrNull()?.let { appViewModel.setActiveHrSource(it) }
+                onCycleToPower()
+                hapticsViewModel.doGentleVibration()
+            } else if (connected.isNotEmpty()) {
                 val next = connected[(connected.indexOf(activeSource) + 1) % connected.size]
                 if (next != activeSource) {
                     appViewModel.setActiveHrSource(next)

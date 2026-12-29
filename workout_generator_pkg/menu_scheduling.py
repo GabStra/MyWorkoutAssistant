@@ -229,6 +229,7 @@ def _headroom(row):
     current, maximum = h.get('latestSessionHeaviestLoadKg'), h.get('maximumSelectableLoadKg')
     next_load, steps = h.get('nextHigherSelectableLoadKg'), h.get('higherLoadOptionCount')
     if ((h.get('progression') or {}).get('status') == 'unverified_top_set'
+            or (h.get('strengthReference') or {}).get('referenceOnly')
             or not _familiar(row) or history.get('relatedCeilingRisk') or h.get('latestObservedLoadsNotSelectableNow')
             or type(steps) is not int or steps <= 0
             or not all(type(v) in (float, int) and math.isfinite(v) for v in (current, maximum, next_load))
@@ -241,6 +242,12 @@ def _headroom(row):
         if intended and intended != trend['repCountingMode']:
             return None
     return (round(100 * (maximum - current) / current, 2), steps)
+
+
+def movement_progression_rank(row):
+    # Use the same evidence as scheduled weeks, before visit counts narrow the catalog.
+    counts = _progression_counts([[('movement', 1)]], {'movement': row})
+    return _progression_rank(counts), not row.get('supportsLoadProgression')
 
 
 def _progression_variant(old, new):
@@ -262,9 +269,7 @@ def _progression_variant(old, new):
     prior, proposed = _headroom(old), _headroom(new)
     if not prior or not proposed:
         return False
-    def rank(row):
-        return _progression_rank(_progression_counts([[('movement', 1)]], {'movement': row}))
-    return rank(new) < rank(old)
+    return movement_progression_rank(new) < movement_progression_rank(old)
 
 
 PROGRESSION_RISKS = ('loadConcernSets', 'nearLimitSets', 'oversizedStepSets')

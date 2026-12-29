@@ -20,6 +20,7 @@ internal class ExerciseFormCapabilities(
     progressionMode: ProgressionMode = ProgressionMode.OFF,
     paired: Boolean = false,
     fromLibrary: Boolean = false,
+    nativeWeeklyTrack: Boolean = false,
 ) {
     val reps = type.usesReps
     val bodyWeight = type == ExerciseType.BODY_WEIGHT
@@ -28,6 +29,7 @@ internal class ExerciseFormCapabilities(
     val running = type == ExerciseType.RUNNING
     val equipment = reps || timer
     val heartRate = timer || running
+    val timedCues = timer || running
     val cyclingPower = timer && cyclingPowerEnabled
     val durationProgression = type == ExerciseType.COUNTDOWN && !recurring
     val pairedSides = type.supportsPairedSides
@@ -36,7 +38,7 @@ internal class ExerciseFormCapabilities(
     val load = reps && hasEquipment
     val weightHistory = recurring && load
     val warmup = load
-    val progression = reps && !recurring
+    val progression = reps && (!recurring || (nativeWeeklyTrack && loadPolicy == LoadHistoryPolicy.LAST_WORKING_LOAD))
     val progressionActive = progression && progressionMode != ProgressionMode.OFF
     val deload = progressionActive
     val loadIncrements = progressionActive && load

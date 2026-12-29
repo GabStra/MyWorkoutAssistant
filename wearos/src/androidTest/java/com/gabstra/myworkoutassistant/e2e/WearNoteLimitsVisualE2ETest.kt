@@ -78,7 +78,7 @@ class WearNoteLimitsVisualE2ETest {
         val lineCount = composeRule.onAllNodes(hasTestTag("cue-line"), useUnmergedTree = true).fetchSemanticsNodes().size
         assertTrue("Cue has more than two lines: $lineCount", lineCount in 1..2)
         val cue = composeRule.onNodeWithTag("timed-cue-overlay").fetchSemanticsNode().boundsInRoot
-        val hr = composeRule.onNodeWithText("140").fetchSemanticsNode().boundsInRoot
+        val hr = composeRule.onNodeWithText("140\u202fbpm").fetchSemanticsNode().boundsInRoot
         assertTrue("Cue overlaps heart rate: $cue / $hr", cue.bottom <= hr.top)
         if (type == ExercisePreviewSetType.TIMED_DURATION) {
             val timer = composeRule.onNodeWithText("00:25").fetchSemanticsNode().boundsInRoot

@@ -528,19 +528,68 @@ internal suspend fun planAutomaticProfileSyncJobs(
             ).let { payload -> PhoneToWearContentDigest.of(payload.appBackup) }
         }.getOrNull()
     }
-    planProfileSyncJobsForTargets(
-        profiles = profiles,
-        targets = targets,
-        digestOf = { profile -> digests[profile.id] },
-        isConfirmed = { target, profile, digest ->
-            confirmationStore.isContentConfirmed(
-                nodeId = target.nodeId,
-                installId = target.installId,
-                profileId = profile.id,
-                payloadDigest = digest,
-            )
-        },
-    )
+    // A previous manual sync or retry retains every completed history and therefore records a
+    // different digest than the compact automatic payload. Compute that full digest lazily so an
+    // already-synced watch is not sent a redundant automatic backup.
+    val fullDigests = mutableMapOf<String, String?>()
+    suspend fun fullDigestOf(profile: UserProfile): String? =
+        if (profile.id in fullDigests) {
+            fullDigests[profile.id]
+        } else {
+            runCatching {
+                buildPhoneProfileSyncPayload(
+                    context = context,
+                    targetProfile = profile,
+                    isManualSync = true,
+                    runAttemptCount = 0,
+                    captureGeneration = false,
+                    includeExerciseMovements = true,
+                ).let { payload -> PhoneToWearContentDigest.of(payload.appBackup) }
+            }.getOrNull().also { fullDigests[profile.id] = it }
+        }
+    val needingSync = if (targets.isNullOrEmpty()) {
+        profiles.distinctBy { it.id }
+    } else {
+        profiles.distinctBy { it.id }.filter { profile ->
+            val compactDigest = digests[profile.id]
+            if (compactDigest == null) {
+                true
+            } else {
+                targets.any { target ->
+                    !isAnyProfileDigestConfirmed(
+                        confirmationStore = confirmationStore,
+                        nodeId = target.nodeId,
+                        installId = target.installId,
+                        profileId = profile.id,
+                        compactDigest = compactDigest,
+                        fullDigestProvider = { fullDigestOf(profile) },
+                    )
+                }
+            }
+        }
+    }
+    planProfileSyncJobs(needingSync)
+}
+
+/**
+ * Checks whether [nodeId]/[installId] has confirmed either the compact automatic payload digest or
+ * (when different) the full-history payload digest produced by a manual sync or retry. Both
+ * payloads share the same store/inventory/deletion metadata; the full payload is a strict superset.
+ */
+internal suspend fun isAnyProfileDigestConfirmed(
+    confirmationStore: ProfileSyncConfirmationStore,
+    nodeId: String,
+    installId: String,
+    profileId: String,
+    compactDigest: String,
+    fullDigestProvider: suspend () -> String?,
+): Boolean {
+    if (confirmationStore.isContentConfirmed(nodeId, installId, profileId, compactDigest)) {
+        return true
+    }
+    val fullDigest = fullDigestProvider() ?: return false
+    return fullDigest != compactDigest &&
+        confirmationStore.isContentConfirmed(nodeId, installId, profileId, fullDigest)
 }
 
 /**

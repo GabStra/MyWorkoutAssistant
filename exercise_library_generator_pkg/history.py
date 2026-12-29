@@ -93,6 +93,14 @@ def _resolved(entry, row, report, candidates):
     if reason.startswith('Primary muscles described only as stabilizers:'):
         from .movement_identity import discrepancies
         return bool(identity) and 'primary' not in discrepancies(row, plan, identity)
+    if reason.startswith(('Planned moving joints held fixed:', 'bench: observed ', 'Observed joint motion and declared planes')):
+        from .movement_identity import discrepancies
+        return bool(identity) and not (set(discrepancies(row, plan, identity)) & {'actions', 'bench', 'planes'})
+    if (reason == 'No valid independent movement trace' or reason.startswith(('Unclosed ', 'No distinct work and return', 'No reset after'))):
+        if 'movementCycles' not in report:
+            return True
+        cycle = report.get('movementCycles', {}).get(key, {})
+        return bool(cycle.get('transitions') and not any(cycle.get(k) for k in ('missing', 'review', 'conflicts')))
     if not entry['fields']:
         return False
     field, = entry['fields']
@@ -110,6 +118,8 @@ def _resolved(entry, row, report, candidates):
         from .movement_identity import discrepancies
         return bool(identity) and 'laterality' not in discrepancies(row, plan, identity)
     if field == 'cycle':
+        if 'movementCycles' not in report:
+            return True
         cycle = report.get('movementCycles', {}).get(key, {})
         return bool(cycle.get('transitions') and not any(cycle.get(k) for k in ('missing', 'review', 'conflicts')))
     if current == old:

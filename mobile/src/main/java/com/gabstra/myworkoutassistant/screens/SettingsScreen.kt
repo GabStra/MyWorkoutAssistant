@@ -257,6 +257,7 @@ fun SettingsScreen(
         mutableStateOf(workoutStore.cyclingPowerDeviceName ?: context
             .getSharedPreferences("cycling_power_source", android.content.Context.MODE_PRIVATE).getString("name", "").orEmpty())
     }
+    val ftpWattsState = remember { mutableStateOf(workoutStore.cyclingFtpWatts?.toString().orEmpty()) }
     val cyclingPowerNameEdited = remember { mutableStateOf(false) }
     val cyclingPowerDisplayModeState = remember { mutableStateOf(workoutStore.cyclingPowerDisplayMode) }
     val visiblePlanIdsState = remember {
@@ -1080,6 +1081,8 @@ fun SettingsScreen(
                             .padding(vertical = Spacing.xs)
                     )
                     CyclingPowerSettings(
+                        ftpWatts = ftpWattsState.value,
+                        onFtpChange = { ftpWattsState.value = it },
                         deviceName = cyclingPowerNameState.value,
                         onDeviceNameChange = { cyclingPowerNameState.value = it; cyclingPowerNameEdited.value = true },
                         displayMode = cyclingPowerDisplayModeState.value,
@@ -1373,6 +1376,11 @@ fun SettingsScreen(
                             return@AppPrimaryButton
                         }
 
+                        val ftpWatts = ftpWattsState.value.toIntOrNull()
+                        if (ftpWattsState.value.isNotBlank() && (ftpWatts == null || ftpWatts <= 0)) {
+                            Toast.makeText(context, resources.getString(R.string.cycling_ftp_invalid), Toast.LENGTH_SHORT).show()
+                            return@AppPrimaryButton
+                        }
                         val measuredMaxHeartRate = measuredMaxHeartRateState.value.toIntOrNull()
                         if (measuredMaxHeartRateState.value.isNotBlank() &&
                             (measuredMaxHeartRate == null || measuredMaxHeartRate !in 120..260)
@@ -1468,6 +1476,7 @@ fun SettingsScreen(
                             cyclingPowerDeviceName = cyclingPowerNameState.value.trim().let { name ->
                                 if (name.isEmpty() && !cyclingPowerNameEdited.value && workoutStore.cyclingPowerDeviceName == null) null else name
                             },
+                            cyclingFtpWatts = ftpWatts,
                             cyclingPowerDisplayMode = cyclingPowerDisplayModeState.value,
                             birthDateYear = birthDateYear,
                             weightKg = weight,

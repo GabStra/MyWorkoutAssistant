@@ -25,6 +25,7 @@ data class StructuredWorkoutRecap(
     val totalDistanceMeters: Double?,
     val averageHeartRateBpm: Int?,
     val totalSessionKcal: Int? = null,
+    val ftpAssessment: com.gabstra.myworkoutassistant.shared.cycling.FtpAssessment? = null,
 )
 
 /**

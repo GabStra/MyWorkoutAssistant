@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.shared
 
+import com.gabstra.myworkoutassistant.shared.adapters.ScheduledDatesSerializer
+import com.google.gson.annotations.JsonAdapter
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Rest
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.WorkoutComponent
@@ -35,6 +37,11 @@ data class Workout(
     val motionCaptureEnabled: Boolean = true,
     /** Null inherits the profile's motion-capture sampling rate. */
     val motionCaptureSampleRate: MotionCaptureSampleRate? = null,
+    /** Explicitly allow app-managed progression along linked recurring exercise tracks. */
+    val nativeWeeklyProgression: Boolean = false,
+    /** Explicit local calendar dates for this prescription. Empty keeps the undated weekly goal. */
+    @field:JsonAdapter(ScheduledDatesSerializer::class)
+    val scheduledDates: List<LocalDate> = emptyList(),
 ) {
     val usePolarDevice: Boolean
         get() = heartRateSource == HeartRateSource.POLAR_BLE

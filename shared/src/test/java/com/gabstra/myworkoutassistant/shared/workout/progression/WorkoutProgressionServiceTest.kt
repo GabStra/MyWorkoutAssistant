@@ -26,6 +26,7 @@ import com.gabstra.myworkoutassistant.shared.sets.WeightSet
 import com.gabstra.myworkoutassistant.shared.utils.DoubleProgressionHelper
 import com.gabstra.myworkoutassistant.shared.utils.SimpleSet
 import com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState
+import com.gabstra.myworkoutassistant.shared.workout.session.withHistoryPolicyLoads
 import com.gabstra.myworkoutassistant.shared.WorkoutManager
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.LoadHistoryPolicy
@@ -63,6 +64,69 @@ class WorkoutProgressionServiceTest {
     @After
     fun tearDown() {
         database.close()
+    }
+
+    @Test
+    fun weeklyLoadUsesPriorPerformanceAndKeepsCurrentPrescription() = kotlinx.coroutines.runBlocking {
+        val first = WeightSet(UUID.randomUUID(), 6, 0.0, shouldReapplyHistoryToSet = false, note = "Pause")
+        val rest = RestSet(UUID.randomUUID(), 75)
+        val second = WeightSet(UUID.randomUUID(), 8, 0.0, shouldReapplyHistoryToSet = false)
+        val exercise = testExercise().copy(
+            sets = listOf(first, rest, second),
+            loadHistoryPolicy = LoadHistoryPolicy.LAST_WORKING_LOAD,
+            recurringExerciseId = UUID.randomUUID(),
+            requiresLoadCalibration = true,
+        )
+        val prior = SetHistory(
+            id = UUID.randomUUID(), exerciseId = UUID.randomUUID(), setId = UUID.randomUUID(),
+            order = 0u, startTime = null, endTime = null, skipped = false,
+            setData = WeightSetData(12, 80.0, 960.0), recurringExerciseId = exercise.recurringExerciseId,
+        )
+        val mapped = mapOf(first.id to prior, second.id to prior)
+        assertTrue(exercise.withHistoryPolicyLoads(mapped).requiresLoadCalibration)
+        assertTrue(exercise.withHistoryPolicyLoads(mapped - second.id, true).requiresLoadCalibration)
+        val ready = exercise.withHistoryPolicyLoads(mapped, true)
+        assertFalse(ready.requiresLoadCalibration)
+        val workout = Workout(
+            id = UUID.randomUUID(), name = "Week 2", description = "",
+            workoutComponents = listOf(ready), order = 0, creationDate = LocalDate.now(),
+            globalId = UUID.randomUUID(), type = 0, recurringSessionId = UUID.randomUUID(),
+            prescriptionOrdinal = 2, nativeWeeklyProgression = true,
+        )
+        val service = testService()
+        suspend fun generate(rows: List<SetHistory>, template: Workout = workout) = service.generateProgressions(
+            selectedWorkout = template, bodyWeightKg = 80.0, getEquipmentById = { null },
+            getWeightByEquipment = { setOf(70.0, 80.0, 82.0) }, weightsByEquipment = mutableMapOf(),
+            latestSetHistoriesByExerciseId = mapOf(exercise.id to rows),
+        ).progressionByExerciseId[exercise.id]
+
+        assertEquals(null, generate(emptyList()))
+        val (plan, state) = requireNotNull(generate(listOf(prior)))
+        assertEquals(ProgressionState.PROGRESS, state)
+        assertEquals(prior.exerciseId, plan.previousExerciseId)
+        assertEquals(960.0, plan.previousVolume, 0.0)
+        assertEquals(82.0 * 14, plan.newVolume, 0.0)
+        val built = service.buildExerciseWithProgression(ready, plan, 80.0, nativeWeeklyProgression = true)
+        assertEquals(
+            listOf(first.copy(weight = 82.0, shouldReapplyHistoryToSet = false), rest,
+                second.copy(weight = 82.0, shouldReapplyHistoryToSet = false)),
+            built.sets,
+        )
+        val short = prior.copy(setData = WeightSetData(8, 80.0, 640.0))
+        val ranged = ready.copy(sets = listOf(first.copy(shouldReapplyHistoryToSet = true), rest, second))
+        val stepped = requireNotNull(generate(listOf(short), workout.copy(workoutComponents = listOf(ranged)))).first.sets
+        assertEquals(80.0, stepped.first().weight, 0.0)
+        assertTrue(stepped.first().reps in 9..12)
+        assertEquals(8, stepped.last().reps)
+
+        database.exerciseInfoDao().insert(ExerciseInfo(
+            id = requireNotNull(prior.exerciseId), bestSession = ExerciseSessionSnapshot(),
+            lastSuccessfulSession = ExerciseSessionSnapshot(), successfulSessionCounter = 0u,
+            sessionFailedCounter = 2u, lastSessionWasDeload = false, completedSessionsSinceDeload = 1u,
+        ))
+        val (deload, decision) = requireNotNull(generate(listOf(prior)))
+        assertEquals(ProgressionState.DELOAD, decision)
+        assertEquals(listOf(SimpleSet(70.0, 6), SimpleSet(70.0, 8)), deload.sets)
     }
 
     @Test

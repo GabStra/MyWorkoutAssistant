@@ -174,4 +174,10 @@
     </plurals>
     <string name="watch_sync_action">Sync</string>
     <string name="connected_watches">Connected watches</string>
+    <string name="day_goal_title">Training · %1$s</string>
+    <string name="day_goal_count">%1$d of %2$d sessions completed</string>
+    <string name="day_goal_completed">Completed</string>
+    <string name="day_goal_missed">Missed</string>
+    <string name="day_goal_due">Due today</string>
+    <string name="day_goal_planned">Planned</string>
 </resources>

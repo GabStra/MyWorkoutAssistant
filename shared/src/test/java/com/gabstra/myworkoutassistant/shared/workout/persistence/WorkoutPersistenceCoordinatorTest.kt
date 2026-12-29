@@ -12,7 +12,13 @@ import com.gabstra.myworkoutassistant.shared.AppDatabase
 import com.gabstra.myworkoutassistant.shared.CompletionRecovery
 import com.gabstra.myworkoutassistant.shared.CompletionSyncJournal
 import com.gabstra.myworkoutassistant.shared.backupGson
+import com.gabstra.myworkoutassistant.shared.ExerciseInfo
+import com.gabstra.myworkoutassistant.shared.ExerciseSessionSnapshot
 import com.gabstra.myworkoutassistant.shared.ExerciseType
+import com.gabstra.myworkoutassistant.shared.utils.DoubleProgressionHelper
+import com.gabstra.myworkoutassistant.shared.utils.SimpleSet
+import com.gabstra.myworkoutassistant.shared.workout.state.ProgressionState
+import com.gabstra.myworkoutassistant.shared.workoutcomponents.LoadHistoryPolicy
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.IWorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.ProgressionMode
@@ -763,6 +769,40 @@ class WorkoutPersistenceCoordinatorTest {
         assertTrue(service.recoverPending(allowLegacyApply = true).isEmpty())
         assertEquals(105.0, storedWorkSetWeight(fixture), 0.0)
         assertNull(database.workoutHistoryDao().getCompletionRecovery(fixture.preferredHistoryId))
+    }
+
+    @Test
+    fun weeklyCompletionContinuesCountersUnderCurrentExerciseId() = runBlocking {
+        val fixture = oneSetFixture()
+        val previous = ExerciseInfo(
+            id = UUID.randomUUID(), bestSession = ExerciseSessionSnapshot(),
+            lastSuccessfulSession = ExerciseSessionSnapshot(), successfulSessionCounter = 2u,
+            sessionFailedCounter = 0u, lastSessionWasDeload = false,
+            completedSessionsSinceDeload = 3u, version = 8u,
+        )
+        val dao = database.exerciseInfoDao()
+        dao.insert(previous)
+        val template = fixture.snapshot.selectedWorkout
+        val exercise = (template.workoutComponents.single() as Exercise).copy(
+            progressionMode = ProgressionMode.DOUBLE_PROGRESSION,
+            recurringExerciseId = UUID.randomUUID(), loadHistoryPolicy = LoadHistoryPolicy.LAST_WORKING_LOAD,
+        )
+        val weekly = template.copy(
+            workoutComponents = listOf(exercise), recurringSessionId = UUID.randomUUID(),
+            prescriptionOrdinal = 2, nativeWeeklyProgression = true,
+        )
+        workoutStoreRepository.saveWorkoutStore(workoutStoreRepository.getWorkoutStore().copy(workouts = listOf(weekly)))
+        val plan = DoubleProgressionHelper.Plan(listOf(SimpleSet(100.0, 5)), 500.0, 490.0, previous.id)
+        val snapshot = fixture.snapshot.copy(
+            selectedWorkout = weekly,
+            progressionByExerciseId = mapOf(exercise.id to (plan to ProgressionState.PROGRESS)),
+        )
+        coordinator.pushWorkoutData(snapshot, isDone = true, updateWorkoutStore = {})
+        val info = requireNotNull(dao.getExerciseInfoById(exercise.id))
+        assertEquals(4u, info.completedSessionsSinceDeload)
+        assertEquals(3u, info.successfulSessionCounter)
+        assertEquals(1u, info.version)
+        assertEquals(previous, dao.getExerciseInfoById(previous.id))
     }
 
     @Test

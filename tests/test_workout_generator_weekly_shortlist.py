@@ -203,3 +203,22 @@ def test_explicit_tradeoff_fetches_history_for_both_menus_before_drafting():
     _focus_session_preparation(state, {}, {}, True)
     assert state['constructionTask']['missingEvidence'] == ['LIBRARY_0', 'LIBRARY_1']
     assert state['constructionTask']['definition_ids'] == ['LIBRARY_0']
+
+
+def test_weekly_shortlist_preserves_named_double_days_and_excludes_fixed_sessions(monkeypatch):
+    equipment, requirements, _, _ = planning_case()
+    requirements.update(sessionsPerWeek=3, concurrentSchedule=dict(allowSameDay=True, sessions=[
+        dict(session='Morning', weekdays=[1], intensity='easy'),
+        dict(session='Evening', weekdays=[1], intensity='hard'),
+        dict(session='Friday', weekdays=[5], intensity='moderate')]))
+    stored = set_workout_requirements(requirements, [dict(role='user', content='Use these three sessions')], equipment)
+    messages = capability_requirement_messages(stored, equipment)
+    args = dict(requirementsId=stored['requirementsId'], baseDraftId=None, definition_ids=['LIBRARY_0'])
+    result = session_drafting._expand_weekly_shortlist(args, messages, equipment)
+    placed = session_drafting.complete_training_schedule(result['sessions'], requirements)
+    assert [(row['name'], row['trainingDays']) for row in placed] == [
+        ('Morning', [0]), ('Evening', [0]), ('Friday', [4])]
+    monkeypatch.setattr(session_drafting, 'latest_draft_submission', lambda *_: (
+        dict(workouts=[placed[1]]), 'existing'))
+    result = session_drafting._expand_weekly_shortlist(dict(args, baseDraftId='existing'), messages, equipment)
+    assert [row['name'] for row in result['sessions']] == ['Morning', 'Friday']

@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.cycling.ftpAssessment
 import com.gabstra.myworkoutassistant.shared.workout.recap.StructuredWorkoutRecap
 import com.gabstra.myworkoutassistant.shared.workout.recap.buildStructuredWorkoutRecap
 import com.gabstra.myworkoutassistant.shared.workout.recap.formatRecapElapsedSeconds
@@ -541,7 +542,7 @@ private fun buildCompletionRecap(
         measuredMaxHeartRate = store.measuredMaxHeartRate,
         restingHeartRate = store.restingHeartRate,
         now = now,
-    ).copy(totalSessionKcal = viewModel.structuredSessionCaloriesOrNull())
+    ).copy(totalSessionKcal = viewModel.structuredSessionCaloriesOrNull(), ftpAssessment = viewModel.selectedWorkout.value.ftpAssessment(history))
 }
 
 @Composable
@@ -971,6 +972,16 @@ private fun WorkoutRecapStatsBlock(
             maxLines = if (compact) 2 else 3,
             overflow = TextOverflow.Ellipsis,
         )
+        recap.ftpAssessment?.let { assessment ->
+            Text(
+                text = assessment.ftpWatts?.let { stringResource(R.string.ftp_estimate, it) }
+                    ?: stringResource(R.string.ftp_incomplete),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("workoutRecapFtp"),
+            )
+            assessment.averageWatts?.let { Text(stringResource(R.string.ftp_power_average, it)) }
+        }
         SetValueSection(
             label = stringResource(R.string.wear_recap_time),
             headerStyle = labelStyle,

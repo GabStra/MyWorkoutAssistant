@@ -84,3 +84,38 @@ def test_one_transition_can_restore_verified_progression_but_not_unknown_capacit
     assert len(trials) == 1 and dict(trials[0][-1]) == {'a': 'x'}
     rows['x']['trainingEvidence'] = dict(status='no_comparable_records')
     assert not _menu_neighbors(base, rows, ['x'], rows)
+
+
+def test_default_shortlist_prefers_usable_progression_over_visit_count():
+    from workout_generator_pkg.menu_screening import _distinct_movements
+    capped = movement('a', 24, 25, 2)
+    capped['trainingEvidence']['totalSessions'] = 35
+    room = movement('b', 25, 100, 150)
+    room['trainingEvidence']['totalSessions'] = 3
+    pool = {'frequent': capped, 'adjustable': room}
+    assert set(_distinct_movements(pool, {'biceps'}, by_primary=True)) == {'adjustable'}
+    room['trainingEvidence']['loadHeadroom']['strengthReference'] = {'referenceOnly': True}
+    assert set(_distinct_movements(pool, {'biceps'}, by_primary=True)) == {'frequent'}
+
+
+def test_default_shortlist_prefers_adjustability_without_claiming_capacity():
+    from workout_generator_pkg.menu_screening import _distinct_movements
+    fixed = movement('a', 10, 25, 30)
+    fixed.pop('trainingEvidence')
+    fixed['supportsLoadProgression'] = False
+    adjustable = dict(fixed, supportsLoadProgression=True)
+    pool = {'a': fixed, 'b': adjustable}
+    assert set(_distinct_movements(pool, {'biceps'}, by_primary=True)) == {'b'}
+    assert _headroom(adjustable) is None
+
+
+def test_supported_choice_precedes_extra_capacity_but_not_a_load_concern():
+    from workout_generator_pkg.menu_screening import _distinct_movements
+    supported = movement('a', 14, 25, 21)
+    unsupported = movement('b', 14, 100, 150)
+    supported['planningProfile']['inferredOnly']['support'] = 'bench'
+    unsupported['programmingDemandFacts'] = {'unsupported_trunk': {'status': 'present'}}
+    pool = {'unsupported': unsupported, 'supported': supported}
+    assert set(_distinct_movements(pool, {'biceps'}, by_primary=True)) == {'supported'}
+    supported['trainingEvidence']['loadSuitabilityConcerns'] = ['unresolved']
+    assert set(_distinct_movements(pool, {'biceps'}, by_primary=True)) == {'unsupported'}

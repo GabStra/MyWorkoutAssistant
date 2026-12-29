@@ -21,10 +21,22 @@ def _familiar(entry):
             and not (history.get('loadHeadroom') or {}).get('observedAtCurrentEquipmentMaximum'))
 
 
+def _support_preference(entry):
+    # A preference among alternatives, never a capability or safety clearance.
+    hints = _hints(entry)
+    support = hints.get('support')
+    trunk = ((entry.get('programmingDemandFacts') or {}).get('unsupported_trunk') or {}).get('status')
+    if trunk == 'present' or support == 'unsupported' or 'unsupported_trunk' in hints.get('demands', []):
+        return 2
+    if trunk == 'absent' or support in ('bench', 'floor', 'machine', 'standing_supported', 'kneeling_supported'):
+        return 0
+    return 1
+
+
 def _distinct_movements(pool, muscles, *, by_primary=False):
     # Compare one representative of each reviewed action. The AI still sees
     # every variant and can choose a different setup or combine variants.
-    from .menu_scheduling import _headroom
+    from .menu_scheduling import movement_progression_rank
 
     representatives = {}
     for ref, entry in pool.items():
@@ -42,8 +54,9 @@ def _distinct_movements(pool, muscles, *, by_primary=False):
         history = entry.get('trainingEvidence') or {}
         # Visit count alone can favor an incompatible rep unit. Require
         # usable, setup-specific progression evidence for the tie-break.
-        rank = (not _familiar(entry), _headroom(entry) is None, hints.get('support') == 'unsupported',
-                -(history.get('totalSessions') or 0), ref)
+        progression, fixed = movement_progression_rank(entry)
+        rank = (progression[0], _support_preference(entry), progression[1:], fixed,
+                not _familiar(entry), -(history.get('totalSessions') or 0), ref)
         if key not in representatives or rank < representatives[key]:
             representatives[key] = rank
     return {rank[-1]: pool[rank[-1]] for rank in representatives.values()}

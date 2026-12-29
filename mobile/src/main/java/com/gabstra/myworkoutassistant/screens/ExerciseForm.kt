@@ -62,6 +62,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.AppViewModel
 import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingFtpTarget
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerPreferences
 import com.gabstra.myworkoutassistant.Spacing
 import com.gabstra.myworkoutassistant.composables.ZoomableMuscleHeatMap
 import com.gabstra.myworkoutassistant.composables.CustomTimePicker
@@ -101,6 +103,8 @@ import com.gabstra.myworkoutassistant.shared.running.DistanceUnit
 import com.gabstra.myworkoutassistant.shared.running.RunningEnvironment
 import com.gabstra.myworkoutassistant.shared.running.RunningPrescription
 import com.gabstra.myworkoutassistant.shared.running.RunningTargetType
+import com.gabstra.myworkoutassistant.shared.running.formatRunningPace
+import com.gabstra.myworkoutassistant.shared.running.parseRunningPace
 import com.gabstra.myworkoutassistant.shared.zoneRanges
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -290,6 +294,13 @@ fun ExerciseForm(
             } ?: "30"
         )
     }
+    val paceUnit = viewModel.workoutStore.distanceUnit
+    val originalPace = exercise?.runningPrescription?.targetPaceSecondsPerKilometer
+    val originalPaceText = originalPace?.let { formatRunningPace(it, paceUnit) }.orEmpty()
+    val paceInput = rememberSaveable(paceUnit) { mutableStateOf(originalPaceText) }
+    // Preserve fractional seconds (notably min/mi conversions) when editing other fields.
+    val targetPace = if (paceInput.value == originalPaceText) originalPace else parseRunningPace(paceInput.value, paceUnit)
+    val invalidPace = paceInput.value.isNotBlank() && targetPace == null
     val exerciseTypeItems = remember(exerciseTypeLabels) {
         ExerciseType.entries.map { type ->
             StandardFilterDropdownItem(
@@ -304,8 +315,10 @@ fun ExerciseForm(
 
     val generateWarmupSets = rememberSaveable { mutableStateOf(exercise?.generateWarmUpSets ?: false) }
     val selectedExerciseCategory = rememberSaveable { mutableStateOf(exercise?.exerciseCategory) }
-    val progressionMode = rememberSaveable(recurringContext?.recurringSessionId) {
-        mutableStateOf(if (recurringContext == null) exercise?.progressionMode ?: ProgressionMode.OFF else ProgressionMode.OFF)
+    val progressionMode = rememberSaveable(recurringStateKey) {
+        val allowed = recurringContext == null ||
+            (exercise != null && RecurringWorkoutAuthoring.supportsNativeProgression(recurringContext, exercise))
+        mutableStateOf(if (allowed) exercise?.progressionMode ?: ProgressionMode.OFF else ProgressionMode.OFF)
     }
     val durationProgressionEnabled = rememberSaveable(recurringContext?.recurringSessionId) {
         mutableStateOf(recurringContext == null && exercise?.durationProgression != null)
@@ -347,8 +360,14 @@ fun ExerciseForm(
     )
     val selectedLowerBoundMaxHRPercent = rememberSaveable { mutableStateOf(exercise?.lowerBoundMaxHRPercent) }
     val selectedUpperBoundMaxHRPercent = rememberSaveable { mutableStateOf(exercise?.upperBoundMaxHRPercent) }
-    val powerMinimum = rememberSaveable { mutableStateOf(exercise?.cyclingPowerTarget?.minimumWatts?.toString() ?: "") }
-    val powerMaximum = rememberSaveable { mutableStateOf(exercise?.cyclingPowerTarget?.maximumWatts?.toString() ?: "") }
+    val meterName = viewModel.workoutStore.cyclingPowerDeviceName
+    val hasMeter = !meterName.isNullOrBlank() ||
+        CyclingPowerPreferences.deviceForProfile(context, meterName) != null
+    val useFtp = rememberSaveable { mutableStateOf(exercise?.cyclingFtpEnabled == true) }
+    val ftpMinimum = rememberSaveable { mutableStateOf(exercise?.cyclingFtpTarget?.minimumPercent?.toString().orEmpty()) }
+    val ftpMaximum = rememberSaveable { mutableStateOf(exercise?.cyclingFtpTarget?.maximumPercent?.toString().orEmpty()) }
+    val wattsMinimum = rememberSaveable { mutableStateOf(exercise?.cyclingPowerTarget?.minimumWatts?.toString() ?: "") }
+    val wattsMaximum = rememberSaveable { mutableStateOf(exercise?.cyclingPowerTarget?.maximumWatts?.toString() ?: "") }
 
     val loadJumpDefaultPctState = rememberSaveable { mutableFloatStateOf(exercise?.loadJumpDefaultPct?.toFloat() ?: 0.025f) }
     val loadJumpMaxPctState = rememberSaveable { mutableFloatStateOf(exercise?.loadJumpMaxPct?.toFloat() ?: 0.1f) }
@@ -428,6 +447,8 @@ fun ExerciseForm(
         type = selectedExerciseType.value,
         hasEquipment = selectedEquipment != null,
         recurring = recurringContext != null,
+        nativeWeeklyTrack = recurringContext?.nativeWeeklyProgression == true &&
+            recurringTrackMode.value != RecurringTrackMode.UNLINKED && exercise?.hasLoadableWorkingSets() == true,
         cyclingPowerEnabled = workout?.cyclingPowerEnabled == true,
         loadPolicy = recurringLoadPolicy.value,
         progressionMode = progressionMode.value,
@@ -436,12 +457,16 @@ fun ExerciseForm(
     )
     val isPairedSideEnabled = capabilities.pairedSides && isUnilateral.value
     val useCalibration = capabilities.calibration && requiresLoadCalibration.value
-    val activeCues = if (capabilities.timer) timedCueDrafts else emptyList()
-    val minimumWatts = powerMinimum.value.toIntOrNull()
-    val maximumWatts = powerMaximum.value.toIntOrNull()
-    val invalidPower = capabilities.cyclingPower &&
+    val activeCues = if (capabilities.timedCues) timedCueDrafts else emptyList()
+    val powerMinimum = if (useFtp.value) ftpMinimum else wattsMinimum
+    val powerMaximum = if (useFtp.value) ftpMaximum else wattsMaximum
+    val minimumPower = powerMinimum.value.toIntOrNull()
+    val maximumPower = powerMaximum.value.toIntOrNull()
+    val editPower = capabilities.cyclingPower && hasMeter
+    val invalidPower = editPower &&
         (powerMinimum.value.isNotEmpty() || powerMaximum.value.isNotEmpty()) &&
-        (minimumWatts == null || maximumWatts == null || maximumWatts < minimumWatts)
+        (minimumPower == null || maximumPower == null || maximumPower < minimumPower ||
+            (useFtp.value && maximumPower > 100))
 
     val genericEquipmentLabel = stringResource(R.string.loc_audit_equipment_generic)
     val equipmentItems: List<StandardFilterDropdownItem<UUID?>> = remember(
@@ -773,6 +798,21 @@ fun ExerciseForm(
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
+                        OutlinedTextField(
+                            value = paceInput.value,
+                            onValueChange = { paceInput.value = it },
+                            label = {
+                                Text(stringResource(R.string.running_target_pace_input,
+                                    if (paceUnit == DistanceUnit.MILES) "mi" else "km"))
+                            },
+                            placeholder = { Text("05:30") },
+                            isError = invalidPace,
+                            supportingText = if (invalidPace) {
+                                { Text(stringResource(R.string.running_invalid_pace)) }
+                            } else null,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
                         Text(
                             stringResource(R.string.exercise_running_target_hint),
                             style = MaterialTheme.typography.bodySmall,
@@ -800,7 +840,7 @@ fun ExerciseForm(
                 Spacer(Modifier.height(Spacing.md))
 
                 FormSectionTitle(text = stringResource(R.string.exercise_training_setup))
-                if (capabilities.timer) {
+                if (capabilities.timedCues) {
                     StyledCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             Text(stringResource(R.string.exercise_timed_cues), style = MaterialTheme.typography.titleMedium)
@@ -830,27 +870,39 @@ fun ExerciseForm(
                     }
                     Spacer(Modifier.height(Spacing.md))
                 }
-                if (capabilities.cyclingPower) {
+                if (capabilities.cyclingPower && !hasMeter) {
+                    Text(stringResource(R.string.cycling_ftp_needs_meter), style = MaterialTheme.typography.bodySmall)
+                }
+                if (editPower) {
                     StyledCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                            Text(stringResource(R.string.cycling_power_target), style = MaterialTheme.typography.titleMedium)
+                            SwitchSettingRow(
+                                title = stringResource(R.string.cycling_ftp_enable),
+                                subtitle = stringResource(R.string.cycling_ftp_enable_hint),
+                                checked = useFtp.value,
+                                onCheckedChange = { useFtp.value = it },
+                            )
+                            Text(
+                                stringResource(if (useFtp.value) R.string.cycling_ftp_target else R.string.cycling_power_target),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
                             Text(stringResource(R.string.cycling_power_target_hint), style = MaterialTheme.typography.bodySmall)
                             OutlinedTextField(
                                 value = powerMinimum.value,
                                 onValueChange = { if (it.all(Char::isDigit)) powerMinimum.value = it },
-                                label = { Text(stringResource(R.string.cycling_power_target_min)) },
+                                label = { Text(stringResource(if (useFtp.value) R.string.cycling_ftp_target_min else R.string.cycling_power_target_min)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             OutlinedTextField(
                                 value = powerMaximum.value,
                                 onValueChange = { if (it.all(Char::isDigit)) powerMaximum.value = it },
-                                label = { Text(stringResource(R.string.cycling_power_target_max)) },
+                                label = { Text(stringResource(if (useFtp.value) R.string.cycling_ftp_target_max else R.string.cycling_power_target_max)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             if (invalidPower) {
-                                Text(stringResource(R.string.cycling_power_target_invalid), color = MaterialTheme.colorScheme.errorContent)
+                                Text(stringResource(if (useFtp.value) R.string.cycling_ftp_target_invalid else R.string.cycling_power_target_invalid), color = MaterialTheme.colorScheme.errorContent)
                             }
                         }
                     }
@@ -1576,7 +1628,7 @@ fun ExerciseForm(
                     activeCues.all { parseTimedCueTime(it.time) != null && it.text.isNotBlank() } &&
                     !invalidPower &&
                     (!capabilities.equipmentRequired || capabilities.load) &&
-                    (!capabilities.running || (runningTargetInput.value.toDoubleOrNull()?.let { it > 0.0 } == true))
+                    (!capabilities.running || (!invalidPace && runningTargetInput.value.toDoubleOrNull()?.let { it > 0.0 } == true))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1706,10 +1758,20 @@ fun ExerciseForm(
                             timedCues = activeCues.map { cue ->
                                 com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCue(parseTimedCueTime(cue.time)!!, cue.text.trim())
                             },
+                            ftpTest20Min = exercise?.ftpTest20Min == true && selectedExerciseType.value == ExerciseType.COUNTDOWN,
+                            cyclingFtpEnabled = capabilities.timer && (if (editPower) useFtp.value else exercise?.cyclingFtpEnabled == true),
+                            cyclingFtpTarget = when {
+                                !capabilities.timer -> null
+                                !editPower -> exercise?.cyclingFtpTarget
+                                useFtp.value && minimumPower != null && maximumPower != null ->
+                                    CyclingFtpTarget(minimumPower, maximumPower)
+                                else -> null
+                            },
                             cyclingPowerTarget = when {
-                                !capabilities.cyclingPower -> exercise?.cyclingPowerTarget
-                                minimumWatts != null && maximumWatts != null ->
-                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerTarget(minimumWatts, maximumWatts)
+                                !capabilities.timer -> null
+                                !editPower -> exercise?.cyclingPowerTarget
+                                !useFtp.value && minimumPower != null && maximumPower != null ->
+                                    com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerTarget(minimumPower, maximumPower)
                                 else -> null
                             },
                             equipmentId = selectedEquipment?.id,
@@ -1755,7 +1817,7 @@ fun ExerciseForm(
                                         DistanceUnit.MILES -> 1609.344
                                     }
                                 }
-                                RunningPrescription(runningEnvironment.value, runningTargetType.value, canonicalValue)
+                                RunningPrescription(runningEnvironment.value, runningTargetType.value, canonicalValue, targetPace)
                             } else null,
                             exerciseDefinitionId = exercise?.exerciseDefinitionId,
                             previousDefinitionId = exercise?.previousDefinitionId,

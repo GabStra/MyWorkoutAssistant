@@ -14,7 +14,8 @@ from .generation_audit import (_is_work_set, add_audit_issue, MUSCLES,
 
 _COVERAGE = {'type': 'string', 'minLength': 1, 'description': 'An approved requiredCoverage key. Execution review verifies that each assigned movement actually qualifies.'}
 _SELECTOR = {'anyOf': [_COVERAGE, {'type': 'null'}], 'description': 'Coverage key, or null for all exercises to which this rule applies.'}
-MINIMUM_WORK_SETS_RULE = {'kind': 'workSets', 'coverageKey': None, 'minimumSets': 2, 'maximumSets': 20}
+MINIMUM_WORK_SETS_RULE = {'kind': 'workSets', 'coverageKey': None, 'strengthOnly': True,
+                          'minimumSets': 2, 'maximumSets': 20}
 SESSION_STRUCTURE_RULE = {'kind': 'sessionStructure', 'maximumExercises': 15, 'maximumSupersetSize': 3}
 DEFAULT_ISOLATION_REST_RULE = {'kind': 'rest', 'coverageKey': None, 'exerciseCategory': 'ISOLATION',
     'context': 'straightSets', 'minimumSeconds': 60, 'maximumSeconds': 120}
@@ -705,7 +706,7 @@ def _rule(properties, required):
 
 
 EXECUTION_RULES_SCHEMA = {'type': 'array', 'maxItems': 30,
-    'description': 'Extract explicit user execution constraints and any programming choices the original source explicitly delegates. Do not invent universal exercise caps or defaults. An approved exerciseExposure rule applies the selected limits to each exact library definition; variants with the same definition ID share exposure, and separate IDs are independent. Use requiredCoverage for source-backed roles such as priority lifts. Never turn general recommendations into mandatory requirements. Order is checked within each session where both roles occur; earlier blocks must finish before later blocks. Rest ranges are inclusive, and apply only to rests the app actually executes: straightSets and supersetRound require at least two working sets; supersetTransition executes once per round even with one working set.',
+    'description': 'Extract explicit user execution constraints and any programming choices the original source explicitly delegates. Use strengthOnly=true for strength set limits. Do not copy strength limits to timed work or running. Use sessionStructure for explicit exercise caps, counting all selected occurrences including separately selected warm-ups. Do not invent universal exercise caps or defaults. An approved exerciseExposure rule applies the selected limits to each exact library definition; variants with the same definition ID share exposure, and separate IDs are independent. Use requiredCoverage for source-backed roles such as priority lifts. Never turn general recommendations into mandatory requirements. Order is checked within each session where both roles occur; earlier blocks must finish before later blocks. Rest ranges are inclusive, and apply only to rests the app actually executes: straightSets and supersetRound require at least two working sets; supersetTransition executes once per round even with one working set.',
     'items': {'oneOf': [
         _rule({'kind': {'const': 'sessionStructure'},
                'maximumExercises': {'type': 'integer', 'minimum': 1, 'maximum': 100},
@@ -727,6 +728,7 @@ EXECUTION_RULES_SCHEMA = {'type': 'array', 'maxItems': 30,
                'exerciseCategory': {'enum': ['HEAVY_COMPOUND', 'MODERATE_COMPOUND', 'ISOLATION']},
                'whenSupported': {'type': 'boolean'}}, ['kind', 'coverageKey']),
         _rule({'kind': {'const': 'workSets'}, 'coverageKey': _SELECTOR,
+               'strengthOnly': {'type': 'boolean', 'description': 'True for limits on strength exercises only (WEIGHT and BODY_WEIGHT). Continuous cardio timers are outside this scope.'},
                'exerciseCategory': {'enum': ['HEAVY_COMPOUND', 'MODERATE_COMPOUND', 'ISOLATION']},
                'minimumSets': {'type': 'integer', 'minimum': 1, 'maximum': 20},
                'maximumSets': {'type': 'integer', 'minimum': 1, 'maximum': 20}},
@@ -749,10 +751,21 @@ EXECUTION_RULES_SCHEMA = {'type': 'array', 'maxItems': 30,
     ]}}
 
 # Shared by planner and independent reviewer; no additional model call.
+DEFAULT_PROGRESSION_SELECTION = (
+    'By default, among suitable strength exercises for the same role, prefer the greatest practical room '
+    'for progressive overload. Respect explicit preferences, coverage, recovery, setup and time limits first. '
+    'First verify safe setup, start, finish and missed-rep handling with the confirmed equipment and help. '
+    'For comparable movements favor stable, repeatable setups with less unnecessary balance or unsupported '
+    'trunk demand unless that demand is a training goal. Neither posture nor a rack alone proves safety. '
+    'Compare relative load margin, manageable increments, remaining steps and rep progression. '
+    'Old or different setups are context only. When personal margin is unknown, prefer adjustable resistance '
+    'all else equal. Equipment capacity alone cannot establish personal margin or starting loads.')
+
+
 GUIDELINE_POLICY = {
-    'version': 12,
+    'version': 15,
     'goalAuthority': 'Apply programming preferences to the approved structured requirements and original source instructions. Training goals are not interchangeable. A weekly muscle target creates no direct-work or each-session coverage requirement. Muscle tracking is independent of numeric targeting: only explicitly supplied volume bounds, preferences or source-approved movement goals establish a dose target. Report supported muscle credits, including zero aggregate exposure, without inventing quotas or adequacy claims for reporting-only groups. Account for compound contributions before adding direct isolation for a source-backed priority or supported gap. Only explicit requiredCoverage scopes and qualified roles establish coverage. Direct and substantial secondary credits contribute to effective volume; incidental stabilization receives no credit. Use the explicitly approved exposure metrics: relative_role_concentration and relative_distribution compare the distribution of each actual weekly dose without rewarding proportional dose reduction; legacy raw metrics retain their units. Joint tiers choose dose, selection and placement together; preserve their attained result during later tie-breakers. Zero distribution cost establishes no dose or adequacy. If explicit approved coverage is infeasible, report the conflict rather than silently dropping it. Distinguish requested inclusion from development emphasis: `requiredCoverage.intent=inclusion` establishes presence only; `development` marks a source-backed purpose for semantic assessment. Development intent does not create an extra-set bonus or a numeric floor: only explicit `minimumWeeklySets` and `minimumSessions` fields establish floors, and additional development-emphasis/exposure objectives run only when explicitly listed in the authoritative `objectiveOrder`. `workload_economy` is a soft preference to minimize total physical weekly working sets after higher-ranked preferences; it cannot change user-owned numbers or hard constraints. A source-backed coverageBalance relationship supports comparing actual exposures and training purpose; qualitative balance does not require equal set counts. Numerical set-difference minimization or one-sided undershoot runs only when source_balance is explicitly ranked. Neither defines a hard ratio or minimum. Compare direct and weighted secondary contributions; regional stimulus needs supported execution evidence. The app owns progression and load calibration. Clarify only material source ambiguity; do not invent user requirements or numeric thresholds for qualitative goals. Apply code-owned defaults only when shown in the approved requirements. Recommendations never authorize compromise; `objectiveOrder` is authoritative and omitted preferences do not run.',
-    'deterministic': 'New requirements candidates include the application policy of at least two working sets per selected exercise occurrence, at most 15 exercise occurrences per session including every superset member, and at most three exercises per superset. These session limits apply to the selected plan, not the candidate pool. Aggregate muscle roles are derived from each library definition’s primary muscleGroups; eachSession requirements for aggregate muscle roles require primary contributions, not secondary credit. Only minimum/maximum fields establish hard effective-set bounds; preferredMinimum/preferredMaximum are soft ranges and missed preferences are disclosed tradeoffs. exerciseSelection counts distinct qualified definitions across the week using direct or substantial secondary credit and does not prove complementarity. If these floors cannot fit the approved exercise library and other hard requirements, expose the infeasibility for a scoped decision. The existing working-set cap of 20 is a numeric domain limit, not a training recommendation. The approved rules are shown for approval and shared by selection and audit. Existing approved requirements are not retroactively changed. Other executionRules enforce explicit working-set limits, exercise-block order, straight sets, generated ramp-ups and rest ranges. Selectors use requiredCoverage assignments; code derives aggregate muscle roles from primary tags and the independent reviewer verifies semantic movement roles. Volume, load suitability and required coverage use the existing audits.',
+    'deterministic': 'New requirements candidates include the application policy of at least two working sets per strength exercise occurrence (WEIGHT and BODY_WEIGHT). RUNNING, COUNTUP and COUNTDOWN allow one continuous effort or multiple intervals unless an explicit rule restricts them. The default session limits are at most 15 exercise occurrences per session including every superset member, and at most three exercises per superset. These session limits apply to the selected plan, not the candidate pool. Aggregate muscle roles are derived from each library definition’s primary muscleGroups; eachSession requirements for aggregate muscle roles require primary contributions, not secondary credit. Only minimum/maximum fields establish hard effective-set bounds; preferredMinimum/preferredMaximum are soft ranges and missed preferences are disclosed tradeoffs. exerciseSelection counts distinct qualified definitions across the week using direct or substantial secondary credit and does not prove complementarity. If these floors cannot fit the approved exercise library and other hard requirements, expose the infeasibility for a scoped decision. The existing working-set cap of 20 is a numeric domain limit, not a training recommendation. The approved rules are shown for approval and shared by selection and audit. Existing approved requirements are not retroactively changed. Other executionRules enforce explicit working-set limits, exercise-block order, straight sets, generated ramp-ups and rest ranges. Selectors use requiredCoverage assignments; code derives aggregate muscle roles from primary tags and the independent reviewer verifies semantic movement roles. Volume, load suitability and required coverage use the existing audits.',
     'review': [
         'Selection quality: assess the intended movement development separately from aggregate muscle credits. Credited assistance does not establish pressing practice or development. Exercise counts do not establish complementarity; use supported movement roles, ROM, muscle lengths, joint angles, resistance suitability and practical advantages to judge an added variation. Do not invent a count quota, pressing-set minimum or change muscle credits. Unless explicitly required, direct isolation for every muscle or both variations in every session is unnecessary. Apply the approved weekly dose and practical tradeoffs, not a universal minimal-volume prescription.',
         'Solo execution: when the user trains alone, qualify loading, starting position, execution, finishing and handling an unsuccessful repetition against confirmed equipment, accessories, space and available help. Prefer suitably protected independent execution where relevant. Safety-support presence is a reusable fact, not proof of load rating, suitable height/reach, clearance or every exercise configuration. Do not infer a spotter or safety supports from a resource name, and do not ask again for already confirmed presence. Clarify material missing exercise-specific facts through the existing question gate; do not prescribe an unverified assisted or protected setup as established.',
@@ -762,7 +775,7 @@ GUIDELINE_POLICY = {
         'Fatigue and recovery: assess the complete week, not just each muscle total. Trace repeated demands on prime movers, grip, trunk bracing and spinal loading through exercise order, working-set counts, effort, rest and actual scheduled recovery. Include eccentric/unfamiliar work and how earlier fatigue may limit later technical or priority lifts. Ground each concern in supplied movement definitions, prescriptions and comparable history; do not infer spinal loading or recovery from muscle credits alone. No universal ban on consecutive compounds, fixed exercise count, fatigue score or invented recovery threshold. Do not infer actual weekday spacing from frequency alone.',
     'Fatigue management: prefer distributing demanding exposures, reducing redundant work, using a supported less fatiguing variant, or changing order/pairing before changing approved targets. Sequence support counts include sourced execution-support facts without adding muscle-volume credit or estimating fatigue/recovery; missing facts remain unknown. Preserve the approved training goal, practical progression, equipment feasibility and numerical constraints. Do not claim a token rest day, different exercise name or a generic recovery note resolves repeated loading. When evidence makes feasibility materially uncertain, repair the exercise selection or supported prescription conservatively; never silently count reduced fallback volume toward the original target.',
     'Supersets and rest: assess each pairing in its full session and repeated interleaved rounds, using the code-computed prior primary/supporting exposure before each member; do not judge pair compatibility in isolation. Verify physical setup and recovery between successive sets of each member, including partner work. Use supported equipment transitions and unilateral execution to assess practicality. Recurring setup transitions are counted as occurrences. Do not prohibit all supersets or impose antagonist-only pairings. Enforce source-backed setup/rest constraints.',
-        'Progression: use comparable history and selectable resistance. Do not transfer loads across variants as proven equivalents. The app owns progression; use native requiresLoadCalibration for unknown starting loads; neither mandatory rep drop-off nor increasing load every week proves adequate effort.',
+        DEFAULT_PROGRESSION_SELECTION + ' Progression: use comparable history and selectable resistance. Do not transfer loads across variants as proven equivalents. The app owns progression; use native requiresLoadCalibration for unknown starting loads; neither mandatory rep drop-off nor increasing load every week proves adequate effort.',
         'Warm-ups and effort: match preparation to the planned demand and preserve stated tempo, setup and prescribed warm-ups. Native calibration mode is not an additional generator-prescribed activity. A warm-up flag cannot prove preparation is sufficient, and prescribed sets cannot prove actual effort.',
         'For supported exercises without usable comparable load history, enable the existing app requiresLoadCalibration mode. The app owns load selection and calibration behavior. Do not require numeric starting loads, trial counts, search strategies, separate trial sets, calibration notes or invented recovery overhead. Missing comparable history alone is not an exercise-selection defect or proof of infeasibility. Native calibration does not prove future measured effort; continue checking actual equipment eligibility and explicit source requirements.',
     ],
@@ -862,7 +875,7 @@ def execution_rule_errors(requirements, equipment=None):
             if coverage_overlaps and category_overlaps and minimum > maximum:
                 errors.append({'code': 'conflicting_execution_rules', 'path': f'/executionRules/{other_index}',
                     'message': f'Overlapping working-set rules at /executionRules/{index} and /executionRules/{other_index} have no compatible set count.',
-                    'repair': 'Resolve the conflicting set-count constraints before approval; preserve the code-owned two-set minimum.'})
+                    'repair': 'Resolve the conflicting set-count constraints before approval; preserve the two-set minimum for strength exercises.'})
     return errors
 
 
@@ -891,6 +904,8 @@ def render_execution_rule(rule):
         return f"`{rule['before']}` blocks before `{rule['after']}` blocks (when both occur in a session)."
     selector = f"`{rule['coverageKey']}`" if rule['coverageKey'] else 'All applicable exercises'
     if kind == 'workSets':
+        if rule.get('strengthOnly'):
+            selector = 'Strength exercises only' if not rule['coverageKey'] else selector + ' (strength only)'
         category = f" ({rule['exerciseCategory']})" if rule.get('exerciseCategory') else ''
         text = f"{selector}{category}: {rule['minimumSets']}–{rule['maximumSets']} working sets per occurrence."
         if rule['coverageKey'] is None:
@@ -1186,6 +1201,8 @@ def audit_execution_rules(draft, requirements, report, plan=None):
                     equipment_ids = {gear.get('id') for gear in (plan or {}).get('equipments', [])}
                     if rule.get('whenSupported') and plan and not native_warmup_supported(definition, equipment_ids):
                         continue
+                if kind == 'workSets' and not _work_set_type_matches(rule, day_definitions.get(item.get('definition_id'), {})):
+                    continue
                 if kind == 'workSets' and not rule['minimumSets'] <= item['numWorkSets'] <= rule['maximumSets']:
                     issue(index, 'numWorkSets', render_execution_rule(rule),
                         'Restore a working-set count within the approved requirement; re-audit volume and execution.')
@@ -1263,11 +1280,16 @@ def session_structure_limits(requirements):
     return limits
 
 
+def _work_set_type_matches(rule, definition):
+    # Missing metadata cannot establish an exemption from a set limit.
+    return not rule.get('strengthOnly') or definition.get('exerciseType') not in ('RUNNING', 'COUNTUP', 'COUNTDOWN')
+
+
 def approved_work_set_bounds(item, definition, requirements):
     """Only confirmed execution rules may restrict a candidate's native set domain."""
     minimum, maximum = 1, 20
     for rule in requirements.get('executionRules', []):
-        if rule['kind'] != 'workSets':
+        if rule['kind'] != 'workSets' or not _work_set_type_matches(rule, definition):
             continue
         if rule['coverageKey'] is not None and rule['coverageKey'] not in item.get('satisfiesCoverage', []):
             continue
@@ -1311,6 +1333,14 @@ def normalize_work_set_bounds(draft, equipment, requirements):
 
 def audit_training_schedule(workouts, requirements, report):
     """Validate the repeating calendar independently of exercise prescriptions."""
+    if requirements.get('concurrentSchedule'):
+        from .schedule_binding import calendar_receipt
+        try:
+            report['concurrentSchedule'] = calendar_receipt(requirements, workouts)
+        except ValueError as error:
+            add_audit_issue(report, 'concurrent_schedule_conflict', str(error),
+                'Keep approved session names and fixed weekdays. Omit unspecified weekdays for automatic placement.',
+                path='/workouts')
     scheduled = []
     spacing = requirements.get('minimumRestDaysBetweenSessions')
     approved_days = requirements.get('trainingDays')
@@ -1324,9 +1354,12 @@ def audit_training_schedule(workouts, requirements, report):
         elif spacing is not None or approved_days is not None:
             add_audit_issue(report, 'schedule_days_required', f"{day['name']}: weekdays are required to verify recovery spacing.",
                 'Set trainingDays to Monday=0 through Sunday=6, respecting any user-selected days. Do not infer spacing from frequency alone.', path=path + '/trainingDays')
+    actual_days = sorted(value for value, _ in scheduled)
+    if requirements.get('concurrentSchedule', {}).get('allowSameDay'):
+        actual_days = sorted(set(actual_days))
     if approved_days is not None and (any(value not in approved_days for value, _ in scheduled)
             or all('trainingDays' in day for day in workouts)
-            and sorted(value for value, _ in scheduled) != sorted(approved_days)):
+            and actual_days != sorted(approved_days)):
         add_audit_issue(report, 'schedule_approved_days_mismatch',
             'The weekly calendar differs from the explicitly approved training days.',
             'Preserve the approved weekdays; correct session placement or ask about a genuine conflict.',
@@ -1346,6 +1379,16 @@ def complete_training_schedule(workouts, requirements, fixed_workouts=()):
     """Assign only omitted weekdays; supplied and already accepted calendars stay authoritative."""
     result = copy.deepcopy(workouts)
     combined = [*fixed_workouts, *result]
+    if requirements.get('concurrentSchedule'):
+        from .schedule_binding import resolve_schedule
+        try:
+            calendar = resolve_schedule(requirements, combined)
+        except ValueError:
+            # The shared schedule audit reports the conflict against the original draft.
+            return result
+        for day in result:
+            day.setdefault('trainingDays', [calendar['days'][day['name']]])
+        return result
     report = {'issues': [], 'errors': []}
     audit_training_schedule(combined, requirements, report)
     if any(error['code'] != 'schedule_days_required' for error in report['errors']):

@@ -68,8 +68,7 @@ def _emitted_exercise(exercise_id: str, *, reps: int, work_sets: int, placement_
         "type": "Exercise",
         "enabled": True,
         "name": "Dumbbell Lateral Raise",
-        "notes": "",
-        "placementNotes": placement_notes,
+        "notes": placement_notes,
         "exerciseType": "WEIGHT",
         "equipmentId": None,
         "bodyWeightPercentage": None,
@@ -187,7 +186,8 @@ def test_periodized_generation_writes_importable_schema_v2_package(tmp_path) -> 
     persisted = json.loads(open(saved_path, encoding="utf-8").read())
 
     assert persisted["schemaVersion"] == 2
-    assert persisted["exerciseDefinitions"] == [library_definition]
+    assert persisted["exerciseDefinitions"] == [dict(library_definition,
+        trainingMuscles={"primary": ["shoulders"], "secondary": []})]
     assert len(persisted["workouts"]) == 4
 
     prescriptions = [
@@ -202,7 +202,7 @@ def test_periodized_generation_writes_importable_schema_v2_package(tmp_path) -> 
         for exercise in prescriptions
     ] == [2, 2, 3, 1]
     assert [exercise["sets"][0]["reps"] for exercise in prescriptions] == [10, 12, 12, 10]
-    assert [exercise["placementNotes"] for exercise in prescriptions] == [
+    assert [exercise["notes"] for exercise in prescriptions] == [
         phase[3] for phase in phases
     ]
 
@@ -215,7 +215,6 @@ def test_periodized_generation_writes_importable_schema_v2_package(tmp_path) -> 
 
     # Transitional fields remain materialized for legacy mobile/Wear readers.
     assert all(exercise["name"] == library_definition["name"] for exercise in prescriptions)
-    # Definitions no longer carry instructions, so nothing fills component notes from them.
-    assert all(not exercise.get("notes") for exercise in prescriptions)
+    assert all("placementNotes" not in exercise for exercise in prescriptions)
     assert all(exercise["exerciseType"] == "WEIGHT" for exercise in prescriptions)
     assert all(exercise["requiresLoadCalibration"] is True for exercise in prescriptions)

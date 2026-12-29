@@ -41,6 +41,7 @@ import com.gabstra.myworkoutassistant.shared.WorkoutRecord
 import com.gabstra.myworkoutassistant.shared.WorkoutRecordDao
 import com.gabstra.myworkoutassistant.shared.WorkoutScheduleDao
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
+import com.gabstra.myworkoutassistant.shared.cycling.effectiveCyclingFtpWatts
 import com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
 import com.gabstra.myworkoutassistant.shared.copySetData
 import com.gabstra.myworkoutassistant.shared.latestWorkoutHistoryComparator
@@ -529,14 +530,27 @@ open class WorkoutViewModel(
         if (_isPaused.value || _sessionPhase.value != WorkoutSessionPhase.ACTIVE) return
         val state = _workoutState.value as? WorkoutState.Set ?: return
         val started = state.startTime ?: return
-        val cues = exercisesById[state.exerciseId]?.timedCues.orEmpty()
-        if (cues.isEmpty()) return
+        if (exercisesById[state.exerciseId]?.exerciseType == ExerciseType.RUNNING) return
         val elapsed = when (val data = state.currentSetData) {
             is TimedDurationSetData -> (data.startTimer - data.endTimer).coerceAtLeast(0)
             is EnduranceSetData -> data.endTimer.coerceAtLeast(0)
             else -> return
         }
-        val due = timedCueTracker.advance(state.set.id to started, elapsed.toLong(), cues)
+        deliverTimedCues(state, started, elapsed.toLong())
+    }
+
+    /** Running uses its own active clock, independent of GPS and the set timer service. */
+    fun updateRunningCues(setId: UUID, startedAtRealtime: Long, elapsedMillis: Long) {
+        if (_isPaused.value || _sessionPhase.value != WorkoutSessionPhase.ACTIVE) return
+        val state = _workoutState.value as? WorkoutState.Set ?: return
+        if (state.set.id != setId || exercisesById[state.exerciseId]?.exerciseType != ExerciseType.RUNNING) return
+        deliverTimedCues(state, startedAtRealtime, elapsedMillis)
+    }
+
+    private fun deliverTimedCues(state: WorkoutState.Set, started: Any, elapsedMillis: Long) {
+        val cues = exercisesById[state.exerciseId]?.timedCues.orEmpty()
+        if (cues.isEmpty()) return
+        val due = timedCueTracker.advance(state.set.id to started, elapsedMillis, cues)
         if (due.isNotEmpty()) {
             _timedCueEvent.value = com.gabstra.myworkoutassistant.shared.workout.TimedExerciseCueEvent(
                 ++timedCueEventSequence, due.joinToString("\n") { it.text }, android.os.SystemClock.elapsedRealtime()
@@ -2703,6 +2717,10 @@ open class WorkoutViewModel(
             (key.exerciseId to key.setId) to value
         }
         validExercises.forEach { exercise ->
+            // Weekly templates already contain the reviewed reps, rests and set count.
+            if (selectedWorkout.value.nativeWeeklyProgression && exercise.recurringExerciseId != null) {
+                return@forEach
+            }
             val sessionDecision = computeSessionDecision(exercise)
             val applicableHistory = if (exercise.recurringExerciseId != null) {
                 emptyMap<Pair<UUID, UUID>, SetHistory>()
@@ -2738,6 +2756,7 @@ open class WorkoutViewModel(
             val newExercise = workoutProgressionService.buildExerciseWithProgression(
                 exercise = exercise,
                 plan = exerciseProgression,
+                nativeWeeklyProgression = selectedWorkout.value.nativeWeeklyProgression,
                 bodyWeightKg = bodyWeight.value
             )
             updateWorkout(exercise, newExercise)
@@ -2751,7 +2770,8 @@ open class WorkoutViewModel(
             bodyWeightKg = bodyWeight.value,
             getEquipmentById = ::getEquipmentById,
             getWeightByEquipment = ::getWeightByEquipment,
-            weightsByEquipment = weightsByEquipment
+            weightsByEquipment = weightsByEquipment,
+            latestSetHistoriesByExerciseId = latestSetHistoriesByExerciseId
         )
         exerciseProgressionByExerciseId.clear()
         exerciseProgressionByExerciseId.putAll(generationResult.progressionByExerciseId)
@@ -3164,7 +3184,8 @@ open class WorkoutViewModel(
                 exercise.withHistoryPolicyLoads(
                     latestSetHistoryMap.entries
                         .filter { it.key.exerciseId == exercise.id }
-                        .associate { (key, value) -> key.setId to value }
+                        .associate { (key, value) -> key.setId to value },
+                    nativeWeeklyProgression = workout.nativeWeeklyProgression
                 )
             } else exercise
 
@@ -3220,6 +3241,16 @@ open class WorkoutViewModel(
             _latestHeartRateBpm.intValue = 0
         }
         _activeHeartRateSource.value = source
+    }
+
+    suspend fun effectiveCyclingFtpWatts(): Int? {
+        val store = workoutStore
+        store.cyclingFtpWatts?.takeIf { it > 0 }?.let { return it }
+        val testIds = store.workouts.filter { workout ->
+            workout.workoutComponents.any { it is Exercise && it.ftpTest20Min }
+        }.map { it.id }
+        if (testIds.isEmpty() || !::workoutHistoryDao.isInitialized) return null
+        return store.effectiveCyclingFtpWatts(workoutHistoryDao.getWorkoutHistoriesByWorkoutIds(testIds))
     }
 
     private val cyclingPowerSamples = ConcurrentLinkedQueue<com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerHistorySample>()

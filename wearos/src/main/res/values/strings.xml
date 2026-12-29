@@ -344,9 +344,9 @@
 <string name="page_recovery_continue">Continue</string>
 <string name="page_recovery_restart">Restart</string>
 <string name="page_recovery_resume">Resume</string>
-<string name="chart_hr_above_target">Above Target</string>
-<string name="chart_hr_below_target">Below Target</string>
-<string name="chart_hr_max_exceeded">Max HR Exceeded</string>
+<string name="chart_hr_above_target">HR above zone</string>
+<string name="chart_hr_below_target">HR below zone</string>
+<string name="chart_hr_max_exceeded">Max HR exceeded</string>
 <string name="chart_cd_hr_status">HR Status</string>
 <string name="chart_cd_disconnected">Disconnected</string>
 <string name="chart_cd_heart">Heart</string>
@@ -386,4 +386,5 @@
 <string name="completion_recovery_apply_title">Apply recorded session?</string>
 <string name="completion_recovery_apply_message">The session may have changed sets you later edited. Applying uses recorded results and can replace later edits. History stays saved.</string>
 <string name="completion_recovery_apply">Apply recorded session</string>
+    <string name="run_target_pace">Target %1$s/%2$s</string>
 </resources>

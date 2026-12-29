@@ -388,7 +388,7 @@ def test_holds_express_joint_position_and_support_independently():
     plans = enumerate_plans(None, support)
     holds = {p['joint']: compile_cues(p, None, support) for p in plans if p['motion'] == 'hold'}
     assert 'Hip flexion' in holds['hip']['jointAction']
-    assert 'Knee flexion' in holds['knee']['jointAction']
+    assert 'knee' not in holds  # unloaded hanging knee flexion has negligible hamstring resistance
     for cues in holds.values():
         assert 'rings with both hands' in cues['setupCue']
         assert 'steady' in cues['executionCue']

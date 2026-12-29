@@ -242,8 +242,9 @@ def _volume_intake_tools(tools):
     if not all(key in fields for key in keys) or schema.get('required'):
         return tools  # Never project a scoped update or source-owned submission.
     properties = {key: copy.deepcopy(fields[key]) for key in keys}
-    for scope in properties['auditTargets']['properties'].values():
-        for bounds in scope['properties'].values():
+    targets = properties['auditTargets']['properties']
+    for scope in ('weeklyEffectiveSets', 'perSessionEffectiveSets'):
+        for bounds in targets[scope]['properties'].values():
             for field in bounds['properties'].values():
                 field.pop('description', None)
     rules = properties['executionRules']
@@ -2637,7 +2638,7 @@ def handle_function_call(
 
 
 def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, confirmed_capabilities=None,
-         prescribed_options=None, session_library=None):
+         prescribed_options=None, session_library=None, block_template=None):
     from .cli import _default_script_dir, load_equipment_from_file
     from .constants import BASE_SYSTEM_PROMPT, GENERATE_WORKOUT_TOOL
     from .conversation_store import (load_conversation_record, list_conversations,
@@ -2694,6 +2695,8 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
         help='Edit a separate copy of a saved plan: latest, conversation ID, messages.json or linked exported JSON')
     plan_source.add_argument('--prescribed-plan-file', metavar='PATH',
         help='Compile a structured PlanIndex JSON or source document directly, without a planning conversation')
+    plan_source.add_argument('--block-template-file', metavar='PATH',
+        help='Use deterministic session roles and prescriptions after requirements approval')
     parser.add_argument('--prescribed-state-dir', metavar='DIR',
         help='Directory for prescribed source facts, editable plan, diagnostics, and metrics')
     parser.add_argument('--output-file', metavar='PATH',
@@ -2735,6 +2738,13 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
     args = parser.parse_args()
     if args.max_repair_rounds < 0 or (args.repair_attempt_start_index is not None and args.repair_attempt_start_index < 0):
         parser.error('--max-repair-rounds and --repair-attempt-start-index must be nonnegative')
+    if args.block_template_file:
+        from .deterministic_block import BlockTemplate
+        try:
+            with open(args.block_template_file, encoding='utf-8') as stream:
+                block_template = BlockTemplate.model_validate_json(stream.read()).model_dump()
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     if (args.prescribed_state_dir or args.output_file) and not args.prescribed_plan_file:
         parser.error('--prescribed-state-dir and --output-file require --prescribed-plan-file')
     try:
@@ -3506,6 +3516,18 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
             **({'imageAttachments': list(state['pending_images'])} if state['pending_images'] else {})))
         state['pending_images'].clear()
         try:
+            if block_template is not None and user_input in ('CONFIRM REQUIREMENTS', '/continue'):
+                from .deterministic_block import review_block_template
+                if training_history:
+                    training_history.begin_turn()
+                persist_current()
+                reviewed = review_block_template(block_template, state['messages'], provided_equipment,
+                    training_history, client, logger, allow_educated_load_guesses=args.allow_educated_load_guesses)
+                state['messages'] = reviewed
+                block_template = None
+                persist_current()
+                print_markdown(reviewed[-1]['content'], logger)
+                continue
             if command == '/continue' and provided_equipment:
                 refreshed = revalidate_saved_preparation(state['messages'], provided_equipment,
                     getattr(training_history, 'fingerprint', None), training_history=training_history)

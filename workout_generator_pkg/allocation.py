@@ -139,13 +139,21 @@ def _feature_values(report):
 
 def _audit_raw(draft, equipment, requirements, restriction_policy, allow_educated_load_guesses, *,
                apply_family_bounds=True, execution_definitions=None, complete_session=True):
+    # A recipe is only part of a session. Charge its shared preparation once in the weekly model.
+    if not complete_session and requirements.get('auditTargets', {}).get('maximumSessionSeconds'):
+        requirements = {key: value for key, value in requirements.items()
+                        if key not in ('generalWarmupSeconds', 'generalWarmupDefinitionId')}
     plan = build_draft_plan(draft, equipment, requirements, restriction_policy,
                             execution_definitions=execution_definitions, complete_session=complete_session)
     family_options = family_set_audit_options(requirements, equipment)
     if not apply_family_bounds:
         family_options.pop('family_set_requirements', None)
         family_options.pop('family_by_reference', None)
-    report = audit_workout_package(plan_audit_package(plan, allow_educated_load_guesses), requirements["auditTargets"],
+    targets = requirements['auditTargets']
+    if not complete_session and 'trainingRotation' in targets:
+        # A recipe contributes sets to a named session. Only a complete week can satisfy the rotation.
+        targets = {key: value for key, value in targets.items() if key != 'trainingRotation'}
+    report = audit_workout_package(plan_audit_package(plan, allow_educated_load_guesses), targets,
                                   coverage_by_exercise=draft_coverage_assignments(plan, draft),
                                   **family_options)
     from .generation_audit import audit_programming_preferences

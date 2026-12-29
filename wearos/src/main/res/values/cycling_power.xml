@@ -29,9 +29,9 @@
     <string name="wear_power_compact_bluetooth">Enable Bluetooth</string>
     <string name="wear_power_compact_unsupported">Unsupported meter</string>
     <string name="wear_power_compact_failed">Tap to retry power</string>
-    <string name="wear_power_below">Below target</string>
+    <string name="wear_power_below">Low power</string>
     <string name="wear_power_in_range">In target</string>
-    <string name="wear_power_above">Above target</string>
+    <string name="wear_power_above">High power</string>
     <string name="wear_power_target_status">%1$s · %2$d–%3$d W</string>
     <string name="wear_power_target_range">TARGET: %1$d–%2$d W</string>
     <string name="wear_power_pick_title">Choose power meter</string>

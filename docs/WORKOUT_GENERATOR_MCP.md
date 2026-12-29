@@ -78,11 +78,16 @@ Start with `create_training_plan` (roadmap only). Example arguments:
     "weeks": 12,
     "block_weeks": 3,
     "sessions_per_week": 2,
-    "constraints": "Up to 45 minutes each; use available equipment.",
+    "maximum_session_seconds": 2700,
+    "constraints": "Use available equipment.",
     "external_sessions": [{"activity": "club practice", "weekday": 6, "intensity": "variable"}]
   }
 }
 ```
+
+Use `get_training_calendar(plan_id)` to inspect dated sessions, recovery weeks and event conflicts. The optional `first_week` and `last_week` select an inclusive range. Pass the current `review_id` to see proposed changes before accepting a review. A new review replaces that preview.
+
+Automatic plans accept `recovery_every_weeks` and `taper_weeks`. For example, a cadence of four places recovery in weeks 4, 8 and so on. The final event taper takes precedence. With custom phases, specify recovery and taper directly. See the [six-month example and adaptive rules](workout_generator_week_constraints.md#six-month-calendar).
 
 - Goals are ordered. External sessions are separate from generated frequency; one per occurrence, ISO weekdays 1–7 or omit for variable timing. They inform the generator's recovery planning, not automatic set credit. Report actual outside load during review.
 - Default phases establish, develop and reassess as the horizon permits. Optional `event_date` reserves a final taper week. Custom `phases` must cover the horizon exactly: each has `weeks`, `focus`, optional `mode` (establish/develop/maintain/recover/taper/assess), and optional `weekly_strength_sets` and `weekly_timed_seconds` preferences. No future exercises or loads are pre-generated.
@@ -91,6 +96,22 @@ Start with `create_training_plan` (roadmap only). Example arguments:
 - High reported fatigue proposes a short recovery block. Default recovery/taper volume is 70% of the previous normal weekly volume, configurable with `recovery_volume_percent`; this is a planning heuristic, not a medical threshold. Timed volume is prescribed timed work, not total elapsed time or distance. A block counts as complete at 80% of its planned sessions; below that, or with elevated outside load, demand is held. After recovery or taper the next block returns to the earlier volume, unless fatigue is high, performance or comparable lifts are declining, outside load is elevated or attendance is below 80%; unknown feedback alone does not hold it back. Actual load progression remains app-owned. A review does not modify any prescription.
 - Show the review, discrepancies and proposed next block. Only after explicit acceptance call `adapt_training_plan(plan_id, revision, review_id)`. Only the newest preview can be committed. Start the next block separately. `compare_training_blocks` compares two reviewed block numbers. A finished roadmap stops automatically.
 - The server stores local plan and review state in `workouts/mcp/plans/<plan_id>/`. Previews, feedback and exercise summaries may contain personal data. This is a review-driven workflow, not a background scheduler or a change to the app's import schema.
+
+### Timed coaching
+
+Use `shortCue` for starting instructions. Add optional `timedCues` to a timer
+or run in the draft or deterministic block slot for prompts during the effort.
+
+```json
+{"timedCues":[{"elapsedSeconds":120,"text":"Relax your shoulders."},{"elapsedSeconds":540,"text":"One minute to go."}]}
+```
+
+This example assumes a ten-minute set. Cue times count active seconds from
+each set start, including on countdowns. They must increase and fall before
+the shortest timed set in every week. For distance or open-ended goals, use
+prompts that still make sense if the workout finishes before a cue.
+The preview shows elapsed minutes and seconds. Timed cues do not change
+the prescription or progress the load.
 
 ### Prescribed PDF (direct import)
 

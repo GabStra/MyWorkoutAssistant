@@ -111,7 +111,7 @@ def build_workout_structure(workout_entry):
         "timesCompletedInAWeek": workout_entry.get("timesCompletedInAWeek"), "type": workout_entry.get("type", 0),
         "workoutPlanId": workout_entry.get("workoutPlanId"),
     }
-    for field in ("recurringSessionId", "prescriptionOrdinal", "prescriptionLabel"):
+    for field in ("scheduledDates", "recurringSessionId", "prescriptionOrdinal", "prescriptionLabel"):
         if workout_entry.get(field) is not None:
             metadata[field] = workout_entry[field]
     return {"workoutMetadata": metadata, "workoutComponents": components}
@@ -201,7 +201,7 @@ def reviewable_workout_artifact(plan, guidance, workout_store=None, id_map=None)
     def exercise_view(item):
         fields = ('name', 'nameOverride', 'enabled', 'exerciseType', 'equipmentId', 'requiredAccessoryEquipmentIds', 'bodyWeightPercentage', 'exerciseCategory',
             'notes', 'minReps', 'maxReps', 'generateWarmUpSets', 'requiresLoadCalibration',
-            'progressionMode', 'intraSetRestInSeconds', 'timedPerSide', 'repCountingMode', 'runningPrescription', 'muscleGroups', 'secondaryMuscleGroups')
+            'progressionMode', 'intraSetRestInSeconds', 'timedPerSide', 'repCountingMode', 'runningPrescription', 'lowerBoundMaxHRPercent', 'upperBoundMaxHRPercent', 'muscleGroups', 'secondaryMuscleGroups')
         view = {'type': 'Exercise', 'id': reverse_ids.get(item['id'], item['id']),
             **{key: normalize(item[key]) for key in fields if key in item}}
         set_fields = ('type', 'subCategory', 'reps', 'weight', 'additionalWeight', 'timeInSeconds',
@@ -229,6 +229,7 @@ def reviewable_workout_artifact(plan, guidance, workout_store=None, id_map=None)
                 components.append({'type': kind, 'enabled': item.get('enabled', True), 'timeInSeconds': item['timeInSeconds']})
         result.append({'id': reverse_ids.get(day['id'], day['id']), 'name': day['name'], 'enabled': day.get('enabled', True),
             'description': day.get('description', ''), 'timesCompletedInAWeek': day.get('timesCompletedInAWeek', 1),
+            **({'scheduledDates': day['scheduledDates']} if 'scheduledDates' in day else {}),
             'components': components})
     return {'workouts': result, 'programGuidance': guidance}
 
@@ -2045,12 +2046,8 @@ def assemble_placeholder_workout_store(equipment_items, accessory_items, exercis
             distance = plan_exercise.get("targetDistanceMeters")
             if distance is not None and distance > 0:
                 exercise["exerciseType"] = "RUNNING"
-                if not isinstance(exercise.get("runningPrescription"), dict):
-                    exercise["runningPrescription"] = {
-                        "environment": "OUTDOOR",
-                        "targetType": "DISTANCE",
-                        "targetValue": distance,
-                    }
+                from .interval_targets import running_target
+                exercise["runningPrescription"] = copy.deepcopy(running_target(plan_exercise))
                 # Running exercises count up until the distance goal is reached.
                 # Set ids must satisfy the canonical placeholder pattern, so reuse
                 # the materializer's numeric block (EXERCISE_N -> SET_{N*50+n}).
@@ -2225,7 +2222,7 @@ def assemble_placeholder_workout_store(equipment_items, accessory_items, exercis
             "type": metadata.get("type", 0),
             "workoutPlanId": metadata.get("workoutPlanId"),
         }
-        for field in ("recurringSessionId", "prescriptionOrdinal", "prescriptionLabel"):
+        for field in ("scheduledDates", "recurringSessionId", "prescriptionOrdinal", "prescriptionLabel"):
             if metadata.get(field) is not None:
                 workout[field] = metadata[field]
         workouts.append(workout)
@@ -2566,6 +2563,7 @@ def sync_plan_owned_exercise_fields(exercise, plan_entry):
         plan_entry = project_training_muscles(copy.deepcopy(plan_entry))
 
     fields_to_sync = [
+        "lowerBoundMaxHRPercent", "upperBoundMaxHRPercent",
         "name",
         "nameOverride",
         "notes",
@@ -3507,21 +3505,11 @@ def _materialize_exercise_definition(exercise_entry, *, should_reapply_history_t
         sets.append({"id": f"SET_{set_number + len(sets)}", "type": "RestSet", "timeInSeconds": rest, "subCategory": "WorkSet"})
 
     running_prescription = None
-    goal_distance = exercise_entry.get("targetDistanceMeters")
-    goal_weight = exercise_entry.get("targetWeight")
-    goal_fields = {}
-    if goal_distance is not None:
-        goal_fields["targetDistanceMeters"] = goal_distance
-    if goal_weight is not None:
-        goal_fields["targetWeight"] = goal_weight
-    if goal_fields and exercise_type in {"WEIGHT", "BODY_WEIGHT", "COUNTDOWN"}:
-        # Weighted distance effort (sled push, farmer carry): dedicated count-up set
-        # carrying the load, instead of invented reps or a fabricated duration.
-        load_label = f" @ {int(goal_weight)} kg" if goal_weight is not None else ""
-        set_note = f"{int(goal_distance)} m{load_label}" if goal_distance is not None else None
+    from .interval_targets import heart_rate_target, running_target, timed_goals, weighted_effort
+    effort = weighted_effort(exercise_entry)
+    if effort:
         for index in range(count):
-            append_work_set({"type": "WeightedEffortSet", "autoStart": True,
-                "autoStop": False, "note": set_note, **goal_fields})
+            append_work_set(effort)
             if index < count - 1:
                 append_rest_set()
     elif exercise_type in {"WEIGHT", "BODY_WEIGHT"}:
@@ -3568,13 +3556,16 @@ def _materialize_exercise_definition(exercise_entry, *, should_reapply_history_t
             duration = exercise_entry.get("timeInMillis")
             if duration is None and isinstance(exercise_entry.get("durationSeconds"), int):
                 duration = exercise_entry["durationSeconds"] * 1000
+            if duration is None and exercise_type == 'COUNTUP' and timed_goals(exercise_entry):
+                duration = 0
             if not isinstance(duration, int) or isinstance(duration, bool) or duration < 0:
                 raise ValueError(f"Deterministic exercise materialization for {exercise_id} requires timeInMillis or durationSeconds.")
             # A duration specifies when to finish, not permission to start.
             # Match the app's manual-start default for each timer, including side switches.
             auto_start = exercise_entry.get("autoStart", False)
             auto_stop = exercise_entry.get("autoStop", duration > 0)
-            timed_targets = [{"timeInMillis": duration, "autoStart": auto_start, "autoStop": auto_stop} for _ in range(count)]
+            timed_targets = [dict(timeInMillis=duration, autoStart=auto_start, autoStop=auto_stop,
+                                  **timed_goals(exercise_entry)) for _ in range(count)]
         if not isinstance(timed_targets, list) or len(timed_targets) != count:
             raise ValueError(f"Deterministic exercise materialization for {exercise_id} requires one timed prescription per work set.")
         for index, target in enumerate(timed_targets):
@@ -3596,13 +3587,7 @@ def _materialize_exercise_definition(exercise_entry, *, should_reapply_history_t
             if index < count - 1:
                 append_rest_set()
     else:
-        running_prescription = exercise_entry.get("runningPrescription")
-        if running_prescription is None and isinstance(exercise_entry.get("targetDistanceMeters"), (int, float)):
-            running_prescription = {
-                "environment": exercise_entry.get("environment", "OUTDOOR"),
-                "targetType": "DISTANCE",
-                "targetValue": exercise_entry["targetDistanceMeters"],
-            }
+        running_prescription = running_target(exercise_entry)
         if not isinstance(running_prescription, dict):
             raise ValueError(f"Deterministic exercise materialization for {exercise_id} requires one explicit runningPrescription.")
         # N identical sets repeat the exercise-level prescription (one per rotation cycle).
@@ -3646,15 +3631,19 @@ def _materialize_exercise_definition(exercise_entry, *, should_reapply_history_t
         "secondaryMuscleGroups": copy.deepcopy(exercise_entry["secondaryMuscleGroups"]),
         "trainingMuscles": copy.deepcopy(exercise_entry["trainingMuscles"]),
         "requiredAccessoryEquipmentIds": copy.deepcopy(exercise_entry["requiredAccessoryEquipmentIds"]),
-        "requiresLoadCalibration": supports_load_calibration and not goal_fields and (
+        "requiresLoadCalibration": supports_load_calibration and not effort and (
             exercise_entry.get("requiresLoadCalibration") is True or not exercise_entry.get("targetSetPrescriptions")
         ),
         "exerciseCategory": exercise_entry["exerciseCategory"],
     }
+    item.update(heart_rate_target(exercise_entry))
     if "nameOverride" in exercise_entry:
         item["nameOverride"] = exercise_entry["nameOverride"]
     _sync_timer_pairing(item)
     _sync_rep_counting(item, exercise_entry)
+    if exercise_entry.get("timedCues"):
+        from .interval_targets import timed_cues
+        item["timedCues"] = copy.deepcopy(timed_cues(exercise_entry))
     if "shortCue" in exercise_entry:
         item["shortCue"] = copy.deepcopy(exercise_entry["shortCue"])
     # Keep the exercise's authored full notes untouched; shortCue is an

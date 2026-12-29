@@ -63,6 +63,18 @@ class RunningSerializationTest {
 
         val roundTripped = fromJSONToWorkoutStore(fromWorkoutStoreToJSON(store))
 
+        for (type in RunningTargetType.entries) {
+            val prescription = RunningPrescription(RunningEnvironment.OUTDOOR, type, 500.0, 331.25)
+            val paced = exercise.copy(runningPrescription = prescription)
+            val plan = WorkoutPlanPackage(name = "Pace test", workouts = listOf(workout.copy(workoutComponents = listOf(paced))))
+            val json = fromWorkoutPlanPackageToJSON(plan)
+            val imported = fromJSONToWorkoutPlanPackage(json).workouts.single().workoutComponents.single() as Exercise
+            assertEquals(prescription, imported.runningPrescription)
+            assertTrue(json.contains("targetPaceSecondsPerKilometer"))
+            assertTrue(runCatching { fromJSONToWorkoutPlanPackage(json.replace("331.25", "-20")) }.isFailure)
+            assertTrue(runCatching { fromJSONToWorkoutPlanPackage(json.replace("331.25", "\"331.25\"")) }.isFailure)
+        }
+
         assertEquals(DistanceUnit.MILES, roundTripped.distanceUnit)
         val run = roundTripped.workouts.single().workoutComponents.single() as Exercise
         assertEquals(ExerciseType.RUNNING, run.exerciseType)

@@ -14,6 +14,40 @@ import org.junit.Test
 
 class RecurringWorkoutAuthoringTest {
     @Test
+    fun `native weekly progression requires a recurring session and compatible linked exercise`() {
+        val linked = exercise("Bench").copy(
+            progressionMode = ProgressionMode.DOUBLE_PROGRESSION,
+            recurringExerciseId = UUID.randomUUID(),
+            loadHistoryPolicy = LoadHistoryPolicy.LAST_WORKING_LOAD,
+        )
+        val unlinked = exercise("Squat").copy(progressionMode = ProgressionMode.DOUBLE_PROGRESSION)
+        val fixed = exercise("Press").copy(
+            progressionMode = ProgressionMode.DOUBLE_PROGRESSION,
+            recurringExerciseId = UUID.randomUUID(),
+            loadHistoryPolicy = LoadHistoryPolicy.PRESCRIBED_WEIGHT,
+        )
+        val weekly = workout("Full body", listOf(linked, unlinked, fixed)).copy(
+            nativeWeeklyProgression = true,
+            recurringSessionId = UUID.randomUUID(),
+            prescriptionOrdinal = 1,
+        )
+        val legacy = weekly.copy(id = UUID.randomUUID(), prescriptionOrdinal = 2, nativeWeeklyProgression = false)
+        val plan = WorkoutPlanPackage(name = "Block", workouts = listOf(weekly, legacy))
+        val imported = fromJSONToWorkoutPlanPackage(fromWorkoutPlanPackageToJSON(plan))
+        val normalized = RecurringWorkoutAuthoring.normalizePrescriptions(store(imported.workouts))
+        validateWorkoutStoreForRuntimeUse(normalized)
+        val expected = listOf(ProgressionMode.DOUBLE_PROGRESSION, ProgressionMode.OFF, ProgressionMode.OFF)
+        assertEquals(expected, normalized.workouts.first().workoutComponents.filterIsInstance<Exercise>().map { it.progressionMode })
+        assertTrue(normalized.workouts.last().workoutComponents.filterIsInstance<Exercise>().all { it.progressionMode == ProgressionMode.OFF })
+        val detached = RecurringWorkoutAuthoring.detach(weekly)
+        assertEquals(false, detached.nativeWeeklyProgression)
+        assertEquals(
+            WorkoutStoreRecurringMetadataIssueCode.MISSING_RECURRING_SESSION_ID,
+            store(listOf(detached.copy(nativeWeeklyProgression = true))).findRecurringMetadataIssues().single().code,
+        )
+    }
+
+    @Test
     fun `start attach explicit link unlink and detach keep track identity intentional`() {
         val progressive = exercise("Bench").copy(progressionMode = ProgressionMode.DOUBLE_PROGRESSION)
         val source = workout("Press", listOf(progressive, exercise("Bench")))

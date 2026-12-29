@@ -32,6 +32,14 @@ History controls also let you keep a separate track, link a compatible exercise 
 
 Last-load carry applies to exercises whose working sets are `WeightSet` or `BodyWeightSet` (rest sets are allowed). It does not apply to rep-only, timed, endurance, running, or other set types. In Last working load mode, calibration and active progression take precedence over a carried load. Prescribed reps stay with the current workout’s sets; historical reps are shown for reference and are not copied over.
 
+## Weekly blocks from the workout generator
+
+Import the block once. For example, completing session A suggests the next A prescription even if B is still on its first prescription. You can select a different prescription manually.
+
+Generated blocks opt in with `nativeWeeklyProgression`. A linked weight or bodyweight exercise using **Last working load** can keep its progression mode. The app uses compatible completed work from the same track for progression, retries and deloads. The first occurrence uses its programmed targets and any required calibration. Later occurrences can reuse a calibrated load when history covers every working set. Extra sets use the last available load.
+
+Each prescription keeps its set count, rests, cues and explicit reps. For a rep range, the app can adjust reps inside the current bounds. Weekly deload decisions can reduce load while the prescription controls set count. Prescribed weights and timers remain explicit. Manually created recurring sessions continue to use their existing prescription rules.
+
 ## Next-prescription guidance
 
 When enabled for the parent plan, the list marks the prescription after the latest normally completed prescription in that family. Completing a later prescription moves the suggestion to the step after that workout; the app does not mark earlier steps complete. At the end, it offers **Repeat sequence**. Turning guidance off hides the suggestion while leaving each prescription available for manual selection and keeping last-used load history available.

@@ -156,6 +156,7 @@ def test_movement_selection_semantic_progression_is_independent_of_numeric_objec
     _movement_selection_context(state)
     policy = state['progressionSelectionPolicy']
     assert 'independent of numeric objectiveOrder' in policy
+    assert 'By default, among suitable strength exercises' in policy
     assert 'comparable and related performance, resistance ceilings and increments' in policy
     assert 'approved requirements and preferences' in policy
     assert 'app owns calibration and double progression' in policy

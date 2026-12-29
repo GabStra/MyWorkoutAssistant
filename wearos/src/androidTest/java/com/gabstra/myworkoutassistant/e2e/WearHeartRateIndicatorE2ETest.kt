@@ -1,5 +1,11 @@
 package com.gabstra.myworkoutassistant.e2e
 
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.test.assertIsDisplayed
+import com.gabstra.myworkoutassistant.composables.HeartRateStatus
+import com.gabstra.myworkoutassistant.composables.HrStatusBadge
+import java.util.Locale
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +39,35 @@ import java.io.File
 class WearHeartRateIndicatorE2ETest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun italianHeartRateBadgeChangesWithZoneAndClears() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val config = Configuration(context.resources.configuration).apply { setLocale(Locale.ITALIAN) }
+        val italian = context.createConfigurationContext(config).resources
+        val status = mutableStateOf<HeartRateStatus?>(HeartRateStatus.HIGHER_THAN_TARGET)
+        composeRule.setContent {
+            CompositionLocalProvider(LocalResources provides italian) {
+                MyWorkoutAssistantTheme { HrStatusBadge(status.value) }
+            }
+        }
+        for ((state, label) in listOf(
+            HeartRateStatus.HIGHER_THAN_TARGET to "Battito alto",
+            HeartRateStatus.LOWER_THAN_TARGET to "Battito basso",
+            HeartRateStatus.OUT_OF_MAX to "FC max superata"
+        )) {
+            composeRule.runOnIdle { status.value = state }
+            composeRule.onNodeWithText(label).assertIsDisplayed()
+            assertLabelFitsRoot(label)
+            composeRule.waitForIdle()
+            val captures = File(context.getExternalFilesDir(null), "hr-badge").apply { mkdirs() }
+            assertTrue(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                .takeScreenshot(File(captures, "${state.name}.png")))
+        }
+        composeRule.runOnIdle { status.value = null }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("FC max superata").assertDoesNotExist()
+    }
 
     @Test
     fun captureTargetRangeLayouts() {
@@ -104,9 +139,10 @@ class WearHeartRateIndicatorE2ETest {
             composeRule.runOnIdle { bottom.value = bottomPositioned; bpm.intValue = 60 }
             composeRule.onNodeWithText("Z0").assertDoesNotExist()
             composeRule.runOnIdle { bpm.intValue = 132 }
-            composeRule.onNodeWithText("Z1").assertExists()
+            composeRule.onNodeWithText("Z1").assertDoesNotExist()
+            composeRule.onNodeWithText("132\u202fbpm").assertIsDisplayed()
         }
-        composeRule.onNodeWithText("132").performTouchInput { click() }
+        composeRule.onNodeWithText("132\u202fbpm").performTouchInput { click() }
         composeRule.onNodeWithText("51%").performTouchInput { click() }
         assertLabelFitsRoot("Sensor")
         composeRule.onNodeWithText("Sensor").assertExists().performTouchInput { longClick() }
@@ -154,8 +190,8 @@ class WearHeartRateIndicatorE2ETest {
                 providerLabel.value = "Chest HR strap"
             }
             composeRule.waitForIdle()
-            if (composeRule.onAllNodes(androidx.compose.ui.test.hasText("132")).fetchSemanticsNodes().isNotEmpty()) {
-                composeRule.onNodeWithText("132").performTouchInput { click() }
+            if (composeRule.onAllNodes(androidx.compose.ui.test.hasText("132\u202fbpm")).fetchSemanticsNodes().isNotEmpty()) {
+                composeRule.onNodeWithText("132\u202fbpm").performTouchInput { click() }
             }
             if (composeRule.onAllNodes(androidx.compose.ui.test.hasText("51%")).fetchSemanticsNodes().isNotEmpty()) {
                 composeRule.onNodeWithText("51%").performTouchInput { click() }

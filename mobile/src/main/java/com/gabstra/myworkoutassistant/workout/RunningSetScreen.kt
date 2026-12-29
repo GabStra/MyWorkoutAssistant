@@ -44,6 +44,7 @@ import com.gabstra.myworkoutassistant.shared.running.RunningEnvironment
 import com.gabstra.myworkoutassistant.shared.running.RunningPrescription
 import com.gabstra.myworkoutassistant.shared.running.RunningResult
 import com.gabstra.myworkoutassistant.shared.running.RunningTargetType
+import com.gabstra.myworkoutassistant.shared.running.formatRunningPace
 import com.gabstra.myworkoutassistant.shared.setdata.EnduranceSetData
 import com.gabstra.myworkoutassistant.shared.setdata.RunningSetData
 import com.gabstra.myworkoutassistant.shared.viewmodels.WorkoutViewModel
@@ -157,6 +158,12 @@ internal fun RunningSetScreen(
         ) {
         exerciseTitle()
         Text(stringResource(if (outdoor) R.string.running_outdoor else R.string.running_treadmill))
+        prescription.targetPaceSecondsPerKilometer?.let { pace ->
+            Text(
+                text = stringResource(R.string.running_target_pace, formatRunningPace(pace, unit), unit.label()),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
         val goal = when (prescription.targetType) {
             RunningTargetType.TIME -> formatRunTime((prescription.targetValue * 1000).toLong())
             RunningTargetType.DISTANCE -> formatRunDistance(prescription.targetValue, unit)

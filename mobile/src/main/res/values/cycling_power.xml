@@ -31,4 +31,14 @@
     <string name="cycling_power_name">Bluetooth device name</string>
     <string name="cycling_power_name_hint">Enter the exact Bluetooth name. For Assioma DUO, use the unified left (L) channel.</string>
     <string name="cycling_power_ambiguous">Multiple meters have this name. Choose a unique name.</string>
+    <string name="cycling_ftp_watts">FTP override (W)</string>
+    <string name="cycling_ftp_hint">Leave blank to use your latest valid FTP test. Without a result, only watts are available.</string>
+    <string name="cycling_ftp_invalid">Enter a positive FTP in watts or leave blank.</string>
+    <string name="cycling_ftp_enable">Use FTP for this exercise</string>
+    <string name="cycling_ftp_enable_hint">Tap the reading to switch between watts and FTP percentage.</string>
+    <string name="cycling_ftp_target">Target as a percentage of FTP</string>
+    <string name="cycling_ftp_target_min">Minimum (% FTP)</string>
+    <string name="cycling_ftp_target_max">Maximum (% FTP)</string>
+    <string name="cycling_ftp_target_invalid">Enter both percentages from 0 to 100, with the maximum at least as high as the minimum.</string>
+    <string name="cycling_ftp_needs_meter">Select a power meter in Settings or at workout start to enable FTP targets.</string>
 </resources>

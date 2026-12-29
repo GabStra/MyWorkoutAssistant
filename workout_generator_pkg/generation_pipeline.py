@@ -120,8 +120,25 @@ def execute_workout_generation(
             conversation_hash, id_manager, script_dir, timing_data)
         step_started = time.time()
 
-    try:
-        plan_index = copy.deepcopy(canonical_snapshot['planIndex'])
+    def compile_week(snapshot, reviewed_artifact, label, week_index):
+        plan_index = copy.deepcopy(snapshot['planIndex'])
+        if label:
+            plan_index['planName'] += ' — ' + label
+        from .block_policy import current
+        schedule = audit_requirements.get('concurrentSchedule')
+        approved_schedule = (current.get() or {}).get('concurrentSchedule')
+        from .concurrent_schedule import ConcurrentSchedule
+        if approved_schedule and (not schedule or ConcurrentSchedule.model_validate(schedule)
+                                  != ConcurrentSchedule.model_validate(approved_schedule)):
+            raise ContractValidationError('Concurrent calendar differs from the active block.')
+        if schedule:
+            from .schedule_binding import calendar_receipt, verify_export_schedule
+            calendar = calendar_receipt(audit_requirements, plan_index['workouts'])
+        for owner in (audit_requirements, current.get() or {}):
+            approved = owner.get('auditTargets') or {}
+            for key in ('maximumSessionSeconds', 'trainingRotation'):
+                if key in approved and (plan_index.get('auditTargets') or {}).get(key) != approved[key]:
+                    raise ContractValidationError(f'Approved {key} changed before export. Re-audit the draft.')
         if not enforce_review:
             for entry in plan_index.get('exercises', []):
                 placement_notes = entry.pop('placementNotes', None)
@@ -162,7 +179,7 @@ def execute_workout_generation(
         expected_plan = copy.deepcopy(plan_index)
         if enforce_review:
             apply_native_load_calibration_policy(expected_plan, messages, review_equipment,
-                getattr(training_history, 'fingerprint', None) or canonical_snapshot.get('historyFingerprint'),
+                getattr(training_history, 'fingerprint', None) or snapshot.get('historyFingerprint'),
                 allow_educated_load_guesses=allow_educated_load_guesses)
             if ([item.get('requiresLoadCalibration') for item in plan_index['exercises']]
                     != [item.get('requiresLoadCalibration') for item in expected_plan['exercises']]):
@@ -170,7 +187,7 @@ def execute_workout_generation(
         plan_index = expected_plan
         plan_audit = audit_workout_package(plan_audit_package(plan_index, allow_educated_load_guesses),
             plan_index.get('auditTargets') or {},
-            coverage_by_exercise=draft_coverage_assignments(plan_index, canonical_snapshot.get('submittedDraft')),
+            coverage_by_exercise=draft_coverage_assignments(plan_index, snapshot.get('submittedDraft')),
             **family_set_audit_options(audit_requirements or plan_index, review_equipment))
         audit_coverage_minimums(plan_audit, coverage_rules)
         audit_programming_preferences(plan_audit, plan_index, audit_requirements)
@@ -232,20 +249,35 @@ def execute_workout_generation(
         audit_start = time.time()
         with LoadingIndicator("Auditing generated volume"):
             coverage = {id_manager.placeholder_to_uuid.get(identifier, identifier): keys for identifier, keys in
-                        draft_coverage_assignments(plan_index, canonical_snapshot.get('submittedDraft')).items()}
+                        draft_coverage_assignments(plan_index, snapshot.get('submittedDraft')).items()}
+            audit_options = family_set_audit_options(audit_requirements or plan_index, review_equipment)
             final_audit = audit_workout_package(data, plan_index.get("auditTargets") or {},
                 general_warmup_by_workout=general_warmup_audit_options(plan_index, id_manager.placeholder_to_uuid),
                 coverage_by_exercise=coverage,
-                **family_set_audit_options(audit_requirements or plan_index, review_equipment),
+                rep_durations={id_manager.placeholder_to_uuid[entry['id']]: entry['repDurationSeconds']
+                               for entry in plan_index['exercises'] if entry.get('repDurationSeconds')},
+                **audit_options,
                 )
+            if schedule:
+                final_audit['concurrentSchedule'] = verify_export_schedule(audit_requirements, data, calendar)
+                from .schedule_binding import block_window, bind_session_dates
+                bind_session_dates(data['workouts'], calendar, block_window(audit_requirements), week_index, verify=True)
+            if weeks and plan_index.get('auditTargets', {}).get('trainingRotation'):
+                aliases = audit_options.get('exercise_definition_by_reference', {})
+                final_audit['rotationDefinitions'] = {
+                    ref: aliases[ref] for row in plan_index['auditTargets']['trainingRotation']
+                    for ref in row['exerciseReferences'] if ref in aliases}
             audit_coverage_minimums(final_audit, coverage_rules)
-            audit_programming_preferences(final_audit, canonical_snapshot['planIndex'], audit_requirements)
+            audit_programming_preferences(final_audit, snapshot['planIndex'], audit_requirements)
             from .generation_audit import audit_required_exercises
-            audit_required_exercises(final_audit, data, audit_requirements, review_equipment)
+            warmups = general_warmup_audit_options(plan_index, id_manager.placeholder_to_uuid)
+            audit_required_exercises(final_audit, data, audit_requirements, review_equipment, general_warmups=warmups)
             from .generation_audit import audit_semantic_selection
-            audit_semantic_selection(final_audit, data, canonical_snapshot.get('semanticSelection'), review_equipment)
+            audit_semantic_selection(final_audit, data, snapshot.get('semanticSelection'), review_equipment,
+                                     general_warmups=warmups)
         final_audit["prescriptionChanges"] = step_data.get("step_1_programming_audit", {}).get("prescriptionChanges", [])
-        priority_receipt = canonical_snapshot.get('coordinatedJointPlanning') or canonical_snapshot.get('automaticAllocation') or {}
+        # A base-week optimization receipt does not establish optimality for a modified prescription.
+        priority_receipt = snapshot.get('coordinatedJointPlanning') or snapshot.get('automaticAllocation') or {}
         for field in ('priorityExecution', 'priorityTradeoffs'):
             if field in priority_receipt:
                 final_audit[field] = copy.deepcopy(priority_receipt[field])
@@ -277,22 +309,80 @@ def execute_workout_generation(
             )
 
         if enforce_review:
+            actual = reviewable_workout_artifact(snapshot['planIndex'], reviewed_artifact['programGuidance'],
+                data, id_manager.placeholder_to_uuid)
+            if actual != reviewed_artifact:
+                raise ContractValidationError('The final export differs from the independently reviewed artifact. Re-audit and review before export.')
+        if weeks:
+            # Indexed prescriptions keep their exact reps even within a wider exercise range.
+            exact = {id_manager.placeholder_to_uuid[item['id']] for item in plan_index['exercises']
+                     if item.get('targetSetPrescriptions')}
+            for component in _iter_exercise_components(data):
+                if component['id'] in exact:
+                    for work in component['sets']:
+                        if work['type'] in ('WeightSet', 'BodyWeightSet'):
+                            work['shouldReapplyHistoryToSet'] = False
+        return dict(success=True, package=data, audit=final_audit)
+
+    try:
+        from .block_policy import current
+        progression = audit_requirements.get('weeklyProgression') or []
+        scheduled = (current.get() or {}).get('weeklyProgression')
+        adaptive = audit_requirements.get('adaptiveBase')
+        if (current.get() or {}).get('adaptiveBase') and adaptive != current.get()['adaptiveBase']:
+            raise ContractValidationError('Adaptive starting targets differ from the active block.')
+        if adaptive and not progression:
+            raise ContractValidationError('Adaptive targets require a weekly sequence.')
+        if progression and (current.get() or {}).get('weeklyProgressionPaused'):
+            raise ContractValidationError('Weekly progression is paused in the current block.')
+        if scheduled and progression != scheduled:
+            raise ContractValidationError('Weekly progression differs from the active block.')
+        if progression and not enforce_review:
+            raise ContractValidationError('Weekly progression requires a reviewed base draft.')
+        reviewed = None
+        if enforce_review:
             from .plan_review import _context
-            reviewed_context = _context(canonical_snapshot, messages, review_equipment,
+            reviewed = _context(canonical_snapshot, messages, review_equipment,
                 training_history if training_history is not None else canonical_snapshot.get('historyFingerprint'),
                 canonical_snapshot['review']['instructionBoundary'])
-            program_guidance = reviewed_context['finalArtifact']['programGuidance']
-            actual = reviewable_workout_artifact(canonical_snapshot['planIndex'], program_guidance,
-                data, id_manager.placeholder_to_uuid)
-            if actual != reviewed_context['finalArtifact']:
-                raise ContractValidationError('The final export differs from the independently reviewed artifact. Re-audit and review before export.')
-        else:
-            program_guidance = None
-        
-
+        program_guidance = reviewed['finalArtifact']['programGuidance'] if reviewed else None
+        weeks = canonical_snapshot.get('weeklyPlans') or []
+        if bool(weeks) != bool(progression):
+            raise ContractValidationError('Missing or unexpected weekly progression. Re-audit the draft.')
+        packages, audits = [], []
+        for index, row in enumerate(weeks or [canonical_snapshot]):
+            if index:
+                id_manager = PlaceholderIdManager()
+                step_data = {}
+                snapshot = {**canonical_snapshot, 'planIndex': row['planIndex']}
+                snapshot.pop('coordinatedJointPlanning', None)
+                snapshot.pop('automaticAllocation', None)
+                artifact = reviewed['weeklyArtifacts'][index - 1]['artifact']
+            else:
+                snapshot = canonical_snapshot
+                artifact = reviewed['finalArtifact'] if reviewed else None
+            compiled = compile_week(snapshot, artifact, row['label'] if weeks else None, index if weeks else None)
+            if not compiled['success']:
+                if weeks:
+                    compiled['error'] = row['label'] + ': ' + compiled['error']
+                return compiled
+            packages.append(compiled['package'])
+            audits.append(compiled['audit'])
+        data, final_audit = packages[0], audits[0]
+        if weeks:
+            from .native_weekly import combine_weeks
+            labels = [row['label'] for row in weeks]
+            data = combine_weeks(packages, labels)
+            final_audit = dict(weeklyAudits=audits, weeklyProgression=progression)
+            if adaptive:
+                from .weekly_progression import verify_adaptive_packages
+                verify_adaptive_packages(packages, adaptive, progression)
+                final_audit['adaptiveBase'] = adaptive
         # Save workout to file
         if output_file:
             filepath = os.path.abspath(output_file)
+            from .weekly_export import check_weekly_outputs
+            check_weekly_outputs(filepath, 1)
             os.makedirs(os.path.dirname(filepath) or ".", exist_ok=True)
             temporary = filepath + '.tmp'
             with open(temporary, 'w', encoding='utf-8') as output:
@@ -317,6 +407,10 @@ def execute_workout_generation(
             _gen_print(f"Programming audit saved to: {audit_filepath}")
         if filepath is None:
             return {"success": False, "filepath": None, "error": "Could not save the compiled workout package."}
+        if weeks:
+            from .weekly_export import write_native_manifest
+            write_native_manifest(filepath, labels)
+            _gen_print(f"Import once for {len(labels)} weekly prescriptions: {filepath}")
         display_workout_summary(data, filepath, logger=logger)
 
         # Display timing summary
@@ -330,6 +424,7 @@ def execute_workout_generation(
             "success": True,
             "filepath": filepath,
             "guidance_filepath": guidance_filepath,
+            **({'weekly_labels': labels} if weeks else {}),
             "error": None,
             "emitter_conversations": [],
         }

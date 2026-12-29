@@ -1,13 +1,15 @@
 package com.gabstra.myworkoutassistant.shared
 
 import com.gabstra.myworkoutassistant.shared.workout.presentation.groupWorkoutsForPresentation
+import com.gabstra.myworkoutassistant.shared.workout.model.isNormallyCompleted
 import java.time.LocalDate
 import java.util.UUID
 
 data class WeeklySessionGoal(val prescriptions: List<Workout>) {
     val workout = prescriptions.first()
     val globalIds = prescriptions.mapTo(linkedSetOf()) { it.globalId }
-    private val configuredTarget = prescriptions.firstNotNullOfOrNull { it.timesCompletedInAWeek }
+    private val configuredTarget = prescriptions.sumOf { it.scheduledDates.size }.takeIf { it > 0 }
+        ?: prescriptions.firstNotNullOfOrNull { it.timesCompletedInAWeek }
     val target = configuredTarget ?: 1
 
     fun includedBy(selection: Set<UUID>?): Boolean =
@@ -53,9 +55,19 @@ fun WorkoutStore.weeklyProgressWorkouts(): List<Workout> {
 
 object WeeklyProgressResolver {
     fun goalsForWeek(workouts: List<Workout>, weekEnd: LocalDate): List<WeeklySessionGoal> {
-        val versions = WorkoutObjectiveVersionResolver.effectiveObjectiveVersionsForWeek(
-            workouts, weekEnd, includeUntargetedPrescriptions = true
-        ).values.sortedWith(compareBy<Workout> { it.order }.thenBy { it.id })
+        // An explicitly dated block must not become an indefinite weekly objective.
+        val dated = workouts.filter { it.isActive && it.enabled && it.scheduledDates.isNotEmpty() }
+            .associateBy { it.globalId }
+        val weekStart = weekEnd.minusDays(6)
+        val due = dated.values.mapNotNull { workout ->
+            val dates = workout.scheduledDates.distinct().filter { it in weekStart..weekEnd }
+            if (dates.isEmpty()) null else workout.copy(scheduledDates = dates)
+        }
+        val undated = WorkoutObjectiveVersionResolver.effectiveObjectiveVersionsForWeek(
+            workouts.filter { it.scheduledDates.isEmpty() && it.globalId !in dated },
+            weekEnd, includeUntargetedPrescriptions = true
+        ).values
+        val versions = (undated + due).sortedWith(compareBy<Workout> { it.order }.thenBy { it.id })
         return groupWorkoutsForPresentation(versions).map(::WeeklySessionGoal)
     }
 
@@ -74,8 +86,14 @@ object WeeklyProgressResolver {
         val selection = effectiveOverride?.includedWorkoutGlobalIds?.toSet()
         val included = eligibleSessions.filter { it.includedBy(selection) }
         val includedWorkoutGlobalIds = included.flatMapTo(linkedSetOf()) { it.globalIds }
-        val counts = workoutHistoriesInWeek.asSequence().filter { it.isDone }
-            .groupingBy { it.globalId }.eachCount()
+        val completed = workoutHistoriesInWeek.filter { it.isDone }.groupBy { it.globalId }
+        val counts = included.flatMap { it.prescriptions }.associate { workout ->
+            val history = completed[workout.globalId].orEmpty()
+            val count = if (workout.scheduledDates.isEmpty()) history.size else {
+                workout.scheduledDates.count { date -> history.any { it.date == date && it.isNormallyCompleted() } }
+            }
+            workout.globalId to count
+        }
         val weeklyWorkoutsByActualTarget = included.associate { goal ->
             val actual = goal.globalIds.sumOf { counts[it] ?: 0 }
             goal.workout to (actual to goal.target)

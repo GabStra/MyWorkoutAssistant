@@ -48,6 +48,8 @@ data class WorkoutStore(
     val cyclingPowerDisplayMode: com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode = com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode.THREE_SECOND,
     /** Null inherits legacy shared rules; an explicit empty list resets this profile to defaults. */
     val profileWeeklyProgressOverrides: List<WeeklyProgressOverride>? = null,
+    /** Optional personal override. A missing value uses the latest valid assessment. */
+    val cyclingFtpWatts: Int? = null,
 ) {
     val effectiveWeeklyProgressOverrides: List<WeeklyProgressOverride>
         get() = profileWeeklyProgressOverrides ?: weeklyProgressOverrides

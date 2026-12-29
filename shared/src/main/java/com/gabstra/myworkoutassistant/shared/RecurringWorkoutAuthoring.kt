@@ -54,17 +54,27 @@ class RecurringWorkoutAuthoringException(
 
 /** Copy-only authoring operations. Callers persist edited workouts through [WorkoutManager.updateWorkout]. */
 object RecurringWorkoutAuthoring {
-    // The prescription sequence owns progression. Starting load calibration and
-    // carrying a working load between slots are independent of progression.
+    // Ordinary prescriptions own progression. Native weeks only delegate compatible
+    // strength tracks to the app. Timed work and fixed prescriptions stay explicit.
     private fun withoutProgression(exercise: Exercise): Exercise =
         if (exercise.progressionMode == ProgressionMode.OFF && exercise.durationProgression == null) exercise
         else exercise.copy(progressionMode = ProgressionMode.OFF, durationProgression = null)
+
+    fun supportsNativeProgression(workout: Workout, exercise: Exercise): Boolean =
+        workout.nativeWeeklyProgression && workout.recurringSessionId != null &&
+            (workout.prescriptionOrdinal ?: 0) > 0 && exercise.recurringExerciseId != null &&
+            exercise.loadHistoryPolicy == LoadHistoryPolicy.LAST_WORKING_LOAD && isLoadEligible(exercise)
+
+    private fun normalizeExercise(workout: Workout, exercise: Exercise): Exercise =
+        if (supportsNativeProgression(workout, exercise)) {
+            if (exercise.durationProgression == null) exercise else exercise.copy(durationProgression = null)
+        } else withoutProgression(exercise)
 
     fun normalizePrescriptions(store: WorkoutStore): WorkoutStore {
         var changed = false
         val workouts = store.workouts.map { workout ->
             if (workout.recurringSessionId == null) return@map workout
-            val components = mapExercises(workout.workoutComponents, ::withoutProgression)
+            val components = mapExercises(workout.workoutComponents) { normalizeExercise(workout, it) }
             if (components == workout.workoutComponents) return@map workout
             changed = true
             workout.copy(workoutComponents = components)
@@ -127,7 +137,7 @@ object RecurringWorkoutAuthoring {
             RecurringWorkoutAuthoringErrorCode.SOURCE_NOT_IN_RECURRING_SESSION,
             "Source workout is not in this recurring session.",
         )
-        val components = mapExercises(source.workoutComponents.map(::cloneComponent), ::withoutProgression)
+        val components = mapExercises(source.workoutComponents.map(::cloneComponent)) { normalizeExercise(source, it) }
         return source.copy(
             id = UUID.randomUUID(),
             name = context.name,
@@ -138,6 +148,7 @@ object RecurringWorkoutAuthoring {
             nextVersionId = null,
             isActive = true,
             globalId = UUID.randomUUID(),
+            scheduledDates = emptyList(),
             prescriptionOrdinal = context.nextOrdinal,
             prescriptionLabel = label?.trim()?.takeIf(String::isNotEmpty),
         )
@@ -145,6 +156,7 @@ object RecurringWorkoutAuthoring {
 
     fun detach(workout: Workout): Workout = workout.copy(
         recurringSessionId = null,
+        nativeWeeklyProgression = false,
         prescriptionOrdinal = null,
         prescriptionLabel = null,
         workoutComponents = mapExercises(workout.workoutComponents) {

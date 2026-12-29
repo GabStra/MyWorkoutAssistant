@@ -801,11 +801,16 @@ def recovery_evidence(row, index, references):
         return 'upright' if p['position'] in ('standing', 'seated', 'kneeling') else p['position']
     # A change in the implement label or stance alone is insufficient. Require
     # a distinct torso frame relative to every comparable same-implement task.
+    def support_roles(p):
+        return tuple(sorted(r for r in p['supports'].values() if r not in ('balance', 'rack_start')))
+
     if (not same_frame and cited and None not in cited and
             all(PHYSICS.get(index.primary[k]['type'], (None, coupling))[1] != coupling for k in cited) and
             all(orientation(p['plan']) != orientation(plan) for p in peers) and
             any(path(p['plan']) != path(plan) for p in peers)):
         mechanisms.append('changed_frame')
+    elif not same_frame and all(support_roles(p['plan']) != support_roles(plan) for p in peers):
+        mechanisms.append('distinct_support')
     if not mechanisms:
         return None
     return dict(mechanisms=mechanisms, comparisons=peers, coupling=coupling,

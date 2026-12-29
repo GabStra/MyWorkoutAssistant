@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -24,6 +26,7 @@ import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDisplayMode
 /** Profile-backed name, saved and synced with the other external-device settings. */
 @Composable
 internal fun CyclingPowerSettings(deviceName: String, onDeviceNameChange: (String) -> Unit,
+    ftpWatts: String, onFtpChange: (String) -> Unit,
     displayMode: CyclingPowerDisplayMode, onDisplayModeChange: (CyclingPowerDisplayMode) -> Unit) {
     Column {
     OutlinedTextField(
@@ -33,6 +36,15 @@ internal fun CyclingPowerSettings(deviceName: String, onDeviceNameChange: (Strin
         singleLine = true,
         label = { Text(stringResource(R.string.cycling_power_name)) },
         supportingText = { Text(stringResource(R.string.cycling_power_name_hint)) },
+    )
+    OutlinedTextField(
+        value = ftpWatts,
+        onValueChange = { if (it.all(Char::isDigit)) onFtpChange(it) },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        label = { Text(stringResource(R.string.cycling_ftp_watts)) },
+        supportingText = { Text(stringResource(R.string.cycling_ftp_hint)) },
     )
     Text(
         text = stringResource(R.string.cycling_power_display_setting),

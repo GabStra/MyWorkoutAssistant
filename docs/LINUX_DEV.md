@@ -43,6 +43,20 @@ Run `pwsh -NoProfile -File scripts/run_cross_device_alarm_e2e.ps1 ...` from the 
 
 **[verified]** Paired `MWA_Phone_API35` <-> `MWA_Wear_API35` cross-device E2E (`scripts/run_cross_device_alarm_e2e.ps1`, CPU/KVM `-gpu swiftshader_indirect`, `tcp:5601` pairing): `PhoneAlarmSyncPreparationTest` (`0.498s`) -> Data Layer `workout_store.json` sync (`Alarm Trigger Workout`) -> `PhoneToWearScheduledAlarmTriggerE2ETest#syncedPhoneSchedule_triggersWearAlarmUi` (`172.444s`) all passed (`Cross-device alarm E2E completed successfully.`). Pre-existing unrelated test/UI mismatch: `WearOpenPhoneAppE2ETest.kt:19` seeds `birthDateYear = LocalDate.now().year` (`userAge = 0`), whereas `WorkoutSelectionScreen.kt:841` only renders `"Open phone app"` when `userAge == currentYear`.
 
+**Troubleshooting a paired MWA sync timeout.** If the phone sees the watch and repeatedly times out on the first handshake, check both Google Play Services data layers before changing the app or resetting the pair. Use the actual emulator serials.
+
+```bash
+for device in emulator-5554 emulator-5556; do
+    adb -s "$device" shell getprop ro.boot.qemu.avd_name
+    adb -s "$device" shell am broadcast -a com.google.android.gms.wearable.EMULATOR --es operation get-pairing-status
+    adb -s "$device" shell dumpsys activity service WearableService | grep -E 'nodeId +from +seqId|^ +[a-f0-9]+ +null +[0-9]+ |last sent sync seqId'
+done
+```
+
+Compare the same node ID on both devices after a fresh write. In a controlled read-only MWA run, both peers reported connected while each sender's local sequence number was behind the position already recorded by the receiver. An isolated DataClient probe reproduced missing writes in both directions. Delivery resumed after each sender passed the recorded position. Reconnecting alone did not resolve it. Read-only emulator changes disappear at shutdown, so check again on a fresh boot.
+
+A later failure in `measure_recurring_sync_ui.ps1` about missing intermediate progress is a separate check. Compare the first and final acknowledged progress times with the applied `SyncFrame` entries. On a fast local bridge the final receipt can arrive before the intermediate display delay expires. Check both instrumentation results and the UI measurement separately.
+
 Repo hygiene: `tools/`, `work/`, and `.codex-attachments/` are in `.gitignore`. The two submodules (`third_party/GVHMR`, `third_party/UniDepth`) were checked out with CRLF and show pure line-ending noise until local submodule config matches the parent repo (writes only git config, never working-tree files):
 ```bash
 git -C third_party/GVHMR config core.autocrlf input

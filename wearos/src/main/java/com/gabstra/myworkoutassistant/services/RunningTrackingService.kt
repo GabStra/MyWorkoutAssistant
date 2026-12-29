@@ -39,6 +39,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 
 enum class RunningTrackingError(@StringRes val messageResId: Int) {
@@ -56,6 +57,8 @@ data class RunningTrackingState(
     val locationAvailable: Boolean = false,
     val error: RunningTrackingError? = null,
     val errorDiagnostic: String? = null,
+    val setId: UUID? = null,
+    val startedAtRealtime: Long = 0L,
 )
 
 /** Owns the Health Services exercise beyond the lifetime of the workout screen. */
@@ -104,7 +107,7 @@ class RunningTrackingService : Service() {
             val ended = update.exerciseStateInfo.state.isEnded
             _state.value = _state.value.copy(
                 running = !ended,
-                paused = paused,
+                paused = pauseStartedAt != null || paused,
                 elapsedTimeMillis = elapsed,
                 distanceMeters = distance ?: _state.value.distanceMeters,
                 heartRates = heartRates.toList(),
@@ -144,8 +147,8 @@ class RunningTrackingService : Service() {
                 }
                 startForeground(NOTIFICATION_ID, createNotification(), serviceType)
                 scope.launch {
-                    startTracking()
-                    monitorLocationFixFreshness()
+                    startTracking(intent.getStringExtra(EXTRA_SET_ID)?.let(UUID::fromString))
+                    monitorRunProgress()
                 }
             }
             ACTION_PAUSE -> scope.launch {
@@ -153,7 +156,7 @@ class RunningTrackingService : Service() {
                     .onFailure { Log.e(TAG, "Unable to pause Health Services exercise", it) }
                 if (pauseStartedAt == null) pauseStartedAt = SystemClock.elapsedRealtime()
                 stopLocationUpdates()
-                _state.value = _state.value.copy(paused = true)
+                _state.value = _state.value.copy(paused = true, elapsedTimeMillis = elapsedNow())
             }
             ACTION_RESUME -> scope.launch {
                 runCatching { exerciseClient.resumeExercise() }
@@ -175,7 +178,7 @@ class RunningTrackingService : Service() {
         return START_NOT_STICKY
     }
 
-    private suspend fun startTracking() {
+    private suspend fun startTracking(setId: UUID?) {
         try {
             routePoints.clear()
             heartRates.clear()
@@ -203,7 +206,9 @@ class RunningTrackingService : Service() {
                     isGpsEnabled = gpsEnabled && DataType.LOCATION in requested,
                 )
             )
-            _state.value = RunningTrackingState(running = true)
+            _state.value = RunningTrackingState(
+                running = true, setId = setId, startedAtRealtime = activeStartedAt, elapsedTimeMillis = elapsedNow(),
+            )
         } catch (exception: Exception) {
             Log.e(TAG, "Unable to start Health Services run", exception)
             _state.value = _state.value.copy(
@@ -238,14 +243,13 @@ class RunningTrackingService : Service() {
         )
     }
 
-    private suspend fun monitorLocationFixFreshness() {
+    private suspend fun monitorRunProgress() {
         while (_state.value.running) {
             val current = _state.value
             val available = gpsEnabled && !current.paused && hasRecentLocationFix()
-            if (current.locationAvailable != available) {
-                _state.value = current.copy(locationAvailable = available)
-            }
-            delay(LOCATION_FIX_STALE_CHECK_INTERVAL_MILLIS)
+            // GPS and Health Services may be silent indoors or between sensor updates.
+            _state.value = current.copy(locationAvailable = available, elapsedTimeMillis = elapsedNow())
+            delay(RUN_PROGRESS_INTERVAL_MILLIS)
         }
     }
 
@@ -309,20 +313,22 @@ class RunningTrackingService : Service() {
         private const val NOTIFICATION_ID = 8301
         private const val LOCATION_UPDATE_INTERVAL_MILLIS = 1_000L
         private const val LOCATION_FIX_STALE_AFTER_MILLIS = 5_000L
-        private const val LOCATION_FIX_STALE_CHECK_INTERVAL_MILLIS = 1_000L
+        private const val RUN_PROGRESS_INTERVAL_MILLIS = 1_000L
         private const val ACTION_START = "com.gabstra.myworkoutassistant.RUN_START"
         private const val ACTION_PAUSE = "com.gabstra.myworkoutassistant.RUN_PAUSE"
         private const val ACTION_RESUME = "com.gabstra.myworkoutassistant.RUN_RESUME"
         private const val ACTION_STOP = "com.gabstra.myworkoutassistant.RUN_STOP"
+        private const val EXTRA_SET_ID = "setId"
         private const val EXTRA_OUTDOOR = "outdoor"
         private const val EXTRA_USE_GPS = "use_gps"
 
         private val mutableState = MutableStateFlow(RunningTrackingState())
         val state = mutableState.asStateFlow()
 
-        fun start(context: Context, isOutdoor: Boolean, useGps: Boolean = isOutdoor) {
+        fun start(context: Context, isOutdoor: Boolean, useGps: Boolean = isOutdoor, setId: UUID? = null) {
             val intent = Intent(context, RunningTrackingService::class.java)
                 .setAction(ACTION_START)
+                .putExtra(EXTRA_SET_ID, setId?.toString())
                 .putExtra(EXTRA_OUTDOOR, isOutdoor)
                 .putExtra(EXTRA_USE_GPS, useGps)
             androidx.core.content.ContextCompat.startForegroundService(context, intent)

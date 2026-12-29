@@ -28,7 +28,7 @@ MOTION = {'flex': 'flexion', 'extend': 'extension', 'abduct': 'abduction', 'addu
 ACTIONS = {
     ('elbow', 'extend'): 'Straighten your elbows without moving your upper arms',
     ('elbow', 'flex'): 'Bend your elbows with your upper arms still',
-    ('shoulder', 'flex'): 'Raise your arms in front of you',
+    ('shoulder', 'flex'): 'Raise your arms in front of you from your thighs to shoulder height',
     ('shoulder', 'extend'): 'Draw your straight arms toward your sides',
     ('shoulder', 'abduct'): 'Raise your arms out to the sides with soft elbows',
     ('shoulder', 'adduct'): 'Bring your arms together over your chest with soft elbows',
@@ -104,16 +104,22 @@ def _setup(plan, primary, supports, frame):
     elif contact != 'body':
         raise ValueError('Unsupported resistance interface')
     if frame.grips:
-        start = {'horizontal_press': 'at chest level', 'vertical_press': 'at shoulder level',
+        start = {'horizontal_press': 'at chest level',
+                 'vertical_press': ('in a front rack at shoulder level'
+                                    if primary and primary['type'] == 'BARBELL' else 'at shoulder level'),
                  'vertical_pull': 'overhead',
                  'row': 'with arms hanging straight down' if position == 'hinged' else 'with arms reaching forward',
                  'straight_arm_pull': 'overhead'}.get(plan['pattern'])
         if plan['joint'] == 'elbow' and plan['motion'] == 'extend':
             start = 'with elbows bent' + (' overhead' if plan['travel'] == 'up' else '')
-        if (plan['joint'] == 'shoulder' and plan['plane'] == 'transverse'
-                and plan['position'] in ('standing', 'seated', 'kneeling')):
-            start = {'abduct': 'with arms reaching forward at chest height',
-                     'adduct': 'with arms open to the side at chest height'}.get(plan['motion'], start)
+        if plan['joint'] == 'shoulder' and plan['plane'] == 'transverse':
+            if plan['position'] in ('standing', 'seated', 'kneeling'):
+                start = {'abduct': 'with arms reaching forward at chest height',
+                         'adduct': 'with arms open to the side at chest height'}.get(plan['motion'], start)
+            elif plan['position'] in ('hinged', 'prone') and plan['motion'] == 'abduct':
+                start = 'with arms hanging below your shoulders'
+            elif plan['position'] == 'supine' and plan['motion'] == 'adduct':
+                start = 'with arms open wide to the sides with soft elbows'
         if plan['motion'] == 'retract':
             start = 'with arms hanging straight down' if position == 'hinged' else 'with arms reaching forward'
         if plan['joint'] == 'wrist':
@@ -162,7 +168,10 @@ def _action(plan, frame):
             else:
                 verb = 'Hinge at the hips, then extend them to return upright'
         elif plan['pattern'] == 'hinge':
-            verb = 'Push your hips back with soft knees, then extend your hips to stand'
+            if plan['laterality'] == 'unilateral':
+                verb = 'Hinge at the hips with a soft standing knee and free leg reaching back, then stand'
+            else:
+                verb = 'Push your hips back with soft knees, then extend your hips to stand'
         elif joint == 'shoulder' and motion == 'abduct' and plan['plane'] == 'transverse':
             verb = 'Sweep your arms outward and back across the plane of your chest with soft elbows'
         elif plan['position'] == 'hanging':

@@ -1,12 +1,15 @@
 package com.gabstra.myworkoutassistant.shared.utils
 
 import com.gabstra.myworkoutassistant.shared.OneRM
+import java.util.UUID
 
 object DoubleProgressionHelper {
     data class Plan(
         val sets: List<SimpleSet>,     // next-session targets (one working weight across sets)
         val newVolume: Double,         // kg·reps next session
         val previousVolume: Double,    // kg·reps last session
+        // Carries the compatible source selected at hydration through to completion.
+        val previousExerciseId: UUID? = null,
     )
 
     enum class IncrementStrategy { ALL_SETS, LOWEST_FIRST, ONE_REP_TOTAL }

@@ -56,6 +56,7 @@ import com.gabstra.myworkoutassistant.composables.WorkoutHistoryCard
 import com.gabstra.myworkoutassistant.composables.WorkoutsCalendar
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.isReservedWorkoutPlanName
+import com.gabstra.myworkoutassistant.shared.DailyWorkoutGoal
 import com.gabstra.myworkoutassistant.shared.WeeklyProgressSnapshot
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
@@ -86,6 +87,48 @@ private fun <T> weeklyPlanSections(
 }
 
 @Composable
+private fun DailyGoalCard(date: LocalDate, goal: DailyWorkoutGoal, modifier: Modifier) {
+    val locale = LocalLocale.current.platformLocale
+    val today = LocalDate.now()
+    StyledCard {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Text(
+                stringResource(R.string.day_goal_title, date.format(DateTimeFormatter.ofPattern("EEE d MMM", locale))),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(R.string.day_goal_count, goal.completedCount, goal.sessions.size),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            for (session in goal.sessions) {
+                val status = when {
+                    session.completed -> R.string.day_goal_completed
+                    date < today -> R.string.day_goal_missed
+                    date == today -> R.string.day_goal_due
+                    else -> R.string.day_goal_planned
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(session.workout.sessionDisplayName(), modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(status),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = when {
+                            session.completed -> MaterialTheme.colorScheme.primary
+                            date < today -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun WorkoutsStatusTab(
     isLoading: Boolean,
     hasObjectives: Boolean,
@@ -101,6 +144,7 @@ fun WorkoutsStatusTab(
     onSaveWeeklyProgressSelection: (Set<UUID>) -> Unit,
     onClearWeeklyProgressSelection: () -> Unit,
     activityDates: Set<LocalDate> = emptySet(),
+    dailyGoals: Map<LocalDate, DailyWorkoutGoal> = emptyMap(),
     workoutHistorySessionStatuses: Map<UUID, WorkoutSessionStatus?>? = null,
     hasHistorySyncConflict: Boolean = false,
     onReviewHistorySyncConflict: (() -> Unit)? = null,
@@ -296,6 +340,7 @@ fun WorkoutsStatusTab(
                 },
                 activityKindForDay = { day -> activityKindForDay(day) },
                 activityDates = activityDates,
+                dailyGoals = dailyGoals,
             )
         }
             if (isLoading) {
@@ -315,6 +360,9 @@ fun WorkoutsStatusTab(
                 val sectionModifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                dailyGoals[selectedDate.date]?.let { goal ->
+                    DailyGoalCard(selectedDate.date, goal, sectionModifier)
+                }
                 if (hasObjectives) {
                     StyledCard {
                         Column(

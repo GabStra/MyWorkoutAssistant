@@ -1116,7 +1116,7 @@ fun getEffectiveRestingHeartRate(restingHeartRate: Int? = null): Int {
 
 /**
  * Human-readable label for the distance/calorie targets a timed set may carry
- * (CrossFit cardio quantities, e.g. "1.10 km · 24 cal"), or null when none apply.
+ * (CrossFit cardio quantities, e.g. "1.1 km · 24 cal"), or null when none apply.
  */
 fun buildTimedSetGoalLabel(set: Set): String? {
     val distanceMeters = when (set) {
@@ -1131,17 +1131,15 @@ fun buildTimedSetGoalLabel(set: Set): String? {
         else -> null
     }
     val parts = mutableListOf<String>()
-    if (distanceMeters != null && distanceMeters > 0) {
+    if (distanceMeters != null && distanceMeters.isFinite() && distanceMeters > 0) {
+        val meters = distanceMeters.toBigDecimal()
         parts.add(
-            if (distanceMeters >= 1000) "${(distanceMeters / 1000.0).round(2)} km"
-            else "${distanceMeters.toInt()} m"
+            if (distanceMeters >= 1000) "${meters.movePointLeft(3).stripTrailingZeros().toPlainString()} km"
+            else "${meters.stripTrailingZeros().toPlainString()} m"
         )
     }
-    if (calories != null && calories > 0) {
-        parts.add(
-            if (calories % 1.0 == 0.0) "${calories.toInt()} cal"
-            else "${calories.round(1)} cal"
-        )
+    if (calories != null && calories.isFinite() && calories > 0) {
+        parts.add("${calories.toBigDecimal().stripTrailingZeros().toPlainString()} cal")
     }
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }

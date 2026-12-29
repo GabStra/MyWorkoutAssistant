@@ -74,6 +74,9 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
 
                 jsonObject.addProperty("minReps", src.minReps)
                 jsonObject.addProperty("maxReps", src.maxReps)
+                if (src.cyclingFtpEnabled) jsonObject.addProperty("cyclingFtpEnabled", true)
+                src.cyclingFtpTarget?.let { jsonObject.add("cyclingFtpTarget", context.serialize(it)) }
+                if (src.ftpTest20Min) jsonObject.addProperty("ftpTest20Min", true)
                 src.cyclingPowerTarget?.let { jsonObject.add("cyclingPowerTarget", context.serialize(it)) }
                 if (src.timedCues.isNotEmpty()) {
                     jsonObject.add("timedCues", JsonArray().apply {
@@ -396,7 +399,13 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
                             RunningTargetType.valueOf(value.get("targetType").asString)
                         }.getOrNull()
                         if (environment != null && targetType != null && value.has("targetValue")) {
-                            RunningPrescription(environment, targetType, value.get("targetValue").asDouble)
+                            val pace = value.get("targetPaceSecondsPerKilometer")?.takeUnless { it.isJsonNull }?.let {
+                                require(it.isJsonPrimitive && it.asJsonPrimitive.isNumber) {
+                                    "Running target pace must be numeric"
+                                }
+                                it.asDouble
+                            }
+                            RunningPrescription(environment, targetType, value.get("targetValue").asDouble, pace)
                         } else null
                     }
 
@@ -452,6 +461,20 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
                         ?.takeUnless { it.isJsonNull }?.asString
                         ?.let { runCatching { LoadHistoryPolicy.valueOf(it) }.getOrNull() }
                         ?: LoadHistoryPolicy.NONE,
+                    cyclingFtpEnabled = jsonObject.get("cyclingFtpEnabled")
+                        ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: false,
+                    cyclingFtpTarget = jsonObject.get("cyclingFtpTarget")?.takeIf { it.isJsonObject }?.asJsonObject?.let {
+                        fun percent(key: String) = it.get(key)?.takeIf { value ->
+                            value.isJsonPrimitive && value.asJsonPrimitive.isNumber
+                        }?.asString?.toIntOrNull()
+                        val low = percent("minimumPercent")
+                        val high = percent("maximumPercent")
+                        if (low != null && high != null && low in 0..high && high <= 100)
+                            com.gabstra.myworkoutassistant.shared.cycling.CyclingFtpTarget(low, high)
+                        else null
+                    },
+                    ftpTest20Min = jsonObject.get("ftpTest20Min")
+                        ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: false,
                     cyclingPowerTarget = jsonObject.get("cyclingPowerTarget")?.takeIf { it.isJsonObject }?.asJsonObject?.let {
                         val minimum = runCatching { it.get("minimumWatts")?.asInt }.getOrNull()
                         val maximum = runCatching { it.get("maximumWatts")?.asInt }.getOrNull()

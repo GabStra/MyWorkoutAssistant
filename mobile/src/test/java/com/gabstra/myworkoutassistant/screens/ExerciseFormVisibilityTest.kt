@@ -75,6 +75,10 @@ class ExerciseFormVisibilityTest {
         checkSection(R.string.exercise_movement, false)
         current.value = exercise(ExerciseType.COUNTDOWN) to workout.copy(cyclingPowerEnabled = true)
         checkSection(R.string.exercise_duration_progression, true)
+        checkSection(R.string.cycling_ftp_needs_meter, true)
+        checkSection(R.string.cycling_power_target, false)
+        model.updateWorkoutStore(model.workoutStore.copy(cyclingPowerDeviceName = "Test meter"), triggerSend = false)
+        current.value = exercise(ExerciseType.COUNTDOWN) to workout.copy(cyclingPowerEnabled = true)
         checkSection(R.string.cycling_power_target, true)
         current.value = exercise(ExerciseType.COUNTUP) to workout
         checkSection(R.string.exercise_duration_progression, false)
@@ -83,8 +87,9 @@ class ExerciseFormVisibilityTest {
         checkSection(R.string.exercise_running_target, true)
         checkSection(R.string.exercise_equipment, false)
         checkSection(R.string.exercise_unilateral_title, false)
-        checkSection(R.string.exercise_timed_cues, false)
+        checkSection(R.string.exercise_timed_cues, true)
         current.value = exercise(ExerciseType.BODY_WEIGHT) to workout
+        checkSection(R.string.exercise_timed_cues, false)
         checkSection(R.string.exercise_bodyweight_load_label, true)
         checkSection(R.string.exercise_warmup_progression, false)
         checkSection(R.string.exercise_advanced, false)
