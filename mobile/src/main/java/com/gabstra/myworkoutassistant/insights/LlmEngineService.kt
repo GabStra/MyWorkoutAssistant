@@ -322,8 +322,9 @@ internal object LiteRtLmEnginePool {
             resolvedPreference = LiteRtLmBackendPreference.CPU
         }
 
+        val contextTokens = LiteRtLmModelHealth.contextTokensFor(report.maxContextTokens)
         val engine = try {
-            initializeEngine(modelPath, resolvedPreference, visionEnabled, cacheDir)
+            initializeEngine(modelPath, resolvedPreference, visionEnabled, cacheDir, contextTokens)
         } catch (firstFailure: Throwable) {
             // GPU delegates can fail at initialization on some drivers; one CPU
             // retry is the catchable safety net (a native abort is not).
@@ -331,7 +332,7 @@ internal object LiteRtLmEnginePool {
             Log.w(LOG_TAG, "GPU engine initialization failed; retrying with the CPU backend.", firstFailure)
             resolvedPreference = LiteRtLmBackendPreference.CPU
             try {
-                initializeEngine(modelPath, resolvedPreference, visionEnabled, cacheDir)
+                initializeEngine(modelPath, resolvedPreference, visionEnabled, cacheDir, contextTokens)
             } catch (cpuFailure: Throwable) {
                 throw LiteRtLmModelHealth.UnsafeModelException(
                     context.getString(
@@ -356,6 +357,7 @@ internal object LiteRtLmEnginePool {
         backendPreference: LiteRtLmBackendPreference,
         visionEnabled: Boolean,
         cacheDir: String,
+        maxNumTokens: Int?,
     ): Engine {
         val backend = when (backendPreference) {
             LiteRtLmBackendPreference.GPU -> Backend.GPU()
@@ -366,6 +368,7 @@ internal object LiteRtLmEnginePool {
                 modelPath = modelPath,
                 backend = backend,
                 visionBackend = if (visionEnabled) backend else null,
+                maxNumTokens = maxNumTokens,
                 cacheDir = cacheDir
             )
         )

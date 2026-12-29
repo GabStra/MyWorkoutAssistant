@@ -36,22 +36,12 @@ enum class WorkoutInsightsPhase {
 data class WorkoutInsightsRequest(
     val title: String,
     val prompt: String,
-    val systemPrompt: String = WORKOUT_INSIGHTS_SYSTEM_PROMPT,
+    val systemPrompt: String = WORKOUT_INSIGHTS_TOOL_SYSTEM_PROMPT,
     val customInstructions: String = "",
     val imagePngBytes: ByteArray? = null,
     val toolContext: WorkoutInsightsToolContext? = null,
     val chartAnalysisContext: String? = null,
     val chartTimelineToolContext: WorkoutInsightsChartTimelineContext? = null,
-    /**
-     * When true and [toolContext] is non-null, the transport layer runs tool-calling with
-     * [prompt] as the first user message instead of inlining full markdown.
-     */
-    val useTransportToolCalling: Boolean = false,
-    /**
-     * When true with non-null [toolContext], [systemPrompt] is expected to already include the compacted
-     * export once; history chat can then send real multi-turn messages instead of re-inlining the export.
-     */
-    val historyChatSystemIncludesData: Boolean = false,
     /**
      * Ordered chat messages for history chat requests. The last message should be the current user turn.
      */

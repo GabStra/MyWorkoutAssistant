@@ -120,8 +120,7 @@ private object HistoryChatScreenLog {
             "llm_request id=$interactionId mode=$mode requestTitle=${request.title} " +
                 "systemChars=${request.systemPrompt.length} userChars=${request.prompt.length} " +
                 "conversationMessages=${request.conversationMessages.size} " +
-                "historyChatSystemIncludesData=${request.historyChatSystemIncludesData} " +
-                "useTransportToolCalling=${request.useTransportToolCalling} $toolSummary",
+                "$toolSummary",
         )
         if (request.customInstructions.isNotBlank()) {
             logChunked("llm_request_custom_instructions", interactionId, request.customInstructions)
@@ -354,7 +353,6 @@ fun HistoryChatScreen(
                         prompt = "",
                         systemPrompt = result.systemPrompt,
                         toolContext = result.toolContext,
-                        useTransportToolCalling = true,
                     ),
                 )
             }

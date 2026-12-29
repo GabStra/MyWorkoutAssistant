@@ -11,6 +11,19 @@ import com.google.ai.edge.litertlm.Modality
  * [com.google.ai.edge.litertlm.Engine.initialize] touches the model weights.
  */
 internal object LiteRtLmModelHealth {
+    /**
+     * Prompt plus reply budget for one conversation. Sized for the worst tools-path chat:
+     * instructions, the history window, every tool round returning a full page, and the reply.
+     */
+    private const val TARGET_CONTEXT_TOKENS = 16_384
+
+    /**
+     * Context size to request from the engine, never above what the bundle declares.
+     * Null (bundle declares nothing usable) keeps the runtime default.
+     */
+    fun contextTokensFor(modelMaxContextTokens: Int?): Int? =
+        modelMaxContextTokens?.takeIf { it > 0 }?.coerceAtMost(TARGET_CONTEXT_TOKENS)
+
     /** The model cannot be safely loaded on this device as configured. */
     open class UnsafeModelException(message: String, cause: Throwable? = null) :
         IllegalStateException(message, cause)

@@ -76,7 +76,7 @@ class InsightProbeService : Service() {
 
     private fun runProbe(context: Context, variant: String, extraLen: Int = 0, ruleText: String = "") {
         val engine = ConfigurableWorkoutInsightsEngine(context)
-        val longSystem = buildToolEnabledSystemPrompt(WORKOUT_INSIGHTS_SYSTEM_PROMPT)
+        val longSystem = buildToolEnabledSystemPrompt(WORKOUT_INSIGHTS_TOOL_SYSTEM_PROMPT)
         val shortSystem = buildToolEnabledSystemPrompt(
             "You are a workout insights assistant. Explain the session concisely."
         )
@@ -163,47 +163,6 @@ class InsightProbeService : Service() {
                         Log.i("InsightProbe", "variant=M BODY chars=" + md.markdown.length + "\n" + md.markdown)
                     else -> Log.w("InsightProbe", "variant=M failed")
                 }
-                return
-            }
-            // Dump the COMPACT markdown + overview lines for the same session.
-            "M2" -> {
-                val db = com.gabstra.myworkoutassistant.shared.AppDatabase.getDatabase(context)
-                val repo = com.gabstra.myworkoutassistant.shared.WorkoutStoreRepository
-                    .forActiveProfile(context)
-                val workoutStore = repo.getWorkoutStore()
-                val result = runBlocking {
-                    val hid = db.workoutHistoryDao().getLatestWorkoutHistoryByWorkoutId(
-                        java.util.UUID.fromString("ab3db22c-6a5b-47f0-b813-5228fad5b956")
-                    )
-                    hid
-                }
-                if (result == null) {
-                    Log.w("InsightProbe", "variant=M2 no history")
-                    return
-                }
-                val raw = runBlocking {
-                    buildWorkoutSessionMarkdown(
-                        workoutHistoryId = result.id,
-                        workoutHistoryDao = db.workoutHistoryDao(),
-                        setHistoryDao = db.setHistoryDao(),
-                        restHistoryDao = db.restHistoryDao(),
-                        exerciseSessionProgressionDao = db.exerciseSessionProgressionDao(),
-                        workoutStore = workoutStore,
-                    )
-                }
-                val compact = (raw as? WorkoutSessionMarkdownResult.Success)?.let {
-                    compactWorkoutSessionMarkdown(it.markdown)
-                }
-                if (compact == null) {
-                    Log.w("InsightProbe", "variant=M2 failed")
-                    return
-                }
-                val (top, sections) = splitWorkoutSessionOverviewAndSections(compact)
-                Log.i("InsightProbe", "variant=M2 sections=" + sections.keys)
-                sections.forEach { (title, block) ->
-                    Log.i("InsightProbe", "variant=M2 OVERVIEW[" + title + "]=" + buildWorkoutSectionOverviewLine(block))
-                }
-                Log.i("InsightProbe", "variant=M2 COMPACT\n" + compact)
                 return
             }
             // Short system + the one suspect rule, isolating the content trigger.
@@ -293,7 +252,6 @@ class InsightProbeService : Service() {
             prompt = userPrompt,
             systemPrompt = systemPrompt,
             toolContext = toolContext,
-            useTransportToolCalling = true,
             conversationMessages = conversation,
         )
 

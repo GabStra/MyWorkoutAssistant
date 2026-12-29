@@ -319,7 +319,6 @@ fun ExerciseDetailScreen(
                                 prompt = promptResult.prompt,
                                 systemPrompt = promptResult.systemPrompt,
                                 toolContext = promptResult.toolContext,
-                                useTransportToolCalling = true,
                             )
                         ).collectLatest { chunk ->
                             val displayText = chunk.displayText ?: chunk.text

@@ -61,7 +61,7 @@ data class WorkoutInsightsTransportRequest(
 
 private const val MAX_FINAL_SYNTHESIS_ATTEMPTS = 2
 
-/** Explicit decode cap for full insight generations on the tools path (context is 8K). */
+/** Explicit decode cap for full insight generations on the tools path. */
 private const val MAX_INSIGHT_OUTPUT_TOKENS = 2_048
 private const val REPEATED_TEXT_RESTART_STATUS = "Repeated text detected. Restarting insight generation..."
 private const val REPEATED_TEXT_RETRY_SYSTEM_INSTRUCTION = """
@@ -115,7 +115,7 @@ internal suspend fun runWorkoutInsightsGeneration(
         phase = WorkoutInsightsPhase.PREPARING_TOOLS,
         statusText = labels.preparingToolsPlaceholder,
     )
-    if (request.useTransportToolCalling && request.toolContext != null) {
+    if (request.toolContext != null) {
         emitChunk(
             WorkoutInsightsChunk(
                 title = request.title,
@@ -292,11 +292,6 @@ internal suspend fun runWorkoutInsightsGeneration(
         return
     }
 
-    val finalSynthesisBasePrompt = if (request.historyChatSystemIncludesData && request.toolContext != null) {
-        request.prompt
-    } else {
-        buildFinalSynthesisInlinePrompt(request)
-    }
     emitChunk(
         WorkoutInsightsChunk(
             title = request.title,
@@ -305,7 +300,7 @@ internal suspend fun runWorkoutInsightsGeneration(
             statusText = labels.preparingToolsPlaceholder
         )
     )
-    val finalPrompt = finalSynthesisBasePrompt
+    val finalPrompt = request.prompt
 
     logWorkoutInsightsBlock(logTag, "${transportLabel}_final_prompt", finalPrompt, request.debugRecorder)
     val accumulated = StringBuilder()
@@ -313,14 +308,10 @@ internal suspend fun runWorkoutInsightsGeneration(
     while (true) {
         val repetitionDetector = InsightRepetitionDetector()
         try {
-            val synthesisSystemPrompt = if (request.historyChatSystemIncludesData && request.toolContext != null) {
-                appendCustomInsightInstructions(
-                    systemPrompt = request.systemPrompt.trimIndent(),
-                    customInstructions = request.customInstructions,
-                )
-            } else {
-                buildFinalSynthesisSystemPrompt(request)
-            }
+            val synthesisSystemPrompt = appendCustomInsightInstructions(
+                systemPrompt = request.systemPrompt.trimIndent(),
+                customInstructions = request.customInstructions
+            )
             streamText(
                 WorkoutInsightsTransportRequest(
                     systemPrompt = synthesisSystemPrompt
@@ -331,11 +322,6 @@ internal suspend fun runWorkoutInsightsGeneration(
                     conversationMessages = request.conversationMessages,
                     requestLogLabel = "${transportLabel}_final_request".withAttemptLogSuffix(finalAttempt),
                     responseLogLabel = "${transportLabel}_final_raw_response".withAttemptLogSuffix(finalAttempt),
-                    maxOutputTokens = if (request.historyChatSystemIncludesData) {
-                        HistoryChatLimits.MAX_OUTPUT_TOKENS
-                    } else {
-                        null
-                    },
                     debugRecorder = request.debugRecorder,
                 ),
                 { chunk ->
@@ -538,34 +524,6 @@ private fun buildRepeatedTextLog(
     appendLine("Repeated text: ${result.repeatedText}")
     appendLine()
     append(partialText.ifBlank { "<empty>" })
-}
-
-internal fun buildFinalSynthesisInlinePrompt(
-    request: WorkoutInsightsRequest,
-): String {
-    return when (val toolContext = request.toolContext) {
-        is WorkoutInsightsToolContext.Exercise -> buildExercisePrompt(toolContext.markdown)
-        is WorkoutInsightsToolContext.WorkoutSession -> buildWorkoutSessionPrompt(
-            markdown = toolContext.markdown,
-            workoutCategoryGuidance = "",
-            workoutCategoryLine = "",
-        )
-        null -> request.prompt
-    }
-}
-
-internal fun buildFinalSynthesisSystemPrompt(
-    request: WorkoutInsightsRequest,
-): String {
-    val basePrompt = when (request.toolContext) {
-        is WorkoutInsightsToolContext.Exercise -> EXERCISE_INSIGHTS_SYSTEM_PROMPT.trimIndent()
-        is WorkoutInsightsToolContext.WorkoutSession -> WORKOUT_INSIGHTS_SYSTEM_PROMPT.trimIndent()
-        null -> request.systemPrompt.trimIndent()
-    }
-    return appendCustomInsightInstructions(
-        systemPrompt = basePrompt,
-        customInstructions = request.customInstructions
-    )
 }
 
 private fun appendCustomInsightInstructions(

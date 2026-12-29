@@ -39,8 +39,6 @@ class WorkoutInsightsDebugDumpRecorder(
                 put("tool_context_type", request.toolContext?.javaClass?.simpleName ?: JSONObject.NULL)
                 put("has_chart_image", request.imagePngBytes != null)
                 put("has_chart_timeline_tool_context", request.chartTimelineToolContext != null)
-                put("uses_transport_tool_calling", request.useTransportToolCalling)
-                put("history_chat_system_includes_data", request.historyChatSystemIncludesData)
                 put("custom_instructions", request.customInstructions)
             }
         )

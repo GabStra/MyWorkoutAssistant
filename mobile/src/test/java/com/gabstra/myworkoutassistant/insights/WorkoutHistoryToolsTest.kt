@@ -137,14 +137,6 @@ class WorkoutHistoryToolsTest {
         assertEquals(reply, postProcessInsightMarkdown(reply, context, preserveMarkdown = true))
     }
 
-    @Test
-    fun exerciseExportHeadingsAreSplitIntoSessions() = runBlocking {
-        val parts = compactExerciseHistoryParts(exerciseContext().markdown)
-
-        assertEquals(8, parts.sessions.size)
-        assertTrue(parts.sessions.last(), parts.sessions.last().contains("70 kg for 12 reps"))
-    }
-
     private fun WorkoutInsightsToolExecutor.text(name: String, args: Map<String, Any?> = emptyMap()): String {
         val result = JSONObject(executeToJsonString(name, args))
         assertTrue(result.toString(), result.getBoolean("ok"))

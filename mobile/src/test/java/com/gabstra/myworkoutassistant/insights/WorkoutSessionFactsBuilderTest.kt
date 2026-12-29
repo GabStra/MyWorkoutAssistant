@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.insights
 
+import org.junit.Assert.assertNull
+import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
 import org.junit.Assert.assertEquals
@@ -157,5 +159,21 @@ class WorkoutSessionFactsBuilderTest {
         val block = WorkoutSessionFacts(listOf("FACT Session duration: 30:00 (30 minutes)")).asPromptBlock()
         assertTrue(block.startsWith("\n\nPrecomputed session facts"))
         assertTrue(block.contains("FACT Session duration: 30:00 (30 minutes)"))
+    }
+
+    @Test
+    fun athleteProfileFact_listsOnlyValuesThatAreSet() {
+        val store = WorkoutStore(
+            birthDateYear = 1995,
+            weightKg = 65.5,
+            progressionPercentageAmount = 0.0,
+            restingHeartRate = 50,
+        )
+
+        assertEquals(
+            "FACT Athlete profile (current): age 31 years, body weight 65.5 kg, resting heart rate 50 bpm",
+            athleteProfileFact(store, LocalDate.of(2026, 12, 30)),
+        )
+        assertNull(athleteProfileFact(store.copy(birthDateYear = 0, weightKg = 0.0, restingHeartRate = null), LocalDate.of(2026, 12, 30)))
     }
 }

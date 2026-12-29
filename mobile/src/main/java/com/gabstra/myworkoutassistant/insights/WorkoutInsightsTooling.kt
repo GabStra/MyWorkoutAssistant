@@ -18,8 +18,6 @@ internal const val TOOL_BUDGET_EXHAUSTED_PAYLOAD =
 internal const val TOOL_PAGE_CHARS = 3_500
 private const val INSIGHT_LOG_PREVIEW_CHARS = 240
 private const val INSIGHT_LOG_CHUNK_CHARS = 1_800
-private val WORKOUT_SESSION_SECTION_DELIMITER = Regex("(?m)^(?:EXERCISE|SUPERSET) ")
-
 data class WorkoutInsightsChartTimelineSegment(
     val startSeconds: Int,
     val endSeconds: Int,
@@ -644,74 +642,6 @@ internal fun splitSessionExport(markdown: String): SessionExport {
             block.lineSequence().first().removePrefix("### ").trim() to block.trim()
         },
     )
-}
-
-internal fun splitWorkoutSessionOverviewAndSections(
-    compactMarkdown: String,
-): Pair<String, Map<String, String>> {
-    val blocks = splitMarkdownBlocks(compactMarkdown.trim(), WORKOUT_SESSION_SECTION_DELIMITER)
-    val topLevelOverview = blocks.firstOrNull().orEmpty().trim()
-    val sections = blocks.drop(1).associateBy { block ->
-        block.lineSequence()
-            .firstOrNull()
-            ?.removePrefix("EXERCISE ")
-            ?.removePrefix("SUPERSET ")
-            ?.trim()
-            .orEmpty()
-    }
-    return topLevelOverview to sections
-}
-
-internal fun buildWorkoutSessionOverview(
-    topLevelOverview: String,
-    sectionBlocks: List<String>,
-): String {
-    val prioritizedHeaderLines = topLevelOverview
-        .lineSequence()
-        .map(String::trim)
-        .filter { it.isNotBlank() }
-        .filterNot { it.startsWith("EXERCISE ", ignoreCase = true) || it.startsWith("SUPERSET ", ignoreCase = true) }
-        .toList()
-
-    val sectionSummaryLines = sectionBlocks.mapNotNull(::buildWorkoutSectionOverviewLine)
-
-    return buildString {
-        append(
-            prioritizedHeaderLines.joinToString("\n")
-        )
-        if (sectionSummaryLines.isNotEmpty()) {
-            if (isNotEmpty()) {
-                append("\n\n")
-            }
-            append(sectionSummaryLines.joinToString("\n"))
-        }
-    }.trim()
-}
-
-internal fun buildWorkoutSectionOverviewLine(
-    sectionBlock: String,
-): String? {
-    val lines = sectionBlock
-        .lineSequence()
-        .map(String::trim)
-        .filter { it.isNotBlank() }
-        .toList()
-    val heading = lines.firstOrNull() ?: return null
-    val title = heading
-        .removePrefix("EXERCISE ")
-        .removePrefix("SUPERSET ")
-        .trim()
-        .takeIf { it.isNotBlank() }
-        ?: return null
-    val summaryParts = buildList {
-        add("EXERCISE $title")
-        lines.firstOrNull { it.startsWith("EXEC ") }?.let(::add)
-        lines.firstOrNull { it.startsWith("CONTEXT ") && it.contains("Target zone") }?.let(::add)
-        lines.firstOrNull { it.startsWith("RECOVERY ") && it.contains("Work samples in target zone") }?.let(::add)
-        lines.firstOrNull { it.startsWith("PREV ") }?.let(::add)
-        lines.firstOrNull { it.startsWith("SIGNALS ") }?.let(::add)
-    }
-    return summaryParts.joinToString(" | ").takeWithinBudget(480)
 }
 
 private fun Map<String, Any?>.intOrDefault(

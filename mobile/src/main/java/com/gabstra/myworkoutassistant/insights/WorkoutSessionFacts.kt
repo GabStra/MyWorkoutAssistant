@@ -2,10 +2,13 @@ package com.gabstra.myworkoutassistant.insights
 
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
+import com.gabstra.myworkoutassistant.shared.WorkoutStore
+import com.gabstra.myworkoutassistant.shared.formatNumber
 import com.gabstra.myworkoutassistant.shared.getMaxHearthRatePercentage
 import com.gabstra.myworkoutassistant.shared.getHeartRateFromPercentage
 import com.gabstra.myworkoutassistant.shared.workout.history.knownDurationSecondsOrNull
 import com.gabstra.myworkoutassistant.shared.workout.display.formatWorkoutDurationSecondsForDisplay
+import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -37,6 +40,19 @@ internal fun WorkoutSessionFacts.asPromptBlock(): String =
         "\n\nPrecomputed session facts (computed by the app from the recorded data; authoritative):\n" +
             lines.joinToString("\n")
     }
+
+/** Always-supplied profile line, limited to values the user has actually set; null when none are. */
+internal fun athleteProfileFact(workoutStore: WorkoutStore, today: LocalDate): String? {
+    val values = listOfNotNull(
+        workoutStore.birthDateYear.takeIf { it > 0 }?.let { "age ${today.year - it} years" },
+        workoutStore.weightKg.takeIf { it > 0 }?.let { "body weight ${formatNumber(it)} kg" },
+        workoutStore.heightCm?.let { "height $it cm" },
+        workoutStore.restingHeartRate?.let { "resting heart rate $it bpm" },
+        workoutStore.measuredMaxHeartRate?.let { "measured max heart rate $it bpm" },
+        workoutStore.estimatedVo2MaxMlKgMin?.let { "estimated VO2 max ${formatNumber(it)} ml/kg/min" },
+    )
+    return values.takeIf { it.isNotEmpty() }?.let { "FACT Athlete profile (current): ${it.joinToString(", ")}" }
+}
 
 internal object WorkoutSessionFactsBuilder {
     internal const val MAX_PREVIOUS_SESSIONS = 3

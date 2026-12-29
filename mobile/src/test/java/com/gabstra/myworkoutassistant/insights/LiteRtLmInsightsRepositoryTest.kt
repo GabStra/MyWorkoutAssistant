@@ -163,40 +163,6 @@ class LiteRtLmInsightsRepositoryTest {
     }
 
     @Test
-    fun finalSynthesisPrompt_inlinesWorkoutContextInsteadOfUsingWorkoutTools() {
-        val request = WorkoutInsightsRequest(
-            title = "Workout session insights",
-            prompt = buildWorkoutSessionToolCallingPrompt(
-                workoutLabel = "A Squat/Bench",
-                sessionStatusSummary = "completed normally",
-            ),
-            systemPrompt = buildToolEnabledSystemPrompt(WORKOUT_INSIGHTS_SYSTEM_PROMPT),
-            toolContext = WorkoutInsightsToolContext.WorkoutSession(
-                title = "Workout session insights",
-                workoutLabel = "A Squat/Bench",
-                markdown = """
-                    Session status: Completed normally
-                    Workout category: Workout
-                    # A Squat/Bench
-                    EXERCISE Back Squat
-                    EXEC Sets: 84 kg x 8 (3 sets) | Volume: 2450 kg
-                    PREV Sets: 84 kg x 7 (3 sets) | Volume: 2190 kg
-                    SIGNALS State: progress | Vs prev: above
-                """.trimIndent(),
-            )
-        )
-
-        val finalPrompt = buildFinalSynthesisInlinePrompt(request)
-        val finalSystemPrompt = buildFinalSynthesisSystemPrompt(request)
-
-        assertTrue(finalPrompt.contains("Workout session:"))
-        assertTrue(finalPrompt.contains("EXERCISE Back Squat"))
-        assertFalse(finalPrompt.contains("Fetch the compact session overview first."))
-        assertFalse(finalSystemPrompt.contains("Retrieval policy:"))
-        assertFalse(finalSystemPrompt.contains("You have tools for scoped workout-history retrieval"))
-    }
-
-    @Test
     fun insightRepetitionDetector_detectsTrailingRepeatedInsightText() {
         val detector = InsightRepetitionDetector()
         val repeatedSentence =

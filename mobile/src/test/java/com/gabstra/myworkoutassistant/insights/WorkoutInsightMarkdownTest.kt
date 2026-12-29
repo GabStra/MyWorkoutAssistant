@@ -908,13 +908,10 @@ class WorkoutInsightMarkdownTest {
             maxChars = HistoryChatLimits.MAX_CONVERSATION_HISTORY_CHARS,
             includeAssistantMessages = true,
         )
-        val prompt = buildHistoryChatUserPrompt(
-            priorMessages = window,
-            currentUserContent = "And S9?",
-        )
+        val sentText = window.joinToString("\n") { it.content }
 
-        assertFalse(prompt.contains("mwa:"))
-        assertTrue(prompt.contains("the recorded set"))
+        assertFalse(sentText.contains("mwa:"))
+        assertTrue(sentText.contains("the recorded set"))
         assertFalse(storedMessages.any { it.content.contains("mwa:") })
     }
 
