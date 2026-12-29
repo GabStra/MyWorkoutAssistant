@@ -50,6 +50,7 @@ class FitInput:
     handles: tuple            # names of the held handles
     equipment: tuple
     hold: bool
+    held_elbow: float | None = None  # radians the elbows hold where hands cup a weight (hidden_wrists)
 
 
 KNOT_S=.25; STILL_MPS=.05; STILL_S=.5; STILL_M=.04
@@ -61,6 +62,8 @@ ANGLE_JERK = 2.5
 # both smoothness penalties (position jerk, SJERK, and the angles' third difference) are widened together, stepwise,
 # while they flatten observed elbow/knee bend: either one alone still holds a turnaround back
 JERK_WIDENING, BEND_MOVING, RANGE_SLACK = (1, 2, 4, 10), np.radians(25), .05
+HIDDEN_FOREARM, WHOLE_FOREARM = .7, .9   # share of its length a forearm looks: wrist ignored .. trusted (hidden_wrists)
+ELBOWS_HELD=np.radians(45.)   # cupping hands whose elbows are seen to bend less than this hold them at one bend
 SHINGE=np.radians(10.)     # elbow and knee bend of the reconstruction: depth-independent evidence of range of motion
 def basis(T,K):
     B=np.zeros((T,K))
@@ -166,7 +169,9 @@ def level_evidence(inp: FitInput) -> FitInput:
 def seen_elbow_bend(inp):
     """(T,) radians: how far the elbows are bent in the pictures, the arms moving as one. An arm counts where it is
     detected and neither of its bones is mostly along the camera ray; both are averaged, gaps filled round the loop."""
-    T=len(inp.target); scale=float(np.hypot(*inp.image_transform[:2])); bent=np.full((T,2),np.nan)
+    T=len(inp.target)
+    if inp.held_elbow is not None: return np.full(T,inp.held_elbow)
+    scale=float(np.hypot(*inp.image_transform[:2])); bent=np.full((T,2),np.nan)
     fps=(T-1)/(inp.times[-1]-inp.times[0])
     for k,side in enumerate(('left','right')):
         j=[I(f'{side}_{n}') for n in ('shoulder','elbow','wrist')]
@@ -181,6 +186,28 @@ def seen_elbow_bend(inp):
     if not len(rows): return np.zeros(T)
     filled=np.interp(np.arange(T),rows,np.nanmean(bent[rows],axis=1),period=T)
     return gaussian_filter1d(median_filter(filled,max(3,int(round(fps*.3))|1),mode='wrap'),fps*.1,mode='wrap')
+
+
+def hidden_wrists(inp: FitInput) -> FitInput:
+    """``inp`` without the wrists a cupped weight hides. There the detector places a wrist part way down the forearm,
+    which reads as an elbow bent towards the camera: the more a forearm looks shorter than it is, the less its wrist
+    counts. Only where both hands cup one head of a weight; elsewhere a short forearm points along the camera ray.
+
+    Elbows that are not the movement there (a pullover, unlike a triceps extension) also hold the one bend the
+    pictures show on average: a hidden wrist leaves it unsaid, and arms locked straight on one weight have no give."""
+    if not getattr(inp.candidate.pose, 'hands_apart', None):
+        return inp
+    scale = float(np.hypot(*inp.image_transform[:2]))
+    w = inp.w.copy()
+    for side in ('left', 'right'):
+        elbow, wrist = I(f'{side}_elbow'), I(f'{side}_wrist')
+        bone = np.median(np.linalg.norm(inp.current[:, elbow] - inp.current[:, wrist], axis=1)) * scale
+        looks = np.linalg.norm(inp.u[:, wrist] - inp.u[:, elbow], axis=1) / max(bone, 1e-9)
+        seen = np.clip((looks - HIDDEN_FOREARM) / (WHOLE_FOREARM - HIDDEN_FOREARM), 0., 1.)
+        w[:, [wrist, I(f'{side}_hand')]] *= seen[:, None]
+    bend = seen_elbow_bend(inp)  # from every wrist: the hidden ones are only wrong where they are hidden
+    held = float(np.median(bend)) if np.ptp(bend) < ELBOWS_HELD else None
+    return replace(inp, w=w, held_elbow=held)
 
 
 class Fit:

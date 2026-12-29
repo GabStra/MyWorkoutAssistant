@@ -32,7 +32,7 @@ from .scene import spec_from_payload
 from .simulate import BAR_END_TOLERANCE_M, MAX_CYCLES, STEADY_M, run_balance, simulated_shaft
 from ..source.head import in_sagittal_plane, toward_face
 from .drift import image_drift
-from .smooth import FitInput, fit_motion, level_evidence
+from .smooth import FitInput, fit_motion, hidden_wrists, level_evidence
 
 OWNER = "dynamics"
 # seen trunk lengths a delivered limb may stand farther from the detections than the reconstruction did (drift.py)
@@ -76,7 +76,7 @@ class Motion:
 def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     candidate = inp.candidate
     pose, clip = candidate.pose, candidate.clip
-    inp = level_evidence(inp)
+    inp = hidden_wrists(level_evidence(inp))
     smooth = fit_motion(inp)
     names = tuple(pose.joint_names)
     smooth["joints"] = head_to_face(inp, smooth["joints"], smooth["world_rotation"], names)
