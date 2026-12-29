@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant
 
 import android.content.Context
+import com.gabstra.myworkoutassistant.sync.HistorySyncConflictStore
 import androidx.room.withTransaction
 import com.gabstra.myworkoutassistant.shared.AppBackup
 import com.gabstra.myworkoutassistant.shared.AppDatabase
@@ -137,5 +138,9 @@ internal suspend fun restoreSelectedSnapshot(
                 .forEach { stale -> Profiles.delete(context, stale.id) }
         }
         restoreFullBackupSettings(context, snapshot.settings)
+        for (profile in snapshot.profiles) {
+            HistorySyncConflictStore.restored(context, profile.profileId,
+                profile.backup.WorkoutHistories.filter { it.isDone }.map { it.id })
+        }
     }
 }

@@ -3,6 +3,10 @@ package com.gabstra.myworkoutassistant.sync
 import android.app.Application
 import androidx.room.withTransaction
 import com.gabstra.myworkoutassistant.shared.AppDatabase
+import com.gabstra.myworkoutassistant.shared.HistoryRestore
+import com.gabstra.myworkoutassistant.shared.SetHistory
+import com.gabstra.myworkoutassistant.shared.setdata.WeightSetData
+import com.gabstra.myworkoutassistant.shared.sync.CompletedHistoryDigest
 import com.gabstra.myworkoutassistant.shared.AppBackup
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.fromAppBackupToJSON
@@ -37,6 +41,54 @@ import android.app.ActivityManager
 @Config(sdk = [35], application = Application::class)
 class HistorySyncSnapshotTest {
     @After fun close() = AppDatabase.closeInstance()
+
+    @Test fun restoreAuthorityAndLegacyRemapsDoNotAuthorizeUnrelatedChanges() = runBlocking {
+        val profile = UUID.randomUUID().toString()
+        val db = AppDatabase.getDatabase(RuntimeEnvironment.getApplication(), profile)
+        val day = LocalDate.of(2026, 12, 14)
+        val history = WorkoutHistory(
+            UUID.randomUUID(), UUID.randomUUID(), day, LocalTime.NOON, day.atTime(LocalTime.NOON),
+            100, listOf(70), isDone = true, hasBeenSentToHealth = false, globalId = UUID.randomUUID(),
+        )
+        val old = SetHistory(
+            id = UUID.randomUUID(), workoutHistoryId = history.id, setId = UUID.randomUUID(),
+            order = 0u, startTime = null, endTime = null, setData = WeightSetData(5, 10.0, 50.0),
+            skipped = false, exerciseDefinitionIdSnapshot = UUID.randomUUID(), version = 3u,
+        )
+        val rebound = old.copy(exerciseDefinitionIdSnapshot = UUID.randomUUID())
+        val changed = rebound.copy(setData = WeightSetData(8, 10.0, 80.0), version = 1u)
+        db.workoutHistoryDao().insertAll(history)
+        db.setHistoryDao().insertAll(old)
+        val id = history.id.toString()
+        val ids = setOf(history.id)
+        fun payload(row: SetHistory, referencesOnly: Boolean): AppBackup {
+            val children = listOf(row)
+            return AppBackup(
+                WorkoutStore(birthDateYear = 1990, weightKg = 72.0, progressionPercentageAmount = 2.0),
+                listOf(history), children, emptyList(), emptyList(), emptyList(), emptyList(),
+                ProfileId = profile, SyncSenderId = "phone", SyncGeneration = 2, IncludeWorkoutStore = true,
+                PhoneCompletedHistoryDigests = mapOf(id to CompletedHistoryDigest.of(history, children, emptyList(), emptyList())),
+                PhoneCompletedHistorySamplelessDigests = mapOf(id to CompletedHistoryDigest.withoutSamples(history, children, emptyList(), emptyList())),
+                PhoneCompletedHistorySampleComponents = mapOf(id to CompletedHistoryDigest.sampleComponents(history)),
+                PendingHistoryRestore = HistoryRestore(UUID.randomUUID(), ids.toList(), referencesOnly),
+            ).withoutCompletedHeartRateSamples()
+        }
+        db.withTransaction {
+            val local = HistorySyncSnapshot.load(db)
+            suspend fun replacements(backup: AppBackup) = restoredHistoryReplacements(db, backup, local, ids)
+            val legacy = payload(rebound, true)
+            assertEquals(ids, replacements(legacy))
+            assertTrue(replacements(legacy.copy(PendingHistoryRestore = null)).isEmpty())
+            assertTrue(replacements(payload(changed, true)).isEmpty())
+            assertTrue(replacements(legacy.copy(PhoneCompletedHistorySampleComponents = emptyMap())).isEmpty())
+            val restore = payload(changed, false)
+            assertEquals(ids, replacements(restore))
+            assertTrue(runCatching { replacements(restore.copy(SetHistories = emptyList())) }.isFailure)
+            mergeIncomingWorkoutHistory(db, restore, localSnapshot = local, replaceIds = ids)
+            assertEquals(listOf(changed), db.setHistoryDao().getSetHistoriesByWorkoutHistoryId(history.id))
+            assertEquals(listOf(70), db.workoutHistoryDao().getWorkoutHistoryById(history.id)?.heartBeatRecords)
+        }
+    }
 
     @Test fun sectionReferencesRejectScheduleDriftAndKeepChangedLists() = runBlocking {
         val app = RuntimeEnvironment.getApplication()

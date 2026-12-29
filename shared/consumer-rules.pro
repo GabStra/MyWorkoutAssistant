@@ -1,4 +1,5 @@
 -keep class com.gabstra.myworkoutassistant.shared.sync.CompletedHistoryDigest$Snapshot { *; }
+-keep class com.gabstra.myworkoutassistant.shared.HistoryRestore { *; }
 -keep class com.gabstra.myworkoutassistant.shared.WorkoutHistory { *; }
 -keep class com.gabstra.myworkoutassistant.shared.SetHistory { *; }
 -keep class com.gabstra.myworkoutassistant.shared.RestHistory { *; }

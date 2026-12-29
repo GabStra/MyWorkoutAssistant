@@ -86,8 +86,11 @@ class HistoricalHistoryRecoveryWorker(
                     suspend fun loadPayload(): WorkoutHistoryStore? = db.withTransaction {
                         val current = db.workoutHistoryDao().getWorkoutHistoryById(historyId)
                             ?.takeIf { it.isDone } ?: return@withTransaction null
+                        val fence = db.workoutHistoryDao().getIncomingSyncFence()
                         WorkoutHistoryStore(
                             WorkoutHistory = current,
+                            recoveryGeneration = fence?.generation ?: 0L,
+                            recoverySender = fence?.sender,
                             correctionBaseDigests = CompletionCorrectionLedger.baseDigests(applicationContext, historyId),
                             SetHistories = db.setHistoryDao().getSetHistoriesByWorkoutHistoryId(historyId).sortedBy { it.id.toString() },
                             ExerciseInfos = emptyList(),

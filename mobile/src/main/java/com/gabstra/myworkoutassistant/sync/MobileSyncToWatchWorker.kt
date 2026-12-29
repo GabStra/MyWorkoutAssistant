@@ -103,7 +103,7 @@ class MobileSyncToWatchWorker(
                 sendAppBackup(
                     dataClient = dataClient,
                     appBackup = appBackup,
-                    allowStoreReference = runAttemptCount == 0,
+                    allowStoreReference = runAttemptCount == 0 && appBackup.PendingHistoryRestore == null,
                     context = context,
                     onProgress = { phase, acknowledgedProgress ->
                         transactionId?.let { activeTransactionId ->
@@ -363,14 +363,17 @@ internal suspend fun buildPhoneProfileSyncPayload(
         .map { it.workoutHistoryId }
         .toHashSet()
     val allowedWorkoutIds = allowedWorkouts.asSequence().map { it.id }.toHashSet()
+    val restore = HistorySyncConflictStore.pending(context, targetProfileId)
+    val restoredIds = restore?.ids.orEmpty().toSet()
     val filteredWorkoutHistories = workoutHistories.filter { workoutHistory ->
-        workoutHistory.workoutId in allowedWorkoutIds &&
-            (workoutHistory.isDone || workoutHistory.id in workoutHistoryIdsWithRecords)
+        (workoutHistory.isDone && workoutHistory.id in restoredIds) ||
+            (workoutHistory.workoutId in allowedWorkoutIds &&
+                (workoutHistory.isDone || workoutHistory.id in workoutHistoryIdsWithRecords))
     }
 
     // Manual sends and retries must carry every eligible history as proof. Skip the automatic
     // retention indexes entirely for those paths rather than computing a selection we discard.
-    val retainAllHistories = isManualSync || runAttemptCount > 0
+    val retainAllHistories = isManualSync || runAttemptCount > 0 || restore != null
     val validWorkoutHistories = if (retainAllHistories) {
         filteredWorkoutHistories
     } else {
@@ -457,6 +460,9 @@ internal suspend fun buildPhoneProfileSyncPayload(
         PhoneCompletedHistorySamplelessDigests = samplelessHistoryDigests,
         PhoneCompletedHistorySampleComponents = sampleComponents,
         PhoneDeletedHistoryIds = deletedHistoryIds,
+        PendingHistoryRestore = restore?.let { request ->
+            request.copy(ids = request.ids.filter { it in validWorkoutHistoryIds && it.toString() in completedHistoryDigests })
+        },
     )
     return PhoneProfileSyncPayload(targetProfile, appBackup)
 }

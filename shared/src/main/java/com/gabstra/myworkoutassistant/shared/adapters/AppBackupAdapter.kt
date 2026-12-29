@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.shared.adapters
 
 import com.gabstra.myworkoutassistant.shared.AppBackup
+import com.gabstra.myworkoutassistant.shared.HistoryRestore
 import com.gabstra.myworkoutassistant.shared.ErrorLog
 import com.gabstra.myworkoutassistant.shared.ExerciseMovementBackup
 import com.gabstra.myworkoutassistant.shared.ExerciseInfo
@@ -89,6 +90,8 @@ class AppBackupAdapter : JsonDeserializer<AppBackup> {
             PhoneCompletedHistorySampleComponents = jsonObject.get("PhoneCompletedHistorySampleComponents")
                 ?.takeUnless { it.isJsonNull }?.asJsonObject?.entrySet()
                 ?.associate { row -> row.key to row.value.asJsonObject.entrySet().associate { it.key to it.value.asString } },
+            PendingHistoryRestore = jsonObject.get("PendingHistoryRestore")?.takeUnless { it.isJsonNull }
+                ?.let { context.deserialize<HistoryRestore>(it, HistoryRestore::class.java) },
             PhoneDeletedHistoryIds = deserializeNullableList(
                 jsonObject.get("PhoneDeletedHistoryIds"), context, java.util.UUID::class.java
             ),

@@ -41,6 +41,7 @@ import com.gabstra.myworkoutassistant.shared.datalayer.PROFILE_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.PAYLOAD_DIGEST_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.WATCH_INSTALL_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_GENERATION_KEY
+import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_SENDER_ID_KEY
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_APPLIED
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_PARTIAL
 import com.gabstra.myworkoutassistant.shared.datalayer.SYNC_OUTCOME_KEY
@@ -810,21 +811,36 @@ class DataLayerListenerService : WearableListenerService() {
                     "Processing workout history for transaction: $transactionId"
                 )
 
+                // A recovery queued before the file restore must not merge stale children
+                // back into the authoritative snapshot while its watch receipt is pending.
+                val receivedId = workoutHistoryStore.WorkoutHistory.id
+                fun supersededRecovery() = reconciliationOnly && HistorySyncConflictStore.superseded(
+                    this@DataLayerListenerService, sessionProfileId, receivedId,
+                    workoutHistoryStore.recoverySender, workoutHistoryStore.recoveryGeneration,
+                )
+                if (HistorySyncConflictStore.awaitingRestore(this@DataLayerListenerService, sessionProfileId, receivedId)) {
+                    check(historyExactlyMatches(AppDatabase.getDatabase(this@DataLayerListenerService, sessionProfileId), workoutHistoryStore)) {
+                        "Waiting for restored workout history to reach the watch"
+                    }
+                }
+
                 if (reconciliationOnly) {
                     // A legacy or missing watch session is imported without replaying its
                     // completion into the current phone workout definition or active record.
                     withContext(NonCancellable) {
-                        try {
-                            appendHistoricalWatchHistory(
-                                AppDatabase.getDatabase(this@DataLayerListenerService, sessionProfileId),
-                                workoutHistoryStore,
-                            )
-                        } catch (conflict: HistorySyncConflictException) {
-                            HistorySyncConflictStore.mark(this@DataLayerListenerService, sessionProfileId, workoutHistoryStore.WorkoutHistory.id)
-                            throw conflict
-                        }
-                        if (historyExactlyMatches(AppDatabase.getDatabase(this@DataLayerListenerService, sessionProfileId), workoutHistoryStore)) {
-                            HistorySyncConflictStore.clear(this@DataLayerListenerService, sessionProfileId, workoutHistoryStore.WorkoutHistory.id)
+                        if (!supersededRecovery()) {
+                            val database = AppDatabase.getDatabase(this@DataLayerListenerService, sessionProfileId)
+                            try {
+                                appendHistoricalWatchHistory(database, workoutHistoryStore)
+                                if (historyExactlyMatches(database, workoutHistoryStore)) {
+                                    HistorySyncConflictStore.clear(this@DataLayerListenerService, sessionProfileId, receivedId)
+                                }
+                            } catch (conflict: HistorySyncConflictException) {
+                                if (!supersededRecovery()) {
+                                    HistorySyncConflictStore.mark(this@DataLayerListenerService, sessionProfileId, receivedId)
+                                    throw conflict
+                                }
+                            }
                         }
                         markTerminalTransaction(transactionId)
                         clearActiveWorkoutHistoryTransactionState()
@@ -1665,6 +1681,10 @@ class DataLayerListenerService : WearableListenerService() {
             appliedAtMs = System.currentTimeMillis(),
         )
         val accepted = ProfileSyncConfirmationStore.forContext(this).acceptReceipt(receipt)
+        if (accepted) dataMap.getString(com.gabstra.myworkoutassistant.shared.HistoryRestore.RECEIPT_KEY)?.let {
+            val sender = dataMap.getString(SYNC_SENDER_ID_KEY) ?: return@let
+            HistorySyncConflictStore.acknowledge(this, profileId, it, sender, generation)
+        }
         if (accepted) dataMap.getString("transactionId")?.let {
             com.gabstra.myworkoutassistant.sync.VerifiedManualSync.accepted(it, receipt)
         }

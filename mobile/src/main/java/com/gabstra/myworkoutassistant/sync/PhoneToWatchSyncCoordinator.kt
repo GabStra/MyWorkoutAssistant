@@ -229,6 +229,10 @@ object PhoneToWatchSyncCoordinator {
             if (hadPendingManualOverride) {
                 MobileSyncToWatchWorker.enqueueManual(appContext)
                 Log.d(TAG, "install: had persisted manual override, enqueued immediate mobile sync to watch")
+            } else if (Profiles.profiles(appContext).any { HistorySyncConflictStore.pending(appContext, it.id) != null }) {
+                // A manual restore (including one made by a previous release) can leave the
+                // workout-store fingerprint unchanged. Recheck pending profiles after restart.
+                MobileSyncToWatchWorker.enqueue(appContext)
             } else if (automaticSyncState.hasUnsentAutomaticState()) {
                 // The persisted request fingerprint survives a process restart even when the
                 // in-memory debounce timer did not. Without this recovery, a settings save made

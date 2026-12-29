@@ -1688,6 +1688,7 @@ fun MyWorkoutAssistantNavHost(
                                 staged.deleteRecursively()
                             }
                         }
+                        PhoneToWatchSyncCoordinator.onPhoneDataPersisted(context, explicitHistoryChange = true)
                         if (singleProfile) setAutomaticRestoreDocumentUri(context, selectedUri)
                         Toast.makeText(context, R.string.main_backup_restored_restarting, Toast.LENGTH_SHORT).show()
                         context.startActivity(Intent(context, MainActivity::class.java)

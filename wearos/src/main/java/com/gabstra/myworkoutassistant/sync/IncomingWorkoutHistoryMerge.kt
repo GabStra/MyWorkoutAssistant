@@ -34,9 +34,17 @@ internal suspend fun mergeIncomingWorkoutHistory(
     backup: AppBackup,
     protectedHistoryIds: Set<UUID> = emptySet(),
     localSnapshot: HistorySyncSnapshot? = null,
+    replaceIds: Set<UUID> = emptySet(),
 ) {
     val local = localSnapshot ?: HistorySyncSnapshot.load(database)
     val histories = database.workoutHistoryDao()
+    // A restore supersedes the whole child collection, including removed and lower-version
+    // rows. Keep the parent in place so omitted biosignals and unrelated records survive.
+    for (id in replaceIds) {
+        database.setHistoryDao().deleteByWorkoutHistoryId(id)
+        database.restHistoryDao().deleteByWorkoutHistoryId(id)
+        database.exerciseSessionProgressionDao().deleteByWorkoutHistoryId(id)
+    }
     val activeIds = backup.WorkoutRecords.mapTo(mutableSetOf()) { it.workoutHistoryId }
     val existing = local.histories.associateBy { it.id }
     val incoming = backup.WorkoutHistories.filterNot { it.id in protectedHistoryIds }
@@ -48,7 +56,7 @@ internal suspend fun mergeIncomingWorkoutHistory(
         val active = row.id in activeIds
         when {
             old == null -> inserts.add(row)
-            !active && (old.isDone || !row.isDone) && row.version < old.version -> continue
+            row.id !in replaceIds && !active && (old.isDone || !row.isDone) && row.version < old.version -> continue
             !active && row.isDone && backup.OmitCompletedHeartRateSamples == true -> {
                 val patch = row.withoutSamplesForUpdate()
                 if (patch != old.withoutSamplesForUpdate()) partial.add(patch)
@@ -63,18 +71,18 @@ internal suspend fun mergeIncomingWorkoutHistory(
 
     val sets = changedHistoryRows(
         backup.SetHistories.filterNot { it.workoutHistoryId in protectedHistoryIds },
-        local.sets, { it.id }, { it.version },
+        local.sets.filterNot { it.workoutHistoryId in replaceIds }, { it.id }, { it.version },
     )
     if (sets.isNotEmpty()) database.setHistoryDao().insertAll(*sets.toTypedArray())
     val rests = changedHistoryRows(
         backup.RestHistories.orEmpty().filterNot { it.workoutHistoryId in protectedHistoryIds },
-        local.rests, { it.id }, { it.version },
+        local.rests.filterNot { it.workoutHistoryId in replaceIds }, { it.id }, { it.version },
     )
     if (rests.isNotEmpty()) database.restHistoryDao().insertAll(*rests.toTypedArray())
     val incomingIds = incoming.mapTo(mutableSetOf()) { it.id }
     val steps = changedHistoryRows(
         backup.ExerciseSessionProgressions.filter { it.workoutHistoryId in incomingIds },
-        local.progressions, { it.id }, { it.version },
+        local.progressions.filterNot { it.workoutHistoryId in replaceIds }, { it.id }, { it.version },
     )
     if (steps.isNotEmpty()) database.exerciseSessionProgressionDao().insertAll(*steps.toTypedArray())
 }

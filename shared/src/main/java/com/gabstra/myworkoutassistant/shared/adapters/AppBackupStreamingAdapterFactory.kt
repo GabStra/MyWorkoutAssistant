@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.shared.adapters
 
 import com.gabstra.myworkoutassistant.shared.AppBackup
+import com.gabstra.myworkoutassistant.shared.HistoryRestore
 import com.gabstra.myworkoutassistant.shared.ErrorLog
 import com.gabstra.myworkoutassistant.shared.ExerciseInfo
 import com.gabstra.myworkoutassistant.shared.ExerciseMovementBackup
@@ -83,6 +84,7 @@ private class AppBackupStreamingAdapter(
         var samplelessDigests: Map<String, String>? = null
         var sampleComponents: Map<String, Map<String, String>>? = null
         var deletedIds: List<UUID>? = null
+        var restore: HistoryRestore? = null
 
         input.beginObject()
         while (input.hasNext()) {
@@ -116,6 +118,7 @@ private class AppBackupStreamingAdapter(
                 "PhoneCompletedHistorySampleComponents" ->
                     sampleComponents = readMap(input, String::class.java, TypeToken.getParameterized(Map::class.java, String::class.java, String::class.java).type)
                 "PhoneDeletedHistoryIds" -> deletedIds = readList(input, UUID::class.java)
+                "PendingHistoryRestore" -> restore = readValue(input, HistoryRestore::class.java)
                 else -> input.skipValue()
             }
         }
@@ -150,6 +153,7 @@ private class AppBackupStreamingAdapter(
             PhoneCompletedHistorySamplelessDigests = samplelessDigests,
             PhoneCompletedHistorySampleComponents = sampleComponents,
             PhoneDeletedHistoryIds = deletedIds,
+            PendingHistoryRestore = restore,
         )
     }
 

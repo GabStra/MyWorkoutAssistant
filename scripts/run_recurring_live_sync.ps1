@@ -1,5 +1,6 @@
 # Invoked by run_cross_device_sync_e2e.ps1 -RecurringLiveMode. No app relaunch or instrumentation retry.
 param(
+    [switch]$AuthoritativeRestore,
     [Parameter(Mandatory)][ValidatePattern('^emulator-\d+$')][string]$Phone,
     [Parameter(Mandatory)][ValidatePattern('^emulator-\d+$')][string]$Watch
 )
@@ -51,6 +52,10 @@ function Assert-TestPassed([string]$serial) {
     }
 }
 foreach ($serial in $devices) {
+    if ($AuthoritativeRestore) {
+        $expectedAvd = if ($serial -eq $Watch) { 'MWA_Wear_API35' } else { 'MWA_Phone_API35' }
+        if ((adb -s $serial shell getprop ro.boot.qemu.avd_name) -ne $expectedAvd) { throw "Expected $expectedAvd on $serial" }
+    }
     $kind = adb -s $serial shell getprop ro.build.characteristics
     if ((adb -s $serial shell getprop ro.kernel.qemu) -ne '1' -or ($kind -match 'watch') -ne ($serial -eq $Watch)) {
         throw "Unexpected emulator: $serial"
@@ -83,15 +88,18 @@ try {
             $installed += @{serial=$serial; id=$id}
         }
     }
+    $phoneTest = if ($AuthoritativeRestore) { 'PhoneAuthoritativeRestoreE2ETest#restoreAndSync' } else { 'RecurringCrossDevicePhoneSyncE2ETest#continuousRecurringSync' }
+    $wearClass = if ($AuthoritativeRestore) { 'WearAuthoritativeRestoreE2ETest' } else { 'WearRecurringCrossDeviceHistoryProducerE2ETest' }
+    $wearMethod = if ($AuthoritativeRestore) { 'restoreAndSync' } else { 'continuousRecurringSync' }
     foreach ($serial in $devices) {
         $exe = if ($serial -eq $Phone) { 'adb' } else { 'pwsh' }
         $arguments = if ($serial -eq $Phone) {
             @('-s',$serial,'shell','am','instrument','-w','-r','-e','class',
-              'com.gabstra.myworkoutassistant.e2e.RecurringCrossDevicePhoneSyncE2ETest#continuousRecurringSync',
+              "com.gabstra.myworkoutassistant.e2e.$phoneTest",
               '-e','run_id',$run,"$package.test/androidx.test.runner.AndroidJUnitRunner")
         } else {
             @('-NoProfile','-File','scripts/run_wear_e2e.ps1','-WearEmulatorSerial',$Watch,
-              '-TestClass','WearRecurringCrossDeviceHistoryProducerE2ETest','-TestMethod','continuousRecurringSync',
+              '-TestClass',$wearClass,'-TestMethod',$wearMethod,
               '-SkipAssemble','-SkipInstall','-RecurringLivePackage','-StartEmulatorIfNeeded:$false',
               '-InstrumentationExtras',"run_id=$run")
         }
@@ -101,6 +109,17 @@ try {
     Wait-Stage $Phone ready
     Wait-Stage $Watch ready
     Send-Stage $Phone start
+    if ($AuthoritativeRestore) {
+        Wait-Stage $Phone committed
+        Send-Stage $Watch committed
+        Wait-Stage $Watch verified
+        Send-Stage $Phone verified
+        Assert-TestPassed $Phone
+        Send-Stage $Watch finish
+        Assert-TestPassed $Watch
+        Write-Host "Verified restored history and retained watch-only completion on both devices."
+        return
+    }
     Wait-Stage $Phone push
     Send-Stage $Watch start
     Send-Stage $Phone overlap

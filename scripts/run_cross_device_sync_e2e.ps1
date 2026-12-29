@@ -29,6 +29,7 @@ Param(
     [switch]$RevokeWearLocationPermissionsBeforeProducer = $false,
     [switch]$RecurringIsolatedMode = $false,
     [switch]$RecurringLiveMode = $false,
+    [switch]$AuthoritativeRestoreMode = $false,
     [switch]$IsolatedPairedMode = $false,
     [switch]$RealCompletionIsolatedMode = $false,
     [switch]$ReviewCorrectionIsolatedMode = $false,
@@ -46,8 +47,8 @@ $repoRoot = Split-Path -Parent $scriptRoot
 . (Join-Path $scriptRoot "android_environment.ps1")
 Initialize-AndroidE2EEnvironment -RepoRoot $repoRoot | Out-Null
 
-if ($RecurringLiveMode) {
-    & (Join-Path $scriptRoot 'run_recurring_live_sync.ps1') -Phone $PhoneEmulatorSerial -Watch $WearEmulatorSerial
+if ($RecurringLiveMode -or $AuthoritativeRestoreMode) {
+    & (Join-Path $scriptRoot 'run_recurring_live_sync.ps1') -Phone $PhoneEmulatorSerial -Watch $WearEmulatorSerial -AuthoritativeRestore:$AuthoritativeRestoreMode
     return
 }
 

@@ -2475,6 +2475,11 @@ class DataLayerListenerService : WearableListenerService() {
                                             } ?: wireBackup
                                             if (sections != null) Log.d("DataLayerSync",
                                                 "Reused sections info=${sections.exerciseInfos} schedules=${sections.schedules} records=${sections.records}")
+                                            val restore = appBackup.PendingHistoryRestore
+                                            if (restore != null) {
+                                                require(body.references == null && pinnedProfile?.id == targetProfileId &&
+                                                    appBackup.ProfileId == targetProfileId && pinnedProfile.payloadDigest != null)
+                                            }
                                             val payloadHasWorkoutStore = appBackup.IncludeWorkoutStore != false
                                             val previousFence = targetWorkoutHistoryDao.getIncomingSyncFence()
                                             val phoneHistoryIds = appBackup.PhoneCompletedHistoryIds?.toSet()
@@ -2581,7 +2586,20 @@ class DataLayerListenerService : WearableListenerService() {
                                                                 )
                                                             ) protectedIds.add(uuid)
                                                         }
-                                                        mergeIncomingWorkoutHistory(targetDatabase, appBackup, protectedIds, snapshot)
+                                                        val replacements = com.gabstra.myworkoutassistant.sync.restoredHistoryReplacements(
+                                                            targetDatabase, appBackup, snapshot, protectedIds,
+                                                        )
+                                                        protectedIds.removeAll(replacements)
+                                                        mergeIncomingWorkoutHistory(targetDatabase, appBackup, protectedIds, snapshot, replacements)
+                                                        if (restore != null) {
+                                                            val merged = HistorySyncSnapshot.load(targetDatabase)
+                                                            for (id in restore.ids) {
+                                                                val key = id.toString()
+                                                                if (merged.proofs[key]?.coveredBy(phoneDigests?.get(key),
+                                                                        phoneSamplelessDigests?.get(key), phoneSampleComponents?.get(key)) != true
+                                                                ) protectedIds.add(id)
+                                                            }
+                                                        }
                                                         phoneHistoryNotFullyApplied = phoneHistoryWasNotFullyApplied(
                                                             protectedIds, incomingHistoryIds, phoneHistoryIds,
                                                         )
@@ -2669,6 +2687,11 @@ class DataLayerListenerService : WearableListenerService() {
                                                         }
                                                     }
                                                     lap("reconcile+commit")
+                                                }
+                                                if (restore != null && !phoneHistoryNotFullyApplied && !journalRetained) {
+                                                    HistoricalHistoryRecoveryQueue.removeDeleted(
+                                                        this@DataLayerListenerService, targetProfileId, restore.ids
+                                                    )
                                                 }
                                                 if (deletedHistoryIds.isNotEmpty()) {
                                                     HistoricalHistoryRecoveryQueue.removeDeleted(
@@ -2759,6 +2782,12 @@ class DataLayerListenerService : WearableListenerService() {
                                                             SYNC_OUTCOME_KEY,
                                                             if (phoneHistoryNotFullyApplied || journalRetained) SYNC_OUTCOME_PARTIAL else SYNC_OUTCOME_APPLIED,
                                                         )
+                                                        if (restore != null && !phoneHistoryNotFullyApplied && !journalRetained) {
+                                                            completeDataMapRequest.dataMap.putString(
+                                                                com.gabstra.myworkoutassistant.shared.HistoryRestore.RECEIPT_KEY,
+                                                                restore.token.toString(),
+                                                            )
+                                                        }
                                                         (pinnedProfile?.payloadDigest)?.let { digest ->
                                                             completeDataMapRequest.dataMap.putString(
                                                                 PAYLOAD_DIGEST_KEY,

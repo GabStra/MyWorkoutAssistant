@@ -2,6 +2,15 @@ package com.gabstra.myworkoutassistant.shared
 
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementRef
 
+/** One profile-scoped, explicitly acknowledged phone-to-watch history correction. */
+data class HistoryRestore(
+    val token: java.util.UUID,
+    val ids: List<java.util.UUID>,
+    val referencesOnly: Boolean,
+) {
+    companion object { const val RECEIPT_KEY = "historyRestoreToken" }
+}
+
 data class AppBackup(
     val WorkoutStore: WorkoutStore,
     val WorkoutHistories: List<WorkoutHistory>,
@@ -53,6 +62,7 @@ data class AppBackup(
     val PhoneCompletedHistorySampleComponents: Map<String, Map<String, String>>? = null,
     /** Explicit phone-side deletions, distinct from histories omitted by retention. */
     val PhoneDeletedHistoryIds: List<java.util.UUID>? = null,
+    val PendingHistoryRestore: HistoryRestore? = null,
 )
 
 fun AppBackup.withoutCompletedHeartRateSamples(): AppBackup {
