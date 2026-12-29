@@ -23,7 +23,9 @@ fun Workout.ftpAssessment(history: WorkoutHistory?): FtpAssessment? {
     val invalid = FtpAssessment()
     val effort = efforts.singleOrNull() ?: return invalid
     val timer = effort.sets.singleOrNull() as? TimedDurationSet ?: return invalid
-    if (effort.exerciseType != ExerciseType.COUNTDOWN || timer.timeInMillis != 1_200_000 ||
+    // Library-linked bike exercises can be COUNTUP even when the prescribed set is a countdown.
+    if (effort.exerciseType != ExerciseType.COUNTDOWN && effort.exerciseType != ExerciseType.COUNTUP) return invalid
+    if (timer.timeInMillis != 1_200_000 ||
         !history.isNormallyCompleted() || history.workoutId != id) return invalid
 
     val readings = history.cyclingPowerSamples.filter { it.exerciseId == effort.id && it.setId == timer.id }

@@ -49,6 +49,21 @@ class FtpAssessmentTest {
         assertNull(workout.copy(workoutComponents = steps.map { it.copy(ftpTest20Min = false) }).ftpAssessment(history(samples)))
     }
 
+    @Test fun libraryBikeWithCountdownSetStillProducesFtp() {
+        fun linked(type: ExerciseType) = workout.copy(workoutComponents = steps.map {
+            it.copy(exerciseType = type)
+        })
+        val ride = linked(ExerciseType.COUNTUP)
+        val rows = samples.take(1199)
+        assertEquals(209, ride.ftpAssessment(history(rows))?.ftpWatts)
+        assertNull(ride.ftpAssessment(history(rows.take(1197)))?.ftpWatts)
+        assertNull(linked(ExerciseType.RUNNING).ftpAssessment(history(rows))?.ftpWatts)
+        val short = (effort.sets.single() as TimedDurationSet).copy(timeInMillis = 600_000)
+        assertNull(ride.copy(workoutComponents = listOf(effort.copy(
+            exerciseType = ExerciseType.COUNTUP, sets = listOf(short)
+        ))).ftpAssessment(history(rows))?.ftpWatts)
+    }
+
     @Test fun personalFtpAndSharedTargetsRoundTripWithoutLeakingProfiles() {
         val step = steps.first().copy(cyclingFtpEnabled = true, cyclingFtpTarget = CyclingFtpTarget(60, 80))
         val store = WorkoutStore(
