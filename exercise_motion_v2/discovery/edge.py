@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import functools
 import json
+import shutil
 import subprocess
 import tempfile
 import threading
@@ -19,21 +20,32 @@ from exercise_motion_v2.weights import local_weights
 
 VIDEO_FORMAT = "bv[height<=720]/b[height<=720]"
 DOWNLOAD_FRAGMENTS = 4
-PARALLEL_DOWNLOADS = 3  # more invites YouTube throttling
+PARALLEL_DOWNLOADS = 1  # stay gentle on YouTube IP rate limits
 _fetching: dict[str, threading.Lock] = {}
 _fetching_guard = threading.Lock()
+
+
+def _js_runtime_args() -> list[str]:
+    """Use the installed Node.js runtime for standard yt-dlp extraction when Deno is absent."""
+    if shutil.which("deno"):
+        return []
+    return ["--js-runtimes", "node"] if shutil.which("node") else []
 
 
 def _run(cmd: list[str], timeout_s: float) -> bytes:
     try:
         return subprocess.run(cmd, capture_output=True, timeout=timeout_s, check=True).stdout
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or b"").decode(errors="replace").strip().splitlines()
+        hint = f": {detail[-1][:240]}" if detail else ""
+        raise ClientError(f"{cmd[0]} failed: {exc}{hint}") from exc
     except (subprocess.SubprocessError, OSError) as exc:
         raise ClientError(f"{cmd[0]} failed: {exc}") from exc
 
 
 def search_youtube(query: str, count: int = policy.QUERY_RESULTS) -> list[Source]:
     """Flat yt-dlp search; transient failures retry up to ``SEARCH_ATTEMPTS`` times."""
-    cmd = ["yt-dlp", "--flat-playlist", "-J", f"ytsearch{count}:{query}"]
+    cmd = ["yt-dlp", *_js_runtime_args(), "--flat-playlist", "-J", f"ytsearch{count}:{query}"]
     for attempt in range(policy.SEARCH_ATTEMPTS):
         try:
             entries = json.loads(_run(cmd, policy.SEARCH_TIMEOUT_S))["entries"]
@@ -62,7 +74,7 @@ def fetch(video_id: str) -> Path:
             # Nothing reads audio. ``-N`` fetches the pieces of a fragmented stream side by side.
             # Cap downloads to the first 120s so long videos do not bloat network or cache disk usage.
             with resources.timed("download"):
-                _run(["yt-dlp", "-f", VIDEO_FORMAT, "--download-sections", "*0-120",
+                _run(["yt-dlp", *_js_runtime_args(), "-f", VIDEO_FORMAT, "--download-sections", "*0-120",
                       "--remux-video", "mp4", "-N", str(DOWNLOAD_FRAGMENTS),
                       "-o", str(Path(partial) / f"{video_id}.%(ext)s"),
                       f"https://www.youtube.com/watch?v={video_id}"], 600)

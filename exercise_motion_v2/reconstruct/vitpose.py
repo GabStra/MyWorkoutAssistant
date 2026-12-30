@@ -89,8 +89,12 @@ def _infer_locked(frames: np.ndarray, boxes: np.ndarray) -> np.ndarray:
     folder = worker.state / uuid.uuid4().hex
     folder.mkdir()
     try:
-        np.save(folder / "frames.npy", frames)
-        np.save(folder / "boxes.npy", boxes)
+        # Send only frames that contain at least one detected box (remapping indices), preserving exact pixels.
+        used, remap = np.unique(boxes[:, 0].astype(np.int64), return_inverse=True)
+        compact_boxes = boxes.copy()
+        compact_boxes[:, 0] = remap.astype(boxes.dtype)
+        np.save(folder / "frames.npy", frames[used])
+        np.save(folder / "boxes.npy", compact_boxes)
         worker.run({"dir": folder.name}, JOB_TIMEOUT_S)
         return np.load(folder / "keypoints.npy")
     finally:

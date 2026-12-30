@@ -20,7 +20,7 @@ SEEN = 0.5  # keypoint score at which a joint counts as seen
 # (shoulder, hip width over torso length): side views 0.06-0.44, front views 0.47 and up. Three-quarter views
 # run 0.10-0.76, across both, so either requirement may take or leave one.
 FRONT_VIEW_RATIO = 0.47
-MIN_WHOLE_BODY = 0.8    # usable videos 0.89-1.0; cut-off bodies and talking heads 0.0-0.78
+MIN_WHOLE_BODY = 0.6    # 4+ of 6 spread-out bursts full-body; tolerates intro/outro or brief overhead crops
 MIN_USABLE_SHARE = 0.5  # policy: half the looks must show someone at all
 MAX_OTHER_PEOPLE = 0.5  # coaches, classes and two-view composites 0.56-1.0; passers-by 0.0
 

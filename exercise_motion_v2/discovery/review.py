@@ -11,6 +11,15 @@ from exercise_motion_v2.discovery.model import (
 from exercise_motion_v2.discovery.reply import ReplyError, parse_reply
 
 TIME_UP = "time_budget_exhausted"
+TRANSIENT_REVIEW_ERROR = "transient_review_error"
+TRANSIENT_TOKENS = (
+    TRANSIENT_REVIEW_ERROR,
+    "equipment check unavailable:",
+    "not a bot",
+    "too many requests",
+    "http error 429",
+    "rate limit",
+)
 Windows = Callable[[Source], Iterable[Window]]  # candidate windows, best first (may raise ClientError)
 Frames = Callable[[Source, Window], Sequence[bytes]]
 
@@ -78,7 +87,11 @@ def review_source(source: Source, ctx: Context) -> tuple[Accepted | None, str, l
             return Accepted(source, w, reply.reason), "", log
         if reply.decision == "reject":
             return None, reply.reason or "rejected", log
-    return None, "window_attempts_exhausted" if log else "no_candidate_windows", log
+    if not log:
+        return None, "no_candidate_windows", log
+    if all(str(item[2]).startswith("error:") for item in log):
+        return None, TRANSIENT_REVIEW_ERROR, log
+    return None, "window_attempts_exhausted", log
 
 
 def search_sources(sources: Sequence[Source], exercise_key: str, client: ModelClient, windows: Windows,
@@ -100,5 +113,8 @@ def search_sources(sources: Sequence[Source], exercise_key: str, client: ModelCl
             return Outcome(accepted, exclusions, tuple(attempts))
         if reason == TIME_UP:
             return Outcome(None, exclusions, tuple(attempts), TIME_UP)
+        low = reason.lower()
+        if any(tok in low for tok in TRANSIENT_TOKENS):
+            continue  # transient failure or remote gate: do not permanently poison valid video IDs
         exclusions[s.video_id] = reason
     return Outcome(None, exclusions, tuple(attempts), "sources_exhausted")

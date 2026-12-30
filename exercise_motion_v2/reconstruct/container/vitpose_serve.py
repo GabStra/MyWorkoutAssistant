@@ -27,18 +27,26 @@ def main() -> None:
     from hmr4d.utils.preproc.vitpose import VitPoseExtractor
 
     extractor = None
+    use_fp16 = torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 7
     for line in sys.stdin:
         started, error = time.perf_counter(), ""
         try:
             folder = Path("/state") / json.loads(line)["dir"]
             frames, boxes = np.load(folder / "frames.npy"), np.load(folder / "boxes.npy")
-            extractor = extractor or VitPoseExtractor(tqdm_leave=False)
+            if extractor is None:
+                extractor = VitPoseExtractor(tqdm_leave=False)
+                if use_fp16:
+                    # Pure fp16 weights halve VRAM (1.8 GiB vs 4.3 GiB autocast) and cast heatmaps back to fp32
+                    # so OpenCV post_dark_udp GaussianBlur never sees CV_16F.
+                    extractor.pose.half()
+                    _orig_fwd = extractor.pose.forward
+                    extractor.pose.forward = lambda x, _f=_orig_fwd: _f(x.half()).float()
             squares = get_bbx_xys_from_xyxy(torch.from_numpy(boxes[:, 1:]).float(), base_enlarge=1.2).float()
             crops, squares = get_batch(frames[boxes[:, 0].astype(int)][..., ::-1], squares,
                                        img_ds=1.0, path_type="np")
-            use_fp16 = torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 7
-            with (torch.autocast("cuda", dtype=torch.float16) if use_fp16 else torch.inference_mode()):
+            with torch.inference_mode():
                 kpts = extractor.extract(crops, squares).float().numpy()
+            del crops, squares
             np.save(folder / "keypoints.npy", kpts)
         except Exception as exc:  # report and stay warm for the next job
             traceback.print_exc()

@@ -103,9 +103,13 @@ def cut_window(parent: Path, start_s: float, end_s: float, out: Path) -> tuple[P
     return out, clock_path, fps
 
 
-def _frames(video: Path, width: int, height: int):
-    process = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(video), "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
-                               stdout=subprocess.PIPE)
+def _frames(video: Path, width: int, height: int, *, stride: int = 1):
+    cmd = ["ffmpeg", "-v", "error", "-i", str(video)]
+    if stride > 1:
+        # Push frame striding into ffmpeg so discarded frames never cross the rawvideo pipe.
+        cmd += ["-vf", f"select=not(mod(n\\,{stride}))", "-fps_mode", "vfr"]
+    cmd += ["-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+    process = subprocess.Popen(cmd, stdout=subprocess.PIPE)
     try:
         size = width * height * 3
         while len(data := process.stdout.read(size)) == size:

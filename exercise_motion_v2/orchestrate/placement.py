@@ -92,6 +92,6 @@ def peer_server(a, running: str = ""):
 
 
 def beside_model() -> tuple[int, ...]:
-    """Cards with room for detection while the server is up (prefers GPU 0 when free VRAM fits)."""
-    cards = tuple(card for card in (0, 1) if (resources.free_mib(card) or 0) >= resources.DETECT_MIB)
-    return cards or (1,)
+    """Pin YOLO + pure-fp16 ViTPose-H to GPU 0 (4070 Super) so workers share one warm fast container
+    instead of spilling onto P40 (fp32, CUDNN_STATUS_NOT_SUPPORTED, contends with basalt experts)."""
+    return (0,) if 0 in resources.visible_cards() else (1,)

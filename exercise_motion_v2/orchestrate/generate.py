@@ -228,13 +228,45 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--out-dir", required=True, type=Path)
 
 
+EXCLUSION_RULES_VERSION = 2
+
+
+def _is_stale_exclusion(reason: str, exercise_key: str) -> bool:
+    """True for exclusions produced by older rules or transient errors that are now retryable."""
+    low = (reason or "").lower().strip()
+    if low == "source_unavailable: screened out: wrong_view":
+        return True
+    if low == "source_unavailable: screened out: body_not_in_frame":
+        return True  # re-evaluated once under MIN_WHOLE_BODY=0.6
+    if ("ab-wheel" in exercise_key or "ab_wheel" in exercise_key or "core-roller" in exercise_key) \
+            and "needs empty hands" in low:
+        return True
+    if low == "window_attempts_exhausted":
+        return True
+    return any(tok in low for tok in (
+        "transient_review_error", "equipment check unavailable:", "not a bot",
+        "too many requests", "http error 429", "rate limit",
+    ))
+
+
 def _load_state(path: Path, identity: dict) -> dict:
     if path.exists():
         state = json.loads(path.read_text())
         if state["identity"] != identity:
             raise ValueError("out-dir holds a different exercise or contract")
+        if state.get("excludedVersion", 1) < EXCLUSION_RULES_VERSION:
+            exercise_key = str(identity.get("exerciseKey") or path.parent.name).lower()
+            exc = state.get("excluded") or {}
+            kept = {vid: reason for vid, reason in exc.items() if not _is_stale_exclusion(str(reason), exercise_key)}
+            dropped = len(exc) - len(kept)
+            state["excluded"] = kept
+            state["excludedVersion"] = EXCLUSION_RULES_VERSION
+            if dropped:
+                print(f"{exercise_key}: cleared {dropped} stale exclusion(s) (rules v{EXCLUSION_RULES_VERSION})",
+                      file=sys.stderr)
         return state
-    return {"identity": identity, "excluded": {}, "selected": [], "clips": {}, "failures": {}}
+    return {"identity": identity, "excluded": {}, "excludedVersion": EXCLUSION_RULES_VERSION,
+            "selected": [], "clips": {}, "failures": {}}
 
 
 def _save_state(path: Path, state: dict) -> None:

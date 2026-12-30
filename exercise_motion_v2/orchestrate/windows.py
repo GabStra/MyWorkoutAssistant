@@ -69,7 +69,7 @@ def sampled_pose(video: Path, cache: Path, model: str, detection: Path | None = 
         observe._write(cache, {"key": key, "aspect": width / height, "frames": whole})
         shared.copy(cache, stored)
         return whole, width / height
-    sampled = (image for n, image in enumerate(observe._frames(video, width, height)) if not n % stride)
+    sampled = observe._frames(video, width, height, stride=stride)
     for n, (_, result) in enumerate(observe.detect_batches(model, sampled)):
         joints = {}
         if result.keypoints is not None and len(result.boxes):

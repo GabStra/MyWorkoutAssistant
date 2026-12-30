@@ -31,7 +31,7 @@ def test_a_runs_own_sampled_pose_is_redone_for_another_detector(tmp_path, monkey
     checkpoint, decoded = ["a"], []
     monkeypatch.setattr(windows.observe.vitpose, "provenance", lambda: {"detectorCheckpointSha256": checkpoint[0]})
     monkeypatch.setattr(windows.observe, "_probe", lambda path: (64, 32, 10.0, [0.0]))
-    monkeypatch.setattr(windows.observe, "_frames", lambda *_: decoded.append(checkpoint[0]) or iter(()))
+    monkeypatch.setattr(windows.observe, "_frames", lambda *_, **__: decoded.append(checkpoint[0]) or iter(()))
     monkeypatch.setattr(windows.observe, "detect_batches", lambda model, images: iter(()))
     for name in ("a", "a", "b", "b"):
         checkpoint[0] = name
