@@ -1421,7 +1421,8 @@ def muscle_metadata_policy(supported):
             'trainingMuscles is a derived view of these same aggregate and regional roles. Anatomical subregions use only '
             'source-backed regional annotations; missing annotations are unknown and never become zero or an aggregate '
             'back/shoulder substitute. Multiple regions never sum into additional aggregate set credits. '
-            'These are accounting conventions, not measured stimulus.'),
+            'These are accounting conventions, not measured stimulus. Do not infer extra muscles. Never substitute a '
+            'combined-region target for separately requested muscle targets without explicit agreement.'),
         'bodyMapTargetMapping': {tag: sorted(muscle for muscle, tags in MUSCLES.items()
             if tag in tags and muscle in supported and muscle not in REGIONAL_MUSCLE_LABELS)
             for tags in supported.values() for tag in tags},
@@ -1436,7 +1437,7 @@ def audit_policy(muscle_targets=None):
         'supportedMuscleTargets': supported,
         'muscleLabels': {key: value for key, value in {**MUSCLE_LABELS, 'back': 'Back (combined lats and upper back)',
             'shoulders': 'Shoulders (combined deltoids)'}.items() if key in supported},
-        'capabilityLimits': 'Aggregate supportedMuscleTargets come from the library primary and secondary muscle arrays. Separately named regional targets are supported only when reviewed source-backed anatomy annotations exist for the participating exercises; an unannotated contribution remains unknown and cannot be inferred from an aggregate back, shoulder or chest credit. Regional credits are audited separately from aggregate totals. Do not invent regional credits or silently replace a regional target with its aggregate parent; explain incomplete evidence and resolve it before planning.',
+        'capabilityLimits': 'Aggregate supportedMuscleTargets come from the library primary and secondary muscle arrays. Separately named regional targets are supported only when reviewed source-backed anatomy annotations exist for the participating exercises; an unannotated contribution remains unknown and cannot be inferred from an aggregate back, shoulder or chest credit. Regional credits are audited separately from aggregate totals. Do not invent regional credits or silently replace a regional target with its aggregate parent; explain incomplete evidence and resolve it before planning. Do not infer extra muscles. Do not substitute a combined-region target for separately requested targets without explicit user agreement. When explicit agreement authorizes a combined target, apply only the agreed aggregate target and report constituent regions descriptively; this does not make their separate set totals auditable.',
         'volumeAccounting': 'Credits follow library primary/secondary roles. A working set may credit multiple muscles; summing muscle credits does not count distinct sets.'}
 
 

@@ -54,7 +54,6 @@ Fix: convert only into valid states, and let one bad finding be corrected on its
 ## Smaller open items
 
 - Search time is reserved for an ordering polish that is skipped when `ordering_` goals are tiered.
-- Demand-union and combined-region target wording was removed from the audit guidance; confirm intent.
 - The final review no longer has to assess each source requirement; confirm intent.
 - A saved alternative plan has no code-computed options, so its repair can only decline. Computing
   them is the fix; letting the model type edits instead is ruled out by the repair tests.

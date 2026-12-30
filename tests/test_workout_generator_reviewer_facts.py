@@ -213,8 +213,6 @@ def test_saved_invalid_advisory_ref_is_rejected_then_corrected_without_changing_
     assert 'FACT_4571' not in facts
 
 
-@pytest.mark.xfail(strict=True, reason='docs/workout_generator_design_fixes.md section "Smaller open items": '
-    'combined-region target wording was removed from the audit guidance; intent unconfirmed')
 def test_audit_capability_guidance_respects_explicit_combined_region_agreement():
     from workout_generator_pkg.generation_audit import audit_policy, muscle_metadata_policy
     supported = {
