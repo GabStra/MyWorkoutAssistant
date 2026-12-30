@@ -95,7 +95,8 @@ def duration_s(path: Path) -> float:
 
 def motion_scores(path: Path) -> tuple[np.ndarray, np.ndarray]:
     """(times, mean absolute frame difference) sampled at ``MOTION_FPS`` on a 160x90 gray stream."""
-    raw = _run(["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={policy.MOTION_FPS},scale=160:90,format=gray",
+    raw = _run(["ffmpeg", "-v", "error", "-i", str(path),
+                "-vf", f"fps={policy.MOTION_FPS},scale=160:90:flags=fast_bilinear,format=gray",
                 "-f", "rawvideo", "-"], 600)
     frames = np.frombuffer(raw, np.uint8).reshape(-1, 90, 160).astype(np.int16)
     scores = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2))
@@ -139,7 +140,10 @@ def _pose_model(path: str):
             _POSE_MODELS[path, card] = YOLO(local_weights(path))
         model = _POSE_MODELS[path, card]
     device = resources.torch_device(card)
-    return functools.partial(model, verbose=False, **({} if device is None else {"device": device}))
+    extra = {} if device is None else {"device": device}
+    if card == 0:
+        extra["half"] = True  # RTX 4070 Super (sm_89) native fp16; skip on Pascal P40 (sm_61)
+    return functools.partial(model, verbose=False, **extra)
 
 
 def _release_pose_models(card: int) -> None:
@@ -151,11 +155,17 @@ def _release_pose_models(card: int) -> None:
 resources.on_release("detector_windows", _release_pose_models)
 
 
+def default_prefilter_model() -> str:
+    """Use lightweight yolo11s-pose for fast discovery prefiltering when available; ViTPose-H still runs for 3D."""
+    fast = Path(__file__).resolve().parents[2] / ".tmp" / "yolo11s-pose.pt"
+    return str(fast) if fast.is_file() else "yolo11x-pose.pt"
+
+
 class PoseDetector:
     """Weights load lazily, once per card for the whole process, and unload when another stage needs the memory."""
 
-    def __init__(self, model_path: str = "yolo11x-pose.pt"):
-        self.model_path = model_path
+    def __init__(self, model_path: str | None = None):
+        self.model_path = model_path or default_prefilter_model()
 
     def samples(self, path: Path, window: Window) -> tuple[list[list[np.ndarray]], int, int]:
         w, h = probe_size(path)

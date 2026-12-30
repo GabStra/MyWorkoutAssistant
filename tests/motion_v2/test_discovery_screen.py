@@ -30,10 +30,13 @@ def _screen(monkeypatch, view, video):
 
 def test_front_and_side_views_are_told_apart(monkeypatch):
     front, side = _video(35), _video(4)
-    assert _screen(monkeypatch, "front", front).ok
-    assert _screen(monkeypatch, "side", side).ok
-    assert "wrong_view" in _screen(monkeypatch, "side", front).reasons
-    assert "wrong_view" in _screen(monkeypatch, "front", side).reasons
+    front_ok, side_ok = _screen(monkeypatch, "front", front), _screen(monkeypatch, "side", side)
+    assert front_ok.ok and side_ok.ok
+    # Mismatched views are demoted in score (never hard-rejected) so 3/4 views remain usable.
+    side_on_front = _screen(monkeypatch, "side", front)
+    front_on_side = _screen(monkeypatch, "front", side)
+    assert side_on_front.ok and side_on_front.score < side_ok.score
+    assert front_on_side.ok and front_on_side.score < front_ok.score
     assert _screen(monkeypatch, "either", front).ok and _screen(monkeypatch, "either", side).ok
 
 

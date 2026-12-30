@@ -23,6 +23,11 @@ def load():
     from tools.demo import demo
     import torch
     torch.cuda.init()  # before the tracker narrows CUDA_VISIBLE_DEVICES, which breaks a late first use
+    if torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+        torch.backends.cudnn.benchmark = True
+        torch.set_float32_matmul_precision("high")
 
     for name in ("Tracker", "VitPoseExtractor", "Extractor"):
         setattr(demo, name, functools.lru_cache(maxsize=None)(getattr(demo, name)))

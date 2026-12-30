@@ -272,10 +272,16 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False, pair: bool = Fa
         for key, position in (("startPoseConstraints", start), ("endPoseConstraints", end)):
             out[key] = _pose(position, reply[key])
     _apply_position(out, start, end)
-    # A lying exercise with no declared floor foot contact cannot require a stationary standing stance.
-    if ({start, end} & {"lying_on_back", "lying_inclined"}
+    # A non-standing exercise with no declared floor foot contact cannot require a stationary standing stance.
+    if ({start, end} & {"lying_on_back", "lying_inclined", "lying_face_down", "lying_on_side",
+                        "plank_on_hands_or_forearms", "hanging"}
             and out.get("stance") == "stationary_bilateral"
             and not any(r.get("part") == "foot" and r.get("on") == "floor" for r in out["contacts"])):
+        out["stance"] = "unconstrained"
+    # A carry translates the body across space, so its stance is unconstrained.
+    # (``completionMode='active_travel'`` is currently rejected as unsupported by the orchestrator.)
+    if (out.get("movementType") == "carry" or out.get("completionMode") == "active_travel") \
+            and out.get("stance") == "stationary_bilateral":
         out["stance"] = "unconstrained"
     if barbell:
         if reply.get("barPosition") not in BAR_POSITIONS:

@@ -127,6 +127,7 @@ def mismatch(contract: Mapping, seen: Mapping, still: bool | None = None) -> lis
     unloaded = held == "nothing" or (still is True and held in GRIPS) or (still is None and bar)
     shown = f"seen: {held}{grip}, {dumbbells} dumbbell(s), {empty} of {seen['handsSeen']} visible hand(s) empty"
     rings = any("ring" in name for name in names)
+    ab_wheel = any(w in name for name in names for w in ("ab wheel", "core roller", "ab_wheel"))
     wrong = []
     if kind == "DUMBBELLS":
         if held != "dumbbell" or empty or (same and dumbbells < 2):  # two seen weights are not one
@@ -142,6 +143,9 @@ def mismatch(contract: Mapping, seen: Mapping, still: bool | None = None) -> lis
             wrong.append(f"needs a cable{' with one handle in both hands' if single else ''}; {shown}")
     elif rings and held != "rings_or_straps":
         wrong.append(f"needs rings; {shown}")
+    elif ab_wheel:
+        if held == "nothing" or (empty and empty == seen["handsSeen"]):
+            wrong.append(f"needs an ab wheel held in the hands; {shown}")
     elif not rings and not unloaded and not empty:  # a mounted grip is no load
         wrong.append(f"needs empty hands; {shown}")
     bench = any("bench" in name or "box" in name for name in names)

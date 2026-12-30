@@ -10,7 +10,7 @@ import numpy as np
 
 from exercise_motion_v2.discovery import edge
 from exercise_motion_v2.discovery.model import ClientError
-from exercise_motion_v2.people import vitpose_people
+from exercise_motion_v2.people import fast_people
 
 BURSTS, BURST_FRAMES, BURST_FPS = 6, 9, 6.0  # six 1.5 s looks spread over the video
 FRAME_WIDTH = 960
@@ -220,7 +220,7 @@ def measure(bursts: list, detections: list, moving_regions: Sequence[str] = ()) 
 
 
 def screen_video(path: Path, motion_view: str, moving_regions: Sequence[str] = (),
-                 detect: Detector = vitpose_people) -> ScreenResult:
+                 detect: Detector = fast_people) -> ScreenResult:
     """Whether ``path`` is worth reconstructing. ``motion_view``: the view the movement needs, "side", "front"
     or "either". ``moving_regions``: the definition's ``primaryMovingRegions``, to read the right limbs.
 
@@ -240,13 +240,16 @@ def screen_video(path: Path, motion_view: str, moving_regions: Sequence[str] = (
     ratio = values["view_ratio"]
     front = ratio is not None and ratio >= FRONT_VIEW_RATIO
     checks = {"body_not_in_frame": values["whole_body"] < MIN_WHOLE_BODY,
-              "second_person": values["other_people"] > MAX_OTHER_PEOPLE,
-              "wrong_view": motion_view != "either" and front != (motion_view == "front")}
+              "second_person": values["other_people"] > MAX_OTHER_PEOPLE}
+    # Three-quarter views overlap both front and side ratios (0.10-0.76), so view mismatch demotes ``score`` via
+    # ``fit`` below instead of hard-rejecting usable candidates before reconstruction.
     reasons = tuple(name for name, bad in checks.items() if bad)
     fit = 1.0  # how squarely the camera shows the plane the movement needs
     if motion_view != "either" and ratio is not None:
         short = FRONT_VIEW_RATIO - ratio if motion_view == "front" else ratio - 0.25
         fit = float(np.clip(1.0 - short / 0.4, 0.0, 1.0))
+        if front != (motion_view == "front"):
+            fit *= 0.4
     score = values["usable_share"] * values["whole_body"] * (1.0 - values["other_people"]) * fit \
         * (1.0 - min((values["camera_drift"] or 0.0) * 5.0, 0.5))
     return ScreenResult(not reasons, round(float(score), 3), reasons, values)

@@ -43,7 +43,7 @@ def test_record_takes_joints_from_vitpose_and_names_it(tmp_path, monkeypatch):
     out = observe.detect_pose(clip, clock, tmp_path / "a" / "pose.json", model=vitpose.MODEL)
     record = json.loads(out.read_text())
     frame = record["pose"]["frames"][0]
-    assert set(loaded) == {vitpose.BOX_MODEL}
+    assert set(loaded) == {vitpose.box_model(vitpose.MODEL)}
     assert record["detectorModel"] == vitpose.MODEL
     assert record["detectorCheckpointSha256"] == "a" * 64
     assert frame["joints"]["left_hip"] == [0.25, 0.25] and "left_ankle" not in frame["joints"]

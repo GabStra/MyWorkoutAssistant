@@ -82,8 +82,8 @@ def score_window(samples: list[list[np.ndarray]], width: int, height: int, requi
     score = _unit(single * w["single"] + coverage * w["coverage"] + whole * w["visibility"]
                   + _unit(scale / P.MIN_BODY_SCALE) * w["scale"] + crop * w["crop"] + camera * w["camera"]
                   + motion * w["motion"] + active_vis * w["active"])
-    checks = {"multiple_people": counts.max() > 1,
-              "no_person_detected": counts.max() <= 1 and single < P.MIN_SINGLE_PERSON_RATIO,
+    checks = {"multiple_people": float((counts > 1).mean()) > 1.0 - P.MIN_SINGLE_PERSON_RATIO,
+              "no_person_detected": float((counts == 0).mean()) > 1.0 - P.MIN_SINGLE_PERSON_RATIO,
               "low_keypoint_coverage": coverage < P.MIN_KEYPOINT_COVERAGE,
               "low_required_joint_visibility": whole < P.MIN_WHOLE_VISIBILITY
               or np.percentile(joint_cov, 10) < P.MIN_JOINT_P10_COVERAGE,

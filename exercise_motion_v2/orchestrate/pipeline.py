@@ -288,9 +288,22 @@ class Pipeline:
         """The first seed whose generated motion passes, unless a near-tied accepted seed generates one with fewer
         fault notes. Equal results keep the seed order; a result without faults cannot be bettered."""
         seeds = self._seeds(winner, cands)
+        hopeless_videos: set[tuple[str, str]] = set()
         for i, seed in enumerate(seeds):
+            vkey = (seed.clip.video_sha, seed.clip.registration_sha)
+            if vkey in hopeless_videos:
+                notes.append(f"{seed.meta['label']}: skipped duplicate video after fatal generation failure")
+                continue
+            before = len(failures)
             if first := self._generate(seed, cands, failures):
                 break
+            if len(failures) > before:
+                err = str(failures[-1].cause)
+                if (not seed.verdict.accepted
+                        or "bench lies above support joints" in err
+                        or "bench requires anchoring" in err
+                        or "source shows a foot leaving the ground" in err):
+                    hopeless_videos.add(vkey)
         else:
             return None
         if not seed.verdict.accepted or not _faults(first):

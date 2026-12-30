@@ -7,6 +7,7 @@ Disable with ``EXERCISE_MOTION_UNIDEPTH_ENABLED=0``.
 """
 from __future__ import annotations
 
+from contextlib import nullcontext as _nullcontext
 import gc
 import hashlib
 import importlib.util
@@ -81,7 +82,14 @@ def predict_points(images: list[np.ndarray]) -> list[np.ndarray]:
             model = UniDepthV2.from_pretrained(MODEL_ID, local_files_only=True).eval().to(device)
             _MODELS[card] = model
             on_release("unidepth", _release)
-        with torch.inference_mode():
+        use_fp16 = card == 0 and str(model.device).startswith("cuda")
+        same_shape = len(images) > 1 and len({img.shape for img in images}) == 1
+        with torch.inference_mode(), (torch.autocast("cuda", dtype=torch.float16) if use_fp16
+                                      else _nullcontext()):
+            if same_shape:
+                batch = torch.stack([torch.from_numpy(img).permute(2, 0, 1) for img in images]).to(model.device)
+                pts = model.infer(batch)["points"].permute(0, 2, 3, 1).cpu().numpy()
+                return [pts[i] for i in range(len(images))]
             return [model.infer(torch.from_numpy(image).permute(2, 0, 1).to(model.device))["points"]
                     .squeeze(0).permute(1, 2, 0).cpu().numpy() for image in images]
     return run_on_card("unidepth", job, NEED_MIB)

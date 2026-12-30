@@ -54,14 +54,19 @@ def load(checkpoint: str, exp_dir: Path):
         pose = job["pose"]
         width, height = pose["imageWidth"], pose["imageHeight"]
         rows = {side: [None] * len(pose["frames"]) for side in SIDES}
-        pending, batch = [], 16 if device.type == "cuda" else 4
+        pending, batch = [], 64 if device.type == "cuda" else 4
+        use_fp16 = device.type == "cuda" and torch.cuda.get_device_capability(device)[0] >= 7
 
         @torch.inference_mode()
         def flush():
             if not pending:
                 return
             images = torch.stack([item[2] for item in pending]).to(device)
-            scores = model({"input": {"image": images}}, mode="test")["contact_out"].cpu().numpy()
+            if use_fp16:
+                with torch.autocast("cuda", dtype=torch.float16):
+                    scores = model({"input": {"image": images}}, mode="test")["contact_out"].float().cpu().numpy()
+            else:
+                scores = model({"input": {"image": images}}, mode="test")["contact_out"].cpu().numpy()
             if scores.shape != (len(pending), 265) or not np.isfinite(scores).all():
                 raise ValueError("invalid FECO output")
             for (side, index, _), mask in zip(pending, scores > threshold):
@@ -93,14 +98,22 @@ def load(checkpoint: str, exp_dir: Path):
         destination.write_text(json.dumps({"feet": rows, "threshold": float(threshold), "device": device.type,
                                            "regionSizes": {k: len(v) for k, v in regions.items()}}))
 
+    on_gpu = False
+
     def on_device(job: dict, destination: Path) -> None:
-        model.to(device)
+        nonlocal on_gpu
+        if not on_gpu:
+            model.to(device)
+            on_gpu = device.type == "cuda"
         try:
             run(job, destination)
-        finally:  # leave the card to reconstruction while idle
+        finally:
             if device.type == "cuda":
-                model.to("cpu")
-                torch.cuda.empty_cache()
+                free_bytes, _ = torch.cuda.mem_get_info(device)
+                if free_bytes < 4 * 1024 ** 3:  # offload only when card headroom is tight
+                    model.to("cpu")
+                    torch.cuda.empty_cache()
+                    on_gpu = False
 
     return on_device
 

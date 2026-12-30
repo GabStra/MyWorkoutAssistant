@@ -24,7 +24,7 @@ COCO_JOINTS = {5: "left_shoulder", 6: "right_shoulder", 7: "left_elbow", 8: "rig
                15: "left_ankle", 16: "right_ankle"}
 MIN_JOINT_CONFIDENCE = 0.35
 MAX_MISSING_FRAME_RATIO = 0.1
-DETECT_BATCH = 8
+DETECT_BATCH = 32
 
 
 def _sha(path: Path) -> str:
@@ -90,7 +90,7 @@ def cut_window(parent: Path, start_s: float, end_s: float, out: Path) -> tuple[P
     out.parent.mkdir(parents=True, exist_ok=True)
     trim = f"trim=start_frame={chosen[0]}:end_frame={chosen[-1] + 1},setpts=N/({fps!r}*TB),scale=trunc(iw/2)*2:trunc(ih/2)*2"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(parent), "-vf", trim, "-an", "-r", repr(fps),
-                    "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", str(out)], check=True, timeout=900)
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", str(out)], check=True, timeout=900)
     written = len(_probe(out)[3])
     if written != len(chosen):
         raise ValueError(f"cut wrote {written} frames for {len(chosen)} exposures")
@@ -135,7 +135,10 @@ def _detector(model: str):
         _DETECTORS[model, card] = YOLO(local_weights(model))
     device = resources.torch_device(card)
     detector = _DETECTORS[model, card]
-    return detector if device is None else functools.partial(detector, device=device)
+    extra = {} if device is None else {"device": device}
+    if card == 0:
+        extra["half"] = True  # RTX 4070 Super (sm_89) native fp16; skip on Pascal P40 (sm_61)
+    return functools.partial(detector, **extra) if extra else detector
 
 
 def _release_detector(card: int) -> None:
@@ -160,10 +163,13 @@ def detect_batches(model: str, images):
     batch: list = []
 
     def infer():
-        results = resources.run_on_card("detector", lambda: _detector(vitpose.box_model(model))(batch, verbose=False),
-                                        resources.DETECT_MIB)
-        if model == vitpose.MODEL:
-            results = vitpose.with_keypoints(batch, results)
+        def run_batch():
+            results = _detector(vitpose.box_model(model))(batch, verbose=False)
+            if model == vitpose.MODEL:
+                results = vitpose.with_keypoints(batch, results, locked=True)
+            return results
+
+        results = resources.run_on_card("detector", run_batch, resources.DETECT_MIB)
         yield from zip(batch, results)
 
     for image in images:

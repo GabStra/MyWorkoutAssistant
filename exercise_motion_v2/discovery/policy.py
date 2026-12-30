@@ -18,7 +18,7 @@ MAX_QUERIES = 12              # P
 
 # --- which video to review first ----------------------------------------------------------------
 SUITABILITY_POOL = 6          # P candidates downloaded and measured before any review
-SUITABILITY_SPAN_S = 60.0     # P most footage measured per video, as windows spread over it (legacy spread scan)
+SUITABILITY_SPAN_S = 30.0     # P most footage measured per video, as windows spread over it (legacy spread scan)
 
 # --- windows and motion (L segment_detection.DetectionSettings) ---------------------------------
 WINDOW_S = 4.0
@@ -34,7 +34,7 @@ MOTION_MERGE_GAP_S = 2.0
 MAX_MOTION_CANDIDATES = 3
 
 # --- pose prefilter (L pose_prefilter) ----------------------------------------------------------
-POSE_SAMPLE_FPS = 8.0
+POSE_SAMPLE_FPS = 4.0
 MIN_KEYPOINT_CONFIDENCE = 0.35
 MIN_BODY_SCALE = 0.18
 MIN_SINGLE_PERSON_RATIO = 0.8

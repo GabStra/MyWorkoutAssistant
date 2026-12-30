@@ -36,7 +36,10 @@ def main() -> None:
             squares = get_bbx_xys_from_xyxy(torch.from_numpy(boxes[:, 1:]).float(), base_enlarge=1.2).float()
             crops, squares = get_batch(frames[boxes[:, 0].astype(int)][..., ::-1], squares,
                                        img_ds=1.0, path_type="np")
-            np.save(folder / "keypoints.npy", extractor.extract(crops, squares).numpy())
+            use_fp16 = torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 7
+            with (torch.autocast("cuda", dtype=torch.float16) if use_fp16 else torch.inference_mode()):
+                kpts = extractor.extract(crops, squares).float().numpy()
+            np.save(folder / "keypoints.npy", kpts)
         except Exception as exc:  # report and stay warm for the next job
             traceback.print_exc()
             error = f"{type(exc).__name__}: {exc}"

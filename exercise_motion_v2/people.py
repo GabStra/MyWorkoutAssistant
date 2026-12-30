@@ -8,3 +8,11 @@ def vitpose_people(images: list) -> list[list]:
     from .reconstruct import observe, vitpose
     return [[] if result.keypoints is None else list(result.keypoints.data.cpu().numpy())
             for _, result in observe.detect_batches(vitpose.MODEL, images)]
+
+
+def fast_people(images: list) -> list[list]:
+    """Lightweight yolo11s-pose (fp16 on GPU 0) for fast discovery pre-screening; ViTPose-H still runs for 3D."""
+    from .discovery.edge import default_prefilter_model
+    from .reconstruct import observe
+    return [[] if result.keypoints is None else list(result.keypoints.data.cpu().numpy())
+            for _, result in observe.detect_batches(default_prefilter_model(), images)]

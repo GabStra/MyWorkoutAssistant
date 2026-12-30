@@ -175,7 +175,7 @@ def trim_video(a) -> int:
     if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < end):
         raise ValueError("need 0 <= start < end")
     return _ffmpeg(a.video_path, a.out_video, ["-ss", f"{start}"],
-                   ["-t", f"{end - start}", "-c:v", "libx264", "-crf", "18", "-an"])
+                   ["-t", f"{end - start}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-an"])
 
 
 def select_trim(a) -> int:
