@@ -88,9 +88,6 @@ def peer_server(a, running: str = ""):
 
 
 def beside_model() -> tuple[int, ...]:
-    """Cards with room for detection while the server is up."""
-    from ..discovery.llama_server import basalt_available
-    if basalt_available():
-        return (1,)  # basalt-serve overlap expands its KV/media cache on GPU 0; keep YOLO on card 1
+    """Cards with room for detection while the server is up (prefers GPU 0 when free VRAM fits)."""
     cards = tuple(card for card in (0, 1) if (resources.free_mib(card) or 0) >= resources.DETECT_MIB)
     return cards or (1,)

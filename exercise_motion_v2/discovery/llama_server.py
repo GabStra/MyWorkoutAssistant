@@ -312,7 +312,7 @@ def _start(url: str, port: int, log: Path, card: int | None = None) -> subproces
     environment = {**os.environ, "CUDA_DEVICE_ORDER": "PCI_BUS_ID"}
     environment.pop("CUDA_VISIBLE_DEVICES", None)  # the callers pin themselves to one card; the server uses both
     log.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [str(BASALT_BIN), "overlap"] if _is_basalt_url(url) else command(port, card)
+    cmd = [str(BASALT_BIN), "overlap-motion"] if _is_basalt_url(url) else command(port, card)
     with open(log, "ab") as stream:
         # An owner that is killed runs no cleanup: the kernel stops its server, which would keep the card full.
         watched = [setpriv, "--pdeathsig", "TERM", "--"] if (setpriv := shutil.which("setpriv")) else []
