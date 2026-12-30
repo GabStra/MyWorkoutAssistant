@@ -287,8 +287,8 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False, pair: bool = Fa
         if reply.get("barPosition") not in BAR_POSITIONS:
             raise DefinitionError(f"barPosition must be one of {BAR_POSITIONS}, got {reply.get('barPosition')!r}")
         out["barPosition"] = reply["barPosition"]
-        if out["barPosition"] != "other" and {start, end} & {"lying_on_back", "lying_inclined"}:
-            out["barPosition"] = "in_hands"  # a lying body cannot carry the bar on its shoulders
+        if {start, end} & {"lying_on_back", "lying_inclined"}:
+            out["barPosition"] = "in_hands"  # a lying body cannot carry the bar on its shoulders (incl. glute bridge)
     for key, allowed in CABLE_CHOICES.items() if cable else ():
         if key == "cableHandle" and key not in reply:  # definitions approved before it was asked
             continue

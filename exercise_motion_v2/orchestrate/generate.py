@@ -289,7 +289,14 @@ def _select(a, contract: dict, state: dict, save) -> None:
     sources = run.list_sources(a.name or a.exercise_key, contract)
     taken = {row["id"] for row in state["selected"]}
     screened: dict = {}
+    # Cap cumulative exclusions across retries so niche exercises fail fast instead of downloading 60+ videos.
+    max_total_exclusions = 36
     while len(state["selected"]) < a.candidates:
+        if len(state["excluded"]) >= max_total_exclusions:
+            print(f"{a.exercise_key}: stopping discovery at {len(state['excluded'])} cumulative exclusions",
+                  file=sys.stderr)
+            save()
+            return
         remaining = [s for s in sources if s.video_id not in taken]
         outcome = run.discover(a.exercise_key, a.name or a.exercise_key, client, a.out_dir / "discovery", contract,
                                budget, excluded=state["excluded"], sources=remaining, screened=screened)

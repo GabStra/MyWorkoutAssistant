@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import os
 import sys
+import time
 
 from .. import resources
 from ..discovery.llama_server import PEER_ENV, drained, healthy, movable, peer_url, serving, spare_url
@@ -58,6 +59,9 @@ def model_server(a):
         finally:
             with drained(a.llama_url):  # reviews in flight finish before the server goes
                 stack.close()
+            deadline = time.monotonic() + 15.0
+            while healthy(a.llama_url) and time.monotonic() < deadline:
+                time.sleep(0.5)
 
 
 @contextlib.contextmanager
