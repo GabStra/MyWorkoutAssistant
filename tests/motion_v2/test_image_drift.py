@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from exercise_motion_v2.contracts import SMPL_NAMES
-from exercise_motion_v2.dynamics.drift import image_drift
+from exercise_motion_v2.dynamics.drift import image_drift, video_ranges
 from exercise_motion_v2.dynamics.smooth import FitInput, level_evidence
 from exercise_motion_v2.source.head import in_sagittal_plane
 
@@ -60,3 +60,15 @@ def test_the_head_keeps_its_nod_and_loses_its_sideways_tip():
     offset = out[0, I("head")] - out[0, I("neck")]
     assert offset[0] == pytest.approx(0) and offset[2] > 0
     assert np.linalg.norm(offset) == pytest.approx(np.linalg.norm([.1, .15, .08]))
+
+
+def test_video_ranges_reports_moving_joint_angle_range():
+    t = np.linspace(0, 2 * np.pi, 60, endpoint=False)
+    points = np.repeat(standing()[:1], len(t), axis=0)
+    angle = np.radians(20 + 60 * (1 - np.cos(t)) / 2)
+    points[:, I("left_wrist")] = points[:, I("left_elbow")] + 0.25 * np.stack([np.sin(angle), -np.cos(angle), np.zeros_like(t)], axis=1)
+    inp = evidence(points)
+    ranges = video_ranges(inp, points)
+    assert "left_elbow" in ranges and "right_elbow" not in ranges
+    seen, made = ranges["left_elbow"]
+    assert seen == pytest.approx(made, abs=1.0) and seen > 40

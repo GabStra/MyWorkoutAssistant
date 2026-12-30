@@ -23,6 +23,7 @@ from ..physics.grip_held import obstacle_gaps, select_held
 from ..physics.grip_selection import cup_palms, cup_pose
 from ..physics.hold import hold_bar
 from ..physics.support import LIMB_PENETRATION_LIMIT_M, PENETRATION_LIMIT_M
+from ..validate.policy import RANGE_PRESERVED_RATIO
 from .bench import floor_contacts, spread_feet, stability
 from .floor import fit_floor
 from .humanoid import GROUP_OF_JOINT
@@ -31,7 +32,7 @@ from .replay import record
 from .scene import spec_from_payload
 from .simulate import BAR_END_TOLERANCE_M, MAX_CYCLES, STEADY_M, run_balance, simulated_shaft
 from ..source.head import in_sagittal_plane, toward_face
-from .drift import image_drift
+from .drift import image_drift, video_ranges
 from .smooth import FitInput, fit_motion, hidden_wrists, level_evidence
 
 OWNER = "dynamics"
@@ -161,8 +162,10 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     if bar is not None:  # measured on what is delivered, whether or not the simulation tied the hands to the bar
         out["metrics"]["palms_off_bar_cm"] = round(100 * palms_off_bar(joints, tuple(pose.joint_names), bar), 1)
     anchors = {side: np.asarray(a) for side, a in out["equipment"]["anchors"].items()}
+    info = {**smooth["info"], "video_ranges_deg": {k: [round(v) for v in row] for k, row in
+                                                   video_ranges(inp, joints @ turn).items()}}
     return Motion(joints, held, out["foot_sides"], out["pads"], smooth["joints"], floor, out["metrics"],
-                  smooth["info"], anchors, tuple(out["equipment"]["fixed"]), wraps, recorded, turn, out["cable_bar"],
+                  info, anchors, tuple(out["equipment"]["fixed"]), wraps, recorded, turn, out["cable_bar"],
                   out["bench_loads"], cupped=pose.hands_apart is not None)
 
 
@@ -379,6 +382,9 @@ def notes(motion: Motion) -> list[str]:
         given, made = (_wrist_bend(J, side) for J in (motion.smooth, motion.joints))
         if np.median(made) > given.max():
             out.append(f"wrist_bent:{side}:{np.median(made):.0f}deg>{given.max():.0f}deg")
+    for joint, (seen, made) in sorted(motion.smooth_info.get("video_ranges_deg", {}).items()):
+        if seen and not RANGE_PRESERVED_RATIO <= made / seen <= 1 / RANGE_PRESERVED_RATIO:
+            out.append(f"range_differs_from_video:{joint}:{made}of{seen}deg")
     return out
 
 
