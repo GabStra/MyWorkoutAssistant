@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.insights
 
+import com.gabstra.myworkoutassistant.shared.export.resolveFtpWatts
+import com.gabstra.myworkoutassistant.shared.export.intervalEffortSummary
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgressionDao
 import com.gabstra.myworkoutassistant.shared.RestHistoryDao
 import com.gabstra.myworkoutassistant.shared.SetHistory
@@ -39,6 +41,8 @@ data class HistorySet(
     val weightKg: Double? = null,
     val reps: Int? = null,
     val durationSeconds: Int? = null,
+    /** A timed interval with its target and result. */
+    val interval: Boolean = false,
 )
 
 data class HistoryExercise(
@@ -76,6 +80,8 @@ data class HistorySession(
     /** Recorded recovery, heat and power signals, one labeled line each. */
     val signals: List<String>,
     val exercises: List<HistoryExercise>,
+    /** Intervals of the last earlier session of this workout, for side-by-side comparison. */
+    val previousIntervals: List<String> = emptyList(),
 ) {
     fun headline(): String = buildString {
         append(date)
@@ -93,6 +99,7 @@ data class HistorySession(
         append(headline())
         signals.forEach { append('\n').append(it) }
         exercises.forEach { append("\n\n").append(it.render()) }
+        if (previousIntervals.isNotEmpty()) append("\n\n").append(previousIntervals.joinToString("\n"))
     }
 }
 
@@ -190,6 +197,8 @@ internal suspend fun buildWorkoutHistoryCatalog(
     val exercisesByWorkout = workoutStore.workouts.associate { it.id to it.allExercises() }
     val anyExercise = exercisesByWorkout.values.flatten().associateBy { it.id }
     val definitions = workoutStore.exerciseDefinitions.associateBy { it.id }
+    val ftpWatts = workoutStore.resolveFtpWatts(workoutHistoryDao)
+    val userAge = workoutStore.birthDateYear.takeIf { it > 0 }?.let { today.year - it } ?: 0
     val setsByHistory = setHistoryDao.getAllSetHistories().groupBy { it.workoutHistoryId }
     // One row at a time, so only one session's sensor samples are in memory at once.
     val weekEntries = mutableListOf<WorkoutHistory>()
@@ -235,7 +244,12 @@ internal suspend fun buildWorkoutHistoryCatalog(
                 secondaryMuscles = (exercise?.secondaryMuscleGroups ?: definition?.secondaryMuscleGroups)
                     .orEmpty().map { it.label() },
                 plan = planned,
-                sets = exerciseRows.mapNotNull { it.toHistorySet(isWork = it.id in workIds) } +
+                sets = exerciseRows.mapNotNull { row ->
+                    row.toHistorySet(isWork = row.id in workIds)?.let { set ->
+                        intervalEffortSummary(history, exercise, row, workoutStore, userAge, ftpWatts)
+                            ?.let { set.copy(line = "${set.line}: $it", interval = true) } ?: set
+                    }
+                } +
                     runs[exerciseId.toString()].orEmpty().map { it.toHistorySet() },
                 restSeconds = rests.filter { it.exerciseId == exerciseId }.mapNotNull { rest ->
                     val start = rest.startTime
@@ -272,7 +286,7 @@ internal suspend fun buildWorkoutHistoryCatalog(
             .thenByDescending { it.id.toString() }
     )
 
-    return WorkoutHistoryCatalog(sessions, today, adherence = { weekStart ->
+    return WorkoutHistoryCatalog(withPreviousIntervals(sessions), today, adherence = { weekStart ->
         val weekEnd = weekStart.plusDays(6)
         val progress = WeeklyProgressResolver.resolveForWeek(
             workouts = workoutStore.weeklyProgressWorkouts(),
@@ -285,6 +299,23 @@ internal suspend fun buildWorkoutHistoryCatalog(
             .filterValues { it.second > 0 }
             .map { (workout, count) -> "Plan ${workout.name}: ${count.first} of ${count.second} sessions" }
     })
+}
+
+/** [sessions] are newest first. */
+internal fun withPreviousIntervals(sessions: List<HistorySession>): List<HistorySession> {
+    fun HistorySession.intervals() = exercises.mapNotNull { exercise ->
+        exercise.sets.filter { it.interval }.takeIf { it.isNotEmpty() }
+            ?.let { sets -> "${exercise.name}: ${sets.joinToString("; ") { it.line }}" }
+    }
+    return sessions.mapIndexed { index, session ->
+        if (session.intervals().isEmpty()) return@mapIndexed session
+        val previous = sessions.subList(index + 1, sessions.size).firstOrNull {
+            it.isDone && it.workoutName == session.workoutName && it.intervals().isNotEmpty()
+        } ?: return@mapIndexed session
+        session.copy(
+            previousIntervals = listOf("Previous ${previous.workoutName} on ${previous.date}:") + previous.intervals()
+        )
+    }
 }
 
 /** Sensor readings that are recorded per session but absent from the Markdown exports. */

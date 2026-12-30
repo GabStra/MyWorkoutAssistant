@@ -69,6 +69,49 @@ class WorkoutSessionMarkdownExportTest {
     }
 
     @Test
+    fun buildWorkoutSessionMarkdown_puts_interval_results_in_the_executed_block() = runTest {
+        val template = createWorkout()
+        val ride = (template.workoutComponents.first() as Exercise).copy(
+            exerciseType = ExerciseType.COUNTDOWN,
+            sets = emptyList(),
+            equipmentId = null,
+            lowerBoundMaxHRPercent = 60f,
+            upperBoundMaxHRPercent = 70f,
+        )
+        val workoutStore = createWorkoutStore(template.copy(workoutComponents = listOf(ride)))
+        val start = LocalDateTime.of(2026, 3, 2, 8, 0)
+        val historyId = UUID.randomUUID()
+        database.workoutHistoryDao().insert(
+            com.gabstra.myworkoutassistant.shared.WorkoutHistory(
+                id = historyId, workoutId = workoutId, date = start.toLocalDate(), time = start.toLocalTime(),
+                startTime = start, duration = 60, heartBeatRecords = List(60) { 140 }, isDone = true,
+                hasBeenSentToHealth = false, globalId = workoutGlobalId,
+            )
+        )
+        database.setHistoryDao().insertAll(
+            SetHistory(
+                id = UUID.randomUUID(), workoutHistoryId = historyId, exerciseId = exerciseId,
+                setId = workSet1Id, order = 0u, startTime = start, endTime = start.plusSeconds(60),
+                setData = com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData(60000, 0, true, true),
+                skipped = false,
+            )
+        )
+
+        val result = buildWorkoutSessionMarkdown(
+            workoutHistoryId = historyId,
+            workoutHistoryDao = database.workoutHistoryDao(),
+            setHistoryDao = database.setHistoryDao(),
+            restHistoryDao = database.restHistoryDao(),
+            exerciseSessionProgressionDao = database.exerciseSessionProgressionDao(),
+            workoutStore = workoutStore
+        )
+
+        val markdown = (result as WorkoutSessionMarkdownResult.Success).markdown
+        val executed = markdown.substringAfter("#### Executed\n").substringBefore("\n#### ")
+        assertTrue(markdown, executed.contains("- Interval 1 (01:00): HR avg 140 bpm (140-140), "))
+    }
+
+    @Test
     fun buildWorkoutSessionMarkdown_includesHistoricalCoachingSections() = runTest {
         val workout = createWorkout()
         val workoutStore = createWorkoutStore(workout)

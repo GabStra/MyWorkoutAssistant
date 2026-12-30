@@ -1,12 +1,14 @@
 """Composition root: wires the pure discovery logic to the edge. The only module that imports ``edge``."""
 from __future__ import annotations
 
+import json
 import sys
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable, Iterator, Sequence
 
-from exercise_motion_v2 import suitability
+from exercise_motion_v2 import cache, suitability
 from exercise_motion_v2.discovery import edge
 from exercise_motion_v2.discovery.policy import SUITABILITY_POOL
 from exercise_motion_v2.discovery.contract import query_aliases
@@ -21,9 +23,18 @@ from exercise_motion_v2.resources import carried, is_out_of_memory
 
 
 def list_sources(name: str, contract: dict | None = None) -> list[Source]:
-    """Search every planned query in parallel; keep the best rank per video; a failing query is skipped."""
-    queries = build_queries(name, query_aliases(contract), (contract or {}).get("completionMode"),
-                            motion_view(contract or {}))
+    """Search every planned query in parallel; cache non-empty results across runs; keep the best rank per video."""
+    aliases = query_aliases(contract)
+    mode = (contract or {}).get("completionMode")
+    view = motion_view(contract or {})
+    stored = cache.entry("sources", "sources.json", name, aliases, mode, view)
+    if stored.is_file():
+        try:
+            rows = json.loads(stored.read_text(encoding="utf-8"))
+            return [Source(r["video_id"], r["title"], float(r["duration_s"]), int(r["query_rank"])) for r in rows]
+        except (OSError, ValueError, KeyError):
+            pass
+    queries = build_queries(name, aliases, mode, view)
     def _search(q: str) -> list[Source]:
         try:
             return edge.search_youtube(q)
@@ -36,7 +47,16 @@ def list_sources(name: str, contract: dict | None = None) -> list[Source]:
             for s in batch:
                 if s.video_id not in found or s.query_rank < found[s.video_id].query_rank:
                     found[s.video_id] = s
-    return list(found.values())
+    result = list(found.values())
+    if result:
+        stored.parent.mkdir(parents=True, exist_ok=True)
+        partial = stored.with_suffix(f".{threading.get_ident()}.part")
+        partial.write_text(json.dumps([
+            {"video_id": s.video_id, "title": s.title, "duration_s": s.duration_s, "query_rank": s.query_rank}
+            for s in result
+        ]), encoding="utf-8")
+        partial.replace(stored)
+    return result
 
 
 def screener(contract: dict | None, seen: dict | None = None) -> Callable[[Path], object]:

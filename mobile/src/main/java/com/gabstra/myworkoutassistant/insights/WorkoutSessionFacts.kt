@@ -71,6 +71,8 @@ internal object WorkoutSessionFactsBuilder {
         userAge: Int?,
         measuredMaxHeartRate: Int?,
         restingHeartRate: Int?,
+        /** Halves of an interval session differ by design, so drift says nothing about it. */
+        intervalWorkout: Boolean = false,
     ): WorkoutSessionFacts {
         val lines = mutableListOf<String>()
         val previous = previousSessionsNewestFirst.take(MAX_PREVIOUS_SESSIONS)
@@ -92,7 +94,7 @@ internal object WorkoutSessionFactsBuilder {
             currentAverageBpm = average
             lines += "FACT Average heart rate: ${average.roundToInt()} bpm; peak ${heartRates.max()} bpm"
 
-            if (heartRates.size >= MIN_SAMPLES_FOR_DRIFT) {
+            if (!intervalWorkout && heartRates.size >= MIN_SAMPLES_FOR_DRIFT) {
                 val half = heartRates.size / 2
                 val firstHalf = heartRates.subList(0, half).average()
                 val secondHalf = heartRates.subList(heartRates.size - half, heartRates.size).average()

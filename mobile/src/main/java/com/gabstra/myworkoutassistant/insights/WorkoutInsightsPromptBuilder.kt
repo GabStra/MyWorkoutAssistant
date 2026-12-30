@@ -293,6 +293,7 @@ suspend fun buildWorkoutSessionInsightsPrompt(
                 userAge = userAge,
                 measuredMaxHeartRate = workoutStore.measuredMaxHeartRate,
                 restingHeartRate = workoutStore.restingHeartRate,
+                intervalWorkout = workout?.hasVaryingTargets() == true,
             )
             val durationDecisions = markdownResult.durationProgressionDecisions
             val recordedSignals = (listOfNotNull(
@@ -373,6 +374,23 @@ suspend fun buildWorkoutSessionInsightsPrompt(
             )
         }
     }
+}
+
+/** More than one heart-rate or power target in a workout means it alternates efforts. */
+internal fun Workout.hasVaryingTargets(): Boolean {
+    val exercises = workoutComponents.flatMap {
+        when (it) {
+            is Exercise -> listOf(it)
+            is Superset -> it.exercises
+            else -> emptyList()
+        }
+    }
+    val heartRate = exercises.mapNotNull { e ->
+        e.lowerBoundMaxHRPercent?.let { it to e.upperBoundMaxHRPercent }
+    }.distinct()
+    val power = exercises.mapNotNull { it.cyclingFtpTarget?.takeIf { _ -> it.cyclingFtpEnabled } ?: it.cyclingPowerTarget }
+        .distinct()
+    return heartRate.size > 1 || power.size > 1
 }
 
 /** Canonical English target bullet; the display variant adds a structured localization marker. */

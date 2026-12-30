@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.shared.export
 
+import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.workout.progression.durationProgressionDecisionsForSession
 import com.gabstra.myworkoutassistant.shared.workout.progression.withRecordedDurationPrescription
 
@@ -121,6 +122,7 @@ suspend fun buildWorkoutSessionMarkdown(
     }
     markdown.append("\n")
     appendLlmExportContextMarkdown(markdown, workoutStore, userAge)
+    val ftpWatts = workoutStore.resolveFtpWatts(workoutHistoryDao)
     appendSessionHeartRateMarkdown(
         markdown = markdown,
         workoutHistory = workoutHistory,
@@ -191,6 +193,7 @@ suspend fun buildWorkoutSessionMarkdown(
                 appendExerciseContextMarkdown(markdown, exercise, workoutStore, equipment?.name)
                 appendPlannedMarkdown(markdown, exercise, equipment)
                 appendExecutedSummaryMarkdown(markdown, selectedSession, achievableWeights, equipment)
+                appendIntervalEffortMarkdown(markdown, exercise, active, workoutHistory, workoutStore, userAge, ftpWatts)
                 appendHistoricalSessionBlockMarkdown(
                     markdown = markdown,
                     heading = "Previous Session",
@@ -307,6 +310,7 @@ suspend fun buildWorkoutSessionMarkdown(
                     appendExerciseContextMarkdown(markdown, ex, workoutStore, equipment?.name)
                     appendPlannedMarkdown(markdown, ex, equipment)
                     appendExecutedSummaryMarkdown(markdown, selectedSession, achievableWeights, equipment)
+                    appendIntervalEffortMarkdown(markdown, ex, active, workoutHistory, workoutStore, userAge, ftpWatts)
                     appendHistoricalSessionBlockMarkdown(
                         markdown = markdown,
                         heading = "Previous Session",
@@ -382,4 +386,25 @@ suspend fun buildWorkoutSessionMarkdown(
         }
     }
     return WorkoutSessionMarkdownResult.Success(markdown.toString(), durationDecisions)
+}
+
+private fun appendIntervalEffortMarkdown(
+    markdown: StringBuilder,
+    exercise: Exercise,
+    setHistories: List<SetHistory>,
+    workoutHistory: WorkoutHistory,
+    workoutStore: WorkoutStore,
+    userAge: Int,
+    ftpWatts: Int?,
+) {
+    val lines = setHistories.sortedBy { it.startTime }.mapIndexedNotNull { index, set ->
+        intervalEffortSummary(workoutHistory, exercise, set, workoutStore, userAge, ftpWatts)?.let { summary ->
+            val duration = set.timedExecutedSeconds()?.let { " (${formatDurationForExport(it)})" }.orEmpty()
+            "- Interval ${index + 1}$duration: $summary"
+        }
+    }
+    if (lines.isEmpty()) return
+    // The executed block ends with a blank line; keep these rows inside it.
+    while (markdown.endsWith("\n\n")) markdown.setLength(markdown.length - 1)
+    markdown.append(lines.joinToString("\n")).append("\n\n")
 }

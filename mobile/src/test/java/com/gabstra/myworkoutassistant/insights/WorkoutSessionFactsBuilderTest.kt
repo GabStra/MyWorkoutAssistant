@@ -176,4 +176,20 @@ class WorkoutSessionFactsBuilderTest {
         )
         assertNull(athleteProfileFact(store.copy(birthDateYear = 0, weightKg = 0.0, restingHeartRate = null), LocalDate.of(2026, 12, 30)))
     }
+
+    @Test
+    fun `leaves drift out of an interval workout`() {
+        val heartRates = List(20) { sample -> if (sample < 10) 120 else 130 }
+        val facts = WorkoutSessionFactsBuilder.build(
+            workoutHistory = history(heartRates, durationSeconds = 3150),
+            previousSessionsNewestFirst = listOf(history(heartRates, durationSeconds = 3150)),
+            targetBoundsPercentMaxHr = null,
+            userAge = 30,
+            measuredMaxHeartRate = null,
+            restingHeartRate = null,
+            intervalWorkout = true,
+        )
+
+        assertFalse(facts.lines.joinToString("\n").contains("drift", ignoreCase = true))
+    }
 }
