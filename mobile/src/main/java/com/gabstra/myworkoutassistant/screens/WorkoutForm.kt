@@ -118,6 +118,7 @@ fun WorkoutForm(
     // ---- state ----
     val workoutNameState = rememberSaveable { mutableStateOf(workout?.name ?: "") }
     val workoutDescriptionState = rememberSaveable { mutableStateOf(workout?.description ?: "") }
+    val workoutIntentState = rememberSaveable { mutableStateOf(workout?.intent ?: "") }
     val cyclingPowerEnabledState = rememberSaveable { mutableStateOf(workout?.cyclingPowerEnabled ?: false) }
     val motionCaptureEnabledState = rememberSaveable { mutableStateOf(workout?.motionCaptureEnabled ?: true) }
     val motionCaptureRateState = rememberSaveable { mutableStateOf(workout?.motionCaptureSampleRate) }
@@ -252,6 +253,14 @@ fun WorkoutForm(
                             modifier = Modifier.fillMaxWidth(),
                             maxLines = 5,
                             singleLine = false
+                        )
+
+                        OutlinedTextField(
+                            value = workoutIntentState.value,
+                            onValueChange = { workoutIntentState.value = it },
+                            label = { Text(stringResource(R.string.workout_form_intent_label), style = MaterialTheme.typography.labelLarge) },
+                            modifier = Modifier.fillMaxWidth(),
+                            maxLines = 3,
                         )
 
                         val typeLabel = remember(workoutTypeItems, selectedWorkoutType.intValue) {
@@ -473,6 +482,7 @@ fun WorkoutForm(
                                 id = workout?.id ?: UUID.randomUUID(),
                                 name = workoutNameState.value.trim(),
                                 description = workoutDescriptionState.value.trim(),
+                                intent = workoutIntentState.value.trim().ifEmpty { null },
                                 workoutComponents = workout?.workoutComponents ?: listOf(),
                                 heartRateSource = heartRateSourceState.value,
                                 heartRateSources = enabledSources,

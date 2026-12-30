@@ -712,7 +712,8 @@ def test_original_user_constraints_reach_the_reviewer(monkeypatch):
     assert inputs[0]['programmingSummary']['sessions'][0]['setupEvidence']['blockCount'] == 1
     for definition in inputs[0]['draft']['libraryDefinitions'].values():
         assert 'muscleGroups' in definition and 'secondaryMuscleGroups' in definition
-        assert 'trainingMuscles' not in definition
+        # The derived muscle view reaches the reviewer unchanged, as the audit policy describes it.
+        assert definition['trainingMuscles'] == equipment['exerciseDefinitions'][0]['trainingMuscles']
     assert 'coverage-role assignments' in inputs[0]['reviewAuthority']
     assert result['audit']['weeklyVolume']  # Authoritative numerical data remains available to Python.
 

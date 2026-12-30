@@ -13,6 +13,11 @@ def saved_plan(tmp_path):
     from workout_generator_pkg.planning_tools import audit_workout_plan
 
     equipment, _, stored, draft = planning_case()
+    from workout_generator_pkg.interactive_shell import _load_exercise_library_payload
+
+    library = tmp_path / 'library.json'
+    library.write_text(json.dumps(equipment), encoding='utf-8')
+    equipment = _load_exercise_library_payload(str(library))
     context = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, context, False)
     assert result['passed'], result['errors']
@@ -22,8 +27,6 @@ def saved_plan(tmp_path):
         {'role': 'tool', 'tool_call_id': 'draft', 'content': json.dumps(result)},
         {'role': 'assistant', 'content': result['preview'], 'canonicalDraftPreview': result['draftId']},
         {'role': 'user', 'content': 'CONFIRM GENERATE'}]
-    library = tmp_path / 'library.json'
-    library.write_text(json.dumps(equipment), encoding='utf-8')
     save_conversation(messages, conversation_id='source-plan', script_dir=str(tmp_path), metadata={
         'input_files': {'exercise_library_file': str(library)}, 'last_generation_result': {'success': True}})
     return equipment, messages, result, library

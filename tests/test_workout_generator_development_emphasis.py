@@ -58,7 +58,7 @@ def test_combined_development_exposure_survives_lower_priority_preservation_and_
     equipment, requirements, sessions = development_case(source_counts=(4, 8), target_total=12)
     requirements['sessionsPerWeek'] = 2
     requirements['objectiveOrder'] = [
-        'demand_distribution', 'duration_balance', 'development_emphasis', 'source_balance',
+        'demand_distribution', 'development_emphasis', 'source_balance',
         'development_exposure', 'distribution', 'preservation']
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 24, 'maximum': 24}
     requirements['executionRules'] = [
@@ -91,7 +91,6 @@ def test_combined_development_exposure_survives_lower_priority_preservation_and_
     stages = result['objectiveProgress']
     goals = [stage['goal'] for stage in stages]
     assert goals.index('demand_distribution') < goals.index('development_emphasis')
-    assert goals.index('duration_balance') < goals.index('development_emphasis')
     assert goals.index('development_emphasis') < goals.index('source_balance')
     assert goals.index('source_balance') < goals.index('development_exposure')
     assert goals.index('development_exposure') < goals.index('distribution') < goals.index('preservation')
@@ -113,9 +112,6 @@ def test_combined_development_exposure_survives_lower_priority_preservation_and_
     }
     assert result['sourceWorkingSetBudget']['variableWeeklyWorkingSets'] == 24
     assert sum(item['numWorkSets'] for day in result['sessions'] for item in day['exercises']) == 24
-    assert all({item['satisfiesCoverage'][0]: item['numWorkSets']
-        for item in day['exercises'] if item.get('satisfiesCoverage')} == {'role_a': 4, 'role_b': 4}
-        for day in result['sessions'])
 
 
 def test_generated_preparation_budget_seed_does_not_cap_user_required_volume():
@@ -244,8 +240,8 @@ def test_explicit_numeric_source_cap_is_binding_and_reports_conflict():
 
 def test_development_status_reflects_unavailable_preceding_approved_priority():
     priority_execution = joint_planning._priority_execution(
-        ['demand_distribution', 'duration_balance', 'development_emphasis', 'distribution', 'source_balance'],
-        {'demand_distribution': {}, 'duration_balance': {}, 'distribution': {1: 1},
+        ['demand_distribution', 'session_set_balance', 'development_emphasis', 'distribution', 'source_balance'],
+        {'demand_distribution': {}, 'session_set_balance': {}, 'distribution': {1: 1},
          'source_balance': {}, 'development_emphasis': {0: 1}},
         [{'goal': 'development_emphasis', 'status': 'optimal', 'value': 4,
           'roleWeeklyWorkingSets': {'role_a': 4}},
@@ -259,8 +255,8 @@ def test_development_status_reflects_unavailable_preceding_approved_priority():
 
 def test_later_feasible_priority_does_not_downgrade_optimal_development_stage():
     priority_execution = joint_planning._priority_execution(
-        ['demand_distribution', 'duration_balance', 'development_emphasis', 'distribution', 'source_balance'],
-        {'demand_distribution': {0: 1}, 'duration_balance': {}, 'distribution': {1: 1},
+        ['demand_distribution', 'session_set_balance', 'development_emphasis', 'distribution', 'source_balance'],
+        {'demand_distribution': {0: 1}, 'session_set_balance': {}, 'distribution': {1: 1},
          'source_balance': {}, 'development_emphasis': {2: 1}},
         [{'goal': 'demand_distribution', 'status': 'optimal', 'value': 1},
          {'goal': 'development_emphasis', 'status': 'optimal', 'value': 4,

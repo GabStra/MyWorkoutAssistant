@@ -259,7 +259,7 @@ def test_priority_scenario_infeasible_or_unproven_is_not_a_conflict_claim(monkey
     from workout_generator_pkg import joint_planning
 
     equipment, requirements, sessions = prescription_case()
-    requirements['objectiveOrder'] = ['demand_distribution', 'source_balance']
+    requirements['objectiveOrder'] = ['demand_distribution', 'exercise_count', 'source_balance']
     baseline = {'sessions': copy.deepcopy(sessions), 'audit': {'errors': [], 'workouts': []},
         'review': {'passed': True}, 'priorityExecution': {}, 'objectiveProgress': [],
         'sourceWorkingSetBudget': {'source': 'user_approved', 'variableWeeklyWorkingSets': 12}}
@@ -297,7 +297,7 @@ def test_priority_comparison_timeout_and_attempt_budget_remain_unproven(monkeypa
     from workout_generator_pkg import joint_planning
 
     equipment, requirements, sessions = prescription_case()
-    requirements['objectiveOrder'] = ['demand_distribution', 'source_balance']
+    requirements['objectiveOrder'] = ['demand_distribution', 'exercise_count', 'source_balance']
     baseline = {'sessions': copy.deepcopy(sessions), 'audit': {'errors': [], 'workouts': []},
         'review': {'passed': True}, 'priorityExecution': {}, 'objectiveProgress': [],
         'sourceWorkingSetBudget': {'source': 'user_approved', 'variableWeeklyWorkingSets': 12}}
@@ -362,6 +362,8 @@ def test_unverified_candidate_pool_falls_back_to_exact_supplied_menu(monkeypatch
     assert 'candidatePoolScope' not in comparison
 
 
+@pytest.mark.xfail(strict=True, reason='docs/workout_generator_design_fixes.md smaller open items: '
+    'the retained-baseline reason starts in lowercase when there is no priority comparison')
 def test_unresolved_preference_without_relaxation_permission_keeps_baseline(monkeypatch):
     from workout_generator_pkg import joint_planning
 

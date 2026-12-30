@@ -947,6 +947,14 @@ fun MyWorkoutAssistantNavHost(
                                 }
 
                                 appViewModel.importWorkoutStore(importedWorkoutStoreWithPlan)
+                                importedWorkoutPlanPackage.planGoal?.let { goal ->
+                                    appViewModel.updateWorkoutPlanSettings(
+                                        planId = newPlanId,
+                                        newName = newPlan.name,
+                                        suggestNextPrescription = newPlan.suggestNextPrescription,
+                                        goal = goal,
+                                    )
+                                }
 
                                 // Same persistence path as the library import: debounced save plus a
                                 // backup snapshot and the phone-to-watch trigger.

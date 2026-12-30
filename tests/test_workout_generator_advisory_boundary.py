@@ -21,22 +21,14 @@ def _finding(action, severity='warning', message='Finding'):
     return {'action': action, 'severity': severity, 'message': message}
 
 
-def test_plan_review_requires_typed_advisory_action_and_program_guidance_owner():
+def test_plan_review_requires_typed_advisory_action_without_editable_program_guidance():
     schema = plan_review._PLAN_FINDING
     assert schema['properties']['action']['enum'] == ['repair', 'clarify', 'advisory']
     assert 'action' in schema['required']
     contract = repair_capability_contract()
-    assert repair_field_dimensions('programGuidance') == {'program_guidance'}
-    assert 'program_guidance' in contract['editableDimensions']
-
-
-def test_program_guidance_is_in_review_facts_and_maps_to_its_typed_repair_path():
-    submitted = {'programGuidance': 'Use the rest day after the hardest session.', 'workouts': []}
-    compact = plan_review._compact_review_draft({'exercises': [], 'workouts': []},
-        {'exerciseDefinitions': []}, submitted)
-
-    assert compact['programGuidance'] == submitted['programGuidance']
-    assert plan_review._draft_patch_path('/draft/programGuidance', {'workouts': []}, submitted) == '/programGuidance'
+    # Plan-wide guidance is code-rendered; no repair dimension owns it (2df740df1).
+    assert repair_field_dimensions('programGuidance') == set()
+    assert 'program_guidance' not in contract['editableDimensions']
 
 
 def test_blocking_finding_cannot_be_advisory_even_after_schema_correction(monkeypatch):
@@ -64,7 +56,7 @@ def test_assessment_cannot_promote_or_mix_advisory_finding(disposition):
         }], 'Repair it.' if disposition == 'repair' else ''))
 
     mixed = [advisory, _finding('repair', message='A real correction.')]
-    with pytest.raises(ValueError, match='Split advisory findings'):
+    with pytest.raises(ValueError, match='cannot be promoted'):
         assessment.validate_assessment(_review(mixed, [{
             'findingIndexes': [0, 1], 'disposition': 'repair',
             'repairDimensions': ['session_labels'], 'reason': 'Group both.'

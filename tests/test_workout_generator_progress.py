@@ -31,7 +31,6 @@ def test_spinner_stops_before_clearing_and_can_restart(monkeypatch, kind):
         lines.append(text)
         wrote.set()
     monkeypatch.setattr(logging_ui, 'write_progress_line', write)
-    monkeypatch.setattr(cli, 'write_progress_line', write)
     indicator = kind('Thinking', 2) if 'Parallel' in kind.__name__ else kind('Thinking')
     for _ in range(2):
         wrote.clear()

@@ -70,6 +70,7 @@ def test_joint_receipt_reuse_uses_numeric_fingerprint_across_requirements_id_ref
         'objectivePolicy': ('approved' if requirements.get('objectiveOrder') is not None
                             else 'preserve_candidate_only'),
         'approvedObjectiveOrder': requirements.get('objectiveOrder'),
+        'objectiveProgress': [], 'objectiveOrderUsed': [],
         'sourceWorkingSetBudget': budget,
         'objectiveInputFingerprint': joint_objective_input_fingerprint(
             sessions, requirements, equipment, source_working_set_budget=budget)}

@@ -3432,13 +3432,21 @@ def solve_prescribed_week(sessions, requirements, equipment, restriction_policy=
                           allow_educated_load_guesses=True, *, training_history=None, messages=None, balance=False,
                           preserve_source_selection=False, redistribution_constraints=None,
                           source_working_set_budget=None, reviewed_baseline_workouts=None, progress=None,
-                          search_deadline=None, semantic_selection=None, deterministic_recovery=False):
+                          search_deadline=None, semantic_selection=None, deterministic_recovery=False,
+                          preserve_candidate=False):
     """Settle selection before execution when the approved policy supports that split."""
     if 'objectiveOrder' in requirements:
         objective_errors = list(Draft7Validator(
             _REQUIREMENTS['properties']['objectiveOrder']).iter_errors(requirements['objectiveOrder']))
         if objective_errors:
-            raise ValueError(f"Invalid objectiveOrder: {objective_errors[0].message}")
+            message = f"Invalid objectiveOrder: {objective_errors[0].message}"
+            if {'duration_balance', 'duration_economy'}.intersection(requirements['objectiveOrder']):
+                # Saved approvals are tied to their exact text, so they cannot be silently rewritten.
+                raise PlanningInputError('requirements_objective_retired', message
+                    + '. This saved plan uses a session-duration goal that no longer exists. Record the requirements '
+                      'again without it and ask the user to approve them.', '/objectiveOrder',
+                    'Call set_workout_requirements without the retired goal.')
+            raise ValueError(message)
     started = time.monotonic()
     if semantic_selection is None and messages:
         from .session_drafting import current_semantic_selection
@@ -3461,6 +3469,8 @@ def solve_prescribed_week(sessions, requirements, equipment, restriction_policy=
         search_deadline=search_deadline, _recipe_preparation={}, semantic_selection=semantic_selection)
     if deterministic_recovery:
         arguments['deterministic_recovery'] = True
+    if preserve_candidate:
+        arguments['preserve_candidate'] = True
     order = requirements.get('objectiveOrder') or []
     # Sequence-dependent setup cannot be frozen behind a cheaper selection-only bound.
     setup_needs_sequence = False
@@ -4144,7 +4154,8 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                           _selection_only=False, _fixed_session_work=None,
                           _selection_prefix_bounds=None, _selection_prefix_stages=None, _prescription_seed=None,
                           _eligible_definition_ids=None, _recipe_preparation=None, _comparison_context=None,
-                          _fixed_weekly_work=None, semantic_selection=None, deterministic_recovery=False):
+                          _fixed_weekly_work=None, semantic_selection=None, deterministic_recovery=False,
+                          preserve_candidate=False):
     """Solve selection, placement, counts, grouping, allowed rests and ordering together.
 
     Options keep supported loads/reps, tempo, calibration and warm-ups intact.
@@ -5262,8 +5273,13 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                 sessions, demand_union_profile, 'demand_colocation_peak')
             if demand_peak is not None:
                 demand_colocation_costs[demand_peak] = 1
+    # Repairing with no goal to rank plans by: keep the submitted set counts rather than return any feasible plan.
+    preserved_doses = reviewed_dose_reference
+    if (preserved_doses is None and preserve_candidate and not requirements.get('objectiveTiers')
+            and not requirements.get('objectiveOrder')):
+        preserved_doses = _reviewed_dose_reference_identity(sessions)
     preferences, preservation_offset = _add_reviewed_dose_preservation_objective(
-        variable, constraint, option_variables, sessions, reviewed_dose_reference)
+        variable, constraint, option_variables, sessions, preserved_doses)
     choices = resolve_exercise_choices(requirements, equipment)
     canonical = lambda definition: (definition.get('libraryDefinitionId') or definition.get('exerciseDefinitionId')
         or definition.get('definition_id') or definition.get('id'))
@@ -5515,6 +5531,8 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
             goals.insert(role_position, ('dose_selection', preferences))
         else:
             goals.append(('neutral_preservation', preferences))
+    elif preferences and reviewed_dose_reference is None and not goals:
+        goals.append(('neutral_preservation', preferences))
     if _selection_only:
         goals = list(itertools.takewhile(lambda goal: not _split_execution_goal(goal[0]),
             (goal for goal in goals if goal[0] != 'neutral_preservation')))

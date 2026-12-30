@@ -15,30 +15,19 @@ def test_alternative_repair_keeps_shared_candidate_contract():
 
     task = {'repairCandidateId': 'ALT_1', 'originalRequirementsId': 'REQ_1',
         'currentDraft': {'workouts': [{'exercises': [{}]}, {'exercises': [{'definition_id': 'LIBRARY_7'}, {}]}]},
-        'findingsAssessment': {'groups': [{'findingIndexes': [0], 'disposition': 'repair'}]}}
+        'findingsAssessment': {'groups': [{'findingIndexes': [0], 'disposition': 'repair',
+            'repairDimensions': ['exercise_selection']}]}}
     shared = coordinated_repair_tool(task)['function']['description']
     alternative = repair_workout_alternative_tool(task)['function']
     assert shared in alternative['description']
     assert 'WORKOUT_1: EXERCISE_1, EXERCISE_2' in alternative['description']
-    assert 'EXERCISE_1=LIBRARY_7' in alternative['description']
-    assert '500 characters of local technique/setup cues' in alternative['description']
-    assert 'exerciseMoves only to move an existing movement to a different workout' in alternative['description']
+    assert 'sessionBlocks' in alternative['parameters']['required']
+    assert 'edits' not in alternative['parameters']['properties']
     assert alternative['parameters']['properties']['repairCandidateId']['enum'] == ['ALT_1']
     assert 'baseDraftId' not in alternative['parameters']['properties']
 
 
-def test_alternative_repair_tool_offers_replacement_only_for_a_saved_proposal():
-    from workout_generator_pkg.user_interaction import repair_workout_alternative_tool
-
-    candidate, _ = _repair_scope_case()
-    assert 'replaceRejectedRepair' not in repair_workout_alternative_tool(candidate)['function']['parameters']['properties']
-    candidate['submissionCorrectionEdits'] = {'exerciseRemovals': ['EXERCISE_0']}
-    tool = repair_workout_alternative_tool(candidate)['function']
-    assert 'replaceRejectedRepair' in tool['parameters']['properties']
-    assert 'amended by default' in tool['description']
-
-
-def test_alternative_note_rejection_explains_local_limit_and_current_repair_tool():
+def test_alternative_note_rejection_reports_limit_and_current_repair_tool():
     from jsonschema import validate, ValidationError
     from workout_generator_pkg.planning_tools import planning_tool_failure
 
@@ -49,11 +38,9 @@ def test_alternative_note_rejection_explains_local_limit_and_current_repair_tool
     error = feedback['errors'][0]
     assert 'repair_workout_alternative' in error['repair']
     assert 'audit_workout_plan' not in error['repair']
-    contract = error['textFieldContract']
-    assert contract['currentCharacters'] == 501 and contract['maximumCharacters'] == 500
-    assert contract['charactersToRemove'] == 1
-    assert 'rendered separately' in contract['purpose']
-    assert 'local technique/setup cues only' in error['repair']
+    assert error['path'] == '/edits/placementNotes'
+    assert error['validator'] == 'maxLength' and error['expected'] == 500
+    assert error['owner'] == 'candidate'
 
 
 def test_repaired_alternative_preview_is_bound_to_latest_success_and_original_requirements():
@@ -123,7 +110,9 @@ def _repair_scope_case(training_days=(0, 5)):
             {'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['ordering']},
         ]},
         'reviewFindings': [{'draftPath': '/workouts/0', 'path': '/workouts/0'}],
+        'independentReview': {'findings': [{'draftPath': '/workouts/0', 'path': '/workouts/0'}]},
     }
+    candidate['currentDraft']['workouts'] = copy.deepcopy(candidate['workouts'])
     arguments = {
         'repairCandidateId': 'REVISION_1', 'originalRequirementsId': 'REQ_ORIGINAL',
         'addressedFindingIndexes': [0],
@@ -132,6 +121,30 @@ def _repair_scope_case(training_days=(0, 5)):
         ]},
     }
     return candidate, arguments
+
+
+def _selected_repair_case(training_days=(0, 5)):
+    """The current model choice: take the code-computed candidate instead of typing edits."""
+    candidate, arguments = _repair_scope_case(training_days)
+    candidate['solverMenu'] = {'feasible': True, 'sessions': []}
+    del arguments['edits']
+    return candidate, {**arguments, 'useSolverMenu': True}
+
+
+_CODE_EDITS = {'workoutUpdates': [{'workoutRef': 'WORKOUT_1', 'setFields': {'trainingDays': [6]}}]}
+_DAY_PATCH = {'op': 'replace', 'path': '/workouts/1/trainingDays', 'value': [6]}
+
+
+def _stub_compiled_selection(monkeypatch, *extra_operations, edits=_CODE_EDITS):
+    """Stand in for the edits Python compiles from the selected candidate."""
+    def compile_selection(arguments, task, submission, *, proposal_context=None):
+        patch = [copy.deepcopy(_DAY_PATCH), *copy.deepcopy(list(extra_operations))]
+        if proposal_context is not None:
+            proposal_context['submittedEdits'] = copy.deepcopy(edits)
+        return {'requirementsId': arguments['requirementsId'], 'baseDraftId': arguments['baseDraftId'],
+            'addressedFindingIndexes': arguments['addressedFindingIndexes'], 'patch': patch}, [['WORKOUT_0', 'WORKOUT_1'] for _ in patch]
+
+    monkeypatch.setattr('workout_generator_pkg.alternative_repair.compile_coordinated_repair', compile_selection)
 
 
 def _stub_repair_preconditions(monkeypatch):
@@ -146,6 +159,9 @@ def _stub_repair_preconditions(monkeypatch):
     monkeypatch.setattr(alternative_repair, 'build_draft_plan', lambda *args: {})
     monkeypatch.setattr(planning_tools, 'require_approved_requirements', lambda messages: None)
     monkeypatch.setattr(planning_decisions, 'resolved_decisions', lambda messages: {})
+    monkeypatch.setattr('workout_generator_pkg.allocation.qualify_workout_recipes',
+        lambda client, workouts, *args, **kwargs: (copy.deepcopy(workouts), {}))
+    monkeypatch.setattr('workout_generator_pkg.review_assessment.validate_assessment', lambda review, *args: review['assessment'])
 
 
 def test_alternative_repair_passes_compiled_refs_for_cross_workout_schedule_change(monkeypatch):
@@ -154,27 +170,26 @@ def test_alternative_repair_passes_compiled_refs_for_cross_workout_schedule_chan
     from jsonschema import validate
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
+    candidate, _ = _repair_scope_case()
+    candidate['findingsAssessment']['groups'][0]['repairDimensions'] = ['exercise_selection']
     candidate['workouts'][0]['exercises'].append({'definition_id': 'LIBRARY_2', 'numWorkSets': 1})
     candidate['workouts'][1]['exercises'][0]['definition_id'] = 'LIBRARY_3'
     candidate['workouts'][1]['exercises'].append({'definition_id': 'LIBRARY_4', 'numWorkSets': 1})
+    candidate['currentDraft']['workouts'] = copy.deepcopy(candidate['workouts'])
     arguments = {'repairCandidateId': candidate['repairCandidateId'],
         'originalRequirementsId': candidate['originalRequirementsId'], 'addressedFindingIndexes': [0],
-        'sessionBlocks': [
-            {'sessionReference': 'WORKOUT_0', 'blocks': [
-                {'exercises': ['EXERCISE_0']}, {'exercises': ['EXERCISE_2']}]},
-            {'sessionReference': 'WORKOUT_1', 'blocks': [
-                {'exercises': ['EXERCISE_1']}, {'exercises': ['EXERCISE_3']}]}]}
-    tool = repair_workout_alternative_tool({**candidate,
-        'currentDraft': {'workouts': copy.deepcopy(candidate['workouts'])}})['function']
+        'sessionBlocks': [{'sessionReference': f'WORKOUT_{day}',
+            'blocks': [{'exercises': [f'EXERCISE_{index}']} for index in refs]}
+            for day, refs in enumerate(((0, 2), (1, 3)))]}
+    tool = repair_workout_alternative_tool(candidate)['function']
     assert 'sessionBlocks' in tool['parameters']['required']
     assert 'edits' not in tool['parameters']['properties']
-    assert 'typed edits transaction' not in tool['description']
     validate(arguments, tool['parameters'])
 
+    expected = [['LIBRARY_1', 'LIBRARY_3'], ['LIBRARY_2', 'LIBRARY_4']]
+
     def solve(sessions, requirements, equipment, restriction_policy, **kwargs):
-        assert [[item['definition_id'] for item in day['exercises']] for day in sessions] == [
-            ['LIBRARY_1', 'LIBRARY_3'], ['LIBRARY_2', 'LIBRARY_4']]
+        assert [sorted(item['definition_id'] for item in day['exercises']) for day in sessions] == expected
         assert requirements == candidate['requirements']
         assert kwargs['preserve_source_selection'] is True
         return {'feasible': True, 'status': 'optimal', 'sessions': copy.deepcopy(sessions),
@@ -186,8 +201,7 @@ def test_alternative_repair_passes_compiled_refs_for_cross_workout_schedule_chan
         pass
 
     def audit_candidate(candidate, workouts, *args):
-        assert [[item['definition_id'] for item in day['exercises']] for day in workouts] == [
-            ['LIBRARY_1', 'LIBRARY_3'], ['LIBRARY_2', 'LIBRARY_4']]
+        assert [sorted(item['definition_id'] for item in day['exercises']) for day in workouts] == expected
         raise ReachedAudit
 
     monkeypatch.setattr(alternative_repair, '_audit_candidate', audit_candidate)
@@ -199,7 +213,7 @@ def test_alternative_repair_preserves_prior_proposal_across_invalid_and_partial_
     import workout_generator_pkg.alternative_repair as alternative_repair
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
+    candidate, arguments = _selected_repair_case()
     previous = {'workoutUpdates': [
         {'workoutRef': 'WORKOUT_0', 'setFields': {'description': 'Keep original focus'}},
         {'workoutRef': 'WORKOUT_1', 'setFields': {'trainingDays': [6]}},
@@ -207,9 +221,10 @@ def test_alternative_repair_preserves_prior_proposal_across_invalid_and_partial_
     candidate['submissionCorrectionEdits'] = previous
     malformed_attempt = {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0',
         'setFields': {'unsupportedTypedField': 'malformed'}}]}
-    arguments['edits'] = copy.deepcopy(malformed_attempt)
+    typed = {**arguments, 'edits': copy.deepcopy(malformed_attempt)}
+    typed.pop('useSolverMenu')
 
-    invalid_result = alternative_repair.execute_repair(arguments, candidate, [], {}, None, True, None)
+    invalid_result = alternative_repair.execute_repair(typed, candidate, [], {}, None, True, None)
     assert invalid_result['failureStage'] == 'repair_admission'
     assert invalid_result['submittedEdits'] == previous
     assert invalid_result['rejectedAttemptEdits'] == malformed_attempt
@@ -217,28 +232,23 @@ def test_alternative_repair_preserves_prior_proposal_across_invalid_and_partial_
 
     resumed_candidate = copy.deepcopy(candidate)
     resumed_candidate['submissionCorrectionEdits'] = invalid_result['submittedEdits']
-    corrected = {'repairCandidateId': candidate['repairCandidateId'],
-        'originalRequirementsId': candidate['originalRequirementsId'], 'addressedFindingIndexes': [0],
-        'edits': {'workoutUpdates': [{'workoutRef': 'WORKOUT_1',
-            'setFields': {'trainingDays': [6]}}]}}
+    corrected = arguments
+    _stub_compiled_selection(monkeypatch)
     monkeypatch.setattr('workout_generator_pkg.joint_planning.solve_prescribed_week',
         lambda *args, **kwargs: {'feasible': False, 'status': 'unproven'})
 
     from types import SimpleNamespace
     from workout_generator_pkg import interactive_shell as shell
     from workout_generator_pkg.planner_context import _sanitize_stale_history_receipts
-    from workout_generator_pkg.user_interaction import repair_workout_alternative_tool
     from test_workout_generator_planner_context import _history_bound_run, _state
 
     resumed_candidate['trainingHistoryFingerprint'] = 'history'
-    assert 'replaceRejectedRepair' in repair_workout_alternative_tool(resumed_candidate)['function']['parameters']['properties']
     _, _, _, messages = _history_bound_run('history')
     handled = shell.handle_function_call(None, messages, 'repair_workout_alternative', corrected, {},
         deps=SimpleNamespace(execute_workout_generation=None), alternative_repair_task=resumed_candidate)
     corrected_result = json.loads(handled['result'])
     assert corrected_result['attemptStatus'] == 'joint_repair_unresolved'
-    assert corrected_result['submittedEdits']['workoutUpdates'] == previous['workoutUpdates']
-    assert corrected_result['rejectedAttemptEdits'] == corrected['edits']
+    assert corrected_result['submittedEdits'] == _CODE_EDITS  # The selection replaces rejected edits (2df740df1).
     assert corrected_result['trainingHistoryFingerprint'] == 'history'
     assert corrected_result['findingsAssessment'] == candidate['findingsAssessment']
     assert corrected_result['candidateSnapshot']['workouts'] == candidate['workouts']
@@ -257,11 +267,11 @@ def test_alternative_repair_preserves_prior_proposal_across_invalid_and_partial_
     assert state['otherToolResults']['repair_workout_alternative']['attemptStatus'] == 'joint_repair_unresolved'
 
 
-def test_explicit_alternative_replacement_still_requires_the_complete_assessment(monkeypatch):
+def test_alternative_correction_still_requires_the_complete_assessment(monkeypatch):
     import workout_generator_pkg.alternative_repair as alternative_repair
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, _ = _repair_scope_case()
+    candidate, _ = _selected_repair_case()
     candidate['findingsAssessment'] = {'groups': [
         {'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['ordering']},
         {'findingIndexes': [1], 'disposition': 'repair', 'repairDimensions': ['prescription']},
@@ -271,19 +281,15 @@ def test_explicit_alternative_replacement_still_requires_the_complete_assessment
         {'draftPath': '/workouts/0/exercises/0/numWorkSets', 'path': '/workouts/0/exercises/0/numWorkSets'},
     ]
     candidate['submissionCorrectionEdits'] = {'exerciseRemovals': ['EXERCISE_0']}
-    replacement = {'repairCandidateId': candidate['repairCandidateId'],
-        'originalRequirementsId': candidate['originalRequirementsId'],
-        'addressedFindingIndexes': [0, 1], 'replaceRejectedRepair': True,
-        'edits': {'workoutUpdates': [{'workoutRef': 'WORKOUT_1',
-            'setFields': {'trainingDays': [6]}}]}}
+    _, partial = _selected_repair_case()  # addresses only finding 0 of 2
     monkeypatch.setattr('workout_generator_pkg.joint_planning.solve_prescribed_week',
         lambda *args, **kwargs: pytest.fail('An incomplete assessed replacement must be rejected before solving.'))
 
-    result = alternative_repair.execute_repair(replacement, candidate, [], {}, None, True, None)
+    result = alternative_repair.execute_repair(partial, candidate, [], {}, None, True, None)
     assert result['attemptStatus'] == 'repair_failed'
     assert result['failureStage'] == 'repair_admission'
-    assert result['replacedSubmittedEdits'] == candidate['submissionCorrectionEdits']
-    assert result['submittedEdits'] == replacement['edits']
+    assert result['errors'][0]['path'] == '/addressedFindingIndexes'
+    assert result['submittedEdits'] == candidate['submissionCorrectionEdits']
     assert result['findingsAssessment'] == candidate['findingsAssessment']
 
 
@@ -292,7 +298,8 @@ def test_final_scope_rejection_preserves_solver_receipt_and_candidate(monkeypatc
     from workout_generator_pkg.planning_tools import PlanningInputError
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
+    candidate, arguments = _selected_repair_case()
+    _stub_compiled_selection(monkeypatch)
     validations = []
 
     def validate_scope(*args):
@@ -321,7 +328,8 @@ def test_missing_solver_lineage_preserves_solved_candidate_without_model_retry(m
     import workout_generator_pkg.alternative_repair as alternative_repair
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
+    candidate, arguments = _selected_repair_case()
+    _stub_compiled_selection(monkeypatch)
     solved = copy.deepcopy(candidate['workouts'])
     solved[1]['trainingDays'] = [6]
     monkeypatch.setattr('workout_generator_pkg.joint_planning.solve_prescribed_week',
@@ -347,7 +355,8 @@ def test_alternative_repair_preflights_invalid_guidance_before_joint_solver(monk
     from workout_generator_pkg.planning_tools import PlanningInputError
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
+    candidate, arguments = _selected_repair_case()
+    _stub_compiled_selection(monkeypatch)
     monkeypatch.setattr(alternative_repair, '_validate_draft_schema', lambda *args: (_ for _ in ()).throw(
         PlanningInputError('progression_in_local_notes', 'Local notes duplicate typed progression.',
             '/workouts/0/exercises/0/placementNotes', 'Keep notes local.')))
@@ -371,7 +380,8 @@ def test_alternative_repair_preserves_joint_solver_status_without_global_conflic
     import workout_generator_pkg.alternative_repair as alternative_repair
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
+    candidate, arguments = _selected_repair_case()
+    _stub_compiled_selection(monkeypatch)
     status = solver_receipt['status']
     solver_receipt.setdefault('instruction', 'No combination in the supplied prescription menu satisfies the joint model.')
     monkeypatch.setattr('workout_generator_pkg.joint_planning.solve_prescribed_week',
@@ -397,18 +407,10 @@ def test_infeasible_alternative_repair_keeps_candidate_snapshot_separate_from_pr
     import workout_generator_pkg.alternative_repair as alternative_repair
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
-    candidate['findingsAssessment']['groups'].append({
-        'findingIndexes': [1], 'disposition': 'repair', 'repairDimensions': ['program_guidance'],
-    })
-    candidate['reviewFindings'].append({
-        'draftPath': '/workouts/0',
-        'evidencePaths': ['/draft/workouts/0', '/draft/workouts/1', '/draft'],
-        'message': 'The plan has no plan-wide recovery guidance.',
-    })
-    arguments['addressedFindingIndexes'] = [0, 1]
+    candidate, arguments = _selected_repair_case()
     guidance = 'Keep the approved plan and trim the lowest-priority work if recovery falters.'
-    arguments['edits']['programGuidance'] = guidance
+    _stub_compiled_selection(monkeypatch, {'op': 'add', 'path': '/programGuidance', 'value': guidance},
+        edits={**_CODE_EDITS, 'programGuidance': guidance})
     original_candidate = copy.deepcopy(candidate)
     monkeypatch.setattr('workout_generator_pkg.joint_planning.solve_prescribed_week',
         lambda *args, **kwargs: {'feasible': False, 'status': 'infeasible'})
@@ -418,7 +420,8 @@ def test_infeasible_alternative_repair_keeps_candidate_snapshot_separate_from_pr
     result = alternative_repair.execute_repair(arguments, candidate, [], {}, None, True, None)
 
     assert result['attemptStatus'] == 'repair_menu_infeasible'
-    assert result['candidateSnapshot'] == original_candidate
+    assert result['candidateSnapshot']['workouts'] == original_candidate['workouts']
+    assert result['candidateSnapshot']['changes'] == original_candidate['changes']
     assert result['candidateSnapshot'].get('programGuidance') is None
     assert result['submittedEdits']['programGuidance'] == guidance
     assert result['workouts'][1]['trainingDays'] == [6]
@@ -429,17 +432,10 @@ def test_final_repair_scope_keeps_global_guidance_change_after_joint_solve(monke
     import workout_generator_pkg.alternative_repair as alternative_repair
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
-    candidate['findingsAssessment']['groups'].append({
-        'findingIndexes': [1], 'disposition': 'repair', 'repairDimensions': ['program_guidance'],
-    })
-    candidate['reviewFindings'].append({
-        'draftPath': '/workouts/0',
-        'evidencePaths': ['/draft/workouts/0', '/draft/workouts/1', '/draft'],
-    })
-    arguments['addressedFindingIndexes'] = [0, 1]
+    candidate, arguments = _selected_repair_case()
     guidance = 'Keep the approved plan and trim the lowest-priority work if recovery falters.'
-    arguments['edits']['programGuidance'] = guidance
+    _stub_compiled_selection(monkeypatch, {'op': 'add', 'path': '/programGuidance', 'value': guidance},
+        edits={**_CODE_EDITS, 'programGuidance': guidance})
     monkeypatch.setattr('workout_generator_pkg.joint_planning.solve_prescribed_week',
         lambda sessions, *args, **kwargs: {'feasible': True, 'status': 'optimal',
             'sessions': copy.deepcopy(sessions), 'occurrenceLineage': [[[0, 0]], [[1, 0]]]})
@@ -461,7 +457,8 @@ def test_alternative_repair_rechecks_assessed_coverage_after_joint_solver(monkey
     import workout_generator_pkg.alternative_repair as alternative_repair
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
+    candidate, arguments = _selected_repair_case()
+    _stub_compiled_selection(monkeypatch)
     monkeypatch.setattr('workout_generator_pkg.joint_planning.solve_prescribed_week',
         lambda *args, **kwargs: {'feasible': True, 'status': 'optimal',
             'sessions': copy.deepcopy(candidate['workouts']), 'occurrenceLineage': [[[0, 0]], [[1, 0]]]})
@@ -480,7 +477,8 @@ def test_alternative_repair_still_rejects_unchanged_schedule_edit(monkeypatch):
     import workout_generator_pkg.alternative_repair as alternative_repair
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case(training_days=(0, 6))
+    candidate, arguments = _selected_repair_case(training_days=(0, 6))
+    _stub_compiled_selection(monkeypatch)
 
     def unexpected_audit(*args):
         pytest.fail('An unchanged workout day must be rejected before numerical audit.')
@@ -496,7 +494,7 @@ def test_alternative_repair_stops_when_assessment_has_no_supported_repair_capabi
     import workout_generator_pkg.alternative_repair as alternative_repair
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
+    candidate, arguments = _selected_repair_case()
     candidate['findingsAssessment']['groups'][0]['disposition'] = 'unresolved_capability'
     monkeypatch.setattr('workout_generator_pkg.repair_capabilities.has_unresolved_capabilities', lambda value: True)
     monkeypatch.setattr(alternative_repair, 'compile_coordinated_repair',
@@ -517,14 +515,12 @@ def _stub_repair_materialization(monkeypatch, audit):
     import workout_generator_pkg.review_assessment as review_assessment
 
     _stub_repair_preconditions(monkeypatch)
-    candidate, arguments = _repair_scope_case()
+    candidate, arguments = _selected_repair_case()
     candidate.update(sourceDraftId='ACTIVE_DRAFT', sourceMenuFingerprint='source-menu',
         candidateMenuFingerprint='candidate-menu', originalRequirementsHash='requirements-hash',
         diagnosisCandidateId='DIAGNOSIS_1', requirements={'auditTargets': {}},
         candidateName='Alternative', review={'version': 1, 'findings': []}, reviewVersion=1)
-    patch = [{'op': 'replace', 'path': '/workouts/1/trainingDays', 'value': [6]}]
-    monkeypatch.setattr(alternative_repair, 'compile_coordinated_repair',
-        lambda *args, **kwargs: ({'patch': patch}, [{'operationIndex': 0}]))
+    _stub_compiled_selection(monkeypatch)
     monkeypatch.setattr(alternative_repair, 'validate_repair_scope', lambda *args: None)
     monkeypatch.setattr(allocation, 'qualify_workout_recipes',
         lambda client, workouts, *args, **kwargs: (copy.deepcopy(workouts), {'contracts': []}))
@@ -570,7 +566,7 @@ def test_alternative_repair_numeric_rejection_has_resumable_failure_contract(mon
     assert result['errors'] == errors
     assert result['candidateSnapshot']['workouts'] == candidate['workouts']
     assert result['workouts'][1]['trainingDays'] == [6]
-    assert result['submittedEdits'] == arguments['edits']
+    assert result['submittedEdits'] == _CODE_EDITS
     assert 'proposal' not in result
 
 
@@ -609,6 +605,10 @@ def test_exercise_selection_repair_preserves_selected_placement_and_programming_
 
     candidate, arguments = _stub_repair_materialization(monkeypatch, {'errors': []})
     candidate['findingsAssessment']['groups'][0]['repairDimensions'] = ['exercise_selection']
+    arguments.pop('useSolverMenu')
+    arguments['sessionBlocks'] = [
+        {'sessionReference': f'WORKOUT_{index}', 'blocks': [{'exercises': [f'EXERCISE_{index}']}]}
+        for index in range(2)]
     patch = [{'op': 'replace', 'path': '/workouts/1/exercises/0/definition_id', 'value': 'LIBRARY_2'}]
     monkeypatch.setattr(alternative_repair, 'compile_coordinated_repair',
         lambda *args, **kwargs: ({'patch': patch}, [{'operationIndex': 0}]))
@@ -729,11 +729,11 @@ def test_unrelated_alternative_repair_carries_reviewed_redistribution_into_solve
         'workoutRefs': ['WORKOUT_0', 'WORKOUT_1']}]}, {'workouts': candidate['workouts']})
     candidate['repairContract'] = build_repair_contract([], {'workouts': candidate['workouts']},
         candidate['requirements'], manifest, requirements_id=candidate['requirementsId'])
-    arguments['edits'] = {'programGuidance': 'Keep two repetitions in reserve.'}
+    guidance = 'Keep two repetitions in reserve.'
     import workout_generator_pkg.alternative_repair as alternative_repair
     monkeypatch.setattr(alternative_repair, 'compile_coordinated_repair',
         lambda *args, **kwargs: ({'patch': [{'op': 'add', 'path': '/programGuidance',
-            'value': arguments['edits']['programGuidance']}]}, [{'operationIndex': 0}]))
+            'value': guidance}]}, [{'operationIndex': 0}]))
     captured = {}
 
     def solve(sessions, *args, **kwargs):
@@ -752,47 +752,6 @@ def test_unrelated_alternative_repair_carries_reviewed_redistribution_into_solve
     assert result['jointSolve']['redistributionOptimization']['optimal'] is True
     assert result['candidateSnapshot']['repairContract']['redistributions'][0]['weeklyWorkSets'] == 10
     assert result['candidateSnapshot']['jointSolve']['redistributionOptimization']['optimal'] is True
-
-
-def test_program_guidance_owner_can_address_workout_evidence_without_occurrence_refs():
-    from workout_generator_pkg.planning_tools import (
-        PlanningInputError, compile_coordinated_repair, validate_repair_scope,
-    )
-    from test_workout_generator_planning_tools import planning_case
-
-    current = copy.deepcopy(planning_case()[3])
-    current['workouts'] = [copy.deepcopy(current['workouts'][0]) for _ in range(3)]
-    finding = {
-        'draftPath': '/workouts/0',
-        'evidencePaths': ['/draft/workouts/0', '/draft/workouts/1', '/draft/workouts/2', '/draft'],
-        'message': 'The plan has no plan-wide recovery guidance.',
-    }
-    findings = [{} for _ in range(32)] + [finding]
-    task = {
-        'requirementsId': current['requirementsId'],
-        'baseDraftId': 'REVISION_320',
-        'findingsAssessment': {'groups': [{'findingIndexes': [32], 'disposition': 'repair',
-            'repairDimensions': ['program_guidance']}]},
-        'reviewFindings': findings,
-    }
-    arguments = {
-        'requirementsId': current['requirementsId'],
-        'baseDraftId': 'REVISION_320',
-        'addressedFindingIndexes': [32],
-        'edits': {'programGuidance': 'Keep the approved plan and reduce the lowest-priority work if recovery falters.'},
-    }
-
-    compiled, operation_refs = compile_coordinated_repair(arguments, task, current)
-    validate_repair_scope(compiled, {**task, '_compiledRepairOperationRefs': operation_refs}, current)
-    assert compiled['patch'][0]['path'] == '/programGuidance'
-    assert operation_refs == [[]]
-
-    wrong_owner_task = copy.deepcopy(task)
-    wrong_owner_task['findingsAssessment']['groups'][0]['repairDimensions'] = ['session_labels']
-    wrong_owner_compiled, wrong_owner_refs = compile_coordinated_repair(arguments, wrong_owner_task, current)
-    with pytest.raises(PlanningInputError, match='matching structured field'):
-        validate_repair_scope(wrong_owner_compiled,
-            {**wrong_owner_task, '_compiledRepairOperationRefs': wrong_owner_refs}, current)
 
 
 def test_hypothetical_review_context_includes_current_program_guidance():

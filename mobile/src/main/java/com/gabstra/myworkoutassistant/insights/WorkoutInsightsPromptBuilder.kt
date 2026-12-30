@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.insights
 
+import com.gabstra.myworkoutassistant.shared.SetHistory
+import com.gabstra.myworkoutassistant.shared.motion.RepTimingKey
+import com.gabstra.myworkoutassistant.shared.motion.RepTiming
 import com.gabstra.myworkoutassistant.WorkoutTypes
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgressionDao
 import com.gabstra.myworkoutassistant.shared.RestHistoryDao
@@ -112,9 +115,11 @@ suspend fun buildExerciseInsightsPrompt(
     exerciseSessionProgressionDao: ExerciseSessionProgressionDao,
     workouts: List<Workout>,
     workoutStore: WorkoutStore,
+    repTimings: Map<RepTimingKey, RepTiming> = emptyMap(),
 ): WorkoutInsightsPromptResult {
     val history = buildWorkoutHistoryCatalog(
-        workoutHistoryDao, setHistoryDao, restHistoryDao, exerciseSessionProgressionDao, workoutStore
+        workoutHistoryDao, setHistoryDao, restHistoryDao, exerciseSessionProgressionDao, workoutStore,
+        repTimings = repTimings,
     )
     // The same movement counts wherever it was performed, not only under this plan slot.
     val subjectHistory = history.sessionsFor { done ->
@@ -145,6 +150,14 @@ suspend fun buildExerciseInsightsPrompt(
     val facts = buildList {
         add("FACT Today's date: ${history.today}")
         athleteProfileFact(workoutStore, history.today)?.let { add(it) }
+        val using = workouts.filter { workout ->
+            workout.isActive && workout.workoutComponents.any { component ->
+                component.id == exercise.id ||
+                    component is Superset && component.exercises.any { it.id == exercise.id }
+            }
+        }
+        using.forEach { workout -> workout.intent?.let { add("FACT Goal of ${workout.name}: $it") } }
+        planGoalLines(workoutStore, using.map { it.workoutPlanId }, history.today).forEach { add("FACT $it") }
         subjectHistory.firstOrNull()?.let { (session, done) ->
             add("FACT Latest session (${session.date}): ${done.joinToString("; ") { e -> e.workSets.joinToString(", ") { it.line } }}")
         }
@@ -202,6 +215,7 @@ suspend fun buildWorkoutSessionInsightsPrompt(
     restHistoryDao: RestHistoryDao,
     exerciseSessionProgressionDao: ExerciseSessionProgressionDao,
     workoutStore: WorkoutStore,
+    repTimings: Map<RepTimingKey, RepTiming> = emptyMap(),
 ): WorkoutInsightsPromptResult {
     return when (
         val markdownResult = buildWorkoutSessionMarkdown(
@@ -283,7 +297,8 @@ suspend fun buildWorkoutSessionInsightsPrompt(
                         .thenByDescending { it.id.toString() }
                 )
             val history = buildWorkoutHistoryCatalog(
-                workoutHistoryDao, setHistoryDao, restHistoryDao, exerciseSessionProgressionDao, workoutStore
+                workoutHistoryDao, setHistoryDao, restHistoryDao, exerciseSessionProgressionDao, workoutStore,
+        repTimings = repTimings,
             )
             val sameWorkoutIds = historySessions.mapTo(hashSetOf()) { it.id }
             val sessionFacts = WorkoutSessionFactsBuilder.build(
@@ -299,8 +314,12 @@ suspend fun buildWorkoutSessionInsightsPrompt(
             val recordedSignals = (listOfNotNull(
                 "FACT Today's date: ${history.today}",
                 athleteProfileFact(workoutStore, history.today),
+                workout?.intent?.let { "FACT Goal of this session: $it" },
             ) +
-                sessionSignalLines(workoutHistory).map { "FACT $it" }).joinToString("\n")
+                planGoalLines(workoutStore, listOf(workout?.workoutPlanId), history.today).map { "FACT $it" } +
+                sessionSignalLines(workoutHistory).map { "FACT $it" } +
+                repTimingFacts(setHistoryDao.getSetHistoriesByWorkoutHistoryId(workoutHistory.id), repTimings))
+                .joinToString("\n")
             val sessionFactsBlock = (listOf(sessionFacts.asPromptBlock()) +
                 durationDecisions.map { it.asFactBlock() } + recordedSignals).joinToString("\n\n")
             val durationNextSessionTargetBullet = durationDecisions.firstOrNull()
@@ -968,3 +987,10 @@ private fun classifyWorkoutPromptCategory(
         else -> WorkoutPromptCategory.GENERAL
     }
 }
+
+private fun repTimingFacts(sets: List<SetHistory>, timings: Map<RepTimingKey, RepTiming>): List<String> =
+    sets.sortedBy { it.executionSequence ?: it.order }.mapNotNull { set ->
+        repTimingText(set, timings)?.let {
+            "FACT ${set.exerciseNameSnapshot ?: "Exercise"} set ${set.order.toInt() + 1}: $it"
+        }
+    }

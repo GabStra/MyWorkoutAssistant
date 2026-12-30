@@ -4,7 +4,7 @@ from test_workout_generator_joint_prescriptions import two_recipe_order_case
 
 def test_joint_progress_preserves_stage_evidence_without_claiming_export_readiness(monkeypatch):
     equipment, requirements, sessions = two_recipe_order_case()
-    requirements['objectiveOrder'] = ['workload_economy', 'duration_balance', 'duration_economy']
+    requirements['objectiveOrder'] = ['workload_economy', 'exercise_count', 'heavy_workload_economy']
     events = []
     original = joint_planning._cp_solve
     calls = []
@@ -29,7 +29,7 @@ def test_joint_progress_preserves_stage_evidence_without_claiming_export_readine
         and event['problemFingerprint'] == result['problemFingerprint']
         and 'sessions' not in event for event in events)
     assert result['objectiveProgress'][0]['status'] == 'feasible'
-    assert result['objectiveProgress'][-1]['goal'] == 'duration_economy'
+    assert result['objectiveProgress'][-1]['goal'] == 'heavy_workload_economy'
     later_proofs = [stage for stage in result['objectiveProgress'][1:]
         if stage.get('conditionalOptimal')]
     assert later_proofs and all(stage['status'] == 'feasible'
@@ -38,7 +38,7 @@ def test_joint_progress_preserves_stage_evidence_without_claiming_export_readine
 
 def test_shared_deadline_reserves_later_objectives_after_finding_an_incumbent(monkeypatch):
     equipment, requirements, sessions = two_recipe_order_case()
-    requirements['objectiveOrder'] = ['workload_economy', 'duration_economy', 'execution_order']
+    requirements['objectiveOrder'] = ['workload_economy', 'heavy_workload_economy', 'execution_order']
     requirements['orderingPreferences'] = {'phaseOrder': [], 'protectionOrder': ['main_direct']}
     requirements['objectiveTiers'] = [[{'metric': 'coverage:first', 'target': -20, 'scale': 10}]]
     clock = [0]
@@ -57,7 +57,7 @@ def test_shared_deadline_reserves_later_objectives_after_finding_an_incumbent(mo
         preserve_source_selection=True, search_deadline=25)
     goals = [stage['goal'] for stage in result['objectiveProgress']]
     assert goals == ['goal_tier_0_worst', 'goal_tier_0_total',
-        'workload_economy', 'duration_economy', 'ordering_main_direct']
+        'workload_economy', 'heavy_workload_economy', 'ordering_main_direct']
     assert len(budgets) > 2 and sum(budgets) <= 25
     assert budgets[1] < 25 - budgets[0]
     assert result['feasible'] and result['status'] == 'feasible' and not result['audit']['errors']

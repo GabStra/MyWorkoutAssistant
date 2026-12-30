@@ -110,7 +110,7 @@ def test_prepared_menu_solver_enforces_per_definition_weekly_set_cap():
     requirements = {'auditTargets': {'weeklyEffectiveSets': {'chest': {'minimum': 3, 'maximum': 3}},
         'perSessionEffectiveSets': {}}, 'executionRules': [{'kind': 'exerciseExposure',
             'maximumWeeklySets': 2}]}
-    equipment = {'exerciseDefinitions': [{'id': 'definition-a'}, {'id': 'definition-b'}]}
+    equipment = {'exerciseDefinitions': [{'id': 'definition-a', 'name': 'Definition A'}, {'id': 'definition-b', 'name': 'Definition B'}]}
 
     result = allocate_prepared_sets(sessions, candidates, requirements, equipment=equipment,
         select_movements=True)
@@ -145,7 +145,8 @@ def test_joint_selection_spreads_one_definition_across_distinct_session_cap():
     assert result['feasible'], result
     by_day = [{item['definition_id']: item['numWorkSets'] for item in day['exercises']}
         for day in result['sessions']]
-    assert [set(day) for day in by_day] == [{'LIBRARY_0'}, {'LIBRARY_1'}]
+    # The two days are identical, so either may take either exercise.
+    assert sorted(sorted(day) for day in by_day) == [['LIBRARY_0'], ['LIBRARY_1']]
     exposure = result['audit']['weeklyExerciseExposure']
     assert {item['weeklySessions'] for item in exposure.values()} == {1}
     assert sum(item['weeklyWorkingSets'] for item in exposure.values()) == 10

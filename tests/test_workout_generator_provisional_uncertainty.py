@@ -13,6 +13,8 @@ MIXED_RUN_DIR = Path('build/workout_joint_priority_solver_20261023/soft_tradeoff
 
 
 def _saved_case():
+    if not (RUN_DIR / 'validation_summary.json').is_file():
+        pytest.skip('Saved run under build/ is not available locally.')
     summary = json.loads((RUN_DIR / 'validation_summary.json').read_text(encoding='utf-8'))
     log_path = RUN_DIR / 'logs/conversation_2ce00164.log'
     request_line = next(line for line in log_path.read_text(encoding='utf-8').splitlines()
@@ -47,6 +49,8 @@ def _saved_case():
 
 
 def _current_context():
+    if not (MIXED_RUN_DIR / 'logs').is_dir():
+        pytest.skip('Saved run under build/ is not available locally.')
     log_path = next((MIXED_RUN_DIR / 'logs').glob('conversation_*.log'))
     request_line = next(line for line in log_path.read_text(encoding='utf-8').splitlines()
         if '[request] independent_plan_review: ' in line)

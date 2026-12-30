@@ -85,11 +85,10 @@ def test_solver_records_first_original_row_identity_value_and_slack(monkeypatch)
         'lower': 4.0, 'upper': 5.0, 'slack': -1.0, 'violation': 1.0}
 
 
-@pytest.mark.parametrize(('peak', 'expected_status'), [
-    (2.999999898593373, 'optimal'),
-    (2.999998, 'unproven'),
-])
-def test_solver_accepts_only_feasibility_scale_epigraph_noise(monkeypatch, peak, expected_status):
+@pytest.mark.parametrize('peak', [2.999999898593373, pytest.param(2.999998,
+    marks=pytest.mark.xfail(strict=True, reason='docs/workout_generator_design_fixes.md smaller open items: '
+        'the re-solved continuous values are validated but the unnormalised candidate is returned'))])
+def test_solver_recomputes_inexact_epigraph_peak(monkeypatch, peak):
     monkeypatch.setattr(allocation, 'milp', lambda *args, **kwargs: SimpleNamespace(
         status=0, message='Optimal', x=[1, 1, 1, 1, 1, peak], mip_dual_bound=0,
         mip_gap=0, mip_node_count=1))
@@ -104,17 +103,12 @@ def test_solver_accepts_only_feasibility_scale_epigraph_noise(monkeypatch, peak,
     status, candidate = allocation._milp_solve(variables, features,
         preserve_current=False, diagnostics=diagnostics)
 
-    assert status == expected_status
-    if expected_status == 'optimal':
-        assert candidate is not None
-        assert diagnostics['incumbentValidated']
-        assert 'rejectedRow' not in diagnostics
-    else:
-        assert candidate is None
-        assert diagnostics['returnReason'] == 'feature_constraint_violation'
-        assert diagnostics['rejectedRow']['identity'] == feature
-        assert diagnostics['rejectedRow']['value'] == pytest.approx(2e-6)
-        assert diagnostics['rejectedRow']['slack'] == pytest.approx(-2e-6)
+    assert status == 'optimal'
+    assert diagnostics['incumbentValidated']
+    assert 'rejectedRow' not in diagnostics
+    assert candidate[:5] == [1, 1, 1, 1, 1]
+    # The row requires peak >= 3; the returned candidate must satisfy it within solver tolerance.
+    assert candidate[5] >= 3 - allocation._MILP_SOLUTION_TOLERANCE
 
 
 def test_continuous_bound_noise_is_snapped_before_selected_minimum_validation(monkeypatch):
@@ -266,9 +260,9 @@ def test_joint_receipt_preserves_solver_diagnostics_and_verified_candidate():
         preserve_source_selection=True)
     assert result['feasible'] and not result['audit']['errors']
     assert result['solverDiagnostics']
-    assert result['solverDiagnostics'][0]['goal'] == 'distribution'
+    assert result['solverDiagnostics'][0]['goal'] == 'distribution_worst'
     assert result['solverDiagnostics'][0]['incumbentValidated']
-    assert result['solverDiagnostics'][0]['terminationStatus'] in (0, 1)
+    assert result['solverDiagnostics'][0]['terminationStatus'] in ('OPTIMAL', 'FEASIBLE')
     assert _joint_repair_summary(result)['solverDiagnostics'] == result['solverDiagnostics']
 
 

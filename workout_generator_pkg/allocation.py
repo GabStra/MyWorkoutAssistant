@@ -1248,7 +1248,7 @@ def allocate_prepared_sets(sessions, candidates, requirements, existing=None, eq
                 'instruction': 'The shared source working-set budget is malformed.'}
     base_volume, base_report = {}, None
     if existing:
-        _, base_report = _audit_raw(existing, equipment, requirements, restriction_policy, True,
+        _, base_report = _audit_raw(copy.deepcopy(existing), equipment, requirements, restriction_policy, True,
                                     execution_definitions=execution_definitions)
         base_volume = base_report['weeklyVolume']
     variables, layout_errors, bounds_errors = [], [], []
@@ -2571,7 +2571,8 @@ def auto_allocate_workout(result, equipment, messages, allow_educated_load_guess
         preserve_source_selection=False,
         redistribution_constraints=redistribution_constraints,
         source_working_set_budget=effective_source_working_set_budget,
-        reviewed_baseline_workouts=reviewed_baseline_workouts)
+        reviewed_baseline_workouts=reviewed_baseline_workouts,
+        preserve_candidate=True)
     patch = prescription_patch(draft['workouts'], joint['sessions'], joint.get('occurrenceLineage')) if joint['feasible'] else []
     receipt = {'inputDraftId': result['draftId'], 'objective': 'joint_prescriptions', 'application': application,
                'problemFingerprint': current_problem_fingerprint,

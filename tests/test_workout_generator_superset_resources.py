@@ -226,7 +226,7 @@ def test_unweighted_bodyweight_member_without_primary_equipment_remains_pairable
     assert report['supersetEquipmentResources'][0]['relation'] == 'no_primary_equipment'
 
 
-def test_joint_solver_splits_unverified_dumbbell_alias_pair_before_timing_optimization():
+def test_joint_solver_splits_unverified_dumbbell_alias_pair_before_optimization():
     from test_workout_generator_programming_guidelines import case
     from workout_generator_pkg.joint_planning import solve_prescribed_week
 
@@ -242,7 +242,7 @@ def test_joint_solver_splits_unverified_dumbbell_alias_pair_before_timing_optimi
     other = copy.deepcopy(original)
     other.update(id='second', name='Second movement', equipmentId='EQUIPMENT_1')
     equipment['exerciseDefinitions'].append(other)
-    requirements['objectiveOrder'] = ['duration_economy']
+    requirements['objectiveOrder'] = ['workload_economy']
     for index, exercise in enumerate(draft['workouts'][0]['exercises']):
         exercise.pop('placementNotes', None)
         exercise.update(definition_id=f'LIBRARY_{index}', superset='PAIR',

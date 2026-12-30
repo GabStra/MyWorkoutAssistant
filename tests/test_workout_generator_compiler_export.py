@@ -16,7 +16,7 @@ def retained_weight_vest():
         'extraWeights': [], 'loadingPoints': 1, 'maxExtraWeightsPerLoadingPoint': 0}
 
 
-def confirmed_recipe(monkeypatch, *, execution_mode=None):
+def confirmed_recipe(monkeypatch, *, execution_mode=None, goals=None):
     from test_workout_generator_planning_tools import planning_case
     equipment, requirements, _, draft = planning_case()
     equipment['exerciseDefinitions'][0]['id'] = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
@@ -26,6 +26,8 @@ def confirmed_recipe(monkeypatch, *, execution_mode=None):
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content':
         'Plan 5-6 chest sets and prefer 2-3 chest exercises when possible.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
+    if goals:
+        draft['planGoal'], draft['workouts'][0]['intent'] = goals
     messages = capability_requirement_messages(stored, equipment)
     if execution_mode:
         from workout_generator_pkg.planning_tools import library_fingerprint
@@ -170,6 +172,17 @@ def test_sparse_strength_library_category_is_consistent_through_review_and_expor
     assert package['exerciseDefinitions'][0]['exerciseCategory'] == approved['exerciseCategory']
     assert package['workouts'][0]['workoutComponents'][0]['exerciseCategory'] == approved['exerciseCategory']
     assert 'exerciseCategory' not in equipment['exerciseDefinitions'][0]
+
+
+def test_stated_goal_and_session_intent_reach_the_exported_package(tmp_path, monkeypatch):
+    goal = {'goal': 'Build chest strength', 'limitations': 'Sore left shoulder', 'targetDate': '2027-03-31'}
+    equipment, messages = confirmed_recipe(monkeypatch, goals=(goal, 'Stop one rep short'))
+    outcome = pipeline.execute_workout_generation(None, messages, provided_equipment=equipment,
+        script_dir=str(tmp_path))
+    assert outcome['success'], outcome['error']
+    package = json.loads(Path(outcome['filepath']).read_text(encoding='utf-8'))
+    assert package['planGoal'] == goal
+    assert package['workouts'][0]['intent'] == 'Stop one rep short'
 
 
 def test_export_without_a_confirmed_plan_returns_to_planning(tmp_path):

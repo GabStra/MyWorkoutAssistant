@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.insights.loadRepTimings
 import com.gabstra.myworkoutassistant.ui.theme.errorContent
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
@@ -320,6 +321,7 @@ fun HistoryChatScreen(
                         exerciseSessionProgressionDao = exerciseSessionProgressionDao,
                         workouts = workouts,
                         workoutStore = workoutStore,
+                        repTimings = loadRepTimings(context),
                     )
                 }
                 is HistoryChatScreenMode.WorkoutSession -> {
@@ -331,6 +333,7 @@ fun HistoryChatScreen(
                         restHistoryDao = restHistoryDao,
                         exerciseSessionProgressionDao = exerciseSessionProgressionDao,
                         workoutStore = workoutStore,
+                        repTimings = loadRepTimings(context),
                     )
                 }
             }

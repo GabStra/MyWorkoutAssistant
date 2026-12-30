@@ -7,6 +7,7 @@ import pytest
 from test_workout_generator_context_decisions import context_case
 from test_workout_generator_conversation_sessions import make_shell_deps
 from test_workout_generator_planning_decisions import store
+from test_workout_generator_planning_tools import as_loaded_by_the_app
 from workout_generator_pkg import interactive_shell, plan_review, planning_tools
 from workout_generator_pkg.conversation_store import load_active_conversation_record, save_conversation
 from workout_generator_pkg.planning_decisions import confirmed_setup_access, propose_decisions
@@ -15,16 +16,20 @@ from workout_generator_pkg.requirement_accounting import STRUCTURED_REQUIREMENTS
 
 @pytest.mark.parametrize('supported', [True, False])
 def test_source_review_retry_preserves_linked_proposal_and_rechecks_physical_claim(monkeypatch, tmp_path, supported):
+    monkeypatch.setenv('LLM_API_KEY', 'test-key')
     equipment, _, messages, decisions = context_case()
+    equipment = as_loaded_by_the_app(equipment)
     decisions['decisions'] = decisions['decisions'][:1]
     requirements = json.loads(Path('docs/workout_generator_initial_requirements.json').read_text(encoding='utf-8'))
-    requirements.update(requiredCoverage=[], familySetBounds=[], objectiveOrder=['duration_balance'],
+    requirements.update(requiredCoverage=[], familySetBounds=[], objectiveOrder=['session_set_balance'],
         exerciseRestrictions={'excludeNameTerms': [], 'exceptNameTerms': []},
         auditTargets={'weeklyEffectiveSets': {'chest': {'minimum': 0, 'maximum': None}},
             'perSessionEffectiveSets': {}, 'maximumSessionSeconds': 5400},
         executionRules=[{'kind': 'supersetNoReconfiguration', 'coverageKey': None,
             'confirmedIndependentPairs': []}])
-    requirements.pop('objectiveTiers', None)
+    # A complete snapshot states every policy field, so code can validate it without a source review.
+    requirements.update(objectiveTiers=[[{'metric': 'session_set_balance', 'target': 0, 'scale': 1}]],
+        goalAggregation='total_then_worst', exerciseSelection={'requiredNames': []})
     if not supported:
         messages[0]['content'] = 'I own this equipment; choose suitable supersets for me.'
     messages[0]['content'] += '\n' + STRUCTURED_REQUIREMENTS_MARKER + '\n' + json.dumps(requirements)
@@ -58,7 +63,7 @@ def test_source_review_retry_preserves_linked_proposal_and_rechecks_physical_cla
         if supported:
             return '{"findings":[]}', None, None
         return json.dumps({'findings': [{
-            'severity': 'blocking', 'basis': 'established_violation',
+            'severity': 'blocking', 'basis': 'established_violation', 'check': 'authorization',
             'path': context['decisions']['DECISION_0']['_reviewRef'],
             'message': 'Equipment possession does not establish independent floor access.',
             'evidencePaths': [context['sourceMessages']['SOURCE_0']['_reviewRef']],

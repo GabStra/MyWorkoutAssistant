@@ -29,7 +29,7 @@ private fun EditPlanDialogFixturePreview() {
     val viewModel = remember { AppViewModel(application) }
     MyWorkoutAssistantTheme {
         PlansScreen(viewModel)
-        EditPlanNameDialog(true, "Strength and conditioning", onDismiss = {}, onConfirm = { _, _ -> })
+        EditPlanNameDialog(true, "Strength and conditioning", onDismiss = {}, onConfirm = { _, _, _ -> })
     }
 }
 
@@ -42,7 +42,7 @@ private fun EditPlanErrorFixturePreview() {
     MyWorkoutAssistantTheme {
         PlansScreen(viewModel)
         EditPlanNameDialog(true, "Strength", errorMessage = stringResource(R.string.loc_plan_error_save),
-            onDismiss = {}, onConfirm = { _, _ -> })
+            onDismiss = {}, onConfirm = { _, _, _ -> })
     }
 }
 

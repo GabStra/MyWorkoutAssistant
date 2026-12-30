@@ -66,7 +66,8 @@ def test_candidate_conflict_diagnosis_uses_exact_saved_failed_menu_and_materiali
         'reason': 'The source permits lowering this minimum.'}]
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Plan chest work.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
-    messages = requirement_messages(stored)
+    from test_workout_generator_planning_tools import capability_requirement_messages
+    messages = capability_requirement_messages(stored, equipment)
     audited = audit_workout_plan(draft, equipment, messages)
     messages.extend([
         {'role': 'assistant', 'tool_calls': [{'id': 'source-audit', 'type': 'function',
@@ -108,7 +109,8 @@ def test_candidate_conflict_diagnosis_uses_exact_saved_failed_menu_and_materiali
             'decisionReview': {'passed': True}, 'decisions': {'DECISION_0': decision}})},
     ])
     current_decisions = resolved_decisions(messages)
-    fresh_audit = audit_workout_plan(draft, equipment, messages)
+    # Re-audit the saved normalized draft, as the app does, so the revision stays the same.
+    fresh_audit = audit_workout_plan(audited['submittedDraft'], equipment, messages)
     fresh_audit['resolvedDecisions'] = current_decisions
     if stale_source_audit:
         fresh_audit['requirementsId'] = 'REQUIREMENTS_BEFORE_PERMISSION_CHANGE'

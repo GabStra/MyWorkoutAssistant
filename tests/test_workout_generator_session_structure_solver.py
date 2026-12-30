@@ -37,8 +37,10 @@ def test_joint_solver_filters_oversized_group_but_keeps_standalone_recipe():
     result = joint_planning.solve_prescribed_week(sessions, requirements, equipment)
 
     assert result['feasible'], result
-    assert len(result['sessions'][0]['exercises']) == 1
-    assert result['sessions'][0]['exercises'][0]['superset'] is None
+    # Standalone rows of one definition tie on every goal, so their number is not fixed.
+    kept = result['sessions'][0]['exercises']
+    assert kept and all(item['definition_id'] == 'LIBRARY_0' and item['superset'] is None for item in kept)
+    assert 5 <= sum(item['numWorkSets'] for item in kept) <= 6
     assert any(rejected.get('limit') == 'maximumSupersetSize'
         for rejected in result['rejectedOptions'])
     assert result['audit']['errors'] == []

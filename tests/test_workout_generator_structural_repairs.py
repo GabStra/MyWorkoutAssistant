@@ -67,7 +67,9 @@ def test_selection_replacement_requires_explicit_roles_and_preserves_bounds():
     assert repaired['sessions'][0]['exercises'][0]['allocationBounds'] == {'minimum': 2, 'maximum': 2}
     assert repaired['sessions'][0]['exercises'][0]['numWorkSets'] == 2
     assert repaired['sessions'][0]['exercises'][1:] == arguments['sessions'][0]['exercises'][1:]
-    assert repaired['sessions'][1:] == arguments['sessions'][1:]
+    # Code assigns the standard session label.
+    unlabelled = lambda days: [{k: v for k, v in day.items() if k != 'description'} for day in days]
+    assert unlabelled(repaired['sessions'][1:]) == unlabelled(arguments['sessions'][1:])
     no_op = copy.deepcopy(request)
     no_op['sessionBlocks'][0]['replacements'][0].update(definition_id='LIBRARY_999', satisfiesCoverage=[])
     with pytest.raises(PlanningInputError):

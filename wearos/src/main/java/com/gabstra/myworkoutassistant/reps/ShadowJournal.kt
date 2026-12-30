@@ -49,7 +49,7 @@ internal class ShadowJournal(private val profile: File, private val directory: F
     // V2 keeps the CSV schema but uses a gyro-free movement grid and vote.
     private val version = "2"
     private val header = "version,session,workout,exercise,definition,setId,setIndex,side,startMs,endMs," +
-        "prior,cycles,estimated,confirmed,error,reason,sensors,views,tiltAxis,tiltLow,tiltHigh"
+        "prior,cycles,estimated,confirmed,error,reason,sensors,views,tiltAxis,tiltLow,tiltHigh,workMs,slowdownPercent"
 
     fun record(input: ShadowConfirmation, samples: List<MotionSensorSample>) {
         val ledger = File(profile, "rep-shadow-v1/${input.definition}.csv")
@@ -81,7 +81,8 @@ internal class ShadowJournal(private val profile: File, private val directory: F
             input.side, input.start, input.end, prior, result.cycles, result.estimate,
             input.confirmed, result.estimate?.minus(input.confirmed), result.reason, result.sensors,
             result.views.entries.joinToString("|") { "${it.key}:${it.value}" },
-            result.tilt?.axis, result.tilt?.low, result.tilt?.high
+            result.tilt?.axis, result.tilt?.low, result.tilt?.high,
+            result.timing?.workMs, result.timing?.slowdownPercent
         ).map { it?.toString().orEmpty() }
         fun replace(existing: List<List<String>>) = existing.filterNot {
             it[1] == session && it.subList(3, 8) == row.subList(3, 8)
@@ -91,7 +92,10 @@ internal class ShadowJournal(private val profile: File, private val directory: F
     }
 
     private fun read(file: File): List<List<String>> =
-        if (!file.isFile) emptyList() else file.readLines().drop(1).map { it.split(',') }.filter { it.size == 21 }
+        // Rows written before rep timing have 21 columns; keep them as priors.
+        if (!file.isFile) emptyList() else file.readLines().drop(1).map { it.split(',') }
+            .filter { it.size == 21 || it.size == 23 }
+            .map { it + List(23 - it.size) { "" } }
 
     private fun write(file: File, rows: List<List<String>>) {
         file.parentFile?.mkdirs()

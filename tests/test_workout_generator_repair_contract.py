@@ -1,4 +1,5 @@
 import copy
+import os
 import json
 
 import pytest
@@ -131,6 +132,8 @@ def test_pending_redistribution_proof_is_candidate_and_authority_bound():
 def test_saved_unproven_redistribution_is_intent_only_and_rejects_later_free_allocation():
     messages_path = ('build/workout_quality_policy_20261027/fresh_e2e/workouts/'
         'conversation_sessions/aca503d2-2204-4091-959a-64cc950960f4/messages.json')
+    if not os.path.exists(messages_path):
+        pytest.skip('Needs the locally saved conversation under build/.')
     with open(messages_path, encoding='utf-8') as source:
         messages = json.load(source)
     prior = json.loads(messages[223]['content'])
@@ -160,8 +163,7 @@ def test_admission_carries_pending_redistribution_across_unrelated_global_failur
     equipment = {'equipments': [], 'accessoryEquipments': [], 'exerciseDefinitions': []}
     stored = set_workout_requirements({
         'sessionsPerWeek': 3,
-        'auditTargets': {'weeklyEffectiveSets': {}, 'perSessionEffectiveSets': {},
-            'maximumSessionSeconds': None},
+        'auditTargets': {'weeklyEffectiveSets': {}, 'perSessionEffectiveSets': {}},
         'requiredCoverage': [],
     }, [{'role': 'user', 'content': 'Plan three weekly sessions.'}], equipment)
     source = _draft()
@@ -195,11 +197,10 @@ def test_admission_carries_pending_redistribution_across_unrelated_global_failur
                 'choice': 'Accept the disclosed trade-off.'}}})},
     ])
     task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_1',
-        'findingsAssessment': {'groups': []}, 'reviewFindings': []}
+        'preferSparseEdits': True, 'reviewFindings': []}
 
     admitted, context = _admit_repair_scope({
         'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_1',
-        'addressedFindingIndexes': [],
         'edits': {'workoutUpdates': [{'workoutRef': 'WORKOUT_0',
             'setFields': {'description': 'Keep the approved session structure.'}}]},
     }, task, candidate, messages, 0, 3, equipment, return_context=True)
@@ -212,8 +213,7 @@ def test_admission_carries_pending_redistribution_across_unrelated_global_failur
     with pytest.raises(PlanningInputError) as error:
         _admit_repair_scope({
             'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_1',
-            'addressedFindingIndexes': [],
-            'edits': {'exerciseRemovals': ['EXERCISE_1']},
+                'edits': {'exerciseRemovals': ['EXERCISE_1']},
         }, task, candidate, messages, 0, 3, equipment)
     assert getattr(error.value, 'code', None) == 'carried_repair_contract_changed'
 
@@ -262,7 +262,8 @@ def test_redistribution_round_trips_through_production_patch_compiler_with_reind
         workout['exercises'] = []
     requirements['sessionsPerWeek'] = 3
     source['requirementsId'] = stored['requirementsId']
-    task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_1', 'currentDraft': source}
+    task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_1', 'currentDraft': source,
+            'preferSparseEdits': True}
     arguments = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_1', 'edits': {
         'exerciseRedistributions': [{'exerciseRefs': ['EXERCISE_0'],
             'workoutRefs': ['WORKOUT_0', 'WORKOUT_1', 'WORKOUT_2']}],
@@ -297,7 +298,8 @@ def test_redistribution_target_sessions_follow_declared_workout_order():
     contract = build_repair_contract([], source, {'sessionsPerWeek': 3}, manifest)
     assert contract['redistributions'][0]['targetWorkoutIndexes'] == [2, 1]
 
-    task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_2', 'currentDraft': source}
+    task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_2', 'currentDraft': source,
+            'preferSparseEdits': True}
     compiled, _ = compile_coordinated_repair({'requirementsId': stored['requirementsId'],
         'baseDraftId': 'REVISION_2', 'edits': edits}, task, source)
     from workout_generator_pkg.json_patching import apply_json_patch
@@ -320,7 +322,7 @@ def test_carried_redistribution_keeps_reordered_targets_and_refreshes_occurrence
                 'workoutRefs': ['WORKOUT_0', 'WORKOUT_2']}], 'workoutOrder': order}
     expanded, manifest = expand_redistributions(edits, source)
     task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_3',
-            'currentDraft': source}
+            'currentDraft': source, 'preferSparseEdits': True}
     compiled, _ = compile_coordinated_repair({'requirementsId': stored['requirementsId'],
         'baseDraftId': 'REVISION_3', 'edits': edits}, task, source)
     candidate = apply_json_patch(source, compiled['patch'])
@@ -612,7 +614,7 @@ def test_warmup_capability_normalization_does_not_change_conserved_working_recip
     assert redistribution_recipe_signature(exercise) != redistribution_recipe_signature(canonical)
 
 
-@pytest.mark.parametrize('fields, retained, outside', [({'setupSeconds': 45}, True, False),
+@pytest.mark.parametrize('fields, retained, outside', [({'restAfterExerciseSeconds': 45}, True, False),
     ({'minReps': 9}, False, False), ({'minReps': 9}, True, True)])
 def test_completed_review_releases_only_explicitly_replaced_recipe(fields, retained, outside):
     from test_workout_generator_planning_tools import planning_case, requirement_messages
@@ -632,7 +634,8 @@ def test_completed_review_releases_only_explicitly_replaced_recipe(fields, retai
     task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_1'}
     edits = {'exerciseRedistributions': [{'exerciseRefs': ['EXERCISE_0'],
         'workoutRefs': ['WORKOUT_0', 'WORKOUT_1']}]}
-    compiled, _ = compile_coordinated_repair({**task, 'edits': edits}, task, source)
+    compiled, _ = compile_coordinated_repair({**task, 'edits': edits},
+        {**task, 'preferSparseEdits': True}, source)
     current = apply_json_patch(source, compiled['patch'])
     _, manifest = expand_redistributions(edits, source)
     contract = build_repair_contract([], source, requirements, manifest, requirements_id=stored['requirementsId'])
@@ -653,7 +656,7 @@ def test_completed_review_releases_only_explicitly_replaced_recipe(fields, retai
             'requirementsId': stored['requirementsId'], 'currentDraftId': 'REVISION_1',
             'passed': False, 'currentDraft': current, 'errors': [{'code': 'rejected_edit'}]})}])
     args = {**task, 'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_2' if outside else 'EXERCISE_0', 'setFields': fields}]}}
-    _, context = shell._admit_repair_scope(args, task, current, messages, len(messages), 2,
+    _, context = shell._admit_repair_scope(args, {**task, 'preferSparseEdits': True}, current, messages, len(messages), 2,
         scope_validator=lambda compiled, *_: compiled, return_context=True)
     assert bool(context['repairContract']['redistributions']) is retained
     if retained:
@@ -784,23 +787,25 @@ def test_shared_repair_solver_uses_validated_worker_cap_not_repaired_candidate_c
     }, [{'role': 'user', 'content': 'Plan five chest sets.'}], equipment)
     messages = requirement_messages(stored)
     history = SimpleNamespace(fingerprint='history-current')
-    prep_arguments = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'DRAFT_SOURCE'}
+    prep_arguments = {'requirementsId': stored['requirementsId'], 'baseDraftId': None}
     source_authority = session_drafting._preparation_authority(
         messages, prep_arguments, equipment, history.fingerprint)
     budget = {'source': 'prepared-hard-feasible-volume', 'variableWeeklyWorkingSets': 8,
               'preparationId': 'PREP-1'}
-    prepared = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'DRAFT_SOURCE',
+    prepared = {'requirementsId': stored['requirementsId'], 'baseDraftId': None,
         'libraryFingerprint': library_fingerprint(equipment), 'historyFingerprint': history.fingerprint,
         'preparationId': 'PREP-1', 'sourceWorkingSetBudget': budget,
-        'sourceBudgetAuthority': source_authority}
+        'sourceBudgetAuthority': source_authority,
+        'setAllocation': {'feasible': True}}
     messages.extend([
         {'role': 'assistant', 'tool_calls': [{'id': 'prep', 'function': {'name': 'prepare_workout_sessions',
             'arguments': json.dumps(prep_arguments)}}]},
         {'role': 'tool', 'tool_call_id': 'prep', 'content': json.dumps(prepared)},
     ])
-    worker = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'DRAFT_SOURCE',
+    worker = {'requirementsId': stored['requirementsId'], 'baseDraftId': None,
         'libraryFingerprint': library_fingerprint(equipment), 'historyFingerprint': history.fingerprint,
-        'preparationId': 'PREP-1', 'jointPlanning': {'sourceWorkingSetBudget': budget}}
+        'preparationId': 'PREP-1', 'proposedSubmission': source_draft,
+        'jointPlanning': {'feasible': True, 'sourceWorkingSetBudget': budget}}
     messages.extend([
         {'role': 'assistant', 'tool_calls': [{'id': 'worker', 'function': {'name': 'draft_workout_sessions',
             'arguments': '{}'}}]},
@@ -870,10 +875,11 @@ def test_shared_repair_solver_stops_when_source_cap_cannot_be_verified(monkeypat
             'description': 'Development role', 'intent': 'development'}]},
         {}, {}, repair_contract={'requirementsId': 'REQ-1', 'redistributions': []},
         requirements_id='REQ-1', allow_educated_load_guesses=True, training_history=None,
-        messages=[], preserve_source_selection=True, redistribution_constraints=[])
+        messages=[], preserve_source_selection=True, redistribution_constraints=[],
+        validated_source_working_set_budget={'source': 'approved-source-preparation'})
 
     assert not joint['feasible'] and joint['status'] == 'unproven'
-    assert joint['errors'][0]['code'] == 'repair_source_budget_unavailable'
+    assert joint['errors'][0]['code'] == 'repair_source_budget_unverified'
 
 
 def test_shared_repair_solver_does_not_require_source_cap_without_development_objective(monkeypatch):
@@ -893,7 +899,8 @@ def test_shared_repair_solver_does_not_require_source_cap_without_development_ob
         messages=[], preserve_source_selection=True, redistribution_constraints=[])
 
     assert joint['feasible']
-    assert observed['source_working_set_budget'] is None
+    assert observed['source_working_set_budget'] == {
+        'source': 'unbounded_by_user', 'variableWeeklyWorkingSets': None}
 
 
 def test_repair_source_cap_validates_source_audit_not_edited_candidate(monkeypatch):
@@ -907,7 +914,7 @@ def test_repair_source_cap_validates_source_audit_not_edited_candidate(monkeypat
     budget = {'source': 'audited-source', 'variableWeeklyWorkingSets': 6,
               'preparationId': 'PREP_SOURCE'}
     source_audit = {'requirementsId': 'REQ-1', 'submittedDraft': {'workouts': source_workouts},
-        'coordinatedJointPlanning': {'sourceWorkingSetBudget': budget,
+        'coordinatedJointPlanning': {'feasible': True, 'sourceWorkingSetBudget': budget,
                                      'preserveSourceSelection': False}}
     messages = [
         {'role': 'assistant', 'tool_calls': [{'id': 'audit-source', 'function': {

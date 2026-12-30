@@ -50,6 +50,8 @@ data class WorkoutStore(
     val profileWeeklyProgressOverrides: List<WeeklyProgressOverride>? = null,
     /** Optional personal override. A missing value uses the latest valid assessment. */
     val cyclingFtpWatts: Int? = null,
+    /** Personal goal per plan id; see [PlanGoal]. */
+    val planGoals: Map<String, PlanGoal>? = null,
 ) {
     val effectiveWeeklyProgressOverrides: List<WeeklyProgressOverride>
         get() = profileWeeklyProgressOverrides ?: weeklyProgressOverrides

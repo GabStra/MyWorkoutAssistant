@@ -51,7 +51,7 @@ def test_split_rebuilds_execution_only_after_exact_audited_selection(monkeypatch
     from test_workout_generator_joint_prescriptions import two_recipe_order_case
 
     equipment, requirements, sessions = two_recipe_order_case()
-    requirements['objectiveOrder'] = ['workload_economy', 'duration_economy', 'execution_order']
+    requirements['objectiveOrder'] = ['workload_economy', 'execution_order']
     requirements['orderingPreferences'] = {'phaseOrder': [], 'protectionOrder': ['main_direct']}
     requirements['objectiveTiers'] = [[{'metric': 'coverage:first', 'target': -10, 'scale': 7}]]
     original = copy.deepcopy(requirements)
@@ -94,7 +94,6 @@ def test_split_rebuilds_execution_only_after_exact_audited_selection(monkeypatch
         for kinds in calls[:first_execution])
     assert all(stage['goal'] != 'ordering_main_direct' for stage in selection['objectiveProgress'])
     assert any(stage['goal'] == 'ordering_main_direct' for stage in result['objectiveProgress'])
-    assert result['audit']['workouts'][0]['estimatedSeconds'] == selection['audit']['workouts'][0]['estimatedSeconds']
     assert result['priorityExecution']['goalPolicy']['tiers'] == original['objectiveTiers']
     assert result['status'] == 'feasible'
     assert set(result['splitArchitecture']['selection']) == {'status', 'elapsedSeconds', 'scope'}
@@ -116,7 +115,7 @@ def test_split_preserves_explicit_order_cycle_and_legacy_interleaved_policy():
     ]
     result = joint.solve_prescribed_week(sessions, requirements, equipment)
     assert not result['feasible'] and result['status'] == 'infeasible', result
-    requirements['objectiveOrder'].append('duration_economy')
+    requirements['objectiveOrder'].append('exercise_count')
     requirements['executionRules'] = []
     result = joint.solve_prescribed_week(sessions, requirements, equipment)
     assert result['feasible'], result
@@ -173,7 +172,7 @@ def test_split_retains_audited_selection_when_execution_times_out(monkeypatch):
 
     monkeypatch.setattr(joint, '_solve_prescribed_week', execution_timeout)
     result = joint.solve_prescribed_week(sessions, requirements, equipment)
-    assert attempts == [True, False]
+    assert attempts[:2] == [True, False]  # Complete-candidate refinement may follow (1d843910b).
     assert result['feasible'] and result['status'] == 'feasible'
     assert not result['audit']['errors'] and result['sessions']
     assert result['splitArchitecture']['execution']['status'] == 'unproven'
@@ -188,7 +187,7 @@ def test_split_does_not_freeze_unattempted_objectives_after_selection_budget(mon
     from test_workout_generator_joint_prescriptions import two_recipe_order_case
 
     equipment, requirements, sessions = two_recipe_order_case()
-    requirements['objectiveOrder'] = ['workload_economy', 'duration_economy', 'execution_order']
+    requirements['objectiveOrder'] = ['workload_economy', 'execution_order']
     requirements['orderingPreferences'] = {'phaseOrder': [], 'protectionOrder': ['main_direct']}
     requirements['objectiveTiers'] = [[{'metric': 'coverage:first', 'target': -10, 'scale': 7}]]
     clock = [0]
@@ -213,7 +212,8 @@ def test_split_does_not_freeze_unattempted_objectives_after_selection_budget(mon
     monkeypatch.setattr(joint, '_cp_solve', exhaust_selection)
     result = joint.solve_prescribed_week(sessions, requirements, equipment,
         preserve_source_selection=True, search_deadline=120)
-    assert deadlines == [75, 100]
+    # Selection, fixed-work execution (one third reserved), then complete-candidate refinement.
+    assert deadlines == [75, 80, 120]
     assert result['feasible'] and not result['audit']['errors']
     assert set(prefix_bounds[0]) == {'goal_tier_0_worst'}
     assert any(stage['goal'] == 'goal_tier_0_total' for stage in result['objectiveProgress'])

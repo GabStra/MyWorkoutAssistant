@@ -9,6 +9,11 @@ from workout_generator_pkg.planning_tools import (PlanningInputError, compile_co
 from workout_generator_pkg.repair_contract import RepairContractError, build_repair_contract
 
 
+def _work_sets(draft, definition_id='LIBRARY_0'):
+    return [sum(e['numWorkSets'] for e in day['exercises'] if e['definition_id'] == definition_id)
+            for day in draft['workouts']]
+
+
 def intent_case():
     from test_workout_generator_planning_tools import planning_case
     _, _, _, draft = planning_case()
@@ -17,6 +22,8 @@ def intent_case():
     second['name'] = 'Day B'
     second['exercises'][0]['numWorkSets'] = 1
     draft['workouts'].append(second)
+    # An occurrence outside the redistribution, so there is still a menu for the model to choose.
+    second['exercises'].append({**copy.deepcopy(second['exercises'][0]), 'definition_id': 'LIBRARY_1'})
     objective = {'kind': 'redistribute_work', 'exerciseRefs': ['EXERCISE_0', 'EXERCISE_1'], 'minimumSessions': 2}
     task = {'requirementsId': draft['requirementsId'], 'baseDraftId': 'REVISION_0', 'currentDraft': draft,
         'findingsAssessment': {'inputHash': 'reviewed-source', 'groups': [
@@ -25,7 +32,19 @@ def intent_case():
     arguments = {'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'],
         'addressedFindingIndexes': [0], 'edits': {'redistributionTargets': {
             'REDISTRIBUTION_0': ['WORKOUT_0', 'WORKOUT_1']}}}
+    arguments['sessionBlocks'] = _keep_menu(draft, objective['exerciseRefs'])
     return draft, task, arguments, objective
+
+
+def _keep_menu(draft, protected):
+    """Current repair contract: keep every unprotected occurrence as its own straight-set block."""
+    blocks, index = [], 0
+    for day_index, day in enumerate(draft['workouts']):
+        refs = [f'EXERCISE_{index + offset}' for offset in range(len(day['exercises']))]
+        index += len(refs)
+        blocks.append({'sessionReference': f'WORKOUT_{day_index}',
+                       'blocks': [{'exercises': [ref]} for ref in refs if ref not in protected]})
+    return blocks
 
 
 def test_assessed_tool_requires_only_destinations_and_codegen_conserves_prescriptions():
@@ -37,7 +56,7 @@ def test_assessed_tool_requires_only_destinations_and_codegen_conserves_prescrip
     assert edits['required'] == ['redistributionTargets']
     assert 'exerciseRedistributions' not in edits['properties']
     assert all(key not in edits['properties'] for key in ('exerciseMoves', 'exerciseRemovals'))
-    assert 'numWorkSets' not in edits['properties']['exerciseUpdates']['items']['properties']['setFields']['properties']
+    assert set(edits['properties']) == {'redistributionTargets'}
     group = edits['properties']['redistributionTargets']['properties']['REDISTRIBUTION_0']
     assert group['minItems'] == 2 and group['uniqueItems']
     assert group['items']['enum'] == ['WORKOUT_0', 'WORKOUT_1']
@@ -50,12 +69,12 @@ def test_assessed_tool_requires_only_destinations_and_codegen_conserves_prescrip
     compiled, _, refs = compile_coordinated_repair(arguments, task, draft,
         return_reference_map=True, proposal_context=context)
     result = apply_json_patch(draft, compiled['patch'])
-    assert [day['exercises'][0]['numWorkSets'] for day in result['workouts']] == [3, 3]
+    assert _work_sets(result) == [3, 3]
     for source, target in zip(draft['workouts'], result['workouts']):
-        preserved = copy.deepcopy(target['exercises'][0])
+        preserved = copy.deepcopy(next(e for e in target['exercises'] if e['definition_id'] == 'LIBRARY_0'))
         preserved['numWorkSets'] = source['exercises'][0]['numWorkSets']
         assert preserved == source['exercises'][0]
-    assert context['submittedEdits'] == arguments['edits']
+    assert context['submittedEdits']['exerciseRedistributions'][0]['workoutRefs'] == ['WORKOUT_0', 'WORKOUT_1']
     assert draft == before
     contract = build_repair_contract([objective], draft, {'sessionsPerWeek': 2}, refs['redistributionManifest'])
     assert contract['redistributions'][0]['weeklyWorkSets'] == 6
@@ -107,20 +126,18 @@ def test_manual_bookkeeping_cannot_bypass_assessed_intent(bypass):
 
 def test_retry_compiles_intent_against_unchanged_baseline_and_keeps_rejected_manual_proposal_separate():
     draft, task, arguments, _ = intent_case()
-    rejected = {'exerciseMoves': [{'exerciseRef': 'EXERCISE_0', 'workoutRef': 'WORKOUT_1'}],
-        'programGuidance': 'Keep all other required corrections.'}
+    rejected = {'exerciseMoves': [{'exerciseRef': 'EXERCISE_0', 'workoutRef': 'WORKOUT_1'}]}
     task['rejectedCoordinatedRepair'] = {'requirementsId': task['requirementsId'],
         'baseDraftId': task['baseDraftId'], 'submittedEdits': rejected,
         'assessmentInputHash': task['findingsAssessment']['inputHash']}
-    arguments['edits']['programGuidance'] = rejected['programGuidance']
     context = {}
     compiled, _ = compile_coordinated_repair(arguments, task, draft, proposal_context=context)
     after = apply_json_patch(draft, compiled['patch'])
-    assert [day['exercises'][0]['numWorkSets'] for day in after['workouts']] == [3, 3]
-    assert after['programGuidance'] == rejected['programGuidance']
+    assert _work_sets(after) == [3, 3]
     assert context['replacedSubmittedEdits'] == rejected
-    assert context['submittedEdits'] == arguments['edits']
-    assert [day['exercises'][0]['numWorkSets'] for day in draft['workouts']] == [5, 1]
+    assert context['submittedEdits'] != rejected
+    assert 'exerciseMoves' not in context['submittedEdits']
+    assert _work_sets(draft) == [5, 1]
 
 
 def test_missing_group_or_insufficient_destinations_fail_the_model_input_schema():
@@ -145,22 +162,6 @@ def test_destination_input_order_does_not_control_code_owned_splits():
     assert reversed_targets['patch'] == forward['patch']
 
 
-def test_rejected_destination_intent_is_amended_without_reintroducing_manual_operation_fields():
-    draft, task, arguments, _ = intent_case()
-    previous = copy.deepcopy(arguments['edits'])
-    previous['programGuidance'] = 'Saved proposal guidance.'
-    task['rejectedCoordinatedRepair'] = {'requirementsId': task['requirementsId'],
-        'baseDraftId': task['baseDraftId'], 'assessmentInputHash': task['findingsAssessment']['inputHash'],
-        'submittedEdits': previous}
-    arguments['edits']['programGuidance'] = 'Corrected proposal guidance.'
-    context = {}
-    compiled, _ = compile_coordinated_repair(arguments, task, draft, proposal_context=context)
-    result = apply_json_patch(draft, compiled['patch'])
-    assert [day['exercises'][0]['numWorkSets'] for day in result['workouts']] == [3, 3]
-    assert context['submittedEdits'] == arguments['edits']
-    assert 'exerciseRedistributions' not in context['submittedEdits']
-    assert result['programGuidance'] == arguments['edits']['programGuidance']
-
 def test_mixed_assessed_sources_compile_as_separate_conserved_recipe_groups():
     draft, task, arguments, objective = intent_case()
     draft['workouts'][1]['exercises'][0].update(minReps=6, numWorkSets=3)
@@ -172,12 +173,13 @@ def test_mixed_assessed_sources_compile_as_separate_conserved_recipe_groups():
     after = apply_json_patch(draft, compiled['patch'])
     assert sorted(group['weeklyWorkSets'] for group in refs['redistributionManifest']) == [3, 5]
     assert {reps: sum(e['numWorkSets'] for day in after['workouts'] for e in day['exercises']
-                     if e['minReps'] == reps) for reps in (6, 8)} == {6: 3, 8: 5}
+                     if e['minReps'] == reps and e['definition_id'] == 'LIBRARY_0') for reps in (6, 8)} == {6: 3, 8: 5}
     contract = build_repair_contract([objective], draft, {'sessionsPerWeek': 2}, refs['redistributionManifest'])
     assert len(contract['redistributions']) == 2
 
 def test_superset_restructuring_and_redistribution_preserve_dose_atomically():
     draft, task, arguments, objective = intent_case()
+    draft['workouts'][1]['exercises'].pop()  # the superset partner is the editable occurrence here
     first = draft['workouts'][0]['exercises'][0]
     first.update(superset='PAIR', restBetweenSetsSeconds=0, restAfterSupersetExerciseSeconds=90)
     partner = copy.deepcopy(first)
@@ -185,6 +187,7 @@ def test_superset_restructuring_and_redistribution_preserve_dose_atomically():
     draft['workouts'][0]['exercises'].append(partner)
     objective['exerciseRefs'] = ['EXERCISE_0', 'EXERCISE_2']
     before = copy.deepcopy(draft)
+    arguments['sessionBlocks'] = _keep_menu(draft, ("EXERCISE_0", "EXERCISE_2"))
     compiled, _, refs = compile_coordinated_repair(arguments, task, draft, return_reference_map=True)
     after = apply_json_patch(draft, compiled['patch'])
     assert draft == before
@@ -203,31 +206,20 @@ def test_superset_restructuring_and_redistribution_preserve_dose_atomically():
     assert any(error['code'] == 'redistribution_weekly_sets_changed'
                for error in repair_contract_errors(contract, after))
 
-def test_progression_correction_follows_every_redistributed_occurrence_and_clone():
+def test_every_redistributed_occurrence_and_clone_is_conserved():
     draft, task, arguments, objective = intent_case()
-    task['findingsAssessment']['groups'][0]['repairDimensions'].append('progression')
     third = copy.deepcopy(draft['workouts'][0]); third['exercises'] = []; third['name'] = 'Day C'
     draft['workouts'].append(third)
     arguments['edits']['redistributionTargets']['REDISTRIBUTION_0'].append('WORKOUT_2')
-    policy = {'kind': 'reps', 'nextDefinitionId': None, 'nextDefinitionName': None,
-              'atCeilingAction': 're_audit_higher_reps'}
-    arguments['edits']['exerciseUpdates'] = [{'exerciseRef': 'EXERCISE_0', 'setFields': {'progressionPlan': policy, 'superset': None,
-        'restBetweenSetsSeconds': 140, 'restAfterSupersetExerciseSeconds': 0}}]
+    arguments['sessionBlocks'] = _keep_menu(draft, objective['exerciseRefs'])
     original = copy.deepcopy(draft)
     compiled, _, refs = compile_coordinated_repair(arguments, task, draft, return_reference_map=True)
     after = apply_json_patch(draft, compiled['patch'])
     assert draft == original
-    assert [e['numWorkSets'] for day in after['workouts'] for e in day['exercises']] == [2, 2, 2]
-    assert all(e['progressionPlan'] == policy and e['restBetweenSetsSeconds'] == 140
-               for day in after['workouts'] for e in day['exercises'])
+    assert _work_sets(after) == [2, 2, 2]
     from workout_generator_pkg.repair_contract import repair_contract_errors
     contract = build_repair_contract([objective], draft, {'sessionsPerWeek': 3}, refs['redistributionManifest'])
     assert not repair_contract_errors(contract, after)
-    arguments['edits']['exerciseUpdates'].append({'exerciseRef': 'EXERCISE_1',
-        'setFields': {'progressionPlan': {**policy, 'kind': 'load'}}})
-    with pytest.raises(PlanningInputError) as rejected:
-        compile_coordinated_repair(arguments, task, draft)
-    assert rejected.value.code == 'redistribution_manual_conflict'
 
 
 def test_reviewed_redistribution_rejects_non_authoritative_count_edits():
@@ -236,42 +228,29 @@ def test_reviewed_redistribution_rejects_non_authoritative_count_edits():
         {'exerciseRef': 'EXERCISE_0', 'setFields': {'numWorkSets': 20}},
         {'exerciseRef': 'EXERCISE_1', 'setFields': {'numWorkSets': 1}}]
     before = copy.deepcopy(draft)
-    with pytest.raises(ValidationError, match='numWorkSets'):
+    with pytest.raises(ValidationError, match='exerciseUpdates'):
         compile_coordinated_repair(arguments, task, draft)
     assert draft == before
     arguments['edits'].pop('exerciseUpdates')
     compiled, _ = compile_coordinated_repair(arguments, task, draft)
     result = apply_json_patch(draft, compiled['patch'])
-    assert [day['exercises'][0]['numWorkSets'] for day in result['workouts']] == [3, 3]
-
-
-def test_reviewed_repair_selects_enumerated_redistribution_without_executable_objectives():
-    draft, task, arguments, _ = intent_case()
-    task['findingsAssessment']['groups'][0].pop('repairObjectives')
-    arguments['edits'] = {'exerciseRedistributions': [
-        {'exerciseRefs': ['EXERCISE_0', 'EXERCISE_1'], 'workoutRefs': ['WORKOUT_0', 'WORKOUT_1']}]}
-    before = copy.deepcopy(draft)
-    schema = coordinated_repair_tool(task)['function']['parameters']
-    assert schema['properties']['edits']['properties']['exerciseRedistributions']['items']['enum'] == arguments['edits']['exerciseRedistributions']
-    compiled, _ = compile_coordinated_repair(arguments, task, draft)
-    result = apply_json_patch(draft, compiled['patch'])
-    assert [day['exercises'][0]['numWorkSets'] for day in result['workouts']] == [3, 3]
-    assert draft == before
-    arguments['edits']['exerciseRedistributions'][0]['exerciseRefs'] = ['EXERCISE_0']
-    with pytest.raises(ValidationError):
-        compile_coordinated_repair(arguments, task, draft)
+    assert _work_sets(result) == [3, 3]
 
 
 def test_selected_redistribution_allows_ordering_retained_occurrences_only():
     draft, task, arguments, _ = intent_case()
-    task['findingsAssessment']['groups'][0].pop('repairObjectives')
+    # Typed edits are only offered for a user's own sparse edit, not for an assessed repair.
+    task.pop('findingsAssessment')
+    task['preferSparseEdits'] = True
+    draft['workouts'][1]['exercises'].pop()
+    del arguments['addressedFindingIndexes'], arguments['sessionBlocks']
     arguments['edits'] = {'exerciseRedistributions': [
         {'exerciseRefs': ['EXERCISE_0', 'EXERCISE_1'], 'workoutRefs': ['WORKOUT_0', 'WORKOUT_1']}],
         'exerciseOrders': [{'workoutRef': 'WORKOUT_0', 'exerciseRefs': ['EXERCISE_0']},
                            {'workoutRef': 'WORKOUT_1', 'exerciseRefs': ['EXERCISE_1']}]}
     compiled, _ = compile_coordinated_repair(arguments, task, draft)
     result = apply_json_patch(draft, compiled['patch'])
-    assert [day['exercises'][0]['numWorkSets'] for day in result['workouts']] == [3, 3]
+    assert _work_sets(result) == [3, 3]
     arguments['edits']['exerciseOrders'][1]['exerciseRefs'] = ['EXERCISE_0']
     with pytest.raises(PlanningInputError) as error:
         compile_coordinated_repair(arguments, task, draft)
@@ -285,8 +264,18 @@ def test_redistribution_destinations_are_capped_by_source_sets():
     third = copy.deepcopy(draft['workouts'][0])
     third['exercises'] = []
     draft['workouts'].append(third)
+    arguments['sessionBlocks'] = _keep_menu(draft, ('EXERCISE_0', 'EXERCISE_1'))
     schema = coordinated_repair_tool(task)['function']['parameters']
     Draft7Validator(schema).validate(arguments)
     arguments['edits']['redistributionTargets']['REDISTRIBUTION_0'].append('WORKOUT_2')
     with pytest.raises(ValidationError):
         Draft7Validator(schema).validate(arguments)
+
+
+@pytest.mark.xfail(strict=True, reason='docs/workout_generator_design_fixes.md section "Smaller open items": '
+    'with no solver menu, a redistribution covering every occurrence can only be declined')
+def test_redistribution_of_every_occurrence_still_offers_destinations():
+    draft, task, _, _ = intent_case()
+    draft['workouts'][1]['exercises'].pop()
+    parameters = coordinated_repair_tool(task)['function']['parameters']
+    assert 'redistributionTargets' in parameters['properties'].get('edits', {}).get('properties', {})

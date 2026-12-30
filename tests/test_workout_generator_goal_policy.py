@@ -76,12 +76,12 @@ def test_approved_aggregation_ranks_the_same_feasible_choices_in_solver_and_comp
     assert compared['status'] == ('baseline_preferred' if expected == 0 else 'candidate_preferred')
 
 
-def test_approved_cost_goals_reward_improvement_without_duration_similarity_dominating():
+def test_approved_cost_goals_reward_improvement():
     from pathlib import Path
     import json
 
     approved = json.loads(Path('docs/workout_generator_initial_requirements.json').read_text(encoding='utf-8'))
-    costs = {'setup_economy': 37, 'exercise_count': 3, 'movement_overlap': 1, 'duration_balance': 312}
+    costs = {'setup_economy': 37, 'exercise_count': 3, 'movement_overlap': 1}
     tier = [goal for source_tier in approved['objectiveTiers'] for goal in source_tier
         if goal['metric'] in {'setup_economy', 'exercise_count', 'movement_overlap'}]
     requirements = {'objectiveTiers': [tier]}
@@ -90,8 +90,6 @@ def test_approved_cost_goals_reward_improvement_without_duration_similarity_domi
         {**costs, 'setup_economy': 30, 'exercise_count': 0, 'movement_overlap': 0}, {})
     assert baseline['goal_tier_0_worst'] > improved['goal_tier_0_worst']
     assert improved['goal_tier_0_total'] < baseline['goal_tier_0_total']
-    balanced = goal_programming_costs(requirements, {**costs, 'duration_balance': 0}, {})
-    assert balanced == baseline
 
 
 def test_joint_selection_setup_and_exposure_choose_a_compromise_before_single_metric_extremes():
@@ -145,7 +143,7 @@ def test_goal_policy_jointly_settles_dose_before_minimizing_work_and_matches_com
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 0, 'maximum': None,
         'preferredMinimum': 4, 'preferredMaximum': 12}
     requirements['auditTargets']['perSessionEffectiveSets'] = {}
-    requirements['objectiveOrder'] = ['volume_target', 'workload_economy', 'duration_economy']
+    requirements['objectiveOrder'] = ['volume_target', 'workload_economy']
     requirements['executionRules'] = [{'kind': 'workSets', 'coverageKey': None,
         'minimumSets': 2, 'maximumSets': 3}]
     for item in sessions[0]['exercises']:
@@ -171,8 +169,7 @@ def test_goal_policy_jointly_settles_dose_before_minimizing_work_and_matches_com
     assert 'Shared goal tiers' in disclosure and 'first ≥ 3 weekly working sets (soft)' in disclosure
     scored = []
     for plan in (baseline, candidate):
-        costs = {'volume_target': 0, 'weekly_volume:chest': 0, 'workload_economy': plan['audit']['weeklyWorkingSets'],
-            'duration_economy': sum(day['estimatedSeconds'] for day in plan['audit']['workouts'])}
+        costs = {'volume_target': 0, 'weekly_volume:chest': 0, 'workload_economy': plan['audit']['weeklyWorkingSets']}
         costs.update(goal_programming_costs(requirements, costs, plan['audit']['weeklyCoverageSets']))
         scored.append(costs)
     for stage in candidate['priorityExecution']['goalPolicy']['stages']:
@@ -267,7 +264,7 @@ def test_later_effective_set_aspiration_adds_dose_inside_range_and_matches_nativ
     requirements['auditTargets']['weeklyEffectiveSets'] = {'chest': {
         'minimum': 0, 'maximum': None, 'preferredMinimum': 4, 'preferredMaximum': 12}}
     requirements['auditTargets']['perSessionEffectiveSets'] = {}
-    requirements['objectiveOrder'] = ['volume_target', 'workload_economy', 'duration_economy']
+    requirements['objectiveOrder'] = ['volume_target', 'workload_economy']
     requirements['executionRules'] = [{'kind': 'workSets', 'coverageKey': None,
         'minimumSets': 2, 'maximumSets': 3}]
     requirements['objectiveTiers'] = [[{'metric': 'weekly_volume:chest', 'target': 0, 'scale': 4}]]
@@ -369,7 +366,7 @@ def test_explicit_ordering_goal_reaches_joint_solver_and_native_comparison():
     from workout_generator_pkg.programming_guidelines import execution_interference_profile, execution_interference_score
 
     equipment, requirements, sessions = two_recipe_order_case()
-    requirements.update(objectiveOrder=['duration_economy', 'execution_order'],
+    requirements.update(objectiveOrder=['workload_economy', 'execution_order'],
         orderingPreferences={'phaseOrder': [['HEAVY_COMPOUND', 'MODERATE_COMPOUND'], ['ISOLATION'], ['CORE']],
             'protectionOrder': ['heavy_direct']},
         objectiveTiers=[[{'metric': 'ordering_heavy_direct', 'target': 0, 'scale': 5}]])
@@ -392,10 +389,10 @@ def test_explicit_ordering_goal_reaches_joint_solver_and_native_comparison():
     assert result['priorityExecution']['goalPolicy']['stages'][0]['value'] == costs['goal_tier_0_worst']
     plan = {'audit': {'errors': [], 'weeklyCoverageSets': {}}}
     assessment = assess_audited_programming_tradeoff(plan, plan, requirements=requirements,
-        baseline_costs={**costs, 'ordering_heavy_direct': raw, 'duration_economy': 100},
+        baseline_costs={**costs, 'ordering_heavy_direct': raw, 'workload_economy': 100},
         candidate_costs={**goal_programming_costs(requirements, {'ordering_heavy_direct': raw + 1}, {}),
-            'ordering_heavy_direct': raw + 1, 'duration_economy': 90},
-        objective_names=['duration_economy', 'ordering_heavy_direct'], same_selected_work=False)
+            'ordering_heavy_direct': raw + 1, 'workload_economy': 90},
+        objective_names=['workload_economy', 'ordering_heavy_direct'], same_selected_work=False)
     assert any(row['objective'] == 'ordering_heavy_direct' for row in assessment['worsened'])
     assert assessment['status'] == 'baseline_preferred'
 

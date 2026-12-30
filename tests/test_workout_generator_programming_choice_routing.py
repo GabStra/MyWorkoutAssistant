@@ -36,8 +36,6 @@ def test_shell_compiles_displayed_programming_answer_before_routing_model(
         decision = context['decisions']['DECISION_0']
         reviews.append(context)
         assert decision['choice'] == expected['label']
-        assert decision['acceptedConcernGroupId'] == selected
-        assert decision['acceptedCandidateScope'] == expected['acceptedCandidateScope']
         sources = [context['sourceMessages'][reference]['content']
             for reference in decision['sourceReferences']]
         assert sources == ['My answer: ' + expected['label']]

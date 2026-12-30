@@ -97,6 +97,7 @@ def test_chat_call_sends_native_image_parts_and_preserves_original_messages(tmp_
 
 
 def test_planner_and_requirement_reviewer_both_receive_original_source_image(tmp_path, monkeypatch):
+    from test_workout_generator_planning_tools import capability_requirement_messages
     attachment = save_image(fixture_image(tmp_path), tmp_path)
     equipment, requirements, _, _ = planning_case()
     sources = [{'role': 'user', 'content': 'Use the requirements in this screenshot.', 'imageAttachments': [attachment]}]
@@ -109,7 +110,7 @@ def test_planner_and_requirement_reviewer_both_receive_original_source_image(tmp
     reviewed = plan_review.review_requirements(None, stored, sources)
     assert reviewed['passed']
     assert requests[0][1]['imageAttachments'] == [attachment]
-    messages = requirement_messages(reviewed)
+    messages = capability_requirement_messages(reviewed, equipment)
     messages[0]['imageAttachments'] = [attachment]
     api_messages = shell._messages_for_api(messages, True, provided_equipment=equipment)
     assert sum(len(m.get('imageAttachments', [])) for m in api_messages) == 1
@@ -129,7 +130,7 @@ def test_planner_and_requirement_reviewer_both_receive_original_source_image(tmp
     result = plan_review.review_draft(None, numeric, messages, equipment)
     assert result['passed']
     assert requests[-1][1]['imageAttachments'] == [attachment]
-    approved = approved_messages(reviewed, result)
+    approved = approved_messages(reviewed, result, equipment)
     approved[0]['imageAttachments'] = [attachment]
     approved.append({'role': 'user', 'content': 'Does this change the plan?', 'imageAttachments': [attachment]})
 

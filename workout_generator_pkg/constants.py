@@ -37,6 +37,15 @@ JSON_SCHEMA = {
         "name": {"type": "string"},
         "workouts": {"type": "array", "items": {"$ref": "#/$defs/Workout"}},
         "suggestNextPrescription": {"type": "boolean", "default": True},
+        "planGoal": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "goal": {"type": "string", "minLength": 1, "maxLength": 500},
+                "limitations": {"type": "string", "minLength": 1, "maxLength": 500},
+                "targetDate": {"type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
+            }
+        },
         "equipments": {"type": "array", "items": {"$ref": "#/$defs/Equipment"}},                                                                                                                                                                
         "accessoryEquipments": {"type": "array", "items": {"$ref": "#/$defs/EquipmentAccessory"}},
     },
@@ -389,6 +398,7 @@ JSON_SCHEMA = {
                 "id": {"$ref": "#/$defs/UUID"},                                                                                                                                                                                                  
                 "name": {"type": "string"},                                                                                                                                                                                                      
                 "description": {"type": "string", "maxLength": 50},
+                "intent": {"type": "string", "minLength": 1, "maxLength": 200},
                 "workoutComponents": {
                     "type": "array",
                     "items": {

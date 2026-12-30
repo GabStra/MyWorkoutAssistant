@@ -841,4 +841,10 @@
     <string name="running_invalid_pace">Enter a positive pace, for example 05:30.</string>
     <string name="running_target_pace">Target pace %1$s/%2$s</string>
     <string name="running_pace_column">PACE (MIN/%1$s)</string>
+    <string name="workout_form_intent_label">Goal of this session</string>
+    <string name="dialog_plan_goal_label">Goal</string>
+    <string name="dialog_plan_limitations_label">Injuries or limits</string>
+    <string name="dialog_plan_target_date_label">Target date</string>
+    <string name="dialog_plan_target_date_value">Target date: %1$s</string>
+    <string name="dialog_plan_target_date_clear">Clear</string>
 </resources>

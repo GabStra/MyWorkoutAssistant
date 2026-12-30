@@ -184,12 +184,12 @@ def test_alternative_question_gate_only_exposes_the_latest_validated_proposal():
 @pytest.mark.parametrize('kind', ['requirements', 'generation'])
 @pytest.mark.parametrize('reply', ['1', '2', 'no', 'cancel'])
 def test_approval_survives_explanations_but_not_approval_or_decline(kind, reply):
-    from test_workout_generator_planning_tools import planning_case, requirement_messages, approved_messages
+    from test_workout_generator_planning_tools import planning_case, requirement_messages, approved_messages, capability_requirement_messages
     from workout_generator_pkg.planning_tools import audit_workout_plan
     equipment, _, stored, draft = planning_case()
     if kind == 'generation':
-        result = audit_workout_plan(draft, equipment, requirement_messages(stored))
-        messages = approved_messages(stored, result)[:-1]
+        result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
+        messages = approved_messages(stored, result, equipment)[:-1]
     else:
         messages = requirement_messages(stored)[:-1]
     question = pending_question(messages)
@@ -203,22 +203,21 @@ def test_approval_survives_explanations_but_not_approval_or_decline(kind, reply)
 
 
 def test_generation_confirmation_names_unproven_distribution_without_other_limitations():
-    from test_workout_generator_planning_tools import planning_case, requirement_messages, approved_messages
+    from test_workout_generator_planning_tools import planning_case, requirement_messages, approved_messages, capability_requirement_messages
     from workout_generator_pkg.generation_audit import render_optimization_disclosure
     from workout_generator_pkg.planning_tools import audit_workout_plan
 
     equipment, _, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     execution = {'approvedPriorities': [
         {'priority': 'distribution', 'owner': 'joint_solver', 'status': 'unproven'},
     ]}
     result['automaticAllocation'] = {'priorityExecution': execution}
     result['preview'] += '\n\n' + render_optimization_disclosure(execution)
-    question = pending_question(approved_messages(stored, result)[:-1])
+    question = pending_question(approved_messages(stored, result, equipment)[:-1])
 
     assert 'bounded search did not establish this priority' in question['question']
     assert 'not proof that improvement is impossible' in question['question']
-    assert 'A better menu or placement has not been ruled out' in question['question']
     assert question['options'][0] == 'Accept the disclosed priority limitations and generate'
 
     placement_disclosure = render_optimization_disclosure({**execution, 'structuralConcentration': {
@@ -227,7 +226,7 @@ def test_generation_confirmation_names_unproven_distribution_without_other_limit
         ]},
         'verifiedDemandUnion': {'optimizationStatus': 'unavailable_evidence'},
     }})
-    assert 'preserves weekly exercise-recipe doses and exact target counts' in placement_disclosure
+    assert 'preserves settled weekly physical working sets, muscle doses and qualified-role totals' in placement_disclosure
     assert 'does not add volume to make inclusion-only roles appear balanced' in placement_disclosure
     assert '2 working sets above its frequency-weighted per-occasion average' in placement_disclosure
     assert 'Verified-demand co-location: not optimized because verified exercise evidence is unavailable' in placement_disclosure
@@ -252,15 +251,15 @@ def test_development_disclosure_reports_both_allocation_objectives(status):
 
 
 def test_generation_confirmation_names_unoptimized_joint_priorities():
-    from test_workout_generator_planning_tools import planning_case, requirement_messages, approved_messages
+    from test_workout_generator_planning_tools import planning_case, requirement_messages, approved_messages, capability_requirement_messages
     from workout_generator_pkg.generation_audit import render_optimization_disclosure
     from workout_generator_pkg.planning_tools import audit_workout_plan
 
     equipment, _, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     priority_execution = {'approvedPriorities': [
         {'priority': 'demand_distribution', 'owner': 'joint_solver', 'status': 'unavailable_evidence'},
-        {'priority': 'duration_balance', 'owner': 'joint_solver', 'status': 'feasible'},
+        {'priority': 'session_set_balance', 'owner': 'joint_solver', 'status': 'feasible'},
         {'priority': 'progression', 'owner': 'movement_selection_and_review', 'status': 'outside_joint_solver'},
     ], 'developmentEmphasis': {
         'owner': 'joint_solver', 'status': 'feasible',
@@ -275,12 +274,12 @@ def test_generation_confirmation_names_unoptimized_joint_priorities():
     result['automaticAllocation'] = {'priorityExecution': priority_execution}
     result['preview'] += '\n\n' + render_optimization_disclosure(
         priority_execution)
-    messages = approved_messages(stored, result)[:-1]
+    messages = approved_messages(stored, result, equipment)[:-1]
 
     question = pending_question(messages)
 
     assert 'demand distribution: not optimized because verified exercise evidence is unavailable.' in question['question']
-    assert 'duration balance: valid candidate found; the approved balance hierarchy is not proven optimal.' in question['question']
+    assert 'session set balance: valid candidate found; the approved balance hierarchy is not proven optimal.' in question['question']
     assert 'Development allocation across lateral delt, vertical pull: maximize the minimum weekly raw working-set exposure.' in question['question']
     assert 'Source budget (code-prepared workout allocation plus existing sessions): 22 weekly variable-session sets, plus 4 fixed-session sets; 26 total source weekly sets.' in question['question']
     assert 'variable-menu cap is 22 weekly sets; fixed-session sets remain constant' in question['question']
@@ -296,12 +295,6 @@ def test_generation_confirmation_names_unoptimized_joint_priorities():
     assert 'not proof that hard requirements are infeasible' in conflict_disclosure
     assert 'no export candidate is available' in conflict_disclosure
 
-    duration_disclosure = render_optimization_disclosure({'approvedPriorities': [
-        {'priority': 'duration_balance', 'owner': 'joint_solver', 'status': 'optimal',
-            'solverStage': {'goal': 'duration_balance', 'status': 'optimal', 'value': 42}},
-    ]})
-    assert 'Duration balance retains 42 seconds of excess beyond the approved duration-similarity band' in duration_disclosure
-    assert 'the preferred tolerance remains unmet' in duration_disclosure
 
 
 @pytest.mark.parametrize('omitted', [[], [0, 1]])

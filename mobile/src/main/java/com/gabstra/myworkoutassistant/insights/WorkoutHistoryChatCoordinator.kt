@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.insights
 
+import com.gabstra.myworkoutassistant.shared.motion.RepTimingKey
+import com.gabstra.myworkoutassistant.shared.motion.RepTiming
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgressionDao
 import com.gabstra.myworkoutassistant.shared.RestHistoryDao
 import com.gabstra.myworkoutassistant.shared.SetHistoryDao
@@ -49,6 +51,7 @@ suspend fun prepareExerciseHistoryChatContext(
     exerciseSessionProgressionDao: ExerciseSessionProgressionDao,
     workouts: List<Workout>,
     workoutStore: WorkoutStore,
+    repTimings: Map<RepTimingKey, RepTiming>,
 ): WorkoutHistoryChatPrepareResult {
     return when (
         val promptResult = buildExerciseInsightsPrompt(
@@ -58,7 +61,8 @@ suspend fun prepareExerciseHistoryChatContext(
             restHistoryDao = restHistoryDao,
             exerciseSessionProgressionDao = exerciseSessionProgressionDao,
             workouts = workouts,
-            workoutStore = workoutStore
+            workoutStore = workoutStore,
+            repTimings = repTimings
         )
     ) {
         is WorkoutInsightsPromptResult.Failure ->
@@ -93,6 +97,7 @@ suspend fun prepareWorkoutSessionHistoryChatContext(
     restHistoryDao: RestHistoryDao,
     exerciseSessionProgressionDao: ExerciseSessionProgressionDao,
     workoutStore: WorkoutStore,
+    repTimings: Map<RepTimingKey, RepTiming>,
 ): WorkoutHistoryChatPrepareResult {
     return when (
         val promptResult = buildWorkoutSessionInsightsPrompt(
@@ -102,7 +107,8 @@ suspend fun prepareWorkoutSessionHistoryChatContext(
             setHistoryDao = setHistoryDao,
             restHistoryDao = restHistoryDao,
             exerciseSessionProgressionDao = exerciseSessionProgressionDao,
-            workoutStore = workoutStore
+            workoutStore = workoutStore,
+            repTimings = repTimings
         )
     ) {
         is WorkoutInsightsPromptResult.Failure ->

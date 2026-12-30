@@ -8,7 +8,7 @@ from workout_generator_pkg.plan_review import REVIEW_VERSION
 from workout_generator_pkg.review_assessment import VERSION, assessment_hash
 from workout_generator_pkg.planning_tools import audit_workout_plan
 from test_workout_generator_planning_tools import planning_case, requirement_messages
-from test_workout_generator_planner_context import _state, _tool
+from test_workout_generator_planner_context import _bind_review_subjects, _state, _tool
 
 
 @pytest.mark.parametrize('binding', ['current', 'stale', 'absent'])
@@ -21,6 +21,7 @@ def test_assessed_repair_owns_routing_without_waiving_unassessed_clarification(b
         'path': '/draft/workouts/0', 'evidencePaths': ['/draft/workouts/0'],
         'message': 'The pairing needs assessment.', 'repair': 'Separate the pairing.',
         'action': 'clarify', 'decisionId': None, 'newConflictEvidencePaths': [], 'muscleTargets': []}
+    _bind_review_subjects([finding], result, messages, equipment)
     review = {'version': REVIEW_VERSION, 'inputHash': 'pairing-review', 'findings': [finding]}
     if binding != 'absent':
         review['assessment'] = {'version': VERSION, 'inputHash': assessment_hash(review),
@@ -74,6 +75,7 @@ def test_refreshed_assessment_supersedes_historical_rejected_repair(old_review_h
         'path': '/draft/workouts/0', 'evidencePaths': ['/draft/workouts/0'],
         'message': 'Review the movement selection.', 'repair': 'Choose the corrected menu.',
         'decisionId': None, 'newConflictEvidencePaths': [], 'muscleTargets': []}
+    _bind_review_subjects([finding], result, messages, equipment)
     review = {'version': REVIEW_VERSION, 'inputHash': 'current-review', 'findings': [finding]}
     fresh = {'version': VERSION, 'inputHash': assessment_hash(review),
         'groups': [{'findingIndexes': [0], 'disposition': 'repair',
@@ -112,6 +114,8 @@ def test_changed_code_disclosure_reaudits_saved_case_before_coverage_repair():
     from pathlib import Path
     from workout_generator_pkg.training_history import TrainingHistory
     source = Path('build/workout_joint_priority_solver_20261023/unified_evidence_continuation7_20261023/workouts/conversation_sessions/1aebdeec-44af-4c57-87e9-c4f73b10d4bf/messages.json')
+    if not source.exists():
+        pytest.skip('Needs the locally saved conversation under build/.')
     before = hashlib.sha256(source.read_bytes()).hexdigest()
     messages = json.loads(source.read_text(encoding='utf-8'))
     original = copy.deepcopy(messages)

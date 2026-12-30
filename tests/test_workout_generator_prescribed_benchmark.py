@@ -149,7 +149,7 @@ def test_json_prescribed_and_reviewed_workflow_replay_preserve_the_same_recipe_w
         "workouts"][0]["workoutComponents"][0]
     prescribed_exercise = json.loads(Path(prescribed["filepath"]).read_text(encoding="utf-8"))[
         "workouts"][0]["workoutComponents"][0]
-    assert direct_exercise["progressionMode"] == "AUTO_REGULATION"
+    assert direct_exercise["progressionMode"] == "DOUBLE_PROGRESSION"
     assert prescribed_exercise["progressionMode"] == "OFF"
     assert _package_projection(direct["filepath"]) == _package_projection(prescribed["filepath"])
 
@@ -234,7 +234,8 @@ def test_text_source_runs_one_stub_extraction_cold_and_none_on_resume(tmp_path, 
     receipt = _measured_receipt(state_dir / "workflow_metrics.json")
     assert "sourceFacts" in receipt["reusedStages"]
     assert receipt["attemptCountForSource"] == 2
-    assert receipt["elapsedSinceFirstAttemptSecondsForSource"] >= receipt["cumulativeRunWallSecondsForSource"]
+    # Elapsed time uses UTC stamps and run durations a monotonic clock, each rounded separately.
+    assert receipt["elapsedSinceFirstAttemptSecondsForSource"] >= receipt["cumulativeRunWallSecondsForSource"] - 0.01
     assert "includes idle time between attempts" in receipt["elapsedSinceFirstAttemptNote"]
 
     repaired_plan = json.loads(Path(resumed["plan_file"]).read_text(encoding="utf-8"))

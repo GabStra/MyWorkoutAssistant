@@ -35,6 +35,10 @@ class ShadowJournalTest {
         assertEquals("2", initial[0])
         assertEquals("LINEAR_ACCELERATION", initial[16])
         assertTrue(initial[12].toInt() in 9..11)
+        // The synthetic reps are evenly paced three seconds apart.
+        assertEquals(initial[11], initial[12])
+        assertTrue(initial[21].toLong() in 24000L..34000L)
+        assertTrue(initial[22].toInt() in -10..10)
         journal.record(input.copy(confirmed = 99), samples)
         assertEquals(2, report.readLines().size)
         val changed = report.readLines().last().split(',')
@@ -52,5 +56,14 @@ class ShadowJournalTest {
         val third = root.resolve(UUID.randomUUID().toString())
         ShadowJournal(root.resolve("different"), third).record(next, emptyList())
         assertEquals("", third.resolve(SHADOW_REPS_FILE).readLines().last().split(',')[10])
+    }
+
+    @Test
+    fun timingComparesLaterRepsWithEarlierOnes() {
+        val strokes = listOf(0L, 2000, 4000, 6000, 8500, 11500, 14500)
+        val timing = ShadowRepEstimator.timing(strokes)!!
+        assertEquals(16750L, timing.workMs)
+        assertEquals(50, timing.slowdownPercent)
+        assertNull(ShadowRepEstimator.timing(strokes.take(4)))
     }
 }

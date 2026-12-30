@@ -434,15 +434,14 @@ def test_assessed_menu_repair_projects_real_tools_and_requires_deepseek_strict(m
         for tool in requests[0]['tools'])
     repair_wire = next(tool['function']['parameters'] for tool in requests[0]['tools']
         if tool['function']['name'] == 'audit_workout_plan')
-    assert 'sessionBlocks' not in repair_wire['properties']
-    assert repair_wire['properties']['useSolverMenu']['type'] == 'boolean'
+    assert 'sessionBlocks' in repair_wire['properties']
+    assert 'useSolverMenu' not in repair_wire['properties']
     assert json.loads(calls[0].function.arguments) == {'question': 'Need one detail.'}
     assert coordinated['function'].get('strict') is None
-    assert 'edits' not in coordinated['function']['parameters']['properties']
-    target_schema = coordinated['function']['parameters']['properties']['useSolverMenu']
-    validate(False, target_schema)
-    with pytest.raises(ValidationError):
-        validate(['WORKOUT_0'], target_schema)
+    # The semantic menu takes session blocks; its only typed edits are redistribution targets.
+    parameters = coordinated['function']['parameters']
+    assert 'useSolverMenu' not in parameters['properties']
+    assert set(parameters['properties']['edits']['properties']) == {'redistributionTargets'}
 
 
 def test_required_strict_tool_delivery_fails_before_api_for_unprojectable_schema(monkeypatch):
@@ -679,8 +678,7 @@ def test_requirements_intake_real_siblings_use_strict_provider_delivery(monkeypa
     endpoint = SimpleNamespace(base_url='https://api.deepseek.com', model='deepseek-flash', is_deepseek=True)
     monkeypatch.setattr(api_client, 'resolve_llm_endpoint', lambda: endpoint)
     requests, options, rows = [], [], []
-    arguments = {'auditTargets': {'weeklyEffectiveSets': {}, 'perSessionEffectiveSets': {},
-                                 'maximumSessionSeconds': None}, 'sessionsPerWeek': 3}
+    arguments = {'auditTargets': {'weeklyEffectiveSets': {}, 'perSessionEffectiveSets': {}}, 'sessionsPerWeek': 3}
     raw_arguments = json.dumps(arguments, separators=(',', ':')) + '}}}'
     def create(**kwargs):
         requests.append(kwargs)

@@ -11,6 +11,8 @@ RUN = Path('build/workout_joint_priority_solver_20261023/soft_tradeoff_evidence_
 
 
 def _saved_case():
+    if not RUN.exists():
+        pytest.skip('Retained soft-tradeoff run is unavailable in this checkout.')
     log = next((RUN / 'logs').glob('conversation_*.log'))
     request_line = next(line for line in log.read_text(encoding='utf-8').splitlines()
         if '[request] independent_plan_review: ' in line)

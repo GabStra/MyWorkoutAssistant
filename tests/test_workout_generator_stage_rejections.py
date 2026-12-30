@@ -11,45 +11,36 @@ from workout_generator_pkg.api_metrics import (
 from workout_generator_pkg.usage_reporting import report_usage, summarize_usage, usage_events
 
 
-@pytest.mark.parametrize('repair_outcome', ['valid', 'scope_escape', 'still_invalid'])
-def test_session_preflight_and_repair_rejections_reach_usage(monkeypatch, repair_outcome):
-    import copy
+def _emit_result(arguments):
+    # Strict structured output arrives through the emit_result tool call.
+    return SimpleNamespace(content=None, tool_calls=[SimpleNamespace(
+        function=SimpleNamespace(name='emit_result', arguments=arguments))])
+
+
+def test_prescription_choice_rejections_reach_usage(monkeypatch):
     import uuid
     from workout_generator_pkg import session_drafting
     from test_workout_generator_parallel_planning import week_case
 
-    equipment, messages, prepared, exercises = week_case()
+    equipment, messages, prepared, _ = week_case()
     monkeypatch.setattr('workout_generator_pkg.recipe_contracts.qualify_recipe_contracts',
         lambda *a, **k: {'inputHash': 'fixture', 'contracts': [], 'capabilities': {}})
     rows = []
     logger = SimpleNamespace(log=rows.append, log_request=lambda *a, **k: None,
                              log_response=lambda *a, **k: None)
     def respond(client, request, **options):
-        payload = json.loads(request[-1]['content'])
-        if 'permittedPaths' in payload:
-            content = json.dumps({'patch': [{'op': 'replace',
-                'path': '/workouts/0/exercises/0/' + ('numWorkSets' if repair_outcome == 'scope_escape' else 'minReps'),
-                'value': (999 if repair_outcome == 'scope_escape' else 'still invalid'
-                          if repair_outcome == 'still_invalid' else exercises[0]['minReps'])}]})
-        else:
-            values = copy.deepcopy(exercises)
-            if payload['session']['name'] == 'Session 0':
-                values[0]['minReps'] = 'invalid'
-            content = json.dumps({'exercises': values})
+        content = json.dumps({})
         record_api_metric({'event': 'api_request', 'requestId': uuid.uuid4().hex,
             'responseFingerprint': response_fingerprint(content), 'rejectionTracking': True})
         return content, None, None
     monkeypatch.setattr(session_drafting, 'chat_call', respond)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']},
         messages, equipment, {}, logger=logger)
-    assert bool(result.get('proposedSubmission')) is (repair_outcome == 'valid')
+    assert not result.get('proposedSubmission')
     report = summarize_usage(usage_events(rows))['stageRejections']
     assert report['unmatchedRejectionEvents'] == 0
-    assert report['stages']['draft_session_0']['rejectedCalls'] == 1
-    assert report['stages']['draft_session_0']['reasonClasses']['schema'] == 1
-    expected = {'valid': 0, 'scope_escape': 1, 'still_invalid': 2}[repair_outcome]
-    assert report['stages']['draft_session_0_preflight_repair']['rejectedCalls'] == expected
-    assert all(report['stages'][f'draft_session_{i}']['rejectedCalls'] == 0 for i in (1, 2))
+    assert report['stages']['draft_unique_prescriptions']['rejectedCalls'] == 1
+    assert report['stages']['draft_unique_prescriptions']['reasonClasses']['schema'] == 1
 
 
 def test_recipe_qualification_rejection_is_recorded_before_successful_retry(monkeypatch):
@@ -59,6 +50,8 @@ def test_recipe_qualification_rejection_is_recorded_before_successful_retry(monk
     from test_workout_generator_planning_tools import planning_case
 
     equipment, requirements, _, _ = planning_case()
+    requirements['requiredCoverage'] = [{'key': 'chest_work', 'scope': 'weekly',
+        'description': 'Chest pressing work.'}]
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Use chest exercises.'}], equipment)
     prepared = {'definition_ids': ['LIBRARY_0'], 'candidates': {'LIBRARY_0': equipment['exerciseDefinitions'][0]},
                 'sourceMessages': [], 'libraryFingerprint': library_fingerprint(equipment)}
@@ -66,16 +59,16 @@ def test_recipe_qualification_rejection_is_recorded_before_successful_retry(monk
     logger = SimpleNamespace(log=rows.append, log_request=lambda *a, **k: None, log_response=lambda *a, **k: None)
     def qualify(*args, **kwargs):
         attempts.append(1)
-        content = json.dumps({'contracts': [{'definition_id': 'LIBRARY_0', 'progressionPlan': {
-            'kind': 'reps', 'nextDefinitionId': None,
-            'nextDefinitionName': 'Invented' if len(attempts) == 1 else None,
-            'atCeilingAction': 're_audit_higher_reps'}}]})
+        content = json.dumps({'contracts': [{'definition_id': 'LIBRARY_0',
+            'satisfiesCoverage': ['invented'] if len(attempts) == 1 else ['chest_work']}]})
         record_api_metric({'event': 'api_request', 'requestId': uuid.uuid4().hex,
             'responseFingerprint': response_fingerprint(content), 'rejectionTracking': True})
         return content, None, None
     monkeypatch.setattr(recipe_contracts, 'chat_call', qualify)
+    with pytest.raises(ValidationError):
+        recipe_contracts.qualify_recipe_contracts(None, prepared, stored, equipment, [], {}, logger=logger)
     result = recipe_contracts.qualify_recipe_contracts(None, prepared, stored, equipment, [], {}, logger=logger)
-    assert result['contracts'][0]['progressionPlan']['nextDefinitionName'] is None
+    assert result['contracts'][0]['satisfiesCoverage'] == ['chest_work']
     report = summarize_usage(usage_events(rows))['stageRejections']
     assert report['unmatchedRejectionEvents'] == 0
     stage = report['stages']['qualify_recipe_contracts']
@@ -137,7 +130,7 @@ def test_provider_schema_rejection_keeps_original_exception_and_usage():
     from workout_generator_pkg.api_client import chat_call, StructuredResponseError
     rows = []
     response = SimpleNamespace(model='deepseek-flash', usage={'prompt_tokens': 12, 'completion_tokens': 3},
-        choices=[SimpleNamespace(finish_reason='stop', message=SimpleNamespace(content='{}', tool_calls=None))])
+        choices=[SimpleNamespace(finish_reason='stop', message=_emit_result('{}'))])
     client = SimpleNamespace(with_options=lambda **_: SimpleNamespace(
         chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **_: response))))
     with api_metrics_scope(SimpleNamespace(log=rows.append), 'assessment'):
@@ -165,8 +158,8 @@ def test_repaired_json_is_linked_to_later_semantic_rejection():
     from workout_generator_pkg.api_client import chat_call
     rows = []
     response = SimpleNamespace(model='deepseek-flash', usage=None,
-        choices=[SimpleNamespace(finish_reason='stop', message=SimpleNamespace(
-            content='{"findings": []}}', tool_calls=None))])
+        choices=[SimpleNamespace(finish_reason='stop', message=_emit_result(
+            '{"findings": []}}'))])
     client = SimpleNamespace(with_options=lambda **_: SimpleNamespace(
         chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **_: response))))
     with api_metrics_scope(SimpleNamespace(log=rows.append), 'assessment'):

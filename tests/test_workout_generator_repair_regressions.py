@@ -10,7 +10,7 @@ from workout_generator_pkg.planning_tools import (
     REPAIR_WORKOUT_PLAN_TOOL, _EXERCISE, PlanningInputError, audit_workout_plan,
     metadata_patch_tool, planning_failure_signature,
 )
-from test_workout_generator_planning_tools import planning_case, requirement_messages
+from test_workout_generator_planning_tools import capability_requirement_messages, planning_case, requirement_messages
 from test_workout_generator_parallel_planning import store_tool
 from test_workout_generator_week_structure import prepared_case
 
@@ -145,7 +145,8 @@ def test_stale_hard_menu_review_recomputes_from_hash_matched_recipe_qualificatio
     _, requirements = session_drafting._latest_result(messages, 'set_workout_requirements')
     refs = prepared['definition_ids']
     input_hashes = {ref: hashlib.sha256(json.dumps(_recipe_context(
-        prepared, requirements['requirements'], ref), sort_keys=True).encode()).hexdigest() for ref in refs}
+        prepared, requirements['requirements'], ref,
+        source_messages=requirements.get('sourceMessages')), sort_keys=True).encode()).hexdigest() for ref in refs}
     identity = hashlib.sha256(json.dumps(input_hashes, sort_keys=True).encode()).hexdigest()
     worker = {key: prepared[key] for key in (
         'preparationId', 'requirementsId', 'baseDraftId', 'libraryFingerprint', 'historyFingerprint', 'draftingVersion')}
@@ -223,6 +224,12 @@ def test_movement_selection_leaves_arithmetic_to_allocator_and_preserves_source_
     from workout_generator_pkg.interactive_shell import _messages_for_api
     from workout_generator_pkg.planner_context import request_planning_state
     equipment, requirements, messages, arguments, _ = prepared_case()
+    # This case checks that a session time limit survives into the planner state.
+    requirements['auditTargets']['maximumSessionSeconds'] = 3600
+    from workout_generator_pkg.planning_tools import set_workout_requirements
+    stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Three sessions under an hour.'}], equipment)
+    messages = capability_requirement_messages(stored, equipment)
+    arguments['requirementsId'] = stored['requirementsId']
     before = copy.deepcopy(messages)
     # Retain a selectable movement, including the numerical credits returned by discovery.
     from workout_generator_pkg.exercise_library_tools import get_exercise_candidates
@@ -243,13 +250,13 @@ def test_movement_selection_leaves_arithmetic_to_allocator_and_preserves_source_
     impossible = copy.deepcopy(arguments)
     from workout_generator_pkg.planning_tools import set_workout_requirements
     limited = set_workout_requirements({**requirements, 'executionRules': [
-        {'kind': 'workSets', 'coverageKey': None, 'minimumSets': 1, 'maximumSets': 1}]},
-        [{'role': 'user', 'content': 'Exactly one set per exercise.'}], equipment)
-    messages = requirement_messages(limited)
+        {'kind': 'workSets', 'coverageKey': None, 'minimumSets': 2, 'maximumSets': 2}]},
+        [{'role': 'user', 'content': 'Exactly two sets per exercise.'}], equipment)
+    messages = capability_requirement_messages(limited, equipment)
     impossible['requirementsId'] = limited['requirementsId']
     for day in impossible['sessions']:
-        day['exercises'][0]['allocationBounds'] = {'minimum': 1, 'maximum': 1}
-        day['exercises'][0]['numWorkSets'] = 1
+        day['exercises'][0]['allocationBounds'] = {'minimum': 2, 'maximum': 2}
+        day['exercises'][0]['numWorkSets'] = 2
     with pytest.raises(PlanningInputError) as caught:
         session_drafting.prepare_workout_sessions(impossible, messages, equipment)
     assert caught.value.code == 'infeasible_set_allocation'
@@ -288,7 +295,7 @@ def test_retry_identity_ignores_preparation_receipts_and_overwritten_note_operat
     store_tool(messages, 'audit_workout_plan', draft, result)
     path = '/workouts/0/exercises/0/placementNotes'
     patch = {'requirementsId': stored['requirementsId'], 'baseDraftId': result['currentDraftId'],
-             'patch': [{'op': 'replace', 'path': path, 'value': 'Too long'}]}
+             'patch': [{'op': 'add', 'path': path, 'value': 'Too long'}]}
     first = {'errors': failures, 'rejectedSubmission': patch}
     accumulated = copy.deepcopy(first)
     accumulated['rejectedSubmission']['patch'].append(copy.deepcopy(patch['patch'][0]))
@@ -322,27 +329,11 @@ def test_metadata_tool_enforces_the_actual_field_budget_without_mutating_shared_
     assert REPAIR_WORKOUT_PLAN_TOOL == original
 
 
-def test_first_preparation_rejection_contains_usable_budget_purpose_and_repair_scope():
-    from workout_generator_pkg.planning_tools import planning_tool_failure
+def test_overlong_model_descriptions_are_replaced_instead_of_rejected():
     equipment, _, messages, arguments, _ = prepared_case()
-    arguments['sessions'][0].update(description='Front squat, bench/row, hip hinge, lateral delts, arms, calves', trainingDays=[0])
-    arguments['sessions'][1].update(description='Overhead press, split squat, row/floor press, chin-up, Nordic curl', trainingDays=[2])
-    with pytest.raises(PlanningInputError) as caught:
-        session_drafting.prepare_workout_sessions(arguments, messages, equipment)
-    feedback = planning_tool_failure('prepare_workout_sessions', caught.value, arguments)
-    assert [error['expected'] for error in feedback['errors']] == [32, 29]
-    assert all('textFieldContract' in error for error in feedback['errors'])
-    store_tool(messages, 'prepare_workout_sessions', arguments, feedback)
-    task = session_drafting.preparation_repair_task(messages)
-    assert len(task['metadataFields']) == len(task['errors']) == 2
-    for field in task['metadataFields'].values():
-        assert field['maximumCharacters'] + field['reservedCharacters'] == 50
-        assert field['charactersToRemove'] == field['currentCharacters'] - field['maximumCharacters']
-        assert 'not an exercise list' in field['purpose'] and field['repair']
-    repaired = session_drafting.prepare_workout_sessions({'basePreparationId': task['basePreparationId'], 'patch': [
-        {'op': 'replace', 'path': path, 'value': field['example']} for path, field in task['metadataFields'].items()]}, messages, equipment)
-    assert repaired['sessions'][0]['description'] == 'Full body'
-    assert repaired['sessions'][1]['description'] == 'Full body'
+    arguments['sessions'][0].update(description='Front squat, bench/row, hip hinge, lateral delts, arms, calves')
+    prepared = session_drafting.prepare_workout_sessions(arguments, messages, equipment)
+    assert [day['description'] for day in prepared['sessions']] == ['Workout'] * 3
 
 
 def test_workout_citation_permits_description_fix_without_authorizing_other_sessions():
@@ -383,31 +374,23 @@ def test_allocator_identifies_forced_counts_and_releases_them_when_placement_cha
     assert sessions[0] == before[0]
 
 
-def test_review_distinguishes_builtin_progression_from_local_notes_and_maps_repairs():
+def test_review_separates_code_owned_guidance_from_removed_model_notes():
     equipment, _, stored, draft = planning_case()
     draft['workouts'][0]['exercises'][0].update(progressionMethod='reps', placementNotes='Keep the body rigid.')
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     assert result['passed']
     reviewed = plan_review._compact_review_draft(result['planIndex'], equipment, draft)
     authority = reviewed['exercises'][0]['coachingAuthority']
-    assert authority['localNotes'] == 'Keep the body rigid.'
-    assert 'Stop at the rep ceiling' in authority['generatedProgression']
-    assert reviewed['exercises'][0]['placementNotes'] == 'Keep the body rigid.'
-    assert reviewed['exercises'][0]['renderedGuidance'] == result['planIndex']['exercises'][0]['placementNotes']
-    assert authority['generatedProgression'] in reviewed['exercises'][0]['renderedGuidance']
-    assert plan_review._draft_patch_path('/draft/exercises/0/coachingAuthority/generatedProgression',
+    assert 'localNotes' not in authority and 'Keep the body rigid.' not in json.dumps(reviewed)
+    assert 'controlled range of motion' in authority['generatedEffortAcceptance']
+    assert plan_review._draft_patch_path('/draft/exercises/0/coachingAuthority/generatedEffortAcceptance',
         result['planIndex'], draft) is None
-    assert plan_review._draft_patch_path('/draft/exercises/0/renderedGuidance',
-        result['planIndex'], draft) is None
-    assert plan_review._draft_patch_path('/draft/exercises/0/coachingAuthority/localNotes',
-        result['planIndex'], draft) == '/workouts/0/exercises/0/placementNotes'
     context = plan_review._context(result, messages, equipment, None, len(messages) - 1)
     tampered = copy.deepcopy(result)
-    tampered['planIndex']['exercises'][0]['placementNotes'] += ' Tampered assembled guidance.'
-    tampered_context = plan_review._context(tampered, messages, equipment, None, len(messages) - 1)
-    assert context['draft']['exercises'][0]['renderedGuidance'] == result['planIndex']['exercises'][0]['placementNotes']
-    assert plan_review._hash(context) != plan_review._hash(tampered_context)
+    tampered['planIndex']['exercises'][0]['notes'] += ' Tampered assembled guidance.'
+    assert plan_review._hash(context) != plan_review._hash(
+        plan_review._context(tampered, messages, equipment, None, len(messages) - 1))
 
 
 def test_repair_capability_contract_keeps_native_calibration_code_owned():
@@ -475,7 +458,9 @@ def test_retained_candidate_allocation_repair_hides_question_but_uncertainty_kee
 
     root = Path(__file__).resolve().parents[1]
     saved = next((root / 'build/workout_joint_priority_solver_20261023/fresh_e2e_role_keys'
-        / 'workouts/conversation_sessions').glob('*/messages.json'))
+        / 'workouts/conversation_sessions').glob('*/messages.json'), None)
+    if saved is None:
+        pytest.skip('Retained E2E transcript is a local acceptance artifact.')
     messages = json.loads(saved.read_text(encoding='utf-8'))
     task = session_drafting.preparation_repair_task(messages)
     assert task and len(task['errors']) == 1
@@ -498,24 +483,23 @@ def test_worker_repair_tracks_proposal_progress_and_has_a_total_limit(monkeypatc
     from test_workout_generator_parallel_planning import week_case
     equipment, messages, prepared, exercises = week_case()
     state = request_planning_state(interactive_shell._messages_for_api(messages, True, provided_equipment=equipment))
-    repairs = []
+    repairs = {}
     def respond(client, request, **options):
         payload = json.loads(request[-1]['content'])
         if 'permittedPaths' in payload:
-            repairs.append(payload)
-            value = ('x' * (510 + len(repairs)) if len(repairs) == 1 else 'Controlled execution.') if mode == 'progress' else (
-                'x' * (510 + len(repairs)) if mode == 'changing' else 'x' * 505)
-            return json.dumps({'patch': [{'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes',
+            name = payload['draft']['workouts'][0]['name']
+            count = repairs[name] = repairs.get(name, 0) + 1
+            value = (21 if count == 1 else 8) if mode == 'progress' else 20 + count if mode == 'changing' else 20
+            return json.dumps({'patch': [{'op': 'replace', 'path': '/workouts/0/exercises/0/minReps',
                                          'value': value}]}), None, None
-        selection = payload['session']
-        values = copy.deepcopy(exercises)
-        if selection['name'] == 'Session 0':
-            values[0]['placementNotes'] = 'x' * 505
-        return json.dumps({**selection, 'exercises': values}), None, None
+        rows = options['output_schema']['properties']
+        return json.dumps({key: {field: 20 if field == 'minReps' else exercises[0][field]
+            for field in row['properties'] if field == 'minReps' or field in exercises[0]}
+            for key, row in rows.items()}), None, None
     monkeypatch.setattr(plan_review, 'review_week_structure', lambda *args, **kwargs: {'passed': True, 'findings': []})
     monkeypatch.setattr(session_drafting, 'chat_call', respond)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']}, messages, equipment, state)
-    assert len(repairs) == expected_calls
+    assert sorted(repairs.values()) == [expected_calls] * 3
     assert ('proposedSubmission' in result) is (mode == 'progress')
 
 
@@ -531,8 +515,8 @@ def test_shell_stops_bounded_repair_work_and_saves_feedback(monkeypatch, tmp_pat
     attempts = []
     def reject(*args, **kwargs):
         attempts.append(len(attempts))
-        error = {'code': 'export_notes_too_long' if metadata else 'invalid_arguments',
-                 'path': '/workouts/0/exercises/0/placementNotes' if metadata else '/workouts/0',
+        error = {'code': 'export_description_too_long' if metadata else 'invalid_arguments',
+                 'path': '/workouts/0/description' if metadata else '/workouts/0',
                  'message': f'Unresolved attempt {len(attempts)}'}
         return {'result': json.dumps({'passed': False, 'errors': [error]}),
                 'should_exit': False, 'generation_result': None}
@@ -546,7 +530,7 @@ def test_shell_stops_bounded_repair_work_and_saves_feedback(monkeypatch, tmp_pat
     assert len(feedback) == expected_calls and feedback[-1]['errors']
 
 
-def test_pending_question_reply_keeps_repair_task_on_stable_edit_route():
+def test_pending_question_reply_keeps_repair_task_active():
     from workout_generator_pkg.interactive_shell import _active_draft_edit_route
     from workout_generator_pkg.planning_tools import coordinated_repair_tool
 
@@ -563,6 +547,10 @@ def test_pending_question_reply_keeps_repair_task_on_stable_edit_route():
     }, repair_task)
     assert active_task is repair_task and sparse
     schema = coordinated_repair_tool({**active_task, 'preferSparseEdits': sparse})['function']['parameters']
+    # Assessed repairs choose the code-owned solver menu (1d843910b); typed edits stay for plain user edits.
+    assert 'useSolverMenu' in schema['properties'] and 'edits' not in schema['properties']
+    unassessed = {key: value for key, value in active_task.items() if key != 'findingsAssessment'}
+    schema = coordinated_repair_tool({**unassessed, 'preferSparseEdits': sparse})['function']['parameters']
     assert 'edits' in schema['properties']
     assert 'sessionBlocks' not in schema['properties']
     assert 'patch' not in schema['properties']

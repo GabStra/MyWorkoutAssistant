@@ -109,6 +109,7 @@ class WorkoutAdapter : JsonDeserializer<Workout> {
                 ?.takeUnless { it.isJsonNull }?.asString,
             nativeWeeklyProgression = jsonObject.get("nativeWeeklyProgression")
                 ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: false,
+            intent = jsonObject.get("intent")?.takeUnless { it.isJsonNull }?.asString,
             cyclingPowerEnabled = jsonObject.get("cyclingPowerEnabled")?.asBoolean ?: false,
             motionCaptureEnabled = jsonObject.get("motionCaptureEnabled")?.takeUnless { it.isJsonNull }?.asBoolean ?: true,
             motionCaptureSampleRate = jsonObject.get("motionCaptureSampleRate")?.takeUnless { it.isJsonNull }?.asString

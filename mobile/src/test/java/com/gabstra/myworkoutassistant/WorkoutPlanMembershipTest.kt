@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant
 
+import com.gabstra.myworkoutassistant.shared.PlanGoal
 import com.gabstra.myworkoutassistant.shared.Workout
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
@@ -85,6 +86,7 @@ class WorkoutPlanMembershipTest {
                 planId = editedPlan.id,
                 name = "Upper",
                 suggestNextPrescription = false,
+                goal = PlanGoal(),
             ),
         )
 
@@ -106,6 +108,7 @@ class WorkoutPlanMembershipTest {
                 planId = UUID.randomUUID(),
                 name = "Upper",
                 suggestNextPrescription = false,
+                goal = PlanGoal(),
             ),
         )
     }

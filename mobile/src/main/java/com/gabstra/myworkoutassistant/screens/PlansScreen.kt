@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.shared.PlanGoal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,15 +78,17 @@ fun PlansScreen(appViewModel: AppViewModel) {
             currentName = plan.name,
             suggestNextPrescription = plan.suggestNextPrescription,
             errorMessage = editPlanError,
+            goal = appViewModel.workoutStore.planGoals?.get(plan.id.toString()) ?: PlanGoal(),
             onDismiss = {
                 planToEditId = null
                 editPlanError = null
             },
-            onConfirm = { newName, suggestNextPrescription ->
+            onConfirm = { newName, suggestNextPrescription, goal ->
                 val saved = appViewModel.updateWorkoutPlanSettings(
                     planId = plan.id,
                     newName = newName,
                     suggestNextPrescription = suggestNextPrescription,
+                    goal = goal,
                 )
                 if (saved) {
                     appViewModel.scheduleWorkoutSave(context)

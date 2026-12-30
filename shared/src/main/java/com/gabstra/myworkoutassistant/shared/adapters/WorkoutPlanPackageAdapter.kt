@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.shared.adapters
 
 import com.gabstra.myworkoutassistant.shared.ExerciseMovementBackup
+import com.gabstra.myworkoutassistant.shared.PlanGoal
 import com.gabstra.myworkoutassistant.shared.ExerciseDefinition
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.Workout
@@ -52,6 +53,8 @@ class WorkoutPlanPackageAdapter : JsonDeserializer<WorkoutPlanPackage> {
 
         return WorkoutPlanPackage(
             name = name,
+            planGoal = jsonObject.get("planGoal")?.takeUnless { it.isJsonNull }
+                ?.let { context.deserialize<PlanGoal>(it, PlanGoal::class.java) },
             suggestNextPrescription = jsonObject.get("suggestNextPrescription")
                 ?.takeUnless { it.isJsonNull }
                 ?.asBoolean ?: true,

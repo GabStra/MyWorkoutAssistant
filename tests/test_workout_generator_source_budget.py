@@ -6,7 +6,7 @@ import pytest
 
 from workout_generator_pkg import joint_planning, session_drafting
 from workout_generator_pkg.planning_tools import PlanningInputError, set_workout_requirements
-from test_workout_generator_planning_tools import planning_case, requirement_messages
+from test_workout_generator_planning_tools import capability_requirement_messages, planning_case, requirement_messages
 
 
 def _store_tool(messages, name, arguments, result):
@@ -18,6 +18,17 @@ def _store_tool(messages, name, arguments, result):
     ])
 
 
+def confirm_every_definition(messages, equipment):
+    """Also confirm the supplemental bodyweight variants these fixtures add."""
+    receipt = next(m for m in messages if m.get('tool_call_id') == 'capability')
+    content = json.loads(receipt['content'])
+    first = content['decisions']['DECISION_0']
+    content['decisions'] = {f'DECISION_{index}': first | {'confirmedCapabilityReference': f'LIBRARY_{index}'}
+                            for index in range(len(equipment['exerciseDefinitions']))}
+    receipt['content'] = json.dumps(content)
+    return messages
+
+
 def test_preparation_counts_are_not_carried_as_a_source_cap():
     equipment, _, _, draft = planning_case()
     stored = set_workout_requirements({
@@ -26,7 +37,7 @@ def test_preparation_counts_are_not_carried_as_a_source_cap():
                          'perSessionEffectiveSets': {'chest': {'minimum': 5, 'maximum': 6}},
                          'maximumSessionSeconds': 1000},
     }, [{'role': 'user', 'content': 'Plan two sessions with 10-12 chest sets weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     sessions = []
     for index in range(2):
         session = {key: value for key, value in draft['workouts'][0].items() if key != 'exercises'}
@@ -61,7 +72,7 @@ def test_infeasible_preparation_does_not_freeze_a_source_cap():
                          'perSessionEffectiveSets': {'chest': {'minimum': 5, 'maximum': 6}},
                          'maximumSessionSeconds': 1000},
     }, [{'role': 'user', 'content': 'Plan two sessions with 10-12 chest sets weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     arguments = {'requirementsId': stored['requirementsId'], 'baseDraftId': None,
         'name': 'Program', 'sessions': []}
     authority = session_drafting._preparation_authority(messages, arguments, equipment, None)
@@ -210,6 +221,8 @@ def test_saved_f2cf_selection_is_rejected_against_the_reviewed_40_choice_domain(
     root = Path(__file__).resolve().parents[1]
     conversation_path = root / 'build/workout_quality_design_implementation_20261027/fresh_e2e/workouts/conversation_sessions/f2cf6a55-be40-4974-8c82-a9e5855fe875/messages.json'
     library_path = root / 'build/backup_conversion/workout_store_backup_2026-10-15_current_library_snapshot_evidence.json'
+    if not (conversation_path.exists() and library_path.exists()):
+        pytest.skip('Retained f2cf transcript and library snapshot are local acceptance artifacts.')
     messages = json.loads(conversation_path.read_text(encoding='utf-8'))
     selection_index = next(index for index, message in enumerate(messages)
         if any(call.get('function', {}).get('name') == 'prepare_workout_sessions'
@@ -251,6 +264,8 @@ def test_saved_f2cf_preparation_cannot_bypass_domain_check_through_cache_or_dire
     root = Path(__file__).resolve().parents[1]
     conversation_path = root / 'build/workout_quality_design_implementation_20261027/fresh_e2e/workouts/conversation_sessions/f2cf6a55-be40-4974-8c82-a9e5855fe875/messages.json'
     library_path = root / 'build/backup_conversion/workout_store_backup_2026-10-15_current_library_snapshot_evidence.json'
+    if not (conversation_path.exists() and library_path.exists()):
+        pytest.skip('Retained f2cf transcript and library snapshot are local acceptance artifacts.')
     messages = json.loads(conversation_path.read_text(encoding='utf-8'))
     preparation_call = next(call for message in messages for call in message.get('tool_calls', [])
         if call.get('function', {}).get('name') == 'prepare_workout_sessions'
@@ -333,7 +348,7 @@ def test_preparation_sends_reviewed_alternatives_through_existing_recipe_pool(mo
                          'perSessionEffectiveSets': {'chest': {'minimum': 5, 'maximum': 6}},
                          'maximumSessionSeconds': 1000},
     }, [{'role': 'user', 'content': 'Plan two sessions with 10-12 chest sets weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     sessions = []
     for index in range(2):
         session = {key: value for key, value in draft['workouts'][0].items() if key != 'exercises'}
@@ -408,14 +423,14 @@ def test_two_reviewed_alternatives_are_available_to_one_joint_solve(monkeypatch)
     monkeypatch.setattr('workout_generator_pkg.exercise_library_tools.search_catalog',
         lambda equipment, restrictions: (entries, 'fingerprint'))
 
-    requirements = {'sessionsPerWeek': 2, 'auditTargets': {
+    requirements = {'sessionsPerWeek': 2, 'objectiveOrder': ['exercise_distribution'], 'auditTargets': {
         'weeklyEffectiveSets': {muscle: {'minimum': 2, 'maximum': 2}
                                 for muscle in ('chest', 'back', 'shoulders')},
         'perSessionEffectiveSets': {},
         'maximumSessionSeconds': 1000}}
     stored = set_workout_requirements(requirements,
         [{'role': 'user', 'content': 'Plan two sessions covering chest, back, and shoulders.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = confirm_every_definition(capability_requirement_messages(stored, equipment), equipment)
     sessions = []
     for index in range(2):
         session = {key: value for key, value in draft['workouts'][0].items() if key != 'exercises'}
@@ -457,7 +472,7 @@ def test_feasible_joint_receipt_reuses_its_explicit_source_budget():
                          'perSessionEffectiveSets': {'chest': {'minimum': 5, 'maximum': 6}},
                          'maximumSessionSeconds': 1000},
     }, [{'role': 'user', 'content': 'Plan two sessions with 10-12 chest sets weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     sessions = []
     for index in range(2):
         session = {key: value for key, value in draft['workouts'][0].items() if key != 'exercises'}
@@ -498,7 +513,7 @@ def test_feasible_joint_unbounded_receipt_keeps_fresh_preparations_unbounded():
                          'perSessionEffectiveSets': {'chest': {'minimum': 5, 'maximum': 6}},
                          'maximumSessionSeconds': 1000},
     }, [{'role': 'user', 'content': 'Plan two sessions with 10-12 chest sets weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     sessions = []
     for index in range(2):
         session = {key: value for key, value in draft['workouts'][0].items() if key != 'exercises'}
@@ -597,7 +612,7 @@ def test_worker_source_cap_requires_current_preparation_and_authority():
                          'perSessionEffectiveSets': {'chest': {'minimum': 5, 'maximum': 6}},
                          'maximumSessionSeconds': 1000},
     }, [{'role': 'user', 'content': 'Plan two sessions with 10-12 chest sets weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     sessions = []
     for index in range(2):
         session = {key: value for key, value in draft['workouts'][0].items() if key != 'exercises'}
@@ -840,7 +855,7 @@ def test_menu_reconsideration_unions_prior_recipe_only_when_code_requests_it():
                          'perSessionEffectiveSets': {'chest': {'minimum': 5, 'maximum': 6}},
                          'maximumSessionSeconds': 1000},
     }, [{'role': 'user', 'content': 'Plan two sessions with 10-12 chest sets weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = confirm_every_definition(capability_requirement_messages(stored, equipment), equipment)
     sessions = []
     for index in range(2):
         session = {key: value for key, value in draft['workouts'][0].items() if key != 'exercises'}
@@ -913,7 +928,7 @@ def test_internal_menu_control_is_not_accepted_as_model_argument():
                          'perSessionEffectiveSets': {'chest': {'minimum': 5, 'maximum': 6}},
                          'maximumSessionSeconds': 1000},
     }, [{'role': 'user', 'content': 'Plan two sessions with 10-12 chest sets weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     session = {key: value for key, value in draft['workouts'][0].items() if key != 'exercises'}
     session.update(name='Day 1', trainingDays=[0],
         exercises=[{'definition_id': 'LIBRARY_0', 'numWorkSets': 5, 'superset': None}])

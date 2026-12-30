@@ -1,5 +1,10 @@
 package com.gabstra.myworkoutassistant.insights
 
+import com.gabstra.myworkoutassistant.shared.motion.readRepTimings
+import java.io.File
+import android.content.Context
+import com.gabstra.myworkoutassistant.shared.motion.RepTimingKey
+import com.gabstra.myworkoutassistant.shared.motion.RepTiming
 import com.gabstra.myworkoutassistant.shared.export.resolveFtpWatts
 import com.gabstra.myworkoutassistant.shared.export.intervalEffortSummary
 import com.gabstra.myworkoutassistant.shared.ExerciseSessionProgressionDao
@@ -111,11 +116,13 @@ class WorkoutHistoryCatalog(
     private val adherence: (LocalDate) -> List<String> = { emptyList() },
     /** Weekly summaries count back from here; the chat subject's date when history is cut there. */
     private val summaryEnd: LocalDate = today,
+    /** The athlete's stated plan goals. */
+    private val goals: List<String> = emptyList(),
 ) {
     fun upTo(sessionId: UUID): WorkoutHistoryCatalog {
         val index = sessions.indexOfFirst { it.id == sessionId }
         if (index < 0) return this
-        return WorkoutHistoryCatalog(sessions.drop(index), today, adherence, sessions[index].date)
+        return WorkoutHistoryCatalog(sessions.drop(index), today, adherence, sessions[index].date, goals)
     }
 
     /** Sessions containing this movement, in any workout, each reduced to that movement. */
@@ -132,6 +139,7 @@ class WorkoutHistoryCatalog(
     fun trainingSummary(weeks: Int): String = buildString {
         val lastMonday = summaryEnd.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         append("Today: ").append(today)
+        goals.forEach { append('\n').append(it) }
         for (index in 0 until weeks) {
             val start = lastMonday.minusWeeks(index.toLong())
             val inWeek = sessions.filter { it.isDone && it.date >= start && it.date < start.plusWeeks(1) }
@@ -193,6 +201,7 @@ internal suspend fun buildWorkoutHistoryCatalog(
     exerciseSessionProgressionDao: ExerciseSessionProgressionDao,
     workoutStore: WorkoutStore,
     today: LocalDate = LocalDate.now(),
+    repTimings: Map<RepTimingKey, RepTiming> = emptyMap(),
 ): WorkoutHistoryCatalog {
     val exercisesByWorkout = workoutStore.workouts.associate { it.id to it.allExercises() }
     val anyExercise = exercisesByWorkout.values.flatten().associateBy { it.id }
@@ -247,7 +256,9 @@ internal suspend fun buildWorkoutHistoryCatalog(
                 sets = exerciseRows.mapNotNull { row ->
                     row.toHistorySet(isWork = row.id in workIds)?.let { set ->
                         intervalEffortSummary(history, exercise, row, workoutStore, userAge, ftpWatts)
-                            ?.let { set.copy(line = "${set.line}: $it", interval = true) } ?: set
+                            ?.let { set.copy(line = "${set.line}: $it", interval = true) }
+                            ?: repTimingText(row, repTimings)?.let { set.copy(line = "${set.line} ($it)") }
+                            ?: set
                     }
                 } +
                     runs[exerciseId.toString()].orEmpty().map { it.toHistorySet() },
@@ -276,7 +287,7 @@ internal suspend fun buildWorkoutHistoryCatalog(
             durationSeconds = history.knownDurationSecondsOrNull(),
             averageBpm = heartRates.takeIf { it.isNotEmpty() }?.average()?.roundToInt(),
             peakBpm = heartRates.maxOrNull(),
-            signals = sessionSignalLines(history),
+            signals = listOfNotNull(workout?.intent?.let { "Goal of this session: $it" }) + sessionSignalLines(history),
             exercises = exercises,
         )
     }.sortedWith(
@@ -286,7 +297,8 @@ internal suspend fun buildWorkoutHistoryCatalog(
             .thenByDescending { it.id.toString() }
     )
 
-    return WorkoutHistoryCatalog(withPreviousIntervals(sessions), today, adherence = { weekStart ->
+    val goals = planGoalLines(workoutStore, workoutStore.workoutPlans.map { it.id }, today)
+    return WorkoutHistoryCatalog(withPreviousIntervals(sessions), today, goals = goals, adherence = { weekStart ->
         val weekEnd = weekStart.plusDays(6)
         val progress = WeeklyProgressResolver.resolveForWeek(
             workouts = workoutStore.weeklyProgressWorkouts(),
@@ -337,6 +349,28 @@ internal fun sessionSignalLines(history: WorkoutHistory): List<String> = buildLi
                 (cadence?.let { ", average cadence ${it.roundToInt()} rpm" } ?: "")
         )
     }
+}
+
+/** Timings from the sensor sessions synced to this phone. */
+internal fun loadRepTimings(context: Context): Map<RepTimingKey, RepTiming> =
+    readRepTimings(File(context.filesDir, "motion_capture/sessions"))
+
+/** Null unless the watch counted exactly the reps recorded for this set. */
+internal fun repTimingText(set: SetHistory, timings: Map<RepTimingKey, RepTiming>): String? {
+    val reps = when (val data = set.setData) {
+        is WeightSetData -> data.actualReps
+        is BodyWeightSetData -> data.actualReps
+        else -> return null
+    }
+    val key = RepTimingKey(set.workoutHistoryId ?: return null, set.exerciseId ?: return null, set.setId, set.order.toInt())
+    val timing = timings[key]?.takeIf { it.countedReps == reps && !set.skipped } ?: return null
+    // Differences under 15% are within the normal variation between reps.
+    val pace = when {
+        timing.slowdownPercent >= 15 -> "last reps ${timing.slowdownPercent}% slower than first"
+        timing.slowdownPercent <= -15 -> "last reps ${-timing.slowdownPercent}% faster than first"
+        else -> "steady rep pace"
+    }
+    return "watch motion: about ${timing.workSeconds}s of work, $pace"
 }
 
 private fun RunningResult.toHistorySet(): HistorySet {

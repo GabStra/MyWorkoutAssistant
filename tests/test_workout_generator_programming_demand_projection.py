@@ -59,6 +59,7 @@ def test_selector_does_not_infer_demand_properties_from_names_or_categories():
 
 
 def test_review_projects_the_same_source_facts_for_selected_definitions():
+    from test_workout_generator_planning_tools import capability_requirement_messages
     equipment, _, stored, draft = planning_case()
     selected_id = draft['workouts'][0]['exercises'][0]['definition_id']
     selected_index = int(selected_id.removeprefix('LIBRARY_'))
@@ -67,7 +68,7 @@ def test_review_projects_the_same_source_facts_for_selected_definitions():
         'unsupported_trunk': {'present': True, 'source': 'catalog: explicit support note'},
         'axial_loading': {'present': False, 'source': 'catalog: explicit support note'},
     }
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     assert result['passed']
     distribution = {'status': 'partial', 'groups': {}, 'unavailableGroups': {'eccentric_emphasis': ['LIBRARY_0']}}

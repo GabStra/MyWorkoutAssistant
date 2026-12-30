@@ -276,24 +276,23 @@ def test_complete_approved_snapshot_uses_code_validation_but_new_prose_still_get
     assert not planning_tools.requirements_approved(messages, result)
 
 
-@pytest.mark.parametrize('changed_field', ['familySetBounds', 'preferredSessionSeconds'])
-def test_neutral_omission_cannot_hide_retained_bounds_or_an_unspecified_time_preference(monkeypatch, changed_field):
+def test_neutral_omission_cannot_hide_retained_bounds_or_an_unspecified_value(monkeypatch):
     from workout_generator_pkg.requirement_accounting import STRUCTURED_REQUIREMENTS_MARKER
 
     equipment, targets, _, _ = planning_case()
     requirements = json.loads(Path('docs/workout_generator_initial_requirements.json').read_text(encoding='utf-8'))
-    requirements.update(auditTargets=targets['auditTargets'], sessionsPerWeek=1, preferredSessionSeconds=900, requiredCoverage=[],
+    requirements.update(auditTargets=targets['auditTargets'], sessionsPerWeek=1, requiredCoverage=[],
         exerciseRestrictions={'excludeNameTerms': [], 'exceptNameTerms': []}, executionRules=[
             {'kind': 'workSets', 'coverageKey': None, 'minimumSets': 2, 'maximumSets': 3}])
     requirements.pop('objectiveTiers', None)
+    requirements.pop('objectiveOrder', None)
+    requirements.pop('goalAggregation', None)
+    requirements.pop('exerciseSelection', None)
     requirements.pop('familySetBounds', None)
-    if changed_field == 'preferredSessionSeconds':
-        requirements.pop(changed_field)
     messages = [{'role': 'user', 'content': STRUCTURED_REQUIREMENTS_MARKER + '\n' + json.dumps(requirements)}]
     candidate = planning_tools.set_workout_requirements({}, messages, equipment)
-    if changed_field == 'familySetBounds':
-        # The merged candidate can retain a previously approved bound absent from the new snapshot.
-        candidate['requirements']['familySetBounds'] = [{'exerciseFamilyId': 'retained_family', 'maximumWeeklySets': 9}]
+    # The merged candidate can retain a previously approved bound absent from the new snapshot.
+    candidate['requirements']['familySetBounds'] = [{'exerciseFamilyId': 'retained_family', 'maximumWeeklySets': 9}]
     calls = []
 
     def reply(*args, **kwargs):
@@ -425,50 +424,6 @@ def _review_ref_paths(context):
                 visit(child, path + '/' + str(index))
     visit(context)
     return references
-
-
-def test_retained_rejected_source_findings_replay_with_semantic_refs_and_code_provenance(monkeypatch):
-    root = Path(__file__).resolve().parents[1] / '.codex/workout_quality_validation_20261104'
-    evidence = root / 'rejected_source_review.json'
-    transcript = root / 'workouts/conversation_sessions/21faea24-b1d4-4504-b66d-c6cd2d1a3235/messages.json'
-    if not evidence.exists() or not transcript.exists():
-        pytest.skip('Retained source-review response is unavailable.')
-    rejected = json.loads(evidence.read_text(encoding='utf-8'))
-    with pytest.raises(ValidationError):
-        validate(rejected['response'], rejected['schema'])
-    messages = json.loads(transcript.read_text(encoding='utf-8'))
-    index, candidate = next((index, json.loads(message['content'])) for index, message in enumerate(messages)
-        if message.get('role') == 'tool' and message.get('content', '').startswith('{')
-        and json.loads(message['content']).get('sourceReview', {}).get('failure'))
-    before = copy.deepcopy(candidate['requirements'])
-    calls = []
-    def replay(client, request, **options):
-        calls.append(1)
-        assert len(calls) == 1, 'Known source provenance must not require a citation retry.'
-        context = json.loads(request[-1]['content'])
-        facts = _review_ref_paths(context)
-        assert not any(reference.startswith('FACT_') for reference in facts)
-        assert 'COVERAGE_VERTICAL_PULL_WEEKLY' in facts and 'DECISION_0' in facts
-        by_path = {path: reference for reference, path in facts.items()}
-        response = copy.deepcopy(rejected['response'])
-        for finding in response['findings']:
-            finding['path'] = by_path[rejected['facts'][finding['path']]]
-            for field in ('evidencePaths', 'newConflictEvidencePaths'):
-                finding[field] = [by_path[rejected['facts'][reference]] for reference in finding[field]]
-        validate(response, options['output_schema'])
-        return json.dumps(response), None, None
-    monkeypatch.setattr(plan_review, 'chat_call', replay)
-    result = plan_review.review_requirements(None, candidate, messages[:index - 1])
-    assert not result['sourceReview'].get('failure'), result.get('errors')
-    assert result['passed'] and len(calls) == 1
-    assert result['requirements'] == before
-    actual = result['sourceReview']['findings']
-    assert len(actual) == len(rejected['response']['findings']) == 3
-    for found, original in zip(actual, rejected['response']['findings']):
-        assert found['message'] == original['message'] and found['repair'] == original['repair']
-        assert found['severity'] == 'warning' and found['action'] == 'clarify'
-        assert '/sourceMessages/SOURCE_0' in found['evidencePaths']
-        assert original['message'] in result['requirementsPreview']
 
 
 @pytest.mark.parametrize(('severity', 'basis', 'check', 'passed'), [

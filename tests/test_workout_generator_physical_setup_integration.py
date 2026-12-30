@@ -174,7 +174,9 @@ def test_known_setup_configuration_uses_coupled_search_without_approximate_prefi
     result = joint.solve_prescribed_week(sessions, requirements, equipment,
         search_deadline=time.monotonic() + 10)
     assert result['feasible'] and not result['audit']['errors'], result
-    assert len(calls) == 1
+    # One coupled search, then the fixed-selection execution polish.
+    assert len(calls) == 2
+    assert calls[1].get('_prescription_seed')
     assert not calls[0].get('_selection_only')
     assert '_selection_prefix_bounds' not in calls[0]
     assert 'splitArchitecture' not in result

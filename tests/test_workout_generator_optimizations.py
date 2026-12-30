@@ -60,10 +60,11 @@ def test_independent_tool_searches_are_combined_without_duplicate_queries(monkey
 
 
 def test_model_feedback_is_compact_without_mutating_authoritative_draft():
+    from test_workout_generator_planning_tools import capability_requirement_messages
     from test_workout_generator_planning_tools import planning_case, approved_messages, requirement_messages
     from workout_generator_pkg.planning_tools import audit_workout_plan
     gear, requirements, stored, draft = planning_case()
-    result = audit_workout_plan(draft, gear, requirement_messages(stored))
+    result = audit_workout_plan(draft, gear, capability_requirement_messages(stored, gear))
     messages = approved_messages(stored, result)
     before = copy.deepcopy(messages)
     outgoing = interactive_shell._messages_for_api(messages)

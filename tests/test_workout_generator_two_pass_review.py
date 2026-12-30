@@ -3,42 +3,64 @@ import json
 from dataclasses import FrozenInstanceError
 
 import pytest
-from jsonschema import validate, ValidationError
+from jsonschema import ValidationError, validate
 
 from workout_generator_pkg import api_client, plan_review as review
 from workout_generator_pkg.planning_tools import audit_workout_plan
-from test_workout_generator_planning_tools import planning_case, requirement_messages
+from test_workout_generator_planning_tools import planning_case, capability_requirement_messages
 
 
 def setup_case():
     equipment, _, requirements, draft = planning_case()
-    messages = requirement_messages(requirements)
+    messages = capability_requirement_messages(requirements, equipment)
     audited = audit_workout_plan(draft, equipment, messages)
     assert audited['passed']
     return equipment, messages, audited
 
 
-def concern(data):
-    ref = data['draft']['exercises'][0]['_reviewRef']
-    return {'concernGroup': 'NEW_0', 'basis': 'uncertainty', 'severity': 'warning',
-        'evidencePaths': [ref], 'decisionId': None, 'action': 'repair',
-        'message': 'The prescribed effort conflicts with the approved target.'}
+def finding(data, disposition, **changes):
+    basis, reason = {
+        'repair': ('established_violation', 'role_mismatch'),
+        'advisory': ('uncertainty', 'recovery_uncertainty'),
+        'unresolved_capability': ('material_uncertainty', 'capacity_uncertainty'),
+    }[disposition]
+    row = {'message': 'fatigue_recovery', 'reason': reason, 'qualitativeRationale': 'The effort needs attention.',
+        'subjectRefs': ['EXERCISE_0'], 'concernGroup': 'NEW', 'decisionId': 'none',
+        'basis': basis, 'disposition': disposition,
+        'evidenceRefs': [data['draft']['exercises'][0]['_reviewRef'],
+            data['sourceMessages']['SOURCE_0']['_reviewRef']]}
+    if disposition == 'repair':
+        row.update(repairDimensions=['ordering'], repairObjectiveChoiceIds=[])
+    return {**row, **changes}
 
 
-def assessment(disposition='repair', *, single_attempt=True):
-    group = {'disposition': disposition,
-        'repairDimensions': ['prescription'] if disposition == 'repair' else [],
-        'repairObjectives': [],
-        'reason': 'Correct the conflicting typed effort.' if disposition == 'repair' else 'Optional preference only.'}
-    if single_attempt:
-        group['evidenceRefs'] = []
-        if disposition == 'repair':
-            group['repairDimensions'] = ['prescription']
-        return {'findingAssessments': {'FINDING_0': group},
-            'repairPlan': 'Correct the typed effort while preserving the approved target.' if disposition == 'repair' else ''}
-    group.update(findingIndexes=[0], errorKind='none', authorityEvidenceRefs=[], currentDataEvidenceRefs=[])
-    return {'groups': [group],
-        'repairPlan': 'Correct the typed effort while preserving the approved target.' if disposition == 'repair' else ''}
+def install_reviewer(monkeypatch, make_response):
+    """Fake the model; a correction request gets the same judgments again."""
+    calls, rejections = [], []
+    def respond(client, request, **options):
+        calls.append(request)
+        data = json.loads(request[-1]['content'] if len(calls) == 1 else calls[0][-1]['content'])
+        return json.dumps(make_response(data)), None, None
+    monkeypatch.setattr(review, '_review_call', respond)
+    monkeypatch.setattr(review, 'record_submission_rejection',
+        lambda error, **kwargs: rejections.append(str(error)))
+    return calls, rejections
+
+
+def carried_context(equipment, messages, audited):
+    context = review._context(audited, messages, equipment, None, len(messages) - 1)
+    context['reviewChecklist'] = {'findings': {'OBLIGATION_test': {
+        'finding': {'severity': 'blocking', 'basis': 'established_violation', 'action': 'repair',
+            'path': '/finalArtifact/workouts/0/components/999', 'draftPath': '/workouts/0/exercises/999',
+            'evidencePaths': ['/finalArtifact/workouts/0/components/999'],
+            'message': 'Retained execution concern.', 'repair': 'Correct it.', 'muscleTargets': []},
+        'changedDraftPaths': [], 'sourceCount': 100}}}
+    return context
+
+
+def resolution(data):
+    return {'ISSUE_0': {'reason': 'role_mismatch',
+        'evidenceRefs': [data['draft']['exercises'][0]['_reviewRef']]}}
 
 
 def test_review_failure_logs_the_exception_chain_for_masked_errors():
@@ -58,61 +80,19 @@ def test_review_failure_logs_the_exception_chain_for_masked_errors():
         'independent_plan_review exception chain: FrozenInstanceError <- ValueError (ref=#/$def/reference)']
 
 
-def discovery_payload(findings, data, options):
-    payload = {'findings': findings}
-    sources = options['output_schema']['properties'].get('requirementAssessments', {}).get('properties', {})
-    if sources:
-        payload['requirementAssessments'] = {key: {'status': 'supported',
-            'reason': 'The controlled numerical fixture satisfies its source set target.',
-            'evidencePaths': [data['audit']['_reviewRef']]} for key in sources}
-    return payload
-
-
-@pytest.mark.parametrize('disposition', ['repair', 'advisory', 'clarify'])
-def test_two_calls_separate_discovery_from_disposition_and_ownership(monkeypatch, disposition):
+@pytest.mark.parametrize('disposition', ['repair', 'advisory', 'unresolved_capability'])
+def test_single_call_disposition_decides_acceptance_and_ownership(monkeypatch, disposition):
     equipment, messages, audited = setup_case()
-    calls = []
-    def respond(client, request, **options):
-        data = json.loads(request[-1]['content'])
-        assert options['retry'] is False
-        calls.append(data)
-        if 'context' not in data:
-            fields = options['output_schema']['properties']['findings']['items']['properties']
-            assert set(fields) == {'message', 'evidencePaths', 'decisionId', 'action',
-                                   'basis', 'concernGroup'}
-            assessment_schema = options['output_schema']['properties']['requirementAssessments']['properties']['SOURCE_0']
-            citation_items = assessment_schema['properties']['evidencePaths']['items']
-            assert citation_items['type'] == 'string' and citation_items['enum']
-            assert '$ref' not in json.dumps(options['output_schema'])
-            finding = concern(data)
-            finding['action'] = disposition
-            payload = discovery_payload([finding], data, options)
-        else:
-            assert data['findings']['FINDING_0']['action'] == disposition
-            item_schema = options['output_schema']['properties']['findingAssessments']['properties']['FINDING_0']
-            assessment_disposition = 'repair' if disposition == 'clarify' else disposition
-            fields = (item_schema.get('properties') or next(variant['properties'] for variant in item_schema['anyOf']
-                if variant['properties']['disposition']['enum'] == [assessment_disposition]))
-            assert 'authorityEvidenceRefs' not in fields and 'currentDataEvidenceRefs' not in fields
-            assert 'unsupportedBehavior' not in request[0]['content']
-            assert 'repairObjectives' in fields
-            assert '_reviewRef' in json.dumps(data['context']['draft'])
-            payload = assessment(assessment_disposition)
-            payload['findingAssessments']['FINDING_0'] = {
-                key: value for key, value in payload['findingAssessments']['FINDING_0'].items() if key in fields}
-        validate(payload, options['output_schema'])
-        return json.dumps(payload), None, None
-    monkeypatch.setattr(review, '_review_call', respond)
-    result = review.review_draft(None, audited, messages, equipment, two_pass=True)
-    assert len(calls) == 2
+    calls, _ = install_reviewer(monkeypatch, lambda data: {'findings': [finding(data, disposition)]})
+    result = review.review_draft(None, audited, messages, equipment)
+    assert len(calls) == 1
     assert 'assessment' in result['review'], result['review'].get('failure')
     assert result['passed'] is (disposition == 'advisory')
-    assert result['review']['assessment']['groups'][0]['disposition'] == ('repair' if disposition == 'clarify' else disposition)
-    assert result['review']['findings'][0]['action'] == disposition
+    assert result['review']['assessment']['groups'][0]['disposition'] == disposition
     if disposition == 'repair':
-        assert result['errors'][0]['repair'] == assessment()['repairPlan']
+        assert result['errors'][0]['repair'] == result['review']['assessment']['repairPlan']
         assert result['errors'][0]['draftPath'].endswith('/exercises/0')
-    if disposition == 'clarify':
+    if disposition == 'unresolved_capability':
         from workout_generator_pkg.interactive_shell import _preparation_repair_tools
         names = [tool['function']['name'] for tool in _preparation_repair_tools({'errors': result['errors']})]
         assert 'ask_user' in names
@@ -123,8 +103,7 @@ def test_no_concerns_needs_one_call_and_receipt_is_reusable(monkeypatch):
     calls = []
     def respond(*args, **kwargs):
         calls.append(args)
-        data = json.loads(args[1][-1]['content'])
-        return json.dumps(discovery_payload([], data, kwargs)), None, None
+        return json.dumps({'findings': []}), None, None
     monkeypatch.setattr(review, '_review_call', respond)
     result = review.review_draft(None, audited, messages, equipment, two_pass=True)
     assert result['passed'] and len(calls) == 1
@@ -136,147 +115,75 @@ def test_no_concerns_needs_one_call_and_receipt_is_reusable(monkeypatch):
     assert len(calls) == 1
 
 
-def test_discovery_prose_citations_keep_their_meaning_after_assessment_renumbering(monkeypatch):
+def test_finding_message_is_code_rendered_and_citations_become_paths(monkeypatch):
     equipment, messages, audited = setup_case()
-    calls = []
-    def respond(client, request, **options):
-        data = json.loads(request[-1]['content'])
-        calls.append(data)
-        if 'context' not in data:
-            item = concern(data)
-            ref = data['audit']['_reviewRef']
-            item['message'] = f'Check the audit ({ref}); FACT_999999 is unsupported.'
-            return json.dumps(discovery_payload([item], data, options)), None, None
-        finding = data['findings']['FINDING_0']
-        assert finding['message'] == 'Check the audit (/audit); unresolved reviewer citation is unsupported.'
-        assert finding['evidencePaths'] == ['/draft/exercises/0']
-        assert finding['path'] == '/draft/exercises/0'
-        payload = assessment()
-        validate(payload, options['output_schema'])
-        return json.dumps(payload), None, None
-    monkeypatch.setattr(review, '_review_call', respond)
-    result = review.review_draft(None, audited, messages, equipment, two_pass=True)
-    assert len(calls) == 2, result.get('review')
-    assert result['review']['assessment']['groups'][0]['evidencePaths'] == ['/draft/exercises/0']
+    def response(data):
+        row = finding(data, 'repair', qualitativeRationale='FACT_999999 is unsupported.')
+        row['evidenceRefs'] *= 2
+        return {'findings': [row]}
+    install_reviewer(monkeypatch, response)
+    result = review.review_draft(None, audited, messages, equipment)
+    found = result['review']['findings'][0]
+    assert 'FACT_' not in found['message']
+    assert found['severity'] == 'blocking'
+    assert found['path'] == '/draft/exercises/0'
+    assert found['evidencePaths'] == ['/draft/exercises/0', '/sourceMessages/SOURCE_0']
 
 
-@pytest.mark.parametrize('bad_stage', ['discovery', 'assessment'])
-def test_invalid_output_fails_closed_without_form_correction(monkeypatch, bad_stage):
+@pytest.mark.parametrize('defect', ['extra_field', 'unknown_reference'])
+def test_invalid_output_fails_closed_after_one_bounded_correction(monkeypatch, defect):
     equipment, messages, audited = setup_case()
-    calls = []
-    def respond(client, request, **kwargs):
-        data = json.loads(request[-1]['content']); calls.append(data)
-        return (json.dumps(discovery_payload([concern(data)], data, kwargs)) if bad_stage == 'assessment' and len(calls) == 1
-            else '{"unexpected":true}'), None, None
-    monkeypatch.setattr(review, '_review_call', respond)
-    result = review.review_draft(None, audited, messages, equipment, two_pass=True)
-    assert not result['passed'] and result['review']['failure'] and 'preview' not in result
-    assert len(calls) == (1 if bad_stage == 'discovery' else 2)
+    def response(data):
+        row = finding(data, 'advisory')
+        if defect == 'unknown_reference':
+            row['evidenceRefs'].append('FACT_unknown')
+            return {'findings': [row]}
+        return {'findings': [row], 'assessment': {'disposition': 'advisory'}}
+    calls, _ = install_reviewer(monkeypatch, response)
+    result = review.review_draft(None, audited, messages, equipment)
+    assert not result['passed'] and len(calls) == 2
+    assert result['review']['failure']
+    assert not result['review'].get('findings')
 
 
 def test_projection_omits_obsolete_previews_and_unrelated_loads_without_mutating_evidence(monkeypatch):
     equipment, messages, audited = setup_case()
     messages.extend([{'role': 'assistant', 'canonicalAlternativePreview': 'ALT_old', 'content': 'Obsolete draft'},
-        {'role': 'assistant', 'content': 'Which interpretation?'}, {'role': 'user', 'content': 'The first one.'}])
-    boundary = len(messages)-1
+        {'role': 'assistant', 'content': 'Which interpretation?'},
+        {'role': 'user', 'content': 'The first one.'}])
+    boundary = len(messages) - 1
     context = review._context(audited, messages, equipment, None, boundary)
-    context['history']['LIBRARY_0'] = {'status': 'found', 'sessions': [{'load': 10}],
-        'relatedMovementHistory': [{'reference': 'LIBRARY_99', 'name': 'Other lift', 'load': 100}]}
+    context['history']['LIBRARY_0'] = {'relatedMovementHistory': [{'name': 'Related', 'load': 100}]}
     context['history']['LIBRARY_99'] = {'name': 'Other lift', 'sessions': [{'load': 100}]}
     context['history']['LIBRARY_98'] = {'name': 'Unrelated lift', 'sessions': [{'load': 200}]}
     original = copy.deepcopy(context)
-    calls = []
-    def respond(client, request, **kwargs):
-        data = json.loads(request[-1]['content']); calls.append(data)
-        if 'context' not in data:
-            assert 'LIBRARY_99' not in data['history']
-            assert 'load' not in data['history']['LIBRARY_0']['relatedMovementHistory'][0]
-            sources = str(data['sourceMessages'])
-            assert 'Obsolete draft' not in sources and 'Which interpretation?' in sources and 'The first one.' in sources
-            item = concern(data)
-            item['evidencePaths'] = [data['audit']['_reviewRef']]
-            return json.dumps({'findings': [item]}), None, None
-        assert data['context']['history']['LIBRARY_0']['relatedMovementHistory'][0]['load'] == 100
-        assert 'LIBRARY_99' in data['context']['history']
-        assert 'LIBRARY_98' not in data['context']['history']
-        return json.dumps(assessment()), None, None
-    monkeypatch.setattr(review, '_review_call', respond)
-    result = review._review_complete_draft(None, context, audited, messages, boundary, None)
-    assert len(calls) == 2 and result['assessment']['groups'][0]['disposition'] == 'repair'
+    def response(data):
+        assert 'LIBRARY_99' not in data['history'] and 'LIBRARY_98' not in data['history']
+        assert 'load' not in data['history']['LIBRARY_0']['relatedMovementHistory'][0]
+        sources = str(data['sourceMessages'])
+        assert 'Obsolete draft' not in sources and 'Which interpretation?' in sources and 'The first one.' in sources
+        return {'findings': []}
+    calls, _ = install_reviewer(monkeypatch, response)
+    review._review_complete_draft(None, context, audited, messages, boundary, None)
+    assert len(calls) == 1
     assert context == original
 
 
-@pytest.mark.parametrize('status,disposition', [('resolved_by_change', 'repair'), ('open', 'advisory')])
-def test_carried_blocker_cannot_be_dropped_or_demoted(monkeypatch, status, disposition):
+@pytest.mark.parametrize('attempt,rejection', [
+    ('dropped', 'resolved only by evidence of a relevant current change'),
+    ('demoted', 'cannot become advisory'),
+])
+def test_carried_blocker_cannot_be_dropped_or_demoted(monkeypatch, attempt, rejection):
     equipment, messages, audited = setup_case()
-    context = review._context(audited, messages, equipment, None, len(messages)-1)
-    context['reviewChecklist'] = {'findings': {'OBLIGATION_test': {
-        'finding': {'severity': 'blocking', 'basis': 'established_violation', 'action': 'repair',
-            'path': '/draft/exercises/0', 'evidencePaths': ['/draft/exercises/0'],
-            'message': 'A prior contradiction.', 'repair': 'Correct the cue.', 'muscleTargets': []},
-        'changedDraftPaths': [], 'sourceCount': 100}}}
-    calls = []
-    def respond(client, request, **kwargs):
-        data = json.loads(request[-1]['content']); calls.append(data)
-        if 'context' in data:
-            return json.dumps(assessment(disposition)), None, None
-        payload = {'findings': [], 'blockerResolutions': {'ISSUE_0': {
-            'status': status, 'reason': 'The cue is unchanged.',
-            'evidencePaths': [data['draft']['exercises'][0]['_reviewRef']]}}}
-        requirement_schema = kwargs['output_schema']['properties'].get('requirementAssessments', {}).get('properties', {})
-        if requirement_schema:
-            payload['requirementAssessments'] = {key: {'status': 'supported',
-                'reason': 'The approved requirement is represented.',
-                'evidencePaths': [data['audit']['_reviewRef']]} for key in requirement_schema}
-        return json.dumps(payload), None, None
-    monkeypatch.setattr(review, '_review_call', respond)
-    def adjudicate(client, assessment_context, receipt, logger=None, **kwargs):
-        item = receipt['findings'][0]
-        if disposition == 'advisory':
-            return {'version': review.ASSESSMENT_VERSION, 'inputHash': review.assessment_hash(receipt),
-                'groups': [{'findingIndexes': [0], 'disposition': 'advisory',
-                    'repairDimensions': [], 'repairObjectives': [],
-                    'reason': 'This is only a preference.', 'errorKind': 'none',
-                    'authorityEvidenceRefs': [], 'evidencePaths': [item['path'], *item['evidencePaths']]}],
-                'repairPlan': ''}
-        return {'version': review.ASSESSMENT_VERSION, 'inputHash': review.assessment_hash(receipt),
-            'groups': [{'findingIndexes': [0], 'disposition': 'repair',
-                'repairDimensions': ['prescription'], 'repairObjectives': [],
-                'reason': 'The prior contradiction remains actionable.', 'errorKind': 'none',
-                'authorityEvidenceRefs': [], 'evidencePaths': [item['path'], *item['evidencePaths']]}],
-            'repairPlan': 'Preserve the requirement while correcting the contradiction.'}
-    if status == 'resolved_by_change':
-        result = review._review_complete_draft(None, context, audited, messages, len(messages)-1, None)
-        assert result['scopeResults']['execution']['blockerResolutions']['OBLIGATION_test']['status'] == 'open'
-        assert result['findings'][0]['severity'] == 'blocking'
-        assert result['assessment']['groups'][0]['disposition'] == 'repair'
-    else:
-        with pytest.raises(ValueError, match='cannot waive'):
-            review._review_complete_draft(None, context, audited, messages, len(messages)-1, None)
-    assert len(calls) == 1
-
-
-def test_disputed_withdrawal_stops_without_fabricating_confirmation(monkeypatch):
-    equipment, messages, audited = setup_case()
-    calls = []
-    def respond(client, request, **kwargs):
-        data = json.loads(request[-1]['content']); calls.append(data)
-        if 'context' not in data:
-            item = concern(data)
-            return json.dumps(discovery_payload([item], data, kwargs)), None, None
-        payload = assessment('withdrawn_review_error')
-        group = payload['findingAssessments']['FINDING_0']
-        group.update(errorKind='contradicted_by_current_data',
-            evidenceRefs=[data['context']['requirements']['_reviewRef']])
-        return json.dumps(payload), None, None
-    monkeypatch.setattr(review, '_review_call', respond)
-    confirmations = []
-    def cannot_confirm(*args):
-        confirmations.append(True)
-        raise ValueError('Missing responsible independent review confirmation.')
-    result = review.review_draft(None, audited, messages, equipment, two_pass=True)
-    assert not result['passed'] and len(calls) == 2 and confirmations == [True]
-    assert 'responsible independent review' in result['review']['failure']
+    context = carried_context(equipment, messages, audited)
+    def response(data):
+        rows = [] if attempt == 'dropped' else [finding(data, 'advisory', concernGroup='ISSUE_0')]
+        return {'findings': rows, 'blockerResolutions': resolution(data)}
+    calls, rejections = install_reviewer(monkeypatch, response)
+    with pytest.raises((ValueError, ValidationError)):
+        review._review_complete_draft(None, context, audited, messages, len(messages) - 1, None)
+    assert rejection in rejections[0]
+    assert len(calls) == 2
 
 
 def test_default_path_uses_bounded_review_without_a_harness_override(monkeypatch):
@@ -284,8 +191,7 @@ def test_default_path_uses_bounded_review_without_a_harness_override(monkeypatch
     calls = []
     def respond(*args, **kwargs):
         calls.append(args)
-        data = json.loads(args[1][-1]['content'])
-        return json.dumps(discovery_payload([], data, kwargs)), None, None
+        return json.dumps({'findings': []}), None, None
     monkeypatch.setattr(review, '_review_call', respond)
     result = review.review_draft(None, audited, messages, equipment)
     assert result['passed'] and len(calls) == 1
@@ -304,122 +210,19 @@ def test_retry_false_prevents_connection_retry_and_reasoning_fallback(monkeypatc
     assert len(attempts) == 1
 
 
-@pytest.mark.parametrize('invalid_reference', [False, True])
-def test_discovery_metadata_cannot_override_canonical_review(monkeypatch, invalid_reference):
-    equipment, messages, audited = setup_case()
-    calls = []
-    def respond(client, request, **options):
-        data = json.loads(request[-1]['content'])
-        calls.append(data)
-        if 'context' not in data:
-            fields = options['output_schema']['properties']['findings']['items']['properties']
-            assert 'severity' not in fields
-            refs = fields['evidencePaths']['items']['enum'][:9]
-            assert len(refs) == 9
-            item = concern(data)
-            item.update(basis='established_violation', severity='warning',
-                evidencePaths=[*refs, refs[0]], disposition='advisory')
-            if invalid_reference:
-                item['evidencePaths'].append('FACT_unknown')
-            payload = discovery_payload([item], data, options)
-            payload.update(type='json_object', assessment={'disposition': 'advisory'})
-            return json.dumps(payload), None, None
-        finding = data['findings']['FINDING_0']
-        assert finding['severity'] == 'blocking'
-        assert 'disposition' not in finding
-        assert len(finding['evidencePaths']) == 9
-        assert len(set(finding['evidencePaths'])) == 9
-        return json.dumps(assessment()), None, None
-    monkeypatch.setattr(review, '_review_call', respond)
-    result = review.review_draft(None, audited, messages, equipment, two_pass=True)
-    assert not result['passed']
-    if invalid_reference:
-        assert len(calls) == 1
-        assert result['review']['failure']
-    else:
-        assert len(calls) == 2
-        assert result['review']['assessment']['groups'][0]['disposition'] == 'repair'
-
-
-@pytest.mark.parametrize('shared_evidence,disposition', [(True, 'repair'), (True, 'advisory'), (False, 'repair')])
-def test_source_correction_links_shared_evidence_without_synthetic_findings(monkeypatch, shared_evidence, disposition):
-    equipment, messages, audited = setup_case()
-    calls = []
-    def respond(client, request, **options):
-        data = json.loads(request[-1]['content'])
-        calls.append(data)
-        if 'context' in data:
-            return json.dumps(assessment(disposition)), None, None
-        item = concern(data)
-        payload = discovery_payload([item], data, options)
-        for entry in payload['requirementAssessments'].values():
-            entry.update(status='needs_correction',
-                evidencePaths=item['evidencePaths'] if shared_evidence else [data['audit']['_reviewRef']])
-        return json.dumps(payload), None, None
-    monkeypatch.setattr(review, '_review_call', respond)
-    result = review.review_draft(None, audited, messages, equipment, two_pass=True)
-    assert not result['passed']
-    assert len(calls) == (2 if shared_evidence else 1)
-    if shared_evidence and disposition == 'repair':
-        assert len(result['review']['findings']) == 1
-        assert result['review']['requirementAssessments']['SOURCE_0']['findingIndexes'] == [0]
-    else:
-        assert result['review']['failure']
-
-
 def test_carried_finding_rebinds_current_citations_after_artifact_reordering(monkeypatch):
     equipment, messages, audited = setup_case()
-    context = review._context(audited, messages, equipment, None, len(messages)-1)
-    prior = {'severity': 'blocking', 'basis': 'established_violation', 'action': 'repair',
-        'path': '/finalArtifact/workouts/0/components/999', 'draftPath': '/workouts/0/exercises/999',
-        'evidencePaths': ['/finalArtifact/workouts/0/components/999'],
-        'message': 'Retained execution concern.', 'repair': 'Correct it.', 'muscleTargets': []}
-    context['reviewChecklist'] = {'findings': {'OBLIGATION_test': {
-        'finding': prior, 'changedDraftPaths': [], 'sourceCount': 100}}}
-    def respond(client, request, **options):
-        data = json.loads(request[-1]['content'])
-        if 'context' not in data:
-            requirement_schema = options['output_schema']['properties']['requirementAssessments']['properties']
-            payload = {'findings': [], 'blockerResolutions': {'ISSUE_0': {
-                'status': 'open', 'reason': 'The current occurrence still needs correction.',
-                'evidencePaths': [data['draft']['exercises'][0]['_reviewRef']]}},
-                'requirementAssessments': {key: {'status': 'supported',
-                    'reason': 'The approved source is represented.',
-                    'evidencePaths': [data['audit']['_reviewRef']]} for key in requirement_schema}}
-            return json.dumps(payload), None, None
-        finding = data['findings']['FINDING_0']
-        assert finding['path'] == '/draft/exercises/0'
-        assert finding['draftPath'] == '/workouts/0/exercises/0'
-        return json.dumps(assessment()), None, None
-    monkeypatch.setattr(review, '_review_call', respond)
-    result = review._review_complete_draft(None, context, audited, messages, len(messages)-1, None)
+    context = carried_context(equipment, messages, audited)
+    prior = context['reviewChecklist']['findings']['OBLIGATION_test']['finding']
+    install_reviewer(monkeypatch, lambda data: {
+        'findings': [finding(data, 'repair', concernGroup='ISSUE_0')],
+        'blockerResolutions': resolution(data)})
+    result = review._review_complete_draft(None, context, audited, messages, len(messages) - 1, None)
     assert result['findings'][0]['path'] == '/draft/exercises/0'
+    assert result['findings'][0]['draftPath'] == '/workouts/0/exercises/0'
+    assert result['scopeResults']['execution']['blockerResolutions']['OBLIGATION_test']['status'] == 'open'
     assert result['assessment']['groups'][0]['disposition'] == 'repair'
     assert prior['path'].endswith('/999') and prior['draftPath'].endswith('/999')
-
-
-def test_qualitative_source_identity_is_explicit_and_does_not_depend_on_accounting_ledger(monkeypatch):
-    equipment, _, stored, draft = planning_case()
-    stored['sourceMessages'] = [
-        {'messageIndex': 0, 'role': 'user', 'content': 'Plan 5-6 chest sets. Prioritize progression headroom.'},
-        {'messageIndex': 1, 'role': 'user', 'content': 'Keep recovery manageable.'}]
-    messages = requirement_messages(stored)
-    audited = audit_workout_plan(draft, equipment, messages)
-    def respond(client, request, **options):
-        data = json.loads(request[-1]['content'])
-        keys = options['output_schema']['properties']['requirementAssessments']['required']
-        assert keys == ['SOURCE_0', 'SOURCE_1']
-        assert 'requirementAccounting' not in data['requirements']
-        by_reference = {key: data['sourceMessages'][key]['_reviewRef'] for key in keys}
-        return json.dumps({'findings': [], 'requirementAssessments': {
-            key: {'status': 'insufficient_evidence',
-                'reason': data['sourceMessages'][key]['content'],
-                'evidencePaths': [by_reference[key]]} for key in keys}}), None, None
-    monkeypatch.setattr(review, '_review_call', respond)
-    result = review.review_draft(None, audited, messages, equipment, two_pass=True)
-    checks = result['review']['requirementAssessments']
-    assert checks['SOURCE_0']['reason'] == 'Plan 5-6 chest sets. Prioritize progression headroom.'
-    assert checks['SOURCE_1']['reason'] == 'Keep recovery manageable.'
 
 
 def test_source_assessment_cannot_be_omitted_but_legacy_ledger_receipts_still_validate():
@@ -457,10 +260,7 @@ def test_discovery_reads_rendered_guidance_once_in_exact_final_artifact(monkeypa
         assert occurrence['coachingAuthority']['effortAcceptance']
         for key in ('generatedProgression', 'generatedEffortAcceptance'):
             assert not occurrence['coachingAuthority'].get(key)
-        requirement_schema = options['output_schema']['properties']['requirementAssessments']['properties']
-        payload = {'findings': [], 'requirementAssessments': {
-            key: {'status': 'supported', 'reason': 'The approved source is represented.',
-                'evidencePaths': [data['audit']['_reviewRef']]} for key in requirement_schema}}
+        payload = {'findings': []}
         blocker_schema = options['output_schema']['properties'].get('blockerResolutions', {})
         if blocker_schema.get('properties'):
             payload['blockerResolutions'] = {}

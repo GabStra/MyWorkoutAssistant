@@ -59,10 +59,6 @@ def test_objective_epigraphs_are_tightened_before_stage_scores_are_locked():
         (('distribution_deviation', 1), -float('inf'), 0, 0, {0: 2, 1: -1}),
         (('distribution_deviation', -1), -float('inf'), 0, 0, {0: -2, 1: -1}),
         (('demand_distribution_peak', 0), -float('inf'), 0, 0, {0: 2, 2: -1}),
-        (('duration_balance', 0, 'maximum'), -float('inf'), 0, 3900, {3: -1}),
-        (('duration_balance', 0, 'minimum'), -float('inf'), 0, -3900, {4: 1}),
-        (('duration_balance', 1, 'maximum'), -float('inf'), 0, 4500, {3: -1}),
-        (('duration_balance', 1, 'minimum'), -float('inf'), 0, -4500, {4: 1}),
         (('coverage_balance', 0, -1), -float('inf'), 0, 0, {0: 5, 5: -1}),
         (('coverage_balance', 0, 1), -float('inf'), 0, 0, {0: -5, 5: -1}),
         (('redistribute_peak', 0, 0), -float('inf'), 0, 4, {6: -1}),
@@ -71,7 +67,6 @@ def test_objective_epigraphs_are_tightened_before_stage_scores_are_locked():
     goals = [
         ('distribution', {1: 1}),
         ('demand_distribution', {2: 1}),
-        ('duration_balance', {3: 1, 4: -1}),
         ('source_balance', {5: 1}),
         ('redistribution_spread', {6: 1}),
     ]
@@ -79,7 +74,7 @@ def test_objective_epigraphs_are_tightened_before_stage_scores_are_locked():
     tightened = _canonicalize_objective_epigraphs(
         variables, features, [3, 90, 90, 10000, 0, 80, 50, 1], goals)
 
-    assert tightened == [3, 6, 6, 4500, 3900, 15, 4, 1]
+    assert tightened == [3, 6, 6, 10000, 0, 15, 4, 1]
 
 
 def test_narrow_continuous_epigraph_interval_keeps_solver_value_for_full_tolerance_check():
@@ -149,55 +144,9 @@ def test_objective_bound_shortcut_requires_a_finite_proven_variable_bound():
     assert _objective_variable_bound([{'lower': 0, 'upper': float('inf')}], {0: -1}) is None
 
 
-def test_duration_balance_bounds_are_canonicalized_together_on_the_selected_duration_face():
-    variables = [
-        {'lower': 0, 'upper': 5400, 'integer': False,
-         'domainIdentity': {'kind': 'duration_balance_bound', 'bound': 'maximum'}},
-        {'lower': 0, 'upper': 5400, 'integer': False,
-         'domainIdentity': {'kind': 'duration_balance_bound', 'bound': 'minimum'}},
-        {'lower': 0, 'upper': 5400, 'integer': False,
-         'domainIdentity': {'kind': 'duration_balance_excess'}},
-    ]
-    features = [
-        (('duration_balance', 0, 'maximum'), -float('inf'), 0, 4912, {0: -1}),
-        (('duration_balance', 0, 'minimum'), -float('inf'), 0, -4912, {1: 1}),
-        (('duration_balance', 1, 'maximum'), -float('inf'), 0, 4612, {0: -1}),
-        (('duration_balance', 1, 'minimum'), -float('inf'), 0, -4612, {1: 1}),
-        (('duration_balance', 'tolerance'), -float('inf'), 300, 0, {0: 1, 1: -1, 2: -1}),
-    ]
-
-    normalized = _canonicalize_objective_epigraphs(variables, features,
-        [4912, 4611.9999952, 0], [('duration_balance', {2: 1})])
-
-    assert normalized == [4912, 4612, 0]
-
-
-def test_duration_balance_canonicalization_preserves_real_tolerance_excess():
-    variables = [
-        {'lower': 0, 'upper': 5400, 'integer': False,
-         'domainIdentity': {'kind': 'duration_balance_bound', 'bound': 'maximum'}},
-        {'lower': 0, 'upper': 5400, 'integer': False,
-         'domainIdentity': {'kind': 'duration_balance_bound', 'bound': 'minimum'}},
-        {'lower': 0, 'upper': 5400, 'integer': False,
-         'domainIdentity': {'kind': 'duration_balance_excess'}},
-    ]
-    features = [
-        (('duration_balance', 0, 'maximum'), -float('inf'), 0, 5000, {0: -1}),
-        (('duration_balance', 0, 'minimum'), -float('inf'), 0, -5000, {1: 1}),
-        (('duration_balance', 1, 'maximum'), -float('inf'), 0, 4699.5, {0: -1}),
-        (('duration_balance', 1, 'minimum'), -float('inf'), 0, -4699.5, {1: 1}),
-        (('duration_balance', 'tolerance'), -float('inf'), 300, 0, {0: 1, 1: -1, 2: -1}),
-    ]
-
-    normalized = _canonicalize_objective_epigraphs(variables, features,
-        [4999.9999952, 4699.5, 0], [('duration_balance', {2: 1})])
-
-    assert normalized == [5000, 4699.5, 0.5]
-
-
 def test_prior_stage_slack_is_tightened_before_the_next_objective_receives_its_incumbent(monkeypatch):
     equipment, requirements, sessions, _ = _distribution_solver_case([7, 1])
-    requirements['objectiveOrder'] = ['duration_balance', 'distribution']
+    requirements['objectiveOrder'] = ['session_set_balance', 'distribution']
     original = joint_planning._cp_solve
     calls = []
 
@@ -208,7 +157,7 @@ def test_prior_stage_slack_is_tightened_before_the_next_objective_receives_its_i
             for index, variable in enumerate(variables):
                 if (variable.get('domainIdentity') or {}).get('kind') == 'distribution_deviation':
                     candidate[index] = variable['upper']
-            calls.append(('duration_balance', 'inflated_distribution_slack'))
+            calls.append(('session_set_balance', 'inflated_distribution_slack'))
             return status, candidate
         if options['diagnostics']['goal'] == 'distribution':
             costs = {index: variable['objectiveCost'] for index, variable in enumerate(variables)
@@ -224,7 +173,7 @@ def test_prior_stage_slack_is_tightened_before_the_next_objective_receives_its_i
         preserve_source_selection=True)
 
     assert result['feasible'] and result['audit']['errors'] == []
-    assert calls == [('duration_balance', 'inflated_distribution_slack'),
+    assert calls == [('session_set_balance', 'inflated_distribution_slack'),
                      ('distribution', 'canonical_incumbent')]
     score = next(stage['value'] for stage in result['objectiveProgress'] if stage['goal'] == 'distribution')
     targets = result['audit']['targets']

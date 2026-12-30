@@ -106,7 +106,9 @@ def test_capability_reuse_proves_original_audited_configuration_after_metadata_c
             **proposal, 'passed': True, 'decisionReview': {'passed': True}})},
     ])
     current = copy.deepcopy(equipment)
-    current['exerciseDefinitions'][0]['trainingMuscles'] = {'primary': ['chest'], 'secondary': ['triceps']}
+    # A derived field changes the snapshot fingerprint without changing the physical configuration.
+    current['exerciseDefinitions'][0]['trainingMuscles'] = {'primary': ['chest'], 'secondary': ['triceps', 'shoulders']}
+    assert library_fingerprint(current) != library_fingerprint(equipment)
     if change == 'bodyweight':
         current['exerciseDefinitions'][0]['bodyWeightPercentage'] = 60
     elif change == 'equipment':

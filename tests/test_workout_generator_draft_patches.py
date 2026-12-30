@@ -9,7 +9,24 @@ from workout_generator_pkg.json_patching import apply_json_patch
 from workout_generator_pkg.planning_tools import (
     PlanningInputError, audit_workout_plan, latest_draft_submission, planning_tool_failure, set_workout_requirements,
 )
-from test_workout_generator_planning_tools import planning_case, requirement_messages
+from test_workout_generator_planning_tools import planning_case as _planning_case, capability_requirement_messages, requirement_messages
+
+
+def planning_case():
+    # Exercise notes are no longer part of the submitted draft schema; code renders guidance.
+    equipment, requirements, stored, draft = _planning_case()
+    for workout in draft['workouts']:
+        for exercise in workout['exercises']:
+            exercise.pop('placementNotes', None)
+    return equipment, requirements, stored, draft
+
+
+def _without_references(draft):
+    # The planning snapshot labels workouts and occurrences with stable references.
+    def strip(value):
+        return {key: item for key, item in value.items() if key != 'reference'}
+    return {**draft, 'workouts': [{**strip(day), 'exercises': [strip(item) for item in day['exercises']]}
+        for day in draft['workouts']]}
 
 
 def store(messages, arguments, result, key):
@@ -28,13 +45,13 @@ def test_patch_repairs_volume_and_keeps_untouched_prescriptions_across_resume():
     exercise = draft['workouts'][0]['exercises'][0]
     exercise['targetSetPrescriptions'] = [
         {'workSetIndex': i, 'reps': reps, 'additionalWeight': 0} for i, reps in enumerate([10, 9, 8, 8, 8])]
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     store(messages, draft, initial, 'initial')
-    patch = patch_for(initial, [{'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'Updated setup.'}])
+    patch = patch_for(initial, [{'op': 'replace', 'path': '/workouts/0/description', 'value': 'Updated setup.'}])
     repaired = audit_workout_plan(patch, equipment, messages)
-    expected = copy.deepcopy(draft)
-    expected['workouts'][0]['exercises'][0]['placementNotes'] = 'Updated setup.'
+    expected = copy.deepcopy(initial['submittedDraft'])
+    expected['workouts'][0]['description'] = 'Updated setup.'
     assert repaired['passed'] and repaired['submittedDraft'] == expected
     assert initial['currentDraftId'] == 'REVISION_0' and repaired['currentDraftId'] == 'REVISION_1'
     store(messages, patch, repaired, 'patch')
@@ -42,14 +59,16 @@ def test_patch_repairs_volume_and_keeps_untouched_prescriptions_across_resume():
     assert latest_draft_submission(resumed, equipment) == (expected, 'REVISION_1')
     outgoing = _messages_for_api(resumed, True, provided_equipment=equipment)
     state = json.loads(next(m['content'].split('\n', 1)[1] for m in outgoing if m.get('content', '').startswith('Current planning state')))
-    assert state['currentDraft'] == expected and state['currentDraftId'] == 'REVISION_1'
-    assert json.dumps(outgoing).count('Updated setup.') == 1
-    assert draft['workouts'][0]['exercises'][0]['placementNotes'] == 'Controlled reps.'
+    assert _without_references(state['currentDraft']) == expected and state['currentDraftId'] == 'REVISION_1'
+    # Only the planning snapshot carries the draft text; resumed history does not replay it.
+    history = [m for m in outgoing if not m.get('content', '').startswith('Current planning state')]
+    assert 'Updated setup.' not in json.dumps(history)
+    assert draft['workouts'][0]['description'] == 'Full body'
 
 
 def test_encoded_workout_list_still_runs_native_audit():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     expected = audit_workout_plan(draft, equipment, messages)
     encoded = dict(draft, workouts=json.dumps(draft['workouts']))
     result = audit_workout_plan(encoded, equipment, messages)
@@ -64,7 +83,7 @@ def test_structurally_invalid_draft_remains_patchable_without_changing_other_set
     exercise = draft['workouts'][0]['exercises'][0]
     exercise['targetSetPrescriptions'] = [
         {'workSetIndex': i, 'reps': reps, 'additionalWeight': 0} for i, reps in enumerate([10, 9, 8, 8, 7])]
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     with pytest.raises(PlanningInputError) as caught:
         audit_workout_plan(draft, equipment, messages)
     failure = planning_tool_failure('audit_workout_plan', caught.value, draft)
@@ -79,7 +98,7 @@ def test_structurally_invalid_draft_remains_patchable_without_changing_other_set
 
 def test_patch_numerical_failure_is_saved_and_can_be_repaired_again():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     store(messages, draft, initial, 'initial')
     patch = patch_for(initial, [{'op': 'replace', 'path': '/workouts/0/exercises/0/numWorkSets', 'value': 3}])
@@ -102,7 +121,7 @@ def test_partial_repair_cannot_hide_another_sessions_volume_failure():
     draft['workouts'][0]['exercises'][0]['numWorkSets'] = 3
     draft['workouts'].append(copy.deepcopy(draft['workouts'][0]))
     draft['workouts'][1]['name'] = 'Day B'
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     store(messages, draft, initial, 'initial')
     first_patch = patch_for(initial, [{'op': 'replace', 'path': '/workouts/0/exercises/0/numWorkSets', 'value': 5}])
@@ -124,7 +143,7 @@ def test_partial_repair_cannot_hide_another_sessions_volume_failure():
 ])
 def test_invalid_patch_is_atomic_and_keeps_previous_revision(operation):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     store(messages, draft, initial, 'initial')
     before = copy.deepcopy(messages)
@@ -134,13 +153,13 @@ def test_invalid_patch_is_atomic_and_keeps_previous_revision(operation):
     failure = planning_tool_failure('audit_workout_plan', caught.value, patch)
     assert 'submittedDraft' not in failure and messages == before
     store(messages, patch, failure, 'failed-patch')
-    assert latest_draft_submission(messages, equipment) == (draft, initial['currentDraftId'])
+    assert latest_draft_submission(messages, equipment) == (initial['submittedDraft'], initial['currentDraftId'])
 
 
 @pytest.mark.parametrize('failure_kind', ['schema', 'requirements', 'cancelled'])
 def test_rejected_full_submission_keeps_the_existing_patch_base_across_resume(failure_kind):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     store(messages, draft, initial, 'initial')
     rejected = copy.deepcopy(draft)
@@ -159,7 +178,7 @@ def test_rejected_full_submission_keeps_the_existing_patch_base_across_resume(fa
     if failure_kind == 'cancelled':
         messages[-1]['content'] = failure
     resumed = json.loads(json.dumps(messages))
-    assert latest_draft_submission(resumed, equipment) == (draft, initial['currentDraftId'])
+    assert latest_draft_submission(resumed, equipment) == (initial['submittedDraft'], initial['currentDraftId'])
     patch = patch_for(initial, [{'op': 'replace', 'path': '/name', 'value': 'Valid repair'}])
     result = audit_workout_plan(patch, equipment, resumed)
     assert result['passed'] and result['currentDraftId'] == 'REVISION_1'
@@ -168,7 +187,7 @@ def test_rejected_full_submission_keeps_the_existing_patch_base_across_resume(fa
 
 def test_changed_library_rejects_patch_before_reinterpreting_library_references():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     store(messages, draft, initial, 'initial')
     changed = copy.deepcopy(equipment)
@@ -179,7 +198,7 @@ def test_changed_library_rejects_patch_before_reinterpreting_library_references(
 
 def test_newly_approved_requirements_can_reuse_draft_but_unapproved_ids_cannot():
     equipment, requirements, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     store(messages, draft, initial, 'initial')
     invalid = {**patch_for(initial, []), 'requirementsId': 'not-approved'}
@@ -191,7 +210,7 @@ def test_newly_approved_requirements_can_reuse_draft_but_unapproved_ids_cannot()
     messages.extend(requirement_messages(updated))
     outgoing = _messages_for_api(messages, True, provided_equipment=equipment)
     state = json.loads(next(m['content'].split('\n', 1)[1] for m in outgoing if m.get('content', '').startswith('Current planning state')))
-    assert state['currentDraft'] == draft and state['currentDraftId'] == initial['currentDraftId']
+    assert _without_references(state['currentDraft']) == initial['submittedDraft'] and state['currentDraftId'] == initial['currentDraftId']
     assert state['requirementsId'] == updated['requirementsId'] and state['draftRequiresReaudit']
     patch = {**patch_for(initial, [{'op': 'replace', 'path': '/workouts/0/exercises/0/numWorkSets', 'value': 6}]),
              'requirementsId': updated['requirementsId']}
@@ -201,10 +220,10 @@ def test_newly_approved_requirements_can_reuse_draft_but_unapproved_ids_cannot()
 
 def test_legacy_full_submission_can_be_patched_without_regeneration():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     store(messages, draft, {'passed': False, 'errors': []}, 'legacy')
     result = audit_workout_plan({'requirementsId': draft['requirementsId'], 'baseDraftId': 'REVISION_0', 'patch': [
-        {'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'Legacy repair.'}]}, equipment, messages)
+        {'op': 'replace', 'path': '/workouts/0/description', 'value': 'Legacy repair.'}]}, equipment, messages)
     assert result['passed'] and result['currentDraftId'] == 'REVISION_1'
 
 

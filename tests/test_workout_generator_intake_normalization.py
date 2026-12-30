@@ -74,7 +74,7 @@ def test_sparse_intake_is_code_normalized_without_inventing_training_targets():
     assert 'objectiveOrder' not in requirements
     assert 'exerciseRestrictions' not in requirements
     assert requirements['relaxationPermissions'] == []
-    assert {'kind': 'workSets', 'coverageKey': None, 'minimumSets': 2,
+    assert {'kind': 'workSets', 'coverageKey': None, 'strengthOnly': True, 'minimumSets': 2,
             'maximumSets': 20} in requirements['executionRules']
     assert 'Application default' in result['requirementsPreview']
     assert 'Unspecified (no invented target)' in result['requirementsPreview']

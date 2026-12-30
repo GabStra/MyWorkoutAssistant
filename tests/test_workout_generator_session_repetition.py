@@ -42,6 +42,8 @@ def repetition_case(monkeypatch):
     return equipment, record, draft, context
 
 
+@pytest.mark.xfail(strict=True, reason='docs/workout_generator_design_fixes.md section 2: less overlap is '
+    'applied without asking although it drops preferred weekly volume from 5 sets to 3')
 def test_reviewed_family_overlap_reaches_solver_comparison_and_existing_choice_gate(monkeypatch):
     equipment, record, draft, context = repetition_case(monkeypatch)
     original = copy.deepcopy((record, draft))

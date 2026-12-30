@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.insights
 
+import java.time.temporal.ChronoUnit
+import java.util.UUID
 import com.gabstra.myworkoutassistant.shared.WorkoutHistory
 import com.gabstra.myworkoutassistant.shared.WorkoutHistoryOrigin
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
@@ -53,6 +55,18 @@ internal fun athleteProfileFact(workoutStore: WorkoutStore, today: LocalDate): S
     )
     return values.takeIf { it.isNotEmpty() }?.let { "FACT Athlete profile (current): ${it.joinToString(", ")}" }
 }
+
+/** The athlete's stated goal for each given plan, as one labeled line per part. */
+internal fun planGoalLines(workoutStore: WorkoutStore, planIds: Collection<UUID?>, today: LocalDate): List<String> =
+    planIds.filterNotNull().distinct().flatMap { planId ->
+        val goal = workoutStore.planGoals?.get(planId.toString()) ?: return@flatMap emptyList()
+        val plan = workoutStore.workoutPlans.firstOrNull { it.id == planId }?.name ?: "current plan"
+        listOfNotNull(
+            goal.goal?.let { "Athlete's goal for $plan: $it" },
+            goal.limitations?.let { "Athlete's stated injuries or limits for $plan: $it" },
+            goal.targetDate?.let { "Target date for $plan: $it (${ChronoUnit.DAYS.between(today, it)} days from today)" },
+        )
+    }
 
 internal object WorkoutSessionFactsBuilder {
     internal const val MAX_PREVIOUS_SESSIONS = 3

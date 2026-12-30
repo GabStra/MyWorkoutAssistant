@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.insights.loadRepTimings
 import com.gabstra.myworkoutassistant.composables.SeparatedText
 import com.gabstra.myworkoutassistant.shared.workout.presentation.sessionDisplayName
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
@@ -566,7 +567,8 @@ fun WorkoutDetailScreen(
                         setHistoryDao = setHistoryDao,
                         restHistoryDao = restHistoryDao,
                         exerciseSessionProgressionDao = exerciseSessionProgressionDao,
-                        workoutStore = appViewModel.workoutStore
+                        workoutStore = appViewModel.workoutStore,
+                        repTimings = loadRepTimings(context),
                     )
                 }
             ) {

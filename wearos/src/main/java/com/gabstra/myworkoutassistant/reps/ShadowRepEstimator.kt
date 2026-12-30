@@ -3,6 +3,7 @@ package com.gabstra.myworkoutassistant.reps
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorSample
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType.*
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 internal data class ShadowPrediction(
@@ -11,8 +12,12 @@ internal data class ShadowPrediction(
     val reason: String,
     val views: Map<String, Int> = emptyMap(),
     val sensors: String = "",
-    val tilt: WristTilt? = null
+    val tilt: WristTilt? = null,
+    /** Set only when one timed stroke was found for every counted rep. */
+    val timing: StrokeTiming? = null
 )
+
+internal data class StrokeTiming(val workMs: Long, val slowdownPercent: Int)
 
 internal data class WristTilt(val axis: Int, val low: Float, val high: Float) {
     val span get() = high - low
@@ -67,12 +72,26 @@ internal object ShadowRepEstimator {
         val count = complete ?: voted
         val paired = perSide && prior != null &&
             count >= prior * 1.6 && abs(count / 2 - prior) <= 2
+        val timing = if (paired || base.peaks.size != count) null else timing(base.peaks.map { timestamps[it] })
         return when {
             paired -> ShadowPrediction(count, count / 2,
                 if (count % 2 == 0) "per_side" else "unpaired_stroke", counts, sensors, tilt)
-            complete != null -> ShadowPrediction(count, count, "excursions", counts, sensors, tilt)
-            else -> ShadowPrediction(count, count, "cycles", counts, sensors, tilt)
+            complete != null -> ShadowPrediction(count, count, "excursions", counts, sensors, tilt, timing)
+            else -> ShadowPrediction(count, count, "cycles", counts, sensors, tilt, timing)
         }
+    }
+
+    /** Rep time is the gap between matching points of consecutive strokes. */
+    fun timing(strokes: List<Long>): StrokeTiming? {
+        if (strokes.size < 5) return null
+        val gaps = strokes.zipWithNext { a, b -> (b - a).toDouble() }
+        fun median(values: List<Double>) = values.sorted().let { (it[(it.size - 1) / 2] + it[it.size / 2]) / 2 }
+        val edge = maxOf(2, gaps.size / 3)
+        val first = median(gaps.take(edge))
+        if (first <= 0) return null
+        // Strokes are marked mid-rep, so the set spans half a rep beyond the first and last.
+        val workMs = strokes.last() - strokes.first() + median(gaps).toLong()
+        return StrokeTiming(workMs, ((median(gaps.takeLast(edge)) / first - 1) * 100).roundToInt())
     }
 
     private fun activeTilt(gravity: List<FloatArray>, run: Run): WristTilt? =

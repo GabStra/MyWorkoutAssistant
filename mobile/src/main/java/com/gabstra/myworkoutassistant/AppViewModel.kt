@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant
 
+import com.gabstra.myworkoutassistant.shared.PlanGoal
 import android.app.Application
 import android.content.Context
 import android.util.Log
@@ -274,7 +275,11 @@ internal fun WorkoutStore.withWorkoutPlanDeleted(planId: UUID): WorkoutStore {
         if (workout.workoutPlanId == planId) workout.copy(workoutPlanId = null) else workout
     }
     val updatedPlans = workoutPlans.filterNot { it.id == planId }
-    return copy(workouts = updatedWorkouts, workoutPlans = updatedPlans)
+    return copy(
+        workouts = updatedWorkouts,
+        workoutPlans = updatedPlans,
+        planGoals = planGoals?.minus(planId.toString())?.ifEmpty { null },
+    )
         .synchronizeWorkoutPlanMemberships()
 }
 
@@ -288,16 +293,20 @@ internal fun WorkoutStore.withWorkoutPlanSettings(
     planId: UUID,
     name: String,
     suggestNextPrescription: Boolean,
+    goal: PlanGoal,
 ): WorkoutStore? {
     val currentPlan = workoutPlans.firstOrNull { it.id == planId } ?: return null
     val updatedPlan = currentPlan.copy(
         name = name,
         suggestNextPrescription = suggestNextPrescription,
     )
-    if (updatedPlan == currentPlan) {
+    val key = planId.toString()
+    val goals = planGoals.orEmpty().let { if (goal.isEmpty) it - key else it + (key to goal) }.ifEmpty { null }
+    if (updatedPlan == currentPlan && goals == planGoals) {
         return this
     }
     return copy(
+        planGoals = goals,
         workoutPlans = workoutPlans.map { plan ->
             if (plan.id == planId) updatedPlan else plan
         },
@@ -1782,6 +1791,7 @@ class AppViewModel(
         planId: UUID,
         newName: String,
         suggestNextPrescription: Boolean,
+        goal: PlanGoal,
     ): Boolean {
         if (isReservedWorkoutPlanName(newName)) {
             Log.w(TAG, "Refusing to rename plan $planId to reserved name '$newName'")
@@ -1791,6 +1801,7 @@ class AppViewModel(
             planId = planId,
             name = newName,
             suggestNextPrescription = suggestNextPrescription,
+            goal = goal,
         ) ?: return false
         setWorkoutStoreState(updatedStore)
         return true

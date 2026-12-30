@@ -39,6 +39,8 @@ data class Workout(
     val motionCaptureSampleRate: MotionCaptureSampleRate? = null,
     /** Explicitly allow app-managed progression along linked recurring exercise tracks. */
     val nativeWeeklyProgression: Boolean = false,
+    /** What counts as success in this session, such as "easy aerobic"; null when not stated. */
+    val intent: String? = null,
     /** Explicit local calendar dates for this prescription. Empty keeps the undated weekly goal. */
     @field:JsonAdapter(ScheduledDatesSerializer::class)
     val scheduledDates: List<LocalDate> = emptyList(),

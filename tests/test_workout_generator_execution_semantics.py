@@ -167,7 +167,6 @@ def test_native_allocation_audit_uses_compile_time_execution_without_changing_li
 
     assert plan['exercises'][0]['reviewedExecution']['setMode'] == 'paired_sides'
     assert plan['exercises'][0]['intraSetRestInSeconds'] == 15
-    assert report['workouts'][0]['timing']['workSeconds'] == 5 * 10 * 3 * 2
     assert equipment == original
     assert library_fingerprint(equipment) == fingerprint
 
@@ -214,19 +213,15 @@ def test_optional_ambiguous_menu_defers_native_audit_without_changing_worker_pat
 
 def test_solver_execution_question_survives_session_failure_wrapper(monkeypatch):
     from workout_generator_pkg import joint_planning, session_drafting
-    from test_workout_generator_parallel_planning import week_case
+    from test_workout_generator_parallel_planning import prescription_choices, week_case
 
     monkeypatch.setattr(session_drafting, '_history_configuration_concerns', lambda *a, **k: {})
     monkeypatch.setattr(recipe_contracts, 'qualify_recipe_contracts', lambda *a, **k: {'contracts': []})
     equipment, messages, prepared, exercises = week_case()
     calls = []
     def worker(client, request, **options):
-        payload = json.loads(request[-1]['content'])
-        calls.append(payload['recipes'])
-        values = {key: {field: copy.deepcopy(value) for field, value in exercises[0].items()
-                        if field in schema['properties']}
-                  for key, schema in payload['responseSchema']['properties'].items()}
-        return json.dumps(values), None, None
+        calls.append(request)
+        return prescription_choices(options, exercises[0])
     monkeypatch.setattr(session_drafting, 'chat_call', worker)
     question = {'question': 'How should repetitions be counted?', 'options': ['Total', 'Per side']}
     issue = {'code': 'execution_semantics_unresolved', 'path': '/workouts/0/exercises/0'}

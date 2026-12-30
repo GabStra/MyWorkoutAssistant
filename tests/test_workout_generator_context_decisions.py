@@ -273,13 +273,18 @@ def test_complete_structured_intake_reviews_and_compiles_physical_context_withou
     equipment['exerciseDefinitions'].append({'id': 'station', 'name': 'Bench movement',
         'equipmentId': None, 'requiredAccessoryEquipmentIds': ['bench']})
     requirements = json.loads(Path('docs/workout_generator_initial_requirements.json').read_text(encoding='utf-8'))
-    requirements.update(requiredCoverage=[], familySetBounds=[], objectiveOrder=['duration_balance'],
+    requirements.update(requiredCoverage=[], familySetBounds=[], 
+        objectiveTiers=[[{'metric': 'workload_economy', 'target': 0, 'scale': 10, 'group': 'workload_economy'}]],
         exerciseRestrictions={'excludeNameTerms': [], 'exceptNameTerms': []},
         auditTargets={'weeklyEffectiveSets': {'chest': {'minimum': 0, 'maximum': None}},
             'perSessionEffectiveSets': {}, 'maximumSessionSeconds': 5400},
         executionRules=[{'kind': 'supersetNoReconfiguration', 'coverageKey': None,
             'confirmedIndependentPairs': []}])
-    requirements.pop('objectiveTiers', None)
+    requirements['objectiveOrder'] = [name for name in requirements['objectiveOrder']
+        if name not in ('goal_tier_1', 'goal_tier_2', 'goal_tier_3')]
+    requirements['orderingPreferences'].update(protectionOrder=[], phaseOrder=[])
+    # The test library has none of the file's required movements.
+    requirements['exerciseSelection']['requiredNames'] = []
     if not accepted:
         messages[0]['content'] = 'I own the equipment; choose suitable supersets for me.'
     messages[0]['content'] += (' Barbell and Bench are one shared physical station.\n'
@@ -289,10 +294,9 @@ def test_complete_structured_intake_reviews_and_compiles_physical_context_withou
         'sourceReferences': ['SOURCE_0'], 'confirmedSharedStation': ['Barbell', 'Bench']}]
     tool_arguments = {'planningDecisions': arguments}
     schema = planning_tools.workout_requirements_tool(equipment, messages)['function']['parameters']
-    validate(tool_arguments, schema)
-    with pytest.raises(ValidationError):
-        validate({'planningDecisions': {'decisions': [{
-            'topic': 'Policy', 'choice': 'Invent another rule.', 'sourceReferences': ['SOURCE_0']}]}}, schema)
+    # A complete user-supplied policy leaves the model nothing to fill in at intake;
+    # the physical facts below still reach the backend and are reviewed against the source.
+    assert schema['properties'] == {} and schema['additionalProperties'] is False
     if cached_source_failure:
         candidate = planning_tools.set_workout_requirements({}, messages, equipment)
         proposal = propose_decisions(arguments, messages, equipment)

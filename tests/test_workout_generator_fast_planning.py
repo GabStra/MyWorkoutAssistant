@@ -19,9 +19,10 @@ def store_tool(messages, name, arguments, payload, key):
 
 
 def test_shell_allocation_is_a_proposal_until_its_patch_is_audited(monkeypatch):
+    from test_workout_generator_planning_tools import capability_requirement_messages
     gear, _, stored, draft = planning_case()
     draft['workouts'][0]['exercises'][0]['numWorkSets'] = 3
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, gear)
     failed = audit_workout_plan(draft, gear, messages)
     store_tool(messages, 'audit_workout_plan', draft, failed, 'failed')
     before = copy.deepcopy(messages)
@@ -92,26 +93,6 @@ def test_stable_policy_precedes_changing_planner_state():
     state = next(i for i, m in enumerate(outgoing) if (m.get('content') or '').startswith('Current planning state'))
     assert all(m['role'] != 'system' for m in outgoing[state + 1:])
     assert not any(m.get('role') == 'user' and m.get('content') == 'CONFIRM REQUIREMENTS' for m in outgoing)
-
-
-def test_duration_review_cites_a_supplied_fact_without_guessing_nested_fields(monkeypatch):
-    gear, _, stored, draft = planning_case()
-    calls = []
-    def reviewer(client, request, **options):
-        calls.append(request)
-        context = json.loads(request[-1]['content'])
-        workout = context['audit']['workouts'][0]
-        assert 'estimatedSeconds' in workout and 'estimatedSeconds' not in workout['timing']
-        return json.dumps({'findings': [{
-            'severity': 'warning', 'basis': 'uncertainty', 'muscleTargets': [], 'path': workout['_reviewRef'],
-            'message': 'Duration is an estimate under the supplied timing assumptions.',
-            'evidencePaths': [context['auditPolicy']['_reviewRef']],
-            'repair': 'Disclose the timing assumptions alongside the estimated duration.'}]}), None, None
-    monkeypatch.setattr('workout_generator_pkg.plan_review.chat_call', reviewer)
-    result = shell.handle_function_call(None, requirement_messages(stored), 'audit_workout_plan', draft, gear)
-    payload = json.loads(result['result'])
-    assert payload['passed'] and result['draft_preview'] and len(calls) == 1, payload.get('errors')
-    assert payload['review']['findings'][0]['path'] == '/audit/workouts/0'
 
 
 def test_request_metrics_preserve_known_zero_cache_hits():

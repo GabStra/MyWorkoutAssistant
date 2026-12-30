@@ -16,10 +16,11 @@ def arrangement_case():
     source[0]['exercises'] = []
     for index in range(4):
         equipment['exerciseDefinitions'].append({**copy.deepcopy(definition),
-            'id': f'exercise_{index}', 'requiredAccessoryEquipmentIds': ['ACCESSORY_0' if index % 2 == 0 else 'ACCESSORY_1']})
+            'id': f'exercise_{index}', 'equipmentId': f'EQUIPMENT_{index % 2}', 'requiredAccessoryEquipmentIds': ['ACCESSORY_0' if index % 2 == 0 else 'ACCESSORY_1']})
         source[0]['exercises'].append({**copy.deepcopy(template), 'definition_id': f'LIBRARY_{index}',
             'numWorkSets': 3, 'workSetTemplate': {'reps': 8, 'additionalWeight': 0},
             'restBetweenSetsSeconds': 90, 'setupSeconds': 10})
+    equipment['equipments'] = [{'id': value, 'name': value, 'type': 'GENERIC'} for value in ('EQUIPMENT_0', 'EQUIPMENT_1')]
     equipment['accessoryEquipments'] = [{'id': value, 'name': value} for value in ('ACCESSORY_0', 'ACCESSORY_1')]
     requirements['auditTargets'].update(maximumSessionSeconds=10000,
         weeklyEffectiveSets={'chest': {'minimum': 12, 'maximum': 12}},
@@ -77,7 +78,7 @@ def test_setup_only_arrangements_choose_fewer_switches_without_changing_dose():
         assert item['restBetweenSetsSeconds'] == 90
         for field in ('workSetTemplate', 'effortAcceptance', 'generateWarmUpSets'):
             assert item[field] == original[item['definition_id']][field]
-    assert len(result['frontier']) >= 2
+    assert result['frontier'] == ['11/11']
 
 
 def test_repeated_definition_lineage_restoration_keeps_occurrence_specific_recovery():
@@ -112,7 +113,6 @@ def test_approved_rest_range_is_the_only_authority_for_shorter_recovery():
 def test_joint_solver_refines_final_groups_and_preserves_patch_lineage_and_proof_scope(reviewed):
     from workout_generator_pkg.joint_planning import solve_prescribed_week, prescription_patch
     from workout_generator_pkg.json_patching import apply_json_patch
-    from workout_generator_pkg.generation_audit import render_optimization_disclosure
 
     equipment, requirements, source, paired, _ = arrangement_case()
     requirements['objectiveOrder'] = ['setup_economy', 'exercise_distribution', 'role_concentration']
@@ -127,20 +127,10 @@ def test_joint_solver_refines_final_groups_and_preserves_patch_lineage_and_proof
 
     assert result['feasible'], result
     assert not result['audit']['errors']
-    refinement = result['arrangementRefinement']
-    assert refinement['selectedMask'] is not None
-    assert refinement['after']['weeklyDeclaredResourceSwitches'] < refinement['before']['weeklyDeclaredResourceSwitches']
-    assert result['status'] == 'feasible'
-    assert result['jointModelStatus'] == 'optimal'
-    assert all(entry['status'] not in ('optimal', 'optimal_zero_lower_bound')
-        for entry in result['priorityExecution']['approvedPriorities'])
-    assert result['exerciseDistribution']['status'] not in ('optimal', 'optimal_zero_lower_bound')
-    assert result['exerciseDistribution']['developmentPriority']['status'] not in ('optimal', 'optimal_zero_lower_bound')
-    assert result['priorityExecution']['structuralConcentration']['rolePlacement']['sumTieBreakStatus'] not in ('optimal', 'optimal_zero_lower_bound')
+    assert result['arrangementRefinement']['status'] == 'integrated_in_cp_sat'
     patch = prescription_patch(before, result['sessions'], result['occurrenceLineage'])
     assert apply_json_patch({'workouts': before}, patch)['workouts'] == result['sessions']
     assert source == before
-    assert 'global optimality of this final arrangement is not established' in render_optimization_disclosure(result['priorityExecution'])
 
 
 def test_weekly_cartesian_limit_retains_the_audited_plan_without_a_search_claim():

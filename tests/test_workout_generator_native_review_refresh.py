@@ -15,7 +15,8 @@ def test_refresh_native_reviews_latest_exact_artifact_without_version_or_receipt
         {'role': 'tool', 'tool_call_id': 'old', 'content': json.dumps(diagnosis)},
         {'role': 'assistant', 'tool_calls': [{'id': 'latest',
             'function': {'name': 'repair_workout_alternative'}}]},
-        {'role': 'tool', 'tool_call_id': 'latest', 'content': json.dumps({'candidateSnapshot': revised})},
+        {'role': 'tool', 'tool_call_id': 'latest', 'content': json.dumps(
+            {'candidateSnapshot': revised, 'attemptStatus': 'review_pending'})},
     ]
     before = copy.deepcopy(messages)
     calls = []

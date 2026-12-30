@@ -23,7 +23,7 @@ def test_weekly_movement_roles_survive_public_intake_without_invented_dose_or_qu
         {**rule, 'description': MOVEMENT_COVERAGE_ROLES[rule['key']]}
         for rule in arguments['requiredCoverage']]
     assert result['requirements']['auditTargets'] == {
-        'weeklyEffectiveSets': {}, 'perSessionEffectiveSets': {}, 'maximumSessionSeconds': None}
+        'weeklyEffectiveSets': {}, 'perSessionEffectiveSets': {}}
     assert not roles & recipe_contracts.CODE_OWNED_COVERAGE_ROLES
     definition = {'name': 'Unilateral lateral rotational movement', 'muscleGroups': []}
     assert recipe_contracts.canonical_qualified_roles(definition, roles, roles) == sorted(roles)

@@ -980,7 +980,7 @@ def test_plan_index_requires_intra_set_rest_for_unilateral_exercise():
     with pytest.raises(ContractValidationError) as exc_info:
         validate_plan_index_contract(plan_index)
 
-    assert "must include a positive intraSetRestInSeconds in the PlanIndex" in str(exc_info.value)
+    assert "must include a non-negative intraSetRestInSeconds in the PlanIndex" in str(exc_info.value)
 
 
 def test_reviewed_limb_mode_controls_unilateral_rest_without_name_inference():

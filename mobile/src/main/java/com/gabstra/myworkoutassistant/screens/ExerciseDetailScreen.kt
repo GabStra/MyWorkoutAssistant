@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.insights.loadRepTimings
 import com.gabstra.myworkoutassistant.composables.BreadcrumbScaffold
 
 import android.annotation.SuppressLint
@@ -296,7 +297,8 @@ fun ExerciseDetailScreen(
                         restHistoryDao = db.restHistoryDao(),
                         exerciseSessionProgressionDao = db.exerciseSessionProgressionDao(),
                         workouts = workouts,
-                        workoutStore = appViewModel.workoutStore
+                        workoutStore = appViewModel.workoutStore,
+                        repTimings = loadRepTimings(context),
                     )
                 }
             ) {

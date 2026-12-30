@@ -10,24 +10,35 @@ from workout_generator_pkg.planning_decisions import propose_decisions, resolved
 from workout_generator_pkg.planning_tools import PlanningInputError, planning_tool_failure
 from test_workout_generator_planning_tools import planning_case
 from test_workout_generator_planner_context import _state
-from test_workout_generator_planning_decisions import source_messages, record, choice, store, _without_review_refs
+from test_workout_generator_planning_decisions import (source_messages, record, choice, store, review_finding,
+    _without_review_refs, capable_push_up)
 
 
 def _reviewed_choice(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    draft['workouts'][0]['description'] = 'Perform the lateral-delt/core pair as a superset.'
+    draft['workouts'][0]['description'] = 'Superset pair.'
     messages = source_messages(stored)
     record(monkeypatch, messages, equipment)
-    finding = {'severity': 'blocking', 'basis': 'established_violation', 'muscleTargets': [], 'action': 'clarify',
-        'decisionId': 'DECISION_0', 'path': '/resolvedDecisions/DECISION_0',
-        'message': 'The current audit exposes a conflict in the chosen interpretation.',
-        'evidencePaths': ['/sourceMessages/SOURCE_1/content', '/audit/weeklyVolume'],
-        'newConflictEvidencePaths': ['/audit/weeklyVolume'], 'repair': 'Ask about the conflict.'}
-    monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (json.dumps({'findings': [finding]}), None, None))
+    monkeypatch.setattr(review, 'chat_call', lambda client, request, **options:
+        (json.dumps({'findings': [review_finding(options, ['SOURCE_1', 'DRAFT_SESSION_A'])]}), None, None))
     result = json.loads(handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)['result'])
     assert not result['passed']
     store(messages, 'audit_workout_plan', draft, result, 'reviewed')
     return equipment, messages, draft
+
+
+def _prescriptions(draft):
+    """Days without the references, allocation bounds and legacy notes that saved state rewrites."""
+    return [{**{key: value for key, value in day.items() if key not in ('reference', 'exercises')},
+             'exercises': [{key: value for key, value in item.items()
+                            if key not in ('reference', 'allocationBounds', 'placementNotes')}
+                           for item in day['exercises']]} for day in draft['workouts']]
+
+
+def _keep_numerical_failure(monkeypatch):
+    """Without this, the allocator restores the set count; these tests cover what happens while a failure remains."""
+    monkeypatch.setattr('workout_generator_pkg.interactive_shell.auto_allocate_workout',
+                        lambda result, *args, **kwargs: result)
 
 
 def _clarify(monkeypatch, messages, equipment):
@@ -59,25 +70,25 @@ def test_saved_clarification_refreshes_review_once_and_preserves_actual_workout_
     assert state['decisionReaudit'] == pending_reaudit(state, 'My answer: combined-only reporting') == request
     assert state['lastAudit']['errors'] == [] and not state.get('repairTask')
     assert not state['planningDecisionNeeded'] and 'record_planning_decisions' not in state['otherToolResults']
-    assert state['currentDraft'] == draft and messages == before
+    assert _prescriptions(state['currentDraft']) == _prescriptions(draft) and messages == before
     # A later, unresolved user reversal must not be consumed by the earlier receipt.
     reversed_state = _state(_messages_for_api(messages + [{'role': 'user', 'content': 'Actually use a different reporting convention.'}],
                                              True, provided_equipment=equipment))
     assert reversed_state['planningDecisionNeeded'] and not reversed_state.get('decisionReaudit')
     calls = []
-    remaining = {'severity': 'blocking', 'basis': 'established_violation', 'muscleTargets': [], 'path': '/draft/workouts/0',
-        'message': 'The description declares a superset but the workout contains no superset group.',
-        'evidencePaths': ['/draft/workouts/0'], 'repair': 'Encode the pair or correct the description.'}
     def fresh_review(client, request, **options):
         context = json.loads(request[-1]['content'])
         calls.append(context)
         clean = _without_review_refs(context['resolvedDecisions'])
         assert set(clean) == {'DECISION_1'} and clean == resolved_decisions(messages)
-        return json.dumps({'findings': [remaining]}), None, None
+        return json.dumps({'findings': [review_finding(options, ['SOURCE_2', 'DRAFT_SESSION_A'],
+            disposition='repair', decision='none', reason='role_mismatch')]}), None, None
     monkeypatch.setattr(review, 'chat_call', fresh_review)
     refreshed = json.loads(handle_function_call(None, messages, 'audit_workout_plan', request, equipment)['result'])
     assert len(calls) == 1 and not refreshed['passed']
-    assert refreshed['submittedDraft'] == draft and refreshed['currentDraftId'] == 'REVISION_0'
+    assert _prescriptions(refreshed['submittedDraft']) == _prescriptions(draft)
+    assert refreshed['currentDraftId'] == 'REVISION_0'
+    remaining = refreshed['review']['findings'][0]
     assert refreshed['errors'][0]['message'] == remaining['message']
     store(messages, 'audit_workout_plan', request, refreshed, 'fresh-review')
     state = _state(_messages_for_api(messages, True, provided_equipment=equipment))
@@ -85,6 +96,7 @@ def test_saved_clarification_refreshes_review_once_and_preserves_actual_workout_
     assert state['repairTask']['findingCode'] == 'independent_review_finding'
     assert state['resolvedDecisions']['DECISION_1'] == accepted['decisions']['DECISION_1']
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: pytest.fail('A numerical failure must not rerun semantic review.'))
+    _keep_numerical_failure(monkeypatch)
     patch = {**request, 'patch': [{'op': 'replace', 'path': '/workouts/0/exercises/0/numWorkSets', 'value': 3}]}
     numerical = json.loads(handle_function_call(None, messages, 'audit_workout_plan', patch, equipment)['result'])
     assert numerical['previousReviewFindings'][0]['message'] == remaining['message']
@@ -128,6 +140,7 @@ def test_changed_decision_drops_old_review_findings_during_numerical_repair(monk
     equipment, messages, draft = _reviewed_choice(monkeypatch)
     _clarify(monkeypatch, messages, equipment)
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: pytest.fail('Numerical failure defers review.'))
+    _keep_numerical_failure(monkeypatch)
     args = {'requirementsId': draft['requirementsId'], 'baseDraftId': 'REVISION_0', 'patch': [
         {'op': 'replace', 'path': '/workouts/0/exercises/0/numWorkSets', 'value': 3}]}
     result = json.loads(handle_function_call(None, messages, 'audit_workout_plan', args, equipment)['result'])

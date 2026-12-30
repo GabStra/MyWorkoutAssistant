@@ -53,9 +53,12 @@ def test_approved_calibration_flags_use_full_original_library_evidence(monkeypat
                 'numWorkSets': 2, 'generateWarmUpSets': False, 'maxReps': 10,
                 'requiresLoadCalibration': False}], 'workouts': []},
         'submittedDraft': {}, 'historyFingerprint': history_fingerprint, 'preview': 'Approved draft',
+        'review': {'instructionBoundary': None},
     }
     monkeypatch.setattr(pipeline, 'confirmed_draft', lambda *_args, **_kwargs: copy.deepcopy(snapshot))
     monkeypatch.setattr(pipeline, 'require_current_review', lambda *_args, **_kwargs: None)
+    monkeypatch.setattr('workout_generator_pkg.plan_review._context',
+        lambda *_args, **_kwargs: {'finalArtifact': {'programGuidance': None}})
     monkeypatch.setattr(pipeline, 'active_requirement_result', lambda *_: (0, {'requirements': {}}))
     monkeypatch.setattr(pipeline, 'validate_plan_index_contract', lambda *_args, **_kwargs: None)
     monkeypatch.setattr(pipeline, 'validate_audit_targets', lambda *_args, **_kwargs: None)

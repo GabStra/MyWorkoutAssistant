@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.shared.adapters
 
+import com.gabstra.myworkoutassistant.shared.PlanGoal
 import com.gabstra.myworkoutassistant.shared.WorkoutPlan
 import com.gabstra.myworkoutassistant.shared.WorkoutStore
 import com.gabstra.myworkoutassistant.shared.Workout
@@ -155,6 +156,9 @@ class WorkoutStoreAdapter : JsonDeserializer<WorkoutStore> {
                 ?.takeUnless { it.isJsonNull }
                 ?.let { context.deserialize<List<WeeklyProgressOverride>>(it, weeklyProgressOverridesType) },
             externalHeartRateConfigs = migratedExternalConfigs,
+            planGoals = jsonObject.get("planGoals")?.takeUnless { it.isJsonNull }?.let {
+                context.deserialize<Map<String, PlanGoal>>(it, object : TypeToken<Map<String, PlanGoal>>() {}.type)
+            },
             cyclingFtpWatts = jsonObject.get("cyclingFtpWatts")
                 ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
                 ?.asString?.toIntOrNull()?.takeIf { it > 0 },

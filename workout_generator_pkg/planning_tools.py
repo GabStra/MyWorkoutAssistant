@@ -1183,9 +1183,13 @@ AUDIT_WORKOUT_PLAN_TOOL = {"type": "function", "function": {
         "requirementsId": {"type": "string"}, "name": {"type": "string", "minLength": 1, "maxLength": 200},
         "programGuidance": {"type": "string", "minLength": 1,
             "description": "Legacy program-wide notes retained in the source only. Active audit disclosures are code-owned. Execution criteria belong in typed effortAcceptance."},
+        "planGoal": {**JSON_SCHEMA['properties']['planGoal'], "description":
+            "Only what the user stated: their goal, injuries or limits, and target date. Omit any part they did not state."},
         "workouts": {"type": "array", "minItems": 1, "maxItems": 30, "items": {
             "type": "object", "properties": {
                 "name": {"type": "string", "minLength": 1, "maxLength": 200},
+                "intent": {**JSON_SCHEMA['$defs']['Workout']['properties']['intent'], "description":
+                    "What makes this session a success, for example: easy aerobic, finish feeling fresh."},
                 "description": {**_WORKOUT_DESCRIPTION_SCHEMA, 'description':
                     'Short training-focus label, not an exercise list. Example: Full body. Export cap 50 INCLUDES generated " Schedule: Monday." (18 characters; leaves 32), or " Schedule: Wednesday." (21; leaves 29). For other days reserve their full schedule suffix. Do not repeat the schedule here. Use descriptionCharacterLimits when supplied.'},
                 "timesCompletedInAWeek": {"type": "integer", "minimum": 1, "maximum": 7},
@@ -4463,10 +4467,14 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
         plan['workingSetRIR'] = copy.deepcopy(requirements['workingSetRIR'])
     if requirements.get('familySetBounds'):
         plan['familySetBounds'] = copy.deepcopy(requirements['familySetBounds'])
+    if arguments.get('planGoal'):
+        plan['planGoal'] = dict(arguments['planGoal'])
     input_errors = []
     for day_index, day in enumerate(arguments["workouts"]):
         workout = {"id": f"WORKOUT_{day_index}", "name": day["name"], "description": day["description"],
                    "timesCompletedInAWeek": int(day["timesCompletedInAWeek"]), "exerciseIds": [], "restToNextSeconds": [], "supersetGroups": []}
+        if day.get('intent'):
+            workout['intent'] = day['intent']
         if 'generalWarmupSeconds' in requirements:
             workout['generalWarmupSeconds'] = requirements['generalWarmupSeconds']
         if warmup_definition:

@@ -111,7 +111,7 @@ def build_workout_structure(workout_entry):
         "timesCompletedInAWeek": workout_entry.get("timesCompletedInAWeek"), "type": workout_entry.get("type", 0),
         "workoutPlanId": workout_entry.get("workoutPlanId"),
     }
-    for field in ("scheduledDates", "recurringSessionId", "prescriptionOrdinal", "prescriptionLabel"):
+    for field in ("intent", "scheduledDates", "recurringSessionId", "prescriptionOrdinal", "prescriptionLabel"):
         if workout_entry.get(field) is not None:
             metadata[field] = workout_entry[field]
     return {"workoutMetadata": metadata, "workoutComponents": components}
@@ -2222,7 +2222,7 @@ def assemble_placeholder_workout_store(equipment_items, accessory_items, exercis
             "type": metadata.get("type", 0),
             "workoutPlanId": metadata.get("workoutPlanId"),
         }
-        for field in ("scheduledDates", "recurringSessionId", "prescriptionOrdinal", "prescriptionLabel"):
+        for field in ("intent", "scheduledDates", "recurringSessionId", "prescriptionOrdinal", "prescriptionLabel"):
             if metadata.get(field) is not None:
                 workout[field] = metadata[field]
         workouts.append(workout)
@@ -2236,6 +2236,8 @@ def assemble_placeholder_workout_store(equipment_items, accessory_items, exercis
         "equipments": equipments,
         "accessoryEquipments": accessory_equipments,
     }
+    if plan_index.get("planGoal"):
+        placeholder_workout_store["planGoal"] = plan_index["planGoal"]
     
     # Remove any None values from workoutComponents arrays
     placeholder_workout_store = remove_none_from_workout_components(placeholder_workout_store)

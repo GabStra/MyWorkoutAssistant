@@ -134,11 +134,11 @@ def test_initial_policy_has_no_bonus_for_filling_volume_or_exercise_counts():
     costs = {goal['metric']: 0 for tier in requirements['objectiveTiers'] for goal in tier}
     # Actual within-range totals must not introduce an unapproved aspiration.
     lower = goal_programming_costs(requirements,
-        {**costs, 'weekly_effective_sets:chest': -10}, {'lateral_delt': 4, 'vertical_pull': 4})
+        {**costs, 'weekly_effective_sets:chest': -10}, {'lateral_delt': 4, 'vertical_pull': 4, 'hip_dominant': 4})
     upper = goal_programming_costs(requirements,
-        {**costs, 'weekly_effective_sets:chest': -15}, {'lateral_delt': 4, 'vertical_pull': 4})
-    assert lower == upper == {'goal_tier_0_worst': 0, 'goal_tier_0_total': 0,
-        'goal_tier_1_worst': 0, 'goal_tier_1_total': 0}
+        {**costs, 'weekly_effective_sets:chest': -15}, {'lateral_delt': 4, 'vertical_pull': 4, 'hip_dominant': 4})
+    assert lower == upper == {f'goal_tier_{tier}_{kind}': 0
+        for tier in range(len(requirements['objectiveTiers'])) for kind in ('worst', 'total')}
     press = {'id': 'PRESS', 'exerciseType': 'WEIGHT', 'muscleGroups': ['FRONT_CHEST'],
         'secondaryMuscleGroups': ['BACK_TRICEPS']}
     one = exercise_count_preference_facts([press], requirements)['chest']
@@ -167,13 +167,13 @@ def test_order_categories_and_protection_are_explicit_and_independently_ranked()
 
 def test_policy_rejects_conflicting_preference_fields_without_relaxing_hard_limits():
     requirements = initial_requirements()
-    requirements['preferredSessionSeconds'] = 5500
     requirements['exerciseSelection']['preferredMinimum'] = 4
     requirements['orderingPreferences']['phaseOrder'][1].append('CORE')
+    original = copy.deepcopy(requirements)
     errors = programming_policy_errors(requirements)
     assert {error['path'] for error in errors} == {
-        '/preferredSessionSeconds', '/exerciseSelection', '/orderingPreferences/phaseOrder'}
-    assert requirements['auditTargets']['maximumSessionSeconds'] == 5400
+        '/exerciseSelection', '/orderingPreferences/phaseOrder'}
+    assert requirements == original
 
 
 def test_public_menu_repair_only_selects_code_candidate_or_none():
@@ -194,7 +194,7 @@ def test_public_menu_repair_only_selects_code_candidate_or_none():
 
 def assess_tradeoff(before, after, *, requirements=None, baseline=None, candidate=None,
                     same_selected_work=True):
-    requirements = requirements or {'objectiveOrder': ['duration_economy', 'setup_economy']}
+    requirements = requirements or {'objectiveOrder': ['exercise_count', 'setup_economy']}
     before = {'setup_economy_transitions': 0, **before}
     after = {'setup_economy_transitions': 0, **after}
     return assess_audited_programming_tradeoff(
@@ -204,12 +204,12 @@ def assess_tradeoff(before, after, *, requirements=None, baseline=None, candidat
         objective_names=requirements['objectiveOrder'], same_selected_work=same_selected_work)
 
 
-def test_faster_execution_with_more_physical_inventory_switches_requires_tradeoff():
-    before = {'duration_economy': 9294, 'setup_economy': 27, 'setup_economy_resource_switches': 19}
-    after = {**before, 'duration_economy': 9264, 'setup_economy_resource_switches': 21}
+def test_fewer_exercises_with_more_physical_inventory_switches_requires_tradeoff():
+    before = {'exercise_count': 9, 'setup_economy': 27, 'setup_economy_resource_switches': 19}
+    after = {**before, 'exercise_count': 8, 'setup_economy_resource_switches': 21}
     result = assess_tradeoff(before, after)
     assert result['status'] == 'requires_programming_decision'
-    assert result['improved'] == [{'objective': 'duration_economy', 'baseline': 9294, 'candidate': 9264}]
+    assert result['improved'] == [{'objective': 'exercise_count', 'baseline': 9, 'candidate': 8}]
     assert result['worsened'] == [{'objective': 'setup_economy_resource_switches', 'baseline': 19, 'candidate': 21}]
 
 
@@ -218,7 +218,7 @@ def test_faster_execution_with_more_physical_inventory_switches_requires_tradeof
     (12, .2, 'baseline_dominates'), (12, None, 'unknown')])
 def test_arrangement_tradeoff_only_compares_matching_weekly_doses(candidate_dose, arrangement_cost, status):
     requirements = {'objectiveOrder': ['workload_economy', 'relative_distribution'],
-        'requiredCoverage': [{'key': 'upper_push', 'intent': 'inclusion'}],
+        'requiredCoverage': [{'key': 'upper_push'}],
         'auditTargets': {'weeklyEffectiveSets': {'chest': {'preferredMinimum': 10, 'preferredMaximum': 15}}}}
     def plan(dose):
         return {'workouts': [{'timesCompletedInAWeek': 1}] * 3, 'audit': {'errors': [],
@@ -270,8 +270,8 @@ def test_explicit_shared_goal_ranking_precedes_overlap_volume_tradeoff(seconds, 
 @pytest.mark.parametrize('seconds,status', [(90, 'candidate_dominates'), (110, 'baseline_dominates'),
     (100, 'equivalent')])
 def test_complete_pareto_comparison_does_not_invent_exchange_rates(seconds, status):
-    before = {'duration_economy': 100, 'setup_economy': 2, 'setup_economy_resource_switches': 1}
-    result = assess_tradeoff(before, {**before, 'duration_economy': seconds})
+    before = {'exercise_count': 100, 'setup_economy': 2, 'setup_economy_resource_switches': 1}
+    result = assess_tradeoff(before, {**before, 'exercise_count': seconds})
     assert result['status'] == status
     assert not result['unknownObjectives']
 
@@ -284,8 +284,8 @@ def test_preference_resolution_is_preserved_only_when_explicitly_supplied():
 
 @pytest.mark.parametrize('unknown', [None, float('nan'), float('inf'), True])
 def test_missing_or_invalid_setup_evidence_is_unknown_not_zero(unknown):
-    before = {'duration_economy': 100, 'setup_economy': 2, 'setup_economy_resource_switches': 1}
-    after = {**before, 'duration_economy': 90, 'setup_economy': unknown}
+    before = {'exercise_count': 100, 'setup_economy': 2, 'setup_economy_resource_switches': 1}
+    after = {**before, 'exercise_count': 90, 'setup_economy': unknown}
     result = assess_tradeoff(before, after)
     assert result['status'] == 'unknown'
     assert result['unknownObjectives'] == ['setup_economy']
@@ -311,10 +311,10 @@ def test_development_quantity_change_is_a_choice_not_a_bonus_or_adequacy_claim()
 
 
 def test_sequence_scores_are_compared_only_for_the_same_selected_work():
-    requirements = {'objectiveOrder': ['duration_economy', 'execution_order'],
+    requirements = {'objectiveOrder': ['exercise_count', 'execution_order'],
         'orderingPreferences': {'protectionOrder': ['adjacent_direct']}}
-    before = {'duration_economy': 100, 'ordering_adjacent_direct': 0, 'development_exposure': -2}
-    after = {'duration_economy': 90, 'ordering_adjacent_direct': 2, 'development_exposure': -8}
+    before = {'exercise_count': 100, 'ordering_adjacent_direct': 0, 'development_exposure': -2}
+    after = {'exercise_count': 90, 'ordering_adjacent_direct': 2, 'development_exposure': -8}
     assert assess_tradeoff(before, after, requirements=requirements,
         same_selected_work=False)['status'] == 'candidate_dominates'
     same = assess_tradeoff(before, after, requirements=requirements)
@@ -325,18 +325,18 @@ def test_sequence_scores_are_compared_only_for_the_same_selected_work():
 
 
 def test_native_hard_violation_and_missing_audit_cannot_be_promoted_by_soft_scores():
-    requirements = {'objectiveOrder': ['duration_economy']}
-    result = assess_tradeoff({'duration_economy': 100}, {'duration_economy': 50},
+    requirements = {'objectiveOrder': ['exercise_count']}
+    result = assess_tradeoff({'exercise_count': 100}, {'exercise_count': 50},
         requirements=requirements, candidate={'audit': {'errors': [{'code': 'execution_rest'}]}})
     assert result['status'] == 'hard_violation'
     assert result['hardErrors']['candidate'] == [{'code': 'execution_rest'}]
-    missing = assess_tradeoff({'duration_economy': 100}, {'duration_economy': 50},
+    missing = assess_tradeoff({'exercise_count': 100}, {'exercise_count': 50},
         requirements=requirements, candidate={})
     assert missing['status'] == 'unknown' and 'native_audit:candidate' in missing['unknownObjectives']
 
 
 def test_missing_primary_inventory_prevents_switch_comparison():
-    before = {'duration_economy': 100, 'setup_economy': 2, 'setup_economy_resource_switches': 1}
+    before = {'exercise_count': 100, 'setup_economy': 2, 'setup_economy_resource_switches': 1}
     result = assess_tradeoff(before, {**before, 'setup_economy_resource_switches': None})
     assert result['status'] == 'unknown'
     assert result['unknownObjectives'] == ['setup_economy_resource_switches']

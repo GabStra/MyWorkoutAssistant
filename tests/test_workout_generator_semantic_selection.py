@@ -23,7 +23,7 @@ def test_semantic_search_uses_bounded_batches_and_returns_real_entries(monkeypat
     batch_sizes = []
 
     def rank(_client, messages, **kwargs):
-        assert kwargs == {"reasoning_effort": "low", "max_tokens": 8192, "timeout": 90}
+        assert kwargs == {"reasoning_effort": "low", "max_tokens": 8192, "timeout": None}
         request = json.loads(messages[-1]["content"])
         batch_sizes.append(len(request["catalog"]))
         matches = ([{"index": i, "score": 0.99 - i * 0.01} for i in range(10)]
@@ -666,7 +666,7 @@ def test_final_contract_rejects_repair_that_changes_work_set_count():
         validate_assembled_workout_contract(plan, package)
 
 
-def test_plan_guidance_survives_repair_and_loaded_guesses_require_calibration():
+def test_loaded_guesses_require_calibration_after_resync():
     exercise = {
         "id": "EXERCISE_0", "type": "Exercise", "enabled": True, "name": "Bench Press",
         "notes": "", "placementNotes": "", "exerciseType": "WEIGHT", "equipmentId": "EQUIPMENT_0",
@@ -684,15 +684,12 @@ def test_plan_guidance_survives_repair_and_loaded_guesses_require_calibration():
                   "sleeveLength": 300, "availablePlates": [{"weight": 20, "thickness": 20}]}]
     normalized = finalize_and_validate_exercise_definition(exercise, plan_entry, equipment_subset=equipment)
     assert normalized["requiresLoadCalibration"] is True
-    assert normalized["placementNotes"] == plan_entry["placementNotes"]
     explicit_plan = {**plan_entry, "targetSetPrescriptions": [{"workSetIndex": 0, "reps": 8, "weight": 60.0}]}
     explicit = finalize_and_validate_exercise_definition(exercise, explicit_plan, equipment_subset=equipment)
     assert explicit["requiresLoadCalibration"] is False
     package = {"workouts": [{"workoutComponents": [copy.deepcopy(normalized)]}]}
-    package["workouts"][0]["workoutComponents"][0]["placementNotes"] = ""
     sync_exercises_from_definitions(package, {"EXERCISE_0": normalized})
     sync_exercises_from_plan_index(package, {"exercises": [plan_entry]})
     ensure_requiresLoadCalibration(package)
     restored = package["workouts"][0]["workoutComponents"][0]
-    assert restored["placementNotes"] == plan_entry["placementNotes"]
     assert restored["requiresLoadCalibration"] is True

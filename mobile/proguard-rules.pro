@@ -52,6 +52,7 @@
 -keep class com.gabstra.myworkoutassistant.shared.WorkoutHistoryStore { *; }
 -keep class com.gabstra.myworkoutassistant.shared.Workout { *; }
 -keep class com.gabstra.myworkoutassistant.shared.WorkoutPlan { *; }
+-keep class com.gabstra.myworkoutassistant.shared.PlanGoal { *; }
 -keep class com.gabstra.myworkoutassistant.shared.WorkoutSchedule { *; }
 -keep class com.gabstra.myworkoutassistant.shared.WorkoutRecord { *; }
 -keep class com.gabstra.myworkoutassistant.shared.WorkoutHistory { *; }

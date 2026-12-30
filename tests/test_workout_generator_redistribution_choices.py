@@ -42,8 +42,8 @@ def _saved_shape_case():
     requirements = {'sessionsPerWeek': 3, 'executionRules': [{
         'kind': 'workSets', 'coverageKey': None, 'minimumSets': 2, 'maximumSets': 20,
     }]}
-    definitions = {'LIBRARY_0': {'exerciseCategory': 'MODERATE_COMPOUND'}}
-    task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0',
+    definitions = {'LIBRARY_0': {'id': 'LIBRARY_0', 'exerciseCategory': 'MODERATE_COMPOUND'}}
+    task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0', 'repairCandidateId': 'REVISION_0',
         'currentDraft': draft, 'requirements': requirements, 'recipeDefinitions': definitions}
     choices = redistribution_objective_choices(draft, requirements, definitions)
     return draft, task, requirements, definitions, choices
@@ -295,6 +295,17 @@ def test_programming_summary_order_identity_scopes_live_redistribution_objective
         review_assessment.validate_redistribution_objective_associations(review, context)
 
 
+def _keep_menu(draft, protected):
+    """Current repair contract: keep every unprotected occurrence as its own straight-set block."""
+    blocks, index = [], 0
+    for day_index, day in enumerate(draft['workouts']):
+        refs = [f'EXERCISE_{index + offset}' for offset in range(len(day['exercises']))]
+        index += len(refs)
+        blocks.append({'sessionReference': f'WORKOUT_{day_index}',
+                       'blocks': [{'exercises': [ref]} for ref in refs if ref not in protected]})
+    return blocks
+
+
 def test_selected_large_recipe_compiles_with_exact_weekly_set_conservation():
     draft, task, requirements, definitions, choices = _saved_shape_case()
     objective = next(choice for choice in choices if choice['minimumSessions'] == 3
@@ -304,6 +315,7 @@ def test_selected_large_recipe_compiles_with_exact_weekly_set_conservation():
     arguments = {'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'],
         'addressedFindingIndexes': [0], 'edits': {'redistributionTargets': {
             'REDISTRIBUTION_0': ['WORKOUT_0', 'WORKOUT_1', 'WORKOUT_2']}}}
+    arguments['sessionBlocks'] = _keep_menu(draft, objective['exerciseRefs'])
     compiled, _, references = compile_coordinated_repair(arguments, task, draft,
         return_reference_map=True)
     repaired = apply_json_patch(draft, compiled['patch'])
@@ -346,10 +358,12 @@ def test_homogeneous_exact_targets_remain_available_and_are_conserved():
         and choice['minimumSessions'] == 3)
     task['findingsAssessment'] = {'groups': [{'findingIndexes': [0], 'disposition': 'repair',
         'repairDimensions': ['prescription'], 'repairObjectives': [objective]}]}
-    compiled, _, references = compile_coordinated_repair({
+    arguments = {
         'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'],
         'addressedFindingIndexes': [0], 'edits': {'redistributionTargets': {
-            'REDISTRIBUTION_0': ['WORKOUT_0', 'WORKOUT_1', 'WORKOUT_2']}}}, task, draft,
+            'REDISTRIBUTION_0': ['WORKOUT_0', 'WORKOUT_1', 'WORKOUT_2']}}}
+    arguments['sessionBlocks'] = _keep_menu(draft, source_refs)
+    compiled, _, references = compile_coordinated_repair(arguments, task, draft,
         return_reference_map=True)
     repaired = apply_json_patch(draft, compiled['patch'])
     contract = build_repair_contract([objective], draft, requirements,

@@ -3,15 +3,16 @@ import json
 from pathlib import Path
 
 import pytest
+from jsonschema import ValidationError, validate
 
 from workout_generator_pkg import plan_review as review
 from workout_generator_pkg.planning_tools import audit_workout_plan
-from test_workout_generator_planning_tools import planning_case, requirement_messages
+from test_workout_generator_planning_tools import planning_case, capability_requirement_messages
 
 
 def _case():
     equipment, _, requirements, draft = planning_case()
-    messages = requirement_messages(requirements)
+    messages = capability_requirement_messages(requirements, equipment)
     audited = audit_workout_plan(draft, equipment, messages)
     assert audited['passed']
     boundary = len(messages) - 1
@@ -19,45 +20,32 @@ def _case():
     return equipment, messages, audited, boundary, context
 
 
-def _finding(group, ref, *, basis='uncertainty', action='repair', message='A source-grounded concern.'):
-    return {'concernGroup': group, 'basis': basis,
-        'severity': 'blocking' if basis in ('established_violation', 'material_uncertainty') else 'warning',
-        'action': action, 'decisionId': None, 'message': message, 'evidencePaths': [ref]}
+def _row(data, disposition='repair', *, refs=None, **changes):
+    basis, reason = (('established_violation', 'role_mismatch') if disposition == 'repair'
+        else ('uncertainty', 'recovery_uncertainty'))
+    if refs is None:
+        refs = [data['draft']['exercises'][0]['_reviewRef']]
+        if disposition == 'repair':
+            refs.append(data['sourceMessages']['SOURCE_0']['_reviewRef'])
+    row = {'message': 'fatigue_recovery', 'reason': reason, 'qualitativeRationale': 'A concern.',
+        'subjectRefs': ['EXERCISE_0'], 'evidenceRefs': refs, 'concernGroup': 'NEW',
+        'decisionId': 'none', 'basis': basis, 'disposition': disposition}
+    if disposition == 'repair':
+        row.update(repairDimensions=['ordering'], repairObjectiveChoiceIds=[])
+    return {**row, **changes}
 
 
-def _run_discovery(monkeypatch, context, audited, messages, boundary, findings,
-                   *, source_status='supported', resolutions=None, trace=None):
-    captured = trace if trace is not None else {}
+def _run_discovery(monkeypatch, context, audited, messages, boundary, findings):
+    captured = {}
 
     def discover(client, request, **options):
-        data = json.loads(request[-1]['content'])
+        # A correction request repeats the first judgments.
+        data = captured.get('data') or json.loads(request[-1]['content'])
         captured['data'] = data
         captured['schema'] = options['output_schema']
-        source_schema = options['output_schema']['properties'].get('sourceCoverage', {}).get('properties', {})
-        source_key = next(iter(source_schema), None)
-        rows = findings(data) if callable(findings) else findings
-        payload = {'findings': copy.deepcopy(rows)}
-        payload['sourceCoverage'] = {key: True for key in source_schema}
-        if resolutions is not None:
-            payload['blockerResolutions'] = copy.deepcopy(resolutions(data) if callable(resolutions) else resolutions)
-        from jsonschema import validate
+        payload = {'findings': findings(data)}
         validate(payload, options['output_schema'])
         return json.dumps(payload), None, None
-
-    def adjudicate(client, context_arg, receipt, logger=None, *, single_attempt=False, evidence_context=None):
-        captured['adjudicated'] = True
-        groups = []
-        for index, item in enumerate(receipt['findings']):
-            disposition = 'advisory' if item['action'] == 'advisory' else 'repair'
-            groups.append({'findingIndexes': [index], 'disposition': disposition,
-                'repairDimensions': ['ordering'] if disposition == 'repair' else [],
-                'repairObjectives': [], 'reason': 'The cited concern is supported by this candidate.',
-                'errorKind': 'none', 'authorityEvidenceRefs': [],
-                'evidencePaths': list(dict.fromkeys([item['path'], *item['evidencePaths']]))})
-        result = {'version': review.ASSESSMENT_VERSION,
-            'inputHash': review.assessment_hash(receipt), 'groups': groups,
-            'repairPlan': 'Correct the cited ordering issue.' if any(g['disposition'] == 'repair' for g in groups) else ''}
-        return result
 
     monkeypatch.setattr(review, '_review_call', discover)
     reviewed = review._review_complete_draft(None, context, audited, messages, boundary, None)
@@ -66,15 +54,10 @@ def _run_discovery(monkeypatch, context, audited, messages, boundary, findings,
 
 def test_python_assigns_each_new_finding_a_distinct_identity(monkeypatch):
     equipment, messages, audited, boundary, context = _case()
-    rows = lambda data: [
-        {'message': message, 'reason': 'The current sequence is source-relevant.',
-         'evidenceRefs': [data['draft']['exercises'][0]['_reviewRef']], 'concernGroup': 'NEW',
-         'decisionId': 'none', 'basis': 'established_violation', 'disposition': 'repair',
-         'errorKind': 'none', 'repairDimensions': ['ordering'], 'repairObjectiveChoiceIds': []}
-        for message in ('The sequence creates a recovery concern.',
-            'Reworded: the same sequence may compromise recovery.',
-            'A separate setup concern cites this same occurrence.')
-    ]
+    rows = lambda data: [_row(data, qualitativeRationale=text) for text in (
+        'The sequence creates a recovery concern.',
+        'Reworded: the same sequence may compromise recovery.',
+        'A separate setup concern cites this same occurrence.')]
     receipt, _ = _run_discovery(monkeypatch, context, audited, messages, boundary, rows)
     assert len(receipt['findings']) == 3
     assert [finding['concernGroup'] for finding in receipt['findings']] == ['NEW_0', 'NEW_1', 'NEW_2']
@@ -84,39 +67,27 @@ def test_python_assigns_each_new_finding_a_distinct_identity(monkeypatch):
 
 def test_reused_new_marker_cannot_merge_different_dispositions(monkeypatch):
     equipment, messages, audited, boundary, context = _case()
-    def rows(data):
-        ref = data['draft']['exercises'][0]['_reviewRef']
-        return [
-            {'message': 'A supported candidate defect.', 'reason': 'A source conflict remains.',
-             'evidenceRefs': [ref], 'concernGroup': 'NEW', 'decisionId': 'none',
-             'basis': 'established_violation', 'disposition': 'repair', 'errorKind': 'none',
-             'repairDimensions': ['ordering'], 'repairObjectiveChoiceIds': []},
-            {'message': 'A separate uncertain concern.', 'reason': 'Personal response is unknown.',
-             'evidenceRefs': [ref], 'concernGroup': 'NEW', 'decisionId': 'none',
-             'basis': 'uncertainty', 'disposition': 'advisory', 'errorKind': 'none'},
-        ]
-    receipt, captured = _run_discovery(monkeypatch, context, audited, messages, boundary, rows)
+    receipt, captured = _run_discovery(monkeypatch, context, audited, messages, boundary,
+        lambda data: [_row(data), _row(data, 'advisory')])
     assert all('NEW' in variant['properties']['concernGroup']['enum']
         for variant in captured['schema']['properties']['findings']['items']['anyOf'])
     assert [finding['concernGroup'] for finding in receipt['findings']] == ['NEW_0', 'NEW_1']
     assert [group['disposition'] for group in receipt['assessment']['groups']] == ['repair', 'advisory']
 
 
-def test_needs_correction_requires_native_source_cited_concern_not_synthetic_duplicate(monkeypatch):
+def test_established_conflict_requires_a_source_citation_and_stays_one_finding(monkeypatch):
     equipment, messages, audited, boundary, context = _case()
-    def supported_finding(data):
-        finding = _finding('NEW', data['draft']['exercises'][0]['_reviewRef'], basis='established_violation')
-        finding['evidencePaths'].append(data['sourceMessages']['SOURCE_0']['_reviewRef'])
-        return [finding]
-    receipt, _ = _run_discovery(monkeypatch, context, audited, messages, boundary,
-        supported_finding,
-        source_status='needs_correction')
+    receipt, _ = _run_discovery(monkeypatch, context, audited, messages, boundary, lambda data: [_row(data)])
     assert len(receipt['findings']) == 1
-    assert receipt['requirementAssessments']['SOURCE_0']['findingIndexes'] == [0]
     assert receipt['assessment']['groups'][0]['disposition'] == 'repair'
 
-    empty, _ = _run_discovery(monkeypatch, context, audited, messages, boundary, lambda data: [])
-    assert empty['sourceCoverage'] == {'SOURCE_0': True}
+    uncited = lambda data: [_row(data, refs=[data['draft']['exercises'][0]['_reviewRef']])]
+    rejections = []
+    monkeypatch.setattr(review, 'record_submission_rejection',
+        lambda error, **kwargs: rejections.append(str(error)))
+    with pytest.raises((ValueError, ValidationError)):
+        _run_discovery(monkeypatch, context, audited, messages, boundary, uncited)
+    assert 'explicit approved requirement or user source' in rejections[0]
 
 
 def test_terminal_soft_tradeoff_needs_same_concern_adjudication_not_generic_or_unrelated_decision():
@@ -148,46 +119,17 @@ def test_terminal_soft_tradeoff_needs_same_concern_adjudication_not_generic_or_u
     assert not review._soft_tradeoff_terminal_evidence(context, finding, ['/draft/exercises/0'])
 
 
-@pytest.mark.parametrize('evidence_case', ['missing_authority', 'missing_current', 'invalid_decision_provenance'])
-def test_soft_tradeoff_proof_is_checked_after_adjudication_before_terminal_acceptance(
-        monkeypatch, evidence_case):
+@pytest.mark.parametrize('omitted', ['authority', 'current_plan'])
+def test_new_soft_tradeoff_is_accepted_only_with_code_completed_proof(monkeypatch, omitted):
     equipment, messages, audited, boundary, context = _case()
-    context['reviewChecklist'] = {'findings': {'OBLIGATION_previous': {
-        'finding': {'concernGroupId': 'CONCERN_previous', 'severity': 'warning', 'basis': 'uncertainty',
-            'action': 'repair', 'path': '/draft/exercises/0', 'evidencePaths': ['/draft/exercises/0'],
-            'message': 'An unresolved optional distribution concern.', 'repair': '', 'muscleTargets': []},
-        'changedDraftPaths': [], 'sourceCount': len(context['sourceMessages']),
-    }}}
-    if evidence_case == 'invalid_decision_provenance':
-        context['resolvedDecisions']['DECISION_0'] = {
-            'choice': 'Keep the approved exercise choice.', 'sourceReferences': ['SOURCE_MISSING'],
-            'sourceCountAtResolution': len(context['sourceMessages'])}
-    trace = {}
-
     def rows(data):
-        if evidence_case == 'missing_authority':
-            refs = [data['draft']['exercises'][0]['_reviewRef']]
-        else:
-            authority = (data['resolvedDecisions']['DECISION_0']['_reviewRef']
-                         if evidence_case == 'invalid_decision_provenance'
-                         else data['requirements']['executionRules'][0]['_reviewRef'])
-            refs = [authority]
-            if evidence_case != 'missing_current':
-                refs.append(data['draft']['exercises'][0]['_reviewRef'])
-        finding = _finding('ISSUE_0', refs[0], basis='soft_tradeoff', action='advisory')
-        finding['evidencePaths'] = refs
-        if evidence_case == 'invalid_decision_provenance':
-            finding['decisionId'] = 'DECISION_0'
-        return [finding]
-
-    def resolutions(data):
-        return {'ISSUE_0': {'status': 'accepted_soft_tradeoff',
-            'reason': 'Accept the optional tradeoff.', 'evidencePaths': rows(data)[0]['evidencePaths']}}
-
-    with pytest.raises(ValueError, match='soft tradeoff'):
-        _run_discovery(monkeypatch, context, audited, messages, boundary, rows,
-            resolutions=resolutions, trace=trace)
-    assert trace['adjudicated'] is True
+        ref = (data['draft']['exercises'][0] if omitted == 'authority'
+            else data['requirements']['executionRules'][0])['_reviewRef']
+        return [_row(data, 'advisory', refs=[ref], basis='soft_tradeoff', reason='concentration_tradeoff')]
+    receipt, _ = _run_discovery(monkeypatch, context, audited, messages, boundary, rows)
+    finding = receipt['findings'][0]
+    assert finding['basis'] == 'soft_tradeoff'
+    assert review._soft_tradeoff_evidence(context, finding['evidencePaths'])
 
 
 def test_withdrawn_resolution_removes_prior_accepted_soft_tradeoff():
@@ -248,11 +190,8 @@ def test_accepted_tradeoff_stays_closed_until_its_evidence_changes_then_can_be_r
     }}}
 
     def unchanged_echo(data):
-        return [{'message': 'Previously accepted soft preference.',
-            'reason': 'No new evidence changes the tradeoff.',
-            'evidenceRefs': [data['draft']['exercises'][0]['_reviewRef']],
-            'concernGroup': 'TRADEOFF_0', 'decisionId': 'none', 'basis': 'soft_tradeoff',
-            'disposition': 'advisory', 'errorKind': 'none'}]
+        return [_row(data, 'advisory', concernGroup='TRADEOFF_0', basis='soft_tradeoff',
+            reason='concentration_tradeoff')]
 
     unchanged, captured = _run_discovery(monkeypatch, context, audited, messages, boundary, unchanged_echo)
     assert captured['data']['previousAcceptedSoftTradeoffs']['TRADEOFF_0']['changedEvidenceRefs'] == []
@@ -265,12 +204,7 @@ def test_accepted_tradeoff_stays_closed_until_its_evidence_changes_then_can_be_r
 
     context['reviewChecklist']['acceptedSoftTradeoffs'][concern_id]['changedDraftPaths'] = ['/workouts/0/exercises/0']
     def stronger(data):
-        return [{'message': 'New current evidence establishes a source conflict.',
-            'reason': 'The changed exercise now conflicts with the current source.',
-            'evidenceRefs': [data['draft']['exercises'][0]['_reviewRef']],
-            'concernGroup': 'TRADEOFF_0', 'decisionId': 'none', 'basis': 'established_violation',
-            'disposition': 'repair', 'errorKind': 'none', 'repairDimensions': ['ordering'],
-            'repairObjectiveChoiceIds': []}]
+        return [_row(data, concernGroup='TRADEOFF_0')]
     reopened, captured = _run_discovery(monkeypatch, context, audited, messages, boundary, stronger)
     assert 'TRADEOFF_0' in captured['data']['previousAcceptedSoftTradeoffs']
     assert reopened['findings'][0]['concernGroupId'] == concern_id
@@ -279,6 +213,8 @@ def test_accepted_tradeoff_stays_closed_until_its_evidence_changes_then_can_be_r
 
 def test_saved_msg58_60_duplicate_cluster_uses_explicit_identity_not_message_text():
     path = Path('build/workout_joint_priority_solver_20261023/fresh_e2e_role_keys_continuation3/workouts/conversation_sessions/3ba7d8ff-f809-4b0d-9b2d-ee88bdbcc72f/messages.json')
+    if not path.exists():
+        pytest.skip('Retained saved session is unavailable in this checkout.')
     messages = json.loads(path.read_text(encoding='utf-8'))
     first = json.loads(messages[58]['content'])['review']['findings']
     second = json.loads(messages[60]['content'])['review']['findings']
@@ -374,6 +310,8 @@ def test_source_only_requirements_refresh_carries_obligation_only_with_reused_sa
 
 def test_saved_native_source_refresh_retains_prior_setup_obligation():
     path = Path('build/workout_concentration_20261026/review_source_correction_resume_v3/workouts/conversation_sessions/71cc1068-f6a3-4056-945b-99fec5c88a4d/messages.json')
+    if not path.exists():
+        pytest.skip('Retained saved session is unavailable in this checkout.')
     messages = json.loads(path.read_text(encoding='utf-8'))
     current = next(json.loads(message['content']) for message in reversed(messages)
         if message.get('role') == 'tool' and isinstance(message.get('content'), str)

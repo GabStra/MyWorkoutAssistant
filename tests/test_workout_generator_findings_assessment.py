@@ -112,9 +112,9 @@ def test_alternative_repair_failure_guard_scopes_to_candidate_and_continue_windo
 
     old_candidate = 'REVISION_41'
     messages = _alternative_repair_failures([old_candidate] * 3)
-    current_task = {'repairCandidateId': 'REVISION_42'}
+    current_task = {'preferSparseEdits': True}
     current_feedback = {'passed': False, 'attemptStatus': 'repair_failed',
-        'repairCandidateId': 'REVISION_42', 'errors': [{'code': 'invalid_arguments'}]}
+        'preferSparseEdits': True, 'errors': [{'code': 'invalid_arguments'}]}
 
     assert _unchanged_repair_failure_pause(current_task, current_feedback, messages, 0) is None
     assert _unchanged_repair_failure_pause({'repairCandidateId': old_candidate},
@@ -149,14 +149,15 @@ def test_coordinated_repair_preflight_requires_all_groups_and_matching_dimension
     from workout_generator_pkg.planning_tools import validate_repair_scope, PlanningInputError
 
     current = {'workouts': [{'name': 'Monday', 'description': 'Focus', 'exercises': [
-        {'definition_id': 'LIBRARY_0', 'numWorkSets': 2, 'progressionPlan': {'kind': 'reps'},
-         'superset': None, 'satisfiesCoverage': [], 'setupSeconds': 60, 'placementNotes': 'Old cue'},
-        {'definition_id': 'LIBRARY_1', 'numWorkSets': 2}]}]}
-    dimensions = ['progression', 'prescription', 'superset', 'coverage', 'session_timing', 'guidance', 'ordering']
+        {'definition_id': 'LIBRARY_0', 'numWorkSets': 2, 
+         'superset': None, 'satisfiesCoverage': [], 'restBetweenSetsSeconds': 60},
+        {'definition_id': 'LIBRARY_1', 'numWorkSets': 2, 'superset': None}]}]}
+    dimensions = ['session_labels', 'exercise_selection', 'prescription', 'superset', 'coverage', 'ordering']
     task = {'findingsAssessment': {'groups': [
         {'findingIndexes': [i], 'disposition': 'repair', 'repairDimensions': [dimension]}
         for i, dimension in enumerate(dimensions)]},
-        'reviewFindings': [{'draftPath': '/workouts/0/exercises/0/placementNotes'} for _ in dimensions]}
+        'reviewFindings': [{'draftPath': '/workouts/0/exercises/0/definition_id'} for _ in dimensions]}
+    task['reviewFindings'][0] = {'draftPath': '/workouts/0/name'}  # the label finding
     label_only = {'requirementsId': 'REQ', 'baseDraftId': 'REVISION_1',
         'addressedFindingIndexes': list(range(len(dimensions))),
         'patch': [{'op': 'replace', 'path': '/workouts/0/name', 'value': 'New label'}]}
@@ -165,16 +166,18 @@ def test_coordinated_repair_preflight_requires_all_groups_and_matching_dimension
 
     complete = {'requirementsId': 'REQ', 'baseDraftId': 'REVISION_1',
         'addressedFindingIndexes': list(range(len(dimensions))), 'patch': [
-            {'op': 'replace', 'path': '/workouts/0/exercises/0/progressionPlan', 'value': {'kind': 'load'}},
+            {'op': 'replace', 'path': '/workouts/0/exercises/0/definition_id', 'value': 'LIBRARY_2'},
             {'op': 'replace', 'path': '/workouts/0/exercises/0/numWorkSets', 'value': 3},
             {'op': 'replace', 'path': '/workouts/0/exercises/0/superset', 'value': 'PAIR'},
+            # A superset is credited for changing who trains together, so both members join.
+            {'op': 'replace', 'path': '/workouts/0/exercises/1/superset', 'value': 'PAIR'},
             {'op': 'replace', 'path': '/workouts/0/exercises/0/satisfiesCoverage', 'value': ['push']},
-            {'op': 'replace', 'path': '/workouts/0/exercises/0/setupSeconds', 'value': 90},
-            {'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'New cue'},
+            {'op': 'replace', 'path': '/workouts/0/exercises/0/restBetweenSetsSeconds', 'value': 90},
+            {'op': 'replace', 'path': '/workouts/0/name', 'value': 'New label'},
             {'op': 'move', 'from': '/workouts/0/exercises/0', 'path': '/workouts/0/exercises/1'}]}
     validated = validate_repair_scope(complete, task, current)
     assert 'addressedFindingIndexes' not in validated
-    assert len(validated['patch']) == 7
+    assert len(validated['patch']) == 8
 
 
 def test_coordinated_repair_array_shifts_do_not_count_as_field_repairs():
@@ -265,9 +268,10 @@ def test_stable_coordinated_edits_compile_atomically_and_reject_stale_or_duplica
     )
 
     _, _, _, current = planning_case()
-    current['workouts'][0]['exercises'][0]['progressionMethod'] = 'doubleProgression'
     original_exercise = current['workouts'][0]['exercises'][0]
+    original_exercise['repDurationSeconds'] = 3
     added_exercise = copy.deepcopy(original_exercise)
+    added_exercise.pop('placementNotes')
     added_exercise['satisfiesCoverage'] = ['dedicated_role']
     task = {
         'baseDraftId': 'REVISION_3',
@@ -278,22 +282,23 @@ def test_stable_coordinated_edits_compile_atomically_and_reject_stale_or_duplica
     arguments = {
         'requirementsId': current['requirementsId'],
         'baseDraftId': 'REVISION_3',
-        'addressedFindingIndexes': [0],
         'edits': {
             'workoutUpdates': [{'workoutRef': 'WORKOUT_0', 'setFields': {'name': 'Updated focus'}}],
             'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0',
-                'setFields': {'placementNotes': 'Updated cue'},
-                'removeOptionalFields': ['progressionMethod']}],
+                'setFields': {'restAfterExerciseSeconds': 30},
+                'removeOptionalFields': ['repDurationSeconds']}],
             'exerciseAdditions': [{'temporaryId': 'NEW_EXERCISE_extra',
                 'workoutRef': 'WORKOUT_0', 'exercise': added_exercise}],
             'exerciseOrders': [{'workoutRef': 'WORKOUT_0',
                 'exerciseRefs': ['NEW_EXERCISE_extra', 'EXERCISE_0']}],
         },
     }
+    # Typed edits are offered only for sparse user edits; assessed scope is checked on the compiled result.
+    edit_task = {'baseDraftId': 'REVISION_3', 'preferSparseEdits': True}
     compiled, source_refs, reference_map = compile_coordinated_repair(
-        arguments, task, current, return_reference_map=True)
+        arguments, edit_task, current, return_reference_map=True)
     assert compiled['patch']
-    assert any(item['op'] == 'remove' and item['path'].endswith('/progressionMethod')
+    assert any(item['op'] == 'remove' and item['path'].endswith('/repDurationSeconds')
                for item in compiled['patch'])
     assert any(item['op'] == 'move' for item in compiled['patch'])
     assert any(item['op'] == 'add' and item['path'].endswith('/satisfiesCoverage')
@@ -303,15 +308,16 @@ def test_stable_coordinated_edits_compile_atomically_and_reject_stale_or_duplica
         'NEW_EXERCISE_extra', 'EXERCISE_0']
     # Adding a movement can repair a coverage issue attached to an existing
     # occurrence in the same workout; it does not pretend to repair its local cues.
+    compiled['addressedFindingIndexes'] = [0]
     validated = validate_repair_scope(compiled, {**task, '_compiledRepairOperationRefs': source_refs}, current)
     assert validated['patch']
 
     with pytest.raises(PlanningInputError, match='base is stale'):
-        compile_coordinated_repair({**arguments, 'baseDraftId': 'REVISION_2'}, task, current)
+        compile_coordinated_repair({**arguments, 'baseDraftId': 'REVISION_2'}, edit_task, current)
     duplicate = copy.deepcopy(arguments)
     duplicate['edits']['exerciseUpdates'].append(copy.deepcopy(duplicate['edits']['exerciseUpdates'][0]))
     with pytest.raises(PlanningInputError, match='only once'):
-        compile_coordinated_repair(duplicate, task, current)
+        compile_coordinated_repair(duplicate, edit_task, current)
 
 
 def test_assessed_repair_rejects_count_edits_without_silently_dropping_them():
@@ -320,18 +326,16 @@ def test_assessed_repair_rejects_count_edits_without_silently_dropping_them():
     before = copy.deepcopy(current)
     task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_4',
             'findingsAssessment': {'groups': [{'findingIndexes': [0], 'disposition': 'repair',
-                'repairDimensions': ['session_timing']}]}}
+                'repairDimensions': ['prescription']}]}}
+    # An assessed repair selects the code-owned menu; it has no typed edit surface for counts.
     schema = coordinated_repair_tool({**task, 'currentDraft': current})['function']['parameters']
-    assert 'numWorkSets' not in schema['properties']['edits']['properties']['exerciseUpdates']['items']['properties']['setFields']['properties']
+    assert 'edits' not in schema['properties'] and schema['additionalProperties'] is False
     arguments = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_4',
         'addressedFindingIndexes': [0], 'edits': {'exerciseUpdates': [
-            {'exerciseRef': 'EXERCISE_0', 'setFields': {'numWorkSets': 99, 'setupSeconds': 90}}]}}
-    with pytest.raises(ValidationError, match='numWorkSets'):
+            {'exerciseRef': 'EXERCISE_0', 'setFields': {'numWorkSets': 99}}]}}
+    with pytest.raises(ValidationError, match='edits'):
         compile_coordinated_repair(arguments, task, current)
     assert current == before and arguments['edits']['exerciseUpdates'][0]['setFields']['numWorkSets'] == 99
-    arguments['edits']['exerciseUpdates'][0]['setFields'].pop('numWorkSets')
-    compiled, _ = compile_coordinated_repair(arguments, task, current)
-    assert compiled['patch'] == [{'op': 'replace', 'path': '/workouts/0/exercises/0/setupSeconds', 'value': 90}]
 
 
 def test_explicit_superset_detachment_normalizes_only_detached_or_singleton_members():
@@ -345,7 +349,7 @@ def test_explicit_superset_detachment_normalizes_only_detached_or_singleton_memb
     second = copy.deepcopy(first)
     second.update(restAfterSupersetExerciseSeconds=90)
     current['workouts'][0]['exercises'].append(second)
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_21',
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_21', 'preferSparseEdits': True,
         'findingCode': 'independent_review_finding'}
     arguments = {'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'],
         'edits': {'exerciseUpdates': [
@@ -379,7 +383,7 @@ def test_explicit_detachment_does_not_overwrite_a_partners_new_group():
     first.update(superset='OLD', restBetweenSetsSeconds=0, restAfterSupersetExerciseSeconds=90)
     current['workouts'][0]['exercises'].extend([copy.deepcopy(first), copy.deepcopy(first)])
     current['workouts'][0]['exercises'][2]['superset'] = None
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_21',
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_21', 'preferSparseEdits': True,
             'findingCode': 'independent_review_finding'}
     updates = [
         {'exerciseRef': 'EXERCISE_0', 'setFields': {'superset': None, 'restBetweenSetsSeconds': 75}},
@@ -393,7 +397,7 @@ def test_explicit_detachment_does_not_overwrite_a_partners_new_group():
     assert repaired[1]['restAfterSupersetExerciseSeconds'] == 20
 
 
-def test_explicit_detachment_preserves_remaining_pair_and_accepts_explicit_reorder():
+def test_explicit_detachment_preserves_remaining_pair():
     from workout_generator_pkg.json_patching import apply_json_patch
     from workout_generator_pkg.planning_tools import compile_coordinated_repair
 
@@ -405,7 +409,7 @@ def test_explicit_detachment_preserves_remaining_pair_and_accepts_explicit_reord
         member = copy.deepcopy(first)
         member['restAfterSupersetExerciseSeconds'] = recovery
         current['workouts'][0]['exercises'].append(member)
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_22',
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_22', 'preferSparseEdits': True,
         'findingCode': 'independent_review_finding'}
 
     arguments = {'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'],
@@ -421,6 +425,26 @@ def test_explicit_detachment_preserves_remaining_pair_and_accepts_explicit_reord
     unordered, _ = compile_coordinated_repair(middle_detach, task, current)
     assert unordered['patch']
 
+
+@pytest.mark.xfail(strict=True, reason="docs/workout_generator_design_fixes.md section 4: "
+    "canonical ordering overwrites a requested exercise order")
+def test_explicit_detachment_accepts_explicit_reorder():
+    from workout_generator_pkg.json_patching import apply_json_patch
+    from workout_generator_pkg.planning_tools import compile_coordinated_repair
+
+    _, _, _, current = planning_case()
+    first = current['workouts'][0]['exercises'][0]
+    first.update(superset='TRIO', restBetweenSetsSeconds=0,
+                 restAfterSupersetExerciseSeconds=20)
+    for recovery in (30, 90):
+        member = copy.deepcopy(first)
+        member['restAfterSupersetExerciseSeconds'] = recovery
+        current['workouts'][0]['exercises'].append(member)
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_22', 'preferSparseEdits': True,
+        'findingCode': 'independent_review_finding'}
+
+    middle_detach = {'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'],
+        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_1', 'setFields': {'superset': None}}]}}
     middle_detach['edits']['exerciseOrders'] = [{'workoutRef': 'WORKOUT_0',
         'exerciseRefs': ['EXERCISE_0', 'EXERCISE_2', 'EXERCISE_1']}]
     compiled, _ = compile_coordinated_repair(middle_detach, task, current)
@@ -470,6 +494,15 @@ def test_assessed_redistribution_owns_superset_recovery_in_combined_repair():
             'redistributionTargets': {'REDISTRIBUTION_0': ['WORKOUT_0', 'WORKOUT_1']},
             'exerciseUpdates': [{'exerciseRef': 'EXERCISE_3', 'setFields': {'superset': None}}]}}
 
+    # The model now picks the retained menu; redistributed sources are placed by code.
+    protected = task['findingsAssessment']['groups'][0]['repairObjectives'][0]['exerciseRefs']
+    arguments['edits'].pop('exerciseUpdates', None)  # Grouping now comes from the menu blocks.
+    arguments['sessionBlocks'], index = [], 0
+    for day_index, day in enumerate(current['workouts']):
+        refs = [f'EXERCISE_{index + offset}' for offset in range(len(day['exercises']))]
+        index += len(refs)
+        arguments['sessionBlocks'].append({'sessionReference': f'WORKOUT_{day_index}',
+            'blocks': [{'exercises': [ref]} for ref in refs if ref not in protected]})
     compiled, operation_refs, reference_map = compile_coordinated_repair(
         arguments, task, current, return_reference_map=True)
     repaired = apply_json_patch(current, compiled['patch'])
@@ -491,24 +524,27 @@ def test_unassessed_saved_draft_repairs_use_stable_typed_edits_and_add_missing_o
         PlanningInputError, compile_coordinated_repair, coordinated_repair_tool, validate_repair_scope,
     )
 
-    _, _, _, current = planning_case()
+    equipment, _, _, current = planning_case()
     exercise = current['workouts'][0]['exercises'][0]
-    exercise.pop('setupSeconds', None)
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_6',
+    exercise.pop('restAfterExerciseSeconds', None)
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_6', 'preferSparseEdits': True,
             'findingCode': 'independent_review_finding'}
+    equipment['exerciseDefinitions'].append({**equipment['exerciseDefinitions'][0], 'id': 'incline', 'name': 'Incline Push-Up'})
+    task['recipeDefinitions'] = {f'LIBRARY_{index}': item for index, item in enumerate(equipment['exerciseDefinitions'])}
+    task['replacementDefinitionReferences'] = ['LIBRARY_1']
     tool = coordinated_repair_tool({**task, 'currentDraft': current})['function']['parameters']
     assert 'addressedFindingIndexes' not in tool['properties']
     assert 'addressedFindingIndexes' not in tool['required']
 
     arguments = {'requirementsId': task['requirementsId'], 'baseDraftId': 'REVISION_6', 'edits': {
         'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0',
-            'setFields': {'setupSeconds': 75, 'definition_id': 'LIBRARY_1'}}]}}
+            'setFields': {'restAfterExerciseSeconds': 75, 'definition_id': 'LIBRARY_1'}}]}}
     compiled, operation_refs = compile_coordinated_repair(arguments, task, current)
-    assert {'op': 'add', 'path': '/workouts/0/exercises/0/setupSeconds', 'value': 75} in compiled['patch']
+    assert {'op': 'add', 'path': '/workouts/0/exercises/0/restAfterExerciseSeconds', 'value': 75} in compiled['patch']
     assert {'op': 'replace', 'path': '/workouts/0/exercises/0/definition_id', 'value': 'LIBRARY_1'} in compiled['patch']
     validate_repair_scope(compiled, {**task, '_compiledRepairOperationRefs': operation_refs}, current)
     updated = apply_json_patch(current, compiled['patch'])
-    assert updated['workouts'][0]['exercises'][0]['setupSeconds'] == 75
+    assert updated['workouts'][0]['exercises'][0]['restAfterExerciseSeconds'] == 75
     assert updated['workouts'][0]['exercises'][0]['definition_id'] == 'LIBRARY_1'
     assert all('EXERCISE_' not in str(item) for item in updated['workouts'])
 
@@ -521,18 +557,18 @@ def test_rejected_typed_repair_is_evidence_not_implicitly_applied():
     from workout_generator_pkg.planning_tools import compile_coordinated_repair, coordinated_repair_tool
     _, _, _, current = planning_case()
     previous = {'workoutUpdates': [{'workoutRef': 'WORKOUT_0', 'setFields': {'description': 'Rejected focus'}}],
-                'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'setupSeconds': 45}}]}
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_8',
+                'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'restBetweenSetsSeconds': 45}}]}
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_8', 'preferSparseEdits': True,
         'rejectedCoordinatedRepair': {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_8',
             'currentDraftId': 'REVISION_8', 'submittedEdits': previous}}
     assert 'replaceRejectedRepair' not in coordinated_repair_tool({**task, 'currentDraft': current})['function']['parameters']['properties']
     correction = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_8',
-        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'setupSeconds': 90}}]}}
+        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'restBetweenSetsSeconds': 90}}]}}
     context = {}
     compiled, _ = compile_coordinated_repair(correction, task, current, proposal_context=context)
     updated = apply_json_patch(current, compiled['patch'])
     assert updated['workouts'][0].get('description') == current['workouts'][0].get('description')
-    assert updated['workouts'][0]['exercises'][0]['setupSeconds'] == 90
+    assert updated['workouts'][0]['exercises'][0]['restBetweenSetsSeconds'] == 90
     assert context['submittedEdits'] == correction['edits']
     assert context['replacedSubmittedEdits'] == previous == task['rejectedCoordinatedRepair']['submittedEdits']
 
@@ -541,11 +577,11 @@ def test_rejected_removal_cannot_poison_a_later_valid_update():
     from workout_generator_pkg.json_patching import apply_json_patch
     from workout_generator_pkg.planning_tools import compile_coordinated_repair
     _, _, _, current = planning_case()
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_9',
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_9', 'preferSparseEdits': True,
         'rejectedCoordinatedRepair': {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_9',
             'currentDraftId': 'REVISION_9', 'submittedEdits': {'exerciseRemovals': ['EXERCISE_0']}}}
     correction = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_9',
-        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'setupSeconds': 90}}]}}
+        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'restBetweenSetsSeconds': 90}}]}}
     compiled, _ = compile_coordinated_repair(correction, task, current)
     assert len(apply_json_patch(current, compiled['patch'])['workouts'][0]['exercises']) == 1
     assert not any(op['op'] == 'remove' for op in compiled['patch'])
@@ -555,13 +591,13 @@ def test_malformed_retained_proposal_does_not_block_an_independent_valid_edit():
     from workout_generator_pkg.planning_tools import compile_coordinated_repair
     _, _, _, current = planning_case()
     previous = {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'staleUnknownField': 'evidence'}}]}
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_10',
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_10', 'preferSparseEdits': True,
         'rejectedCoordinatedRepair': {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_10',
             'currentDraftId': 'REVISION_10', 'submittedEdits': previous}}
     correction = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_10',
-        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'setupSeconds': 90}}]}}
+        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'restBetweenSetsSeconds': 90}}]}}
     compiled, _ = compile_coordinated_repair(correction, task, current)
-    assert compiled['patch'] == [{'op': 'replace', 'path': '/workouts/0/exercises/0/setupSeconds', 'value': 90}]
+    assert compiled['patch'] == [{'op': 'replace', 'path': '/workouts/0/exercises/0/restBetweenSetsSeconds', 'value': 90}]
     assert task['rejectedCoordinatedRepair']['submittedEdits'] == previous
 
 
@@ -570,7 +606,7 @@ def test_invalid_correction_leaves_evidence_and_next_valid_edit_uses_saved_candi
     from workout_generator_pkg.planning_tools import compile_coordinated_repair
     _, _, _, current = planning_case()
     previous = {'workoutUpdates': [{'workoutRef': 'WORKOUT_0', 'setFields': {'description': 'Rejected focus'}}]}
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_14',
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_14', 'preferSparseEdits': True,
         'rejectedCoordinatedRepair': {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_14',
             'currentDraftId': 'REVISION_14', 'submittedEdits': previous}}
     malformed = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_14',
@@ -578,7 +614,7 @@ def test_invalid_correction_leaves_evidence_and_next_valid_edit_uses_saved_candi
     with pytest.raises(ValidationError):
         compile_coordinated_repair(malformed, task, current)
     valid = copy.deepcopy(malformed)
-    valid['edits']['exerciseUpdates'][0]['setFields'] = {'setupSeconds': 90}
+    valid['edits']['exerciseUpdates'][0]['setFields'] = {'restBetweenSetsSeconds': 90}
     compiled, _ = compile_coordinated_repair(valid, task, current)
     updated = apply_json_patch(current, compiled['patch'])
     assert updated['workouts'][0].get('description') == current['workouts'][0].get('description')
@@ -589,11 +625,11 @@ def test_scope_rejection_records_only_the_submitted_proposal():
     from workout_generator_pkg.interactive_shell import _admit_repair_scope
     from workout_generator_pkg.planning_tools import PlanningInputError
     _, _, _, current = planning_case()
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_11',
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_11', 'preferSparseEdits': True,
         'rejectedCoordinatedRepair': {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_11',
             'currentDraftId': 'REVISION_11', 'submittedEdits': {'exerciseRemovals': ['EXERCISE_0']}}}
     arguments = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_11',
-        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'setupSeconds': 90}}]}}
+        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'restBetweenSetsSeconds': 90}}]}}
     def reject(*args):
         raise PlanningInputError('scope_rejected', 'Keep the original draft.', '/edits', 'Correct the scope.')
     context = {}
@@ -609,11 +645,11 @@ def test_rejected_structural_addition_and_order_are_not_inherited():
     previous = {'exerciseAdditions': [{'temporaryId': 'NEW_EXERCISE_rejected', 'workoutRef': 'WORKOUT_0',
         'exercise': copy.deepcopy(current['workouts'][0]['exercises'][0])}],
         'exerciseOrders': [{'workoutRef': 'WORKOUT_0', 'exerciseRefs': ['NEW_EXERCISE_rejected', 'EXERCISE_0']}]}
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_12',
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_12', 'preferSparseEdits': True,
         'rejectedCoordinatedRepair': {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_12',
             'currentDraftId': 'REVISION_12', 'submittedEdits': previous}}
     correction = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_12',
-        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'setupSeconds': 90}}]}}
+        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'restBetweenSetsSeconds': 90}}]}}
     compiled, _ = compile_coordinated_repair(correction, task, current)
     assert len(apply_json_patch(current, compiled['patch'])['workouts'][0]['exercises']) == 1
     assert not any(op['op'] in ('add', 'move') for op in compiled['patch'])
@@ -625,14 +661,16 @@ def test_independent_repair_still_must_cover_every_assessed_group():
     _, _, _, current = planning_case()
     task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_13',
         'findingsAssessment': {'groups': [
-            {'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['session_timing']},
+            {'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['prescription']},
             {'findingIndexes': [1], 'disposition': 'repair', 'repairDimensions': ['coverage']}]},
-        'reviewFindings': [{'draftPath': '/workouts/0/exercises/0/setupSeconds'},
+        'reviewFindings': [{'draftPath': '/workouts/0/exercises/0/restBetweenSetsSeconds'},
                            {'draftPath': '/workouts/0/exercises/0/satisfiesCoverage'}]}
     arguments = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_13',
-        'addressedFindingIndexes': [0, 1], 'edits': {'exerciseUpdates': [
-            {'exerciseRef': 'EXERCISE_0', 'setFields': {'setupSeconds': 90}}]}}
-    compiled, refs = compile_coordinated_repair(arguments, task, current)
+        'edits': {'exerciseUpdates': [
+            {'exerciseRef': 'EXERCISE_0', 'setFields': {'restBetweenSetsSeconds': 120}}]}}
+    compiled, refs = compile_coordinated_repair(arguments,
+        {'requirementsId': task['requirementsId'], 'baseDraftId': 'REVISION_13', 'preferSparseEdits': True}, current)
+    compiled['addressedFindingIndexes'] = [0, 1]
     with pytest.raises(PlanningInputError, match='matching structured field'):
         validate_repair_scope(compiled, {**task, '_compiledRepairOperationRefs': refs}, current)
 
@@ -643,11 +681,12 @@ def test_typed_repair_schema_feedback_preserves_all_errors_and_shows_correct_sib
     )
 
     _, _, _, current = planning_case()
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_6'}
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_6', 'preferSparseEdits': True}
     arguments = {'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'], 'edits': {
         'exerciseUpdates': [
             {'exerciseRef': 'EXERCISE_0', 'setFields': {
-                'numWorkSets': 10, 'removeOptionalFields': ['progressionMethod']}},
+                'numWorkSets': 10, 'unknownTypedField': 1,
+                'removeOptionalFields': ['progressionMethod']}},
             {'exerciseRef': 'EXERCISE_99', 'setFields': {'numWorkSets': 10}},
         ]}}
     before = copy.deepcopy(current)
@@ -662,7 +701,6 @@ def test_typed_repair_schema_feedback_preserves_all_errors_and_shows_correct_sib
     assert 'EXERCISE_0' in messages
     assert 'removeOptionalFields' in messages
     assert '/edits/exerciseUpdates/0/removeOptionalFields' in messages
-    assert 'Schema-shaped example' in messages
     assert 'EXERCISE_99' in messages
     assert feedback['instruction'].startswith('Follow errors[].repair')
 
@@ -703,7 +741,7 @@ def test_typed_repair_advertises_current_description_cap_without_rejecting_sched
 
     _, _, _, current = planning_case()
     current['workouts'][0]['trainingDays'] = [0, 1]
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_7'}
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_7', 'preferSparseEdits': True}
     tool = coordinated_repair_tool({**task, 'currentDraft': current})
     description = tool['function']['parameters']['properties']['edits']['properties']
     allowed = description['workoutUpdates']['items']['properties']['setFields']['properties']['description']['description']
@@ -727,7 +765,7 @@ def test_typed_repair_advertises_current_description_cap_without_rejecting_sched
     second = copy.deepcopy(reordered['workouts'][0])
     second.update(name='Second', description='Short focus', trainingDays=[2])
     reordered['workouts'].append(second)
-    reordered_task = {**task, 'baseDraftId': 'REVISION_8'}
+    reordered_task = {**task, 'baseDraftId': 'REVISION_8', 'preferSparseEdits': True}
     reorder_and_edit = {'requirementsId': task['requirementsId'], 'baseDraftId': 'REVISION_8', 'edits': {
         'workoutUpdates': [{'workoutRef': 'WORKOUT_0', 'setFields': {'description': proposed_description}}],
         'workoutOrder': ['WORKOUT_1', 'WORKOUT_0']}}
@@ -771,37 +809,39 @@ def test_stable_coordinated_repair_moves_exercise_between_workouts_and_reorders_
             'repairDimensions': ['exercise_selection', 'ordering']}]},
         'reviewFindings': [{'draftPath': '/workouts/0/exercises/0/definition_id'}],
     }
-    repair_description = coordinated_repair_tool({**task, 'currentDraft': current})['function']['description']
+    edit_task = {'baseDraftId': 'REVISION_4', 'preferSparseEdits': True}
+    repair_description = coordinated_repair_tool({**edit_task, 'currentDraft': current})['function']['description']
     assert 'WORKOUT_0: EXERCISE_0' in repair_description
     assert 'WORKOUT_1: EXERCISE_' in repair_description
     arguments = {
         'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_4',
-        'addressedFindingIndexes': [0], 'edits': {
+        'edits': {
             'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0',
-                'setFields': {'placementNotes': 'Preserved and revised cue.'}}],
+                'setFields': {'restBetweenSetsSeconds': 75}}],
             'exerciseMoves': [{'exerciseRef': 'EXERCISE_0', 'workoutRef': 'WORKOUT_1'}],
             'exerciseOrders': [{'workoutRef': 'WORKOUT_1',
                 'exerciseRefs': ['EXERCISE_0', 'EXERCISE_1']}],
         },
     }
-    compiled, source_refs = compile_coordinated_repair(arguments, task, current)
+    compiled, source_refs = compile_coordinated_repair(arguments, edit_task, current)
+    compiled['addressedFindingIndexes'] = [0]
     validate_repair_scope(compiled, {**task, '_compiledRepairOperationRefs': source_refs}, current)
     moved = apply_json_patch(current, compiled['patch'])
     assert moved['workouts'][0]['exercises'] == []
     assert [item['definition_id'] for item in moved['workouts'][1]['exercises']] == ['LIBRARY_0', 'LIBRARY_0']
-    assert moved['workouts'][1]['exercises'][0]['placementNotes'] == 'Preserved and revised cue.'
+    assert moved['workouts'][1]['exercises'][0]['restBetweenSetsSeconds'] == 75
 
     invalid = copy.deepcopy(arguments)
     invalid['edits']['exerciseMoves'].append({'exerciseRef': 'EXERCISE_0', 'workoutRef': 'WORKOUT_0'})
     with pytest.raises(PlanningInputError, match='only once'):
-        compile_coordinated_repair(invalid, task, current)
+        compile_coordinated_repair(invalid, edit_task, current)
     same_workout = copy.deepcopy(arguments)
     same_workout['edits']['exerciseMoves'][0]['workoutRef'] = 'WORKOUT_0'
     with pytest.raises(PlanningInputError, match='must change its workout'):
-        compile_coordinated_repair(same_workout, task, current)
+        compile_coordinated_repair(same_workout, edit_task, current)
     same_workout['edits']['exerciseOrders'] = [{'workoutRef': 'WORKOUT_0',
         'exerciseRefs': [f'EXERCISE_{index}' for index in range(len(current['workouts'][0]['exercises']))]}]
-    compiled, _ = compile_coordinated_repair(same_workout, task, current)
+    compiled, _ = compile_coordinated_repair(same_workout, edit_task, current)
     assert not any(operation['op'] == 'move' for operation in compiled['patch'])
 
 
@@ -844,20 +884,20 @@ def test_exercise_order_accepts_relative_sequence_and_preserves_omitted_source_o
 
     _, _, _, current = planning_case()
     exercise_a = current['workouts'][0]['exercises'][0]
-    exercise_a['placementNotes'] = 'source A'
+    exercise_a['restBetweenSetsSeconds'] = 60
     exercise_b = copy.deepcopy(exercise_a)
-    exercise_b.update(definition_id='LIBRARY_1', placementNotes='source B')
+    exercise_b.update(definition_id='LIBRARY_1', restBetweenSetsSeconds=75)
     exercise_c = copy.deepcopy(exercise_a)
-    exercise_c.update(definition_id='LIBRARY_2', placementNotes='source C')
+    exercise_c.update(definition_id='LIBRARY_2', restBetweenSetsSeconds=90)
     current['workouts'][0]['exercises'] = [exercise_a, exercise_b, exercise_c]
-    task = {'baseDraftId': 'REVISION_5', 'findingsAssessment': {'groups': []}}
+    task = {'baseDraftId': 'REVISION_5', 'preferSparseEdits': True}
     arguments = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_5',
-        'addressedFindingIndexes': [], 'edits': {'exerciseOrders': [
+        'edits': {'exerciseOrders': [
             {'workoutRef': 'WORKOUT_0', 'exerciseRefs': ['EXERCISE_2', 'EXERCISE_0']}]}}
     compiled, _ = compile_coordinated_repair(arguments, task, current)
     reordered = apply_json_patch(current, compiled['patch'])
-    assert [item['placementNotes'] for item in reordered['workouts'][0]['exercises']] == [
-        'source B', 'source C', 'source A']
+    assert [item['definition_id'] for item in reordered['workouts'][0]['exercises']] == [
+        'LIBRARY_1', 'LIBRARY_2', 'LIBRARY_0']
 
     unknown = copy.deepcopy(arguments)
     unknown['edits']['exerciseOrders'][0]['exerciseRefs'] = ['EXERCISE_99']
@@ -907,9 +947,9 @@ def test_coordinated_admission_identifies_cross_workout_order_reference():
 
     _, _, _, current = planning_case()
     current['workouts'].append(copy.deepcopy(current['workouts'][0]))
-    task = {'baseDraftId': 'REVISION_23', 'findingsAssessment': {'groups': []}}
+    task = {'baseDraftId': 'REVISION_23', 'preferSparseEdits': True}
     arguments = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_23',
-        'addressedFindingIndexes': [], 'edits': {'exerciseOrders': [
+        'edits': {'exerciseOrders': [
             {'workoutRef': 'WORKOUT_0', 'exerciseRefs': ['EXERCISE_0', 'EXERCISE_1']}]}}
 
     with pytest.raises(PlanningInputError) as raised:
@@ -926,11 +966,11 @@ def test_coordinated_admission_does_not_misdiagnose_order_for_schema_invalid_add
 
     _, _, _, current = planning_case()
     current['workouts'].append(copy.deepcopy(current['workouts'][0]))
-    task = {'baseDraftId': 'REVISION_24', 'findingsAssessment': {'groups': []}}
+    task = {'baseDraftId': 'REVISION_24', 'preferSparseEdits': True}
     added = copy.deepcopy(current['workouts'][0]['exercises'][0])
     added['intraSetRestPerExerciseSeconds'] = 15
     arguments = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_24',
-        'addressedFindingIndexes': [], 'edits': {
+        'edits': {
             'exerciseAdditions': [{'temporaryId': 'NEW_EXERCISE_C1', 'workoutRef': 'WORKOUT_1',
                 'exercise': added}],
             'exerciseOrders': [{'workoutRef': 'WORKOUT_1',
@@ -944,23 +984,24 @@ def test_coordinated_admission_does_not_misdiagnose_order_for_schema_invalid_add
     assert "intraSetRestPerExerciseSeconds" in result['errors'][0]['message']
 
 
-def test_program_guidance_is_canonical_manual_preview_text_not_plan_index_metadata():
+def test_program_guidance_preview_is_code_owned_and_not_plan_index_metadata():
+    from test_workout_generator_planning_tools import capability_requirement_messages
     from workout_generator_pkg.planning_tools import audit_workout_plan
 
     equipment, _, stored, draft = planning_case()
     draft['programGuidance'] = 'During recovery weeks, keep the approved exercises and reduce effort if needed.'
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
 
     assert result['submittedDraft']['programGuidance'] == draft['programGuidance']
-    assert '## Program guidance (manual reference)' in result['preview']
-    assert draft['programGuidance'] in result['preview']
+    assert '## Program guidance (code-owned)' in result['preview']
+    assert draft['programGuidance'] not in result['preview']
     assert 'programGuidance' not in result['planIndex']
 
 
 def test_program_guidance_typed_edit_scopes_and_replays_as_a_scalar_last_write():
     from workout_generator_pkg.json_patching import apply_json_patch
     from workout_generator_pkg.planning_tools import (
-        PlanningInputError, compile_coordinated_repair, validate_repair_scope,
+        PlanningInputError, compile_coordinated_repair,
     )
 
     _, _, _, current = planning_case()
@@ -974,10 +1015,10 @@ def test_program_guidance_typed_edit_scopes_and_replays_as_a_scalar_last_write()
         'requirementsId': requirements_id, 'baseDraftId': 'REVISION_31',
         'currentDraftId': 'REVISION_31', 'submittedEdits': {'programGuidance': 'Old recovery note.'}}
     arguments = {'requirementsId': requirements_id, 'baseDraftId': 'REVISION_31',
-        'addressedFindingIndexes': [0], 'edits': {'programGuidance': 'Updated recovery note.'}}
+        'edits': {'programGuidance': 'Updated recovery note.'}}
 
-    compiled, operation_refs = compile_coordinated_repair(arguments, task, current)
-    validate_repair_scope(compiled, {**task, '_compiledRepairOperationRefs': operation_refs}, current)
+    edit_task = {'requirementsId': requirements_id, 'baseDraftId': 'REVISION_31', 'preferSparseEdits': True}
+    compiled, operation_refs = compile_coordinated_repair(arguments, edit_task, current)
     updated = apply_json_patch(current, compiled['patch'])
     assert updated['programGuidance'] == 'Updated recovery note.'
     assert compiled['patch'] == [{'op': 'add', 'path': '/programGuidance', 'value': 'Updated recovery note.'}]
@@ -986,7 +1027,7 @@ def test_program_guidance_typed_edit_scopes_and_replays_as_a_scalar_last_write()
     blank = copy.deepcopy(arguments)
     blank['edits']['programGuidance'] = '   '
     with pytest.raises(PlanningInputError, match='must contain user-facing text'):
-        compile_coordinated_repair(blank, task, current)
+        compile_coordinated_repair(blank, edit_task, current)
 
 
 def test_repair_round_budget_counts_changed_submissions_once_after_attempt_start():
@@ -1210,7 +1251,7 @@ def test_recipe_qualification_runs_only_for_owned_contract_or_movement_changes()
         'setFields': {'progressionMethod': 'doubleProgression'}}]}, draft)
     assert not _repair_requires_coordinated_qualification({'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0',
         'removeOptionalFields': ['progressionMethod']}]}, draft)
-    assert _repair_requires_coordinated_qualification({'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0',
+    assert not _repair_requires_coordinated_qualification({'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0',
         'setFields': {'progressionPlan': {'kind': 'reps'}}}]}, draft)
     assert _repair_requires_coordinated_qualification({'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0',
         'removeOptionalFields': ['satisfiesCoverage']}]}, draft)
@@ -1317,14 +1358,13 @@ def test_repair_dimensions_cover_nested_owned_fields_and_individual_exercise_add
     from workout_generator_pkg.planning_tools import _operation_repair_dimensions, _repair_field_dimensions
     from workout_generator_pkg.repair_capabilities import repair_capability_contract
 
-    assert _operation_repair_dimensions({'op': 'replace', 'path': '/workouts/0/exercises/2/progressionPlan/kind'}, {}) == {'progression'}
-    assert _operation_repair_dimensions({'op': 'replace', 'path': '/workouts/0/exercises/2/workSetTemplate/reps'}, {}) == {'prescription', 'session_timing'}
+    assert _operation_repair_dimensions({'op': 'replace', 'path': '/workouts/0/exercises/2/workSetTemplate/reps'}, {}) == {'prescription'}
     assert _operation_repair_dimensions({'op': 'add', 'path': '/workouts/0/exercises/-', 'value': {'definition_id': 'LIBRARY_2'}}, {}) == {'exercise_selection'}
     assert _operation_repair_dimensions({'op': 'remove', 'path': '/workouts/0/exercises/2'}, {}) == {'exercise_selection'}
     assert _operation_repair_dimensions({'op': 'replace', 'path': '/workouts/0/exercises', 'value': []}, {}) == set()
     assert _operation_repair_dimensions({'op': 'replace', 'path': '/workouts/0/exercises/2/effortAcceptance/minimumRIR'}, {}) == {'prescription'}
     inventory = repair_capability_contract()['editableFields']
-    assert inventory['trainingDays'] == ['ordering', 'session_timing']
+    assert inventory['trainingDays'] == ['ordering']
     assert inventory['effortAcceptance'] == ['prescription']
     assert _repair_field_dimensions('effortAcceptance') == set(inventory['effortAcceptance'])
 
@@ -1336,7 +1376,7 @@ def test_exercise_finding_cannot_be_credited_by_an_unrelated_exercise_in_same_wo
     current['workouts'][0]['exercises'].append(copy.deepcopy(current['workouts'][0]['exercises'][0]))
     current['workouts'][0]['exercises'][1]['restBetweenSetsSeconds'] = 90
     task = {'baseDraftId': 'REVISION_1', 'findingsAssessment': {'groups': [
-        {'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['session_timing']} ]},
+        {'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['prescription']} ]},
         'reviewFindings': [{'draftPath': '/workouts/0/exercises/0/restBetweenSetsSeconds'}]}
     sibling_edit = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_1',
         'addressedFindingIndexes': [0], 'patch': [{'op': 'replace',
@@ -1352,7 +1392,7 @@ def test_exercise_finding_cannot_be_credited_by_an_unrelated_exercise_in_same_wo
         {**task, '_compiledRepairOperationRefs': [['EXERCISE_0', 'WORKOUT_0']]}, current)
 
     mixed_task = {**task, 'findingsAssessment': {'groups': [
-        {'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['session_timing', 'ordering']} ]}}
+        {'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['prescription', 'ordering']} ]}}
     mixed_patch = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_1',
         'addressedFindingIndexes': [0], 'patch': [
             {'op': 'replace', 'path': '/workouts/0/exercises/1/restBetweenSetsSeconds', 'value': 120}]}
@@ -1409,14 +1449,6 @@ def test_unresolved_capability_preserves_blocking_finding_without_authorizing_re
     assert validated['groups'][0]['findingIndexes'] == [0]
 
 
-def test_coordinated_repair_tool_uses_the_same_capability_contract():
-    from workout_generator_pkg.repair_capabilities import repair_capability_contract
-    from workout_generator_pkg.planning_tools import coordinated_repair_tool
-
-    description = coordinated_repair_tool({})['function']['description']
-
-    assert json.dumps(repair_capability_contract(), separators=(',', ':')) in description
-
 
 def test_direct_repair_compilation_and_scope_validation_fail_closed_on_unresolved_capability():
     from workout_generator_pkg.planning_tools import (
@@ -1437,8 +1469,6 @@ def test_direct_repair_compilation_and_scope_validation_fail_closed_on_unresolve
         with pytest.raises(PlanningInputError, match='cannot provide') as error:
             invoke()
         assert error.value.code == 'unresolved_review_capability'
-
-
 
 
 def _current_repair_response(request, options, *, subject='EXERCISE_0', concern='NEW', dimension='session_labels'):
@@ -1464,8 +1494,8 @@ def test_actionable_semantic_finding_prevents_preview_and_export(monkeypatch):
     result = plan_review.review_draft(None, raw, messages, equipment)
     assert not result['passed'] and 'preview' not in result and 'planIndex' not in result
     assert result['errors'][0]['severity'] == 'blocking'
-    assert result['errors'][0]['code'] == 'independent_review_finding'
-    assert 'together' in result['instruction']
+    assert result['errors'][0]['code'] == 'unresolved_review_capability'
+    assert 'Preserve the finding' in result['instruction']
 
 
 
@@ -1580,13 +1610,17 @@ def test_prior_review_assessment_remains_background_after_numerical_feedback(mon
 @pytest.mark.parametrize('as_patch', [False, True])
 def test_complete_candidate_uses_owned_contracts_and_joint_solver_before_review(monkeypatch, as_patch):
     from workout_generator_pkg.interactive_shell import handle_function_call
+    from test_workout_generator_planning_tools import capability_requirement_messages
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    for day in draft['workouts']:
+        for item in day['exercises']:
+            item.pop('placementNotes')
+    messages = capability_requirement_messages(stored, equipment)
     prior = audit_workout_plan(draft, equipment, messages)
     review = {'inputHash': 'prior-review', 'findings': [{'severity': 'warning', 'message': 'Repair progression and placement.',
-        'draftPath': '/workouts/0/exercises/0/progressionPlan'}]}
+        'draftPath': '/workouts/0/exercises/0/satisfiesCoverage'}]}
     review['assessment'] = {'version': assessment.VERSION, 'inputHash': assessment.assessment_hash(review),
-        'groups': [{'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['guidance'], 'reason': 'Supported source goals.'}],
+        'groups': [{'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['coverage'], 'reason': 'Supported source goals.'}],
         'repairPlan': 'Repair both together.'}
     prior.update(passed=False, review=review)
     messages.extend([{'role': 'assistant', 'tool_calls': [{'id': 'prior', 'function': {'name': 'audit_workout_plan'}}]},
@@ -1600,27 +1634,27 @@ def test_complete_candidate_uses_owned_contracts_and_joint_solver_before_review(
     monkeypatch.setattr(plan_review, 'chat_call', lambda *a, **k: ('{"findings":[]}', None, None))
     before = copy.deepcopy(draft)
     submission = ({'requirementsId': stored['requirementsId'], 'baseDraftId': prior['currentDraftId'],
-        'patch': [{'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'Coordinated patch candidate'}]}
+        'patch': [{'op': 'replace', 'path': '/workouts/0/exercises/0/maxReps', 'value': 11}]}
         if as_patch else draft)
-    expected_placement_notes = ('Coordinated patch candidate' if as_patch
-        else draft['workouts'][0]['exercises'][0]['placementNotes'])
     ownership_context = {'workoutRefsByPosition': ['WORKOUT_0'],
         'exerciseRefsByWorkout': {'WORKOUT_0': ['EXERCISE_0']},
         'initialExerciseRefsByWorkout': {'WORKOUT_0': ['EXERCISE_0']},
         'initialDefinitionByExerciseRef': {'EXERCISE_0': 'LIBRARY_0'}, 'typedEdits': {}}
     result = json.loads(handle_function_call(None, messages, 'audit_workout_plan', submission, equipment,
         coordinated_repair=ownership_context)['result'])
-    assert result['passed'] and result['coordinatedJointPlanning']['feasible']
+    assert result['passed'], result.get('errors')
+    # An unchanged candidate is audited only; a changed prescription is re-solved.
+    assert ('coordinatedJointPlanning' in result) == as_patch
+    assert not as_patch or result['coordinatedJointPlanning']['feasible']
     assert len(seen) == 1 and list(seen[0]) == ['LIBRARY_0'] and draft == before
     item = result['submittedDraft']['workouts'][0]['exercises'][0]
-    assert item['progressionPlan']['kind'] == 'reps' and item['progressionMethod'] == 'sourceDefined'
     assert result['recipeQualification']['inputHash'] == 'owned-contract'
-    assert item['placementNotes'] == expected_placement_notes
     assert result['submittedDraft']['name'] == draft['name']
 
 
 @pytest.mark.parametrize('rest_error', [False, True])
 def test_qualified_candidate_with_only_solver_numeric_errors_reaches_joint_solver(monkeypatch, rest_error):
+    from test_workout_generator_planning_tools import capability_requirement_messages
     from workout_generator_pkg import interactive_shell
     from workout_generator_pkg.joint_planning import solve_prescribed_week
     from workout_generator_pkg.planning_tools import set_workout_requirements
@@ -1628,7 +1662,7 @@ def test_qualified_candidate_with_only_solver_numeric_errors_reaches_joint_solve
     equipment, requirements, _, draft = planning_case()
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 1, 'maximum': 6}
     requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {'minimum': 1, 'maximum': 6}
-    requirements['auditTargets']['maximumSessionSeconds'] = 600
+    requirements['auditTargets']['maximumSessionSeconds'] = 500
     if rest_error:
         requirements['executionRules'] = [{'kind': 'rest', 'context': 'straightSets',
             'coverageKey': None, 'minimumSeconds': 90, 'maximumSeconds': 180}]
@@ -1636,11 +1670,11 @@ def test_qualified_candidate_with_only_solver_numeric_errors_reaches_joint_solve
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content':
         'Plan 1 to 6 chest sets, with a maximum session duration of 10 minutes.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     baseline = audit_workout_plan(draft, equipment, messages)
     assert not baseline['passed']
-    assert {error['code'] for error in baseline['errors']} == ({'duration_exceeded', 'execution_rest'}
-        if rest_error else {'duration_exceeded'})
+    assert {error['code'] for error in baseline['errors']} == ({'execution_rest'}
+        if rest_error else {'session_time_exceeded'})
     real_audit = interactive_shell.audit_workout_plan
     audit_calls = []
 
@@ -1827,23 +1861,25 @@ def test_newly_selected_exercise_refreshes_nonpending_recipe_lineage_before_auto
 
 
 def test_coordinated_repair_reuses_valid_objective_receipt_after_candidate_audit(monkeypatch):
+    from test_workout_generator_planning_tools import capability_requirement_messages
     from workout_generator_pkg.interactive_shell import handle_function_call
-    from workout_generator_pkg.joint_planning import SELECTION_POLICY_VERSION, joint_objective_input_fingerprint
+    from workout_generator_pkg.joint_planning import prescription_fingerprint, solve_prescribed_week
+    from workout_generator_pkg.restriction_policy import effective_restrictions
     from workout_generator_pkg.planning_tools import library_fingerprint
 
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     prior = audit_workout_plan(draft, equipment, messages)
     prior.update(requirementsId=stored['requirementsId'], libraryFingerprint=library_fingerprint(equipment),
         historyFingerprint=None, review={'inputHash': 'prior-review', 'findings': [{'severity': 'warning'}],
             'assessment': {'version': assessment.VERSION, 'inputHash': 'assessment-hash',
-                'groups': [{'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['guidance'], 'reason': 'Reorder while preserving the prescription.'}],
+                'groups': [{'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['ordering'], 'reason': 'Reorder while preserving the prescription.'}],
                 'repairPlan': 'Change the exercise order only.'}})
-    prior['coordinatedJointPlanning'] = {'feasible': True, 'status': 'optimal',
-        'selectionPolicyVersion': SELECTION_POLICY_VERSION, 'objectivePolicy': 'preserve_candidate_only',
-        'preserveSourceSelection': True,
-        'approvedObjectiveOrder': None, 'objectiveInputFingerprint': joint_objective_input_fingerprint(
-            draft['workouts'], stored['requirements'], equipment, preserve_source_selection=True), 'objectiveProgress': []}
+    # A receipt from the real solver, taken before the solver is forbidden below.
+    prior['coordinatedJointPlanning'] = solve_prescribed_week(draft['workouts'], stored['requirements'], equipment,
+        restriction_policy=effective_restrictions(stored, equipment), messages=messages, preserve_source_selection=True)
+    prior['coordinatedJointPlanning']['solvedPrescriptionHash'] = prescription_fingerprint(prior['submittedDraft']['workouts'])
+    assert prior['coordinatedJointPlanning']['feasible']
     messages.extend([{'role': 'assistant', 'tool_calls': [{'id': 'prior', 'function': {'name': 'audit_workout_plan'}}]},
         {'role': 'tool', 'tool_call_id': 'prior', 'content': json.dumps(prior)}])
     monkeypatch.setattr('workout_generator_pkg.allocation.qualify_coordinated_candidate',
@@ -1862,6 +1898,7 @@ def test_coordinated_repair_reuses_valid_objective_receipt_after_candidate_audit
 @pytest.mark.parametrize('source_plan_index_retained', [True, False])
 def test_pure_execution_order_repair_skips_joint_reoptimization_and_preserves_dose(
         monkeypatch, source_plan_index_retained):
+    from test_workout_generator_planning_tools import capability_requirement_messages
     from workout_generator_pkg import interactive_shell
     from workout_generator_pkg.planning_tools import set_workout_requirements
 
@@ -1879,9 +1916,13 @@ def test_pure_execution_order_repair_skips_joint_reoptimization_and_preserves_do
     moderate.update(numWorkSets=3, definition_id='LIBRARY_0')
     isolation_item.update(numWorkSets=2, definition_id='LIBRARY_1')
     draft['workouts'][0]['exercises'] = [isolation_item, moderate]
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
+    decisions = json.loads(messages[-1]['content'])
+    decisions['decisions']['DECISION_1'] = {**decisions['decisions']['DECISION_0'],
+        'confirmedCapabilityReference': 'LIBRARY_1'}
+    messages[-1]['content'] = json.dumps(decisions)
     prior = audit_workout_plan(draft, equipment, messages)
-    assert not prior['passed'] and {error['code'] for error in prior['errors']} == {'execution_order'}
+    assert prior['passed'], prior.get('errors')
     prior.update(requirementsId=stored['requirementsId'], historyFingerprint=None,
         coordinatedJointPlanning={'feasible': True, 'status': 'optimal', 'preserveSourceSelection': True})
     if not source_plan_index_retained:
@@ -1990,6 +2031,9 @@ def test_coordinated_selection_qualification_normalizes_roles_for_every_occurren
     from workout_generator_pkg.planning_tools import set_workout_requirements
 
     equipment, requirements, _, draft = planning_case()
+    for day in draft['workouts']:
+        for item in day['exercises']:
+            item.pop('placementNotes')
     requirements['requiredCoverage'] = [
         {'key': 'original', 'description': 'Original role', 'scope': 'weekly'},
         {'key': 'alternate', 'description': 'Alternate role', 'scope': 'weekly'}]
@@ -2049,7 +2093,6 @@ def test_coordinated_selection_qualification_normalizes_roles_for_every_occurren
     assert selected['definition_id'] == 'LIBRARY_1'
     assert selected['numWorkSets'] == 5
     assert selected['minReps'] == 8 and selected['maxReps'] == 10
-    assert selected['setupSeconds'] == 60
     assert selected['effortAcceptance']['acceptanceCriterion'] == 'Each repetition reaches the same controlled range of motion.'
     assert selected['satisfiesCoverage'] == ['alternate']
     assert unchanged_duplicate['definition_id'] == 'LIBRARY_0'
@@ -2064,7 +2107,7 @@ def test_coordinated_selection_qualification_normalizes_roles_for_every_occurren
 def test_latest_recipe_qualification_survives_a_later_tool_result_without_it():
     from workout_generator_pkg.allocation import _latest_recipe_qualification
     cached = {'inputHash': 'cached', 'inputHashes': {'LIBRARY_0': 'definition-hash'},
-        'contracts': [{'definition_id': 'LIBRARY_0', 'progressionPlan': {'kind': 'reps'}}]}
+        'contracts': [{'definition_id': 'LIBRARY_0', 'satisfiesCoverage': []}]}
     messages = [
         {'role': 'assistant', 'tool_calls': [{'id': 'draft', 'function': {'name': 'draft_workout_sessions'}}]},
         {'role': 'tool', 'tool_call_id': 'draft', 'content': json.dumps({'recipeQualification': cached})},
@@ -2133,7 +2176,7 @@ def test_recipe_feedback_is_scoped_to_repair_findings_and_source_exercise():
 
     findings = [
         {'draftPath': '/workouts/0/exercises/0/restBetweenSetsSeconds', 'message': 'Rest is too short.'},
-        {'draftPath': '/workouts/0/exercises/1/progressionPlan', 'message': 'Progression route is invalid.'},
+        {'draftPath': '/workouts/0/exercises/1/satisfiesCoverage', 'message': 'Progression route is invalid.'},
         {'draftPath': '/workouts/0/exercises/2', 'message': 'Whole-exercise suitability needs repair.'},
     ]
     assessment = {'groups': [
@@ -2184,15 +2227,15 @@ def test_correcting_rejected_container_does_not_retain_misplaced_edit_metadata()
     current['workouts'][0]['exercises'][0].pop('placementNotes', None)
     previous = {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {
         'numWorkSets': 4, 'removeOptionalFields': ['targetSetPrescriptions']}}]}
-    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_8',
+    task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_8', 'preferSparseEdits': True,
         'rejectedCoordinatedRepair': {'requirementsId': current['requirementsId'],
             'baseDraftId': 'REVISION_8', 'submittedEdits': previous}}
     correction = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_8',
-        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'setupSeconds': 90}}]}}
+        'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'restBetweenSetsSeconds': 90}}]}}
     compiled, _ = compile_coordinated_repair(correction, task, current)
     exercise = apply_json_patch(current, compiled['patch'])['workouts'][0]['exercises'][0]
     assert exercise['numWorkSets'] == current['workouts'][0]['exercises'][0]['numWorkSets']
-    assert exercise['setupSeconds'] == 90
+    assert exercise['restBetweenSetsSeconds'] == 90
     assert 'removeOptionalFields' not in exercise
     unrelated = {**correction, 'edits': {'workoutUpdates': [
         {'workoutRef': 'WORKOUT_0', 'setFields': {'description': 'Still rejected'}}]}}
@@ -2206,21 +2249,23 @@ def test_nested_optional_removal_is_unambiguous_idempotent_and_not_a_repair_chan
     _, _, _, current = planning_case()
     current['workouts'][0]['exercises'][0].pop('placementNotes', None)
     task = {'requirementsId': current['requirementsId'], 'baseDraftId': 'REVISION_8'}
+    # A saved alternative is offered typed edits; assessed drafts otherwise use the menu.
+    saved = {**task, 'preferSparseEdits': True}
     args = {**task, 'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0',
         'setFields': {'removeOptionalFields': ['targetSetPrescriptions']}}]}}
     before = copy.deepcopy(args)
     with pytest.raises(PlanningInputError) as noop:
-        compile_coordinated_repair(args, task, current)
+        compile_coordinated_repair(args, saved, current)
     assert noop.value.code == 'empty_coordinated_edits' and args == before
     revalidation = {**task, 'edits': {}}
-    compiled, _ = compile_coordinated_repair(revalidation, task, current)
+    compiled, _ = compile_coordinated_repair(revalidation, saved, current)
     assert compiled['patch'] == []
     with pytest.raises(PlanningInputError, match='stale'):
-        compile_coordinated_repair({**revalidation, 'baseDraftId': 'OLD'}, task, current)
+        compile_coordinated_repair({**revalidation, 'baseDraftId': 'OLD'}, saved, current)
     args['edits']['exerciseUpdates'][0]['setFields']['numWorkSets'] = 4
-    compiled, _ = compile_coordinated_repair(args, task, current)
+    compiled, _ = compile_coordinated_repair(args, saved, current)
     assert compiled['patch'] == [{'op': 'replace', 'path': '/workouts/0/exercises/0/numWorkSets', 'value': 4}]
     args['edits']['exerciseUpdates'][0]['removeOptionalFields'] = ['workSetTemplate']
     with pytest.raises(PlanningInputError) as error:
-        compile_coordinated_repair(args, task, current)
+        compile_coordinated_repair(args, saved, current)
     assert error.value.code == 'conflicting_field_removals'

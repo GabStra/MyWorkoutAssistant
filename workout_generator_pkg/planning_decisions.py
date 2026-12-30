@@ -266,8 +266,6 @@ def record_planning_decisions_tool(messages, equipment=None):
                 == by_reference[error['definition_id']]['id']
             and not bound.get(by_reference[error['definition_id']]['id'], {}).get('reviewedExecution', {}).get('setMode')})
         bindings = []
-        if pending_capabilities:
-            bindings.append('confirmedCapabilityReference')
         if counting_names:
             properties['executionPrescription']['properties']['exercise']['enum'] = counting_names
             bindings.append('executionPrescription')

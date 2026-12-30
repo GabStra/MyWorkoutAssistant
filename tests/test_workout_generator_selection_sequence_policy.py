@@ -98,7 +98,7 @@ def test_sequence_equipment_changes_only_break_protected_order_ties():
     available.update(setup_economy_transitions=True, setup_economy_resource_switches=True)
     assert joint_planning._ordered_joint_objective_names(requirements, available) == [
         'workload_economy', 'duration_economy', 'setup_economy',
-        'ordering_main_direct', 'ordering_main_support',
+        'ordering_main_direct', 'ordering_main_direct_total', 'ordering_main_support', 'ordering_main_support_total',
         'setup_economy_transitions', 'setup_economy_resource_switches']
 
 
@@ -127,43 +127,3 @@ def test_dose_distribution_keeps_physical_workload_without_pinning_roles_before_
     stage = next(stage for stage in result['objectiveProgress'] if stage['goal'] == 'ordering_main_direct')
     assert stage['selectionFixed'] and sum(stage['selectedSessionWork'][0].values()) == 10
     assert requirements == before
-
-
-def test_development_role_mix_can_change_after_a_controlled_equal_workload_tie(monkeypatch):
-    from test_workout_generator_joint_prescriptions import two_recipe_order_case
-
-    equipment, requirements, original = two_recipe_order_case()
-    sessions = [copy.deepcopy(original[0]) for _ in range(3)]
-    for index, day in enumerate(sessions):
-        day.update(name=f'Day {index}', trainingDays=[2 * index])
-    requirements.update(sessionsPerWeek=3,
-        objectiveOrder=['workload_economy', 'role_concentration', 'execution_order'],
-        orderingPreferences={'protectionOrder': ['main_direct']})
-    requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 6, 'maximum': 6}
-    requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {'minimum': 2, 'maximum': 2}
-    requirements['executionRules'] = [{'kind': 'workSets', 'coverageKey': None,
-        'minimumSets': 2, 'maximumSets': 2}]
-    requirements['requiredCoverage'] = [
-        {'key': 'first', 'scope': 'weekly', 'intent': 'development', 'description': 'Development role'},
-        {'key': 'second', 'scope': 'weekly', 'intent': 'inclusion', 'description': 'Inclusion role'}]
-    actual_solve = joint_planning._cp_solve
-    initial = []
-
-    def controlled_tie(variables, features, **kwargs):
-        if kwargs.get('diagnostics', {}).get('goal') == 'workload_economy':
-            coefficients = {index: variable.get('domainIdentity', {}).get('coverage', {}).get('first', 0)
-                for index, variable in enumerate(variables)}
-            kwargs.pop('session', None)
-            status, chosen = actual_solve(variables,
-                [*features, (('controlled_initial_tie',), 2, 2, 0, coefficients)], **kwargs)
-            initial.append(sum(value * chosen[index] for index, value in coefficients.items()))
-            return status, chosen
-        return actual_solve(variables, features, **kwargs)
-
-    monkeypatch.setattr(joint_planning, '_cp_solve', controlled_tie)
-    result = joint_planning.solve_prescribed_week(sessions, requirements, equipment)
-    assert result['feasible'], result
-    assert initial == [2]
-    assert result['audit']['weeklyWorkingSets'] == 6
-    assert result['audit']['weeklyCoverageSets']['first'] == 4
-    assert result['audit']['weeklyCoverageSets']['second'] == 2

@@ -1,14 +1,24 @@
 import copy
 import json
+import tempfile
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+from workout_generator_pkg.interactive_shell import _load_exercise_library_payload
 from workout_generator_pkg.planning_tools import (
     PlanningInputError, audit_workout_plan, confirmed_draft, render_requirements,
     set_workout_requirements, planning_tool_failure,
 )
+
+
+def as_loaded_by_the_app(equipment):
+    """Return equipment with the fields the shell's loader adds, so saved fingerprints match it."""
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / 'library.json'
+        path.write_text(json.dumps(equipment), encoding='utf-8')
+        return _load_exercise_library_payload(str(path))
 
 
 def planning_case():
@@ -18,6 +28,7 @@ def planning_case():
         "muscleGroups": ["FRONT_CHEST"], "secondaryMuscleGroups": ["BACK_TRICEPS"],
         "exerciseCategory": "MODERATE_COMPOUND",
     }]}
+    equipment = as_loaded_by_the_app(equipment)
     requirements = {"auditTargets": {"weeklyEffectiveSets": {"chest": {"minimum": 5, "maximum": 6}},
                     "perSessionEffectiveSets": {"chest": {"minimum": 5, "maximum": 6}}}, "sessionsPerWeek": 1, "notes": "Working sets at 1–2 RIR."}
     stored = set_workout_requirements(requirements, [{"role": "user", "content": "Plan 5-6 chest sets"}])

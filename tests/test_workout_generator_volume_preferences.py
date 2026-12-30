@@ -37,7 +37,7 @@ def test_joint_volume_preference_runs_only_when_ranked_and_precedes_workload(pre
 
 def test_joint_volume_preference_yields_to_hard_cap_and_matches_audited_comparison():
     equipment, requirements, sessions = preference_case()
-    requirements['auditTargets']['maximumSessionSeconds'] = 1300
+    requirements['auditTargets']['maximumSessionSeconds'] = 950  # The estimate for 8 sets.
     result = joint_planning.solve_prescribed_week(sessions, requirements, equipment,
         preserve_source_selection=True)
     assert result['feasible'], result

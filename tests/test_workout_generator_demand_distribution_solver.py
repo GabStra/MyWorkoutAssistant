@@ -39,7 +39,7 @@ def test_approved_demand_distribution_spreads_known_group_before_muscle_distribu
     assert result['feasible'], result
     assert [day['exercises'][0]['numWorkSets'] for day in result['sessions']] == [5, 5]
     assert [stage['goal'] for stage in result['objectiveProgress'][:2]] == [
-        'demand_distribution', 'distribution']
+        'demand_distribution', 'distribution_worst']
     demand = result['demandDistribution']
     assert demand['status'] == 'optimal'
     group, = [item for item in demand['groups'] if item['key'] == 'unsupported_trunk']

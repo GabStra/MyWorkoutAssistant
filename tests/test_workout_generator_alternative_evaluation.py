@@ -75,7 +75,7 @@ def test_contract_rejects_changes_outside_bound_permission(change):
         alternative_evaluation_contract(original, candidate)
 
 
-@pytest.mark.parametrize('behavior', ['alternative_acceptance', 'program_guidance', 'hypothetical_alternative_evaluation', 'automatic_load_reduction'])
+@pytest.mark.parametrize('behavior', ['alternative_acceptance', 'hypothetical_alternative_evaluation', 'automatic_load_reduction'])
 def test_unsupported_behavior_is_distinct_from_supported_workflow_and_edits(behavior):
     context, review = context_and_review()
     group = {'findingIndexes': [0], 'disposition': 'unresolved_capability', 'repairDimensions': [],
@@ -87,7 +87,7 @@ def test_unsupported_behavior_is_distinct_from_supported_workflow_and_edits(beha
     if behavior == 'automatic_load_reduction':
         assert assessment.validate_assessment(review, context)['groups'][0]['disposition'] == 'unresolved_capability'
     else:
-        with pytest.raises(ValueError, match='supported workflow/edit'):
+        with pytest.raises(ValueError, match='supported workflow capabilities'):
             assessment.validate_assessment(review, context)
 
 
@@ -107,13 +107,14 @@ def test_numeric_override_alone_is_not_an_unsupported_execution_capability():
 def test_review_binds_accepted_requirement_results_and_distinguishes_next_pending_proposal(monkeypatch, next_proposal):
     from workout_generator_pkg import plan_review
     from workout_generator_pkg.planning_tools import audit_workout_plan
-    from test_workout_generator_planning_tools import planning_case, requirement_messages
+    from test_workout_generator_planning_tools import planning_case, requirement_messages, capability_requirement_messages
 
     equipment, _, original, draft = planning_case()
     path = '/auditTargets/weeklyEffectiveSets/chest/maximum'
     original['requirements']['requirementAccounting'] = [{'instruction': 'May propose higher ceilings.',
         'priority': 'negotiable', 'enforcement': 'constraint', 'requirementPaths': [path],
         'sourceReferences': ['SOURCE_0'], 'relaxationDirection': 'raise_maximum', 'reason': 'Approved permission.'}]
+    original['requirements']['relaxationPermissions'] = [{'path': path, 'direction': 'raise_maximum'}]
     accepted = copy.deepcopy(original)
     accepted.update(requirementsId='REQ_ACCEPTED', approvedAlternativeId='ALT_1', passed=True)
     accepted['requirements']['auditTargets']['weeklyEffectiveSets']['chest']['maximum'] = 8
@@ -132,6 +133,8 @@ def test_review_binds_accepted_requirement_results_and_distinguishes_next_pendin
         return turns
 
     messages = recorded(original, 'set_workout_requirements', 'original')
+    # Fixed bodyweight work needs a recorded capability confirmation before audit.
+    messages += capability_requirement_messages(original, equipment)[len(requirement_messages(original)):]
     messages += [{'role': 'assistant', 'content': 'Validated alternative: maximum 8; minimum unchanged.',
         'canonicalAlternativePreview': 'ALT_1'}, {'role': 'user', 'content': 'APPROVE ALTERNATIVE ALT_1'}]
     messages += recorded(accepted, 'accept_workout_alternative', 'accept')
