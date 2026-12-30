@@ -10,7 +10,7 @@ going through the production loader, and fake model replies were written per fil
 
 - Update or delete tests for behaviour that was deliberately changed.
 - Build shared test data through `_load_exercise_library_payload`.
-- Run the suite on every push (`.github/workflows/workout-generator-tests.yml`).
+- Run the suite locally before committing generator changes (no automatic run on GitHub).
 - A test that exposes an open bug below is marked `xfail(strict=True)` with the section number,
   so it fails loudly once the bug is fixed.
 
