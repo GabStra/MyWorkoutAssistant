@@ -62,23 +62,28 @@ def list_sources(name: str, contract: dict | None = None) -> list[Source]:
 def screener(contract: dict | None, seen: dict | None = None) -> Callable[[Path], object]:
     """video -> its ``screen_video`` result, or None when it could not be screened; ``seen`` memoizes by path."""
     context = (contract or {}).get("motionContext") or {}
-    view = (context.get("exerciseDefinition") or {}).get("motionView") or (contract or {}).get("motionView")
+    raw_view = (context.get("exerciseDefinition") or {}).get("motionView") or (contract or {}).get("motionView")
+    view = equipment.motion_view(contract) if raw_view is not None else None
+    moving_regions = tuple((contract or {}).get("primaryMovingRegions") or ())
     seen = {} if seen is None else seen
     try:
-        from exercise_motion_v2.discovery.screen import screen_video
+        from exercise_motion_v2.discovery.screen import allow_cropped_legs, screen_video
     except ModuleNotFoundError as exc:
         if exc.name != "exercise_motion_v2.discovery.screen":
             raise
+        allow_cropped_legs = lambda _contract: False
         screen_video = None
     if view is None or screen_video is None:
         why = "the definition has no motionView" if view is None else "no screen module"
         print(f"warning: videos are not screened: {why}", file=sys.stderr)
         return lambda video: None
+    cropped_ok = allow_cropped_legs(contract)
 
     def screen(video: Path):
         if str(video) not in seen:
             try:
-                seen[str(video)] = screen_video(video, view)
+                seen[str(video)] = screen_video(video, view, moving_regions=moving_regions,
+                                                cropped_legs_ok=cropped_ok)
             except (ClientError, OSError, ValueError, RuntimeError) as exc:
                 if is_out_of_memory(exc):  # ranking it as unscreened could deliver a worse video
                     raise

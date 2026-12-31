@@ -99,15 +99,57 @@ def _torso(person: np.ndarray) -> float | None:
     return float(np.linalg.norm(ends[0] - ends[1]))
 
 
-def _whole(person: np.ndarray, width: int, height: int) -> bool:
-    """Every body part is seen inside the picture on at least one side (a side view hides the far one)."""
+UPPER_ONLY_REGIONS = frozenset({"upper_limb", "hands", "elbows", "torso"})
+UPPER_PAIRS = ("shoulder", "elbow", "wrist", "hip")
+_LOWER_BODY_TERMS = (
+    "squat", "lunge", "deadlift", "calf", "step-up", "step up", "split", "hip thrust", "glute bridge",
+    "nordic", "leg curl", "leg extension", "leg press", "clamshell", "walk", "carry", "thruster", "clean",
+    "snatch", "jerk", "hip airplane", "back extension", "pedal", "climb", "burpee",
+)
+_UPPER_BODY_TERMS = (
+    "curl", "triceps", "french press", "skull crusher", "shoulder press", "overhead press", "bench press",
+    "floor press", "chest press", "chest fly", "cable fly", "dumbbell fly", "lateral raise", "front raise",
+    "rear delt", "shrug", "scapular", "wrist", "face pull", "pull-up", "pull up", "chin-up", "chin up",
+    "row", "pulldown", "pushdown", "dip", "push-up", "push up", "pallof",
+)
+
+
+def allow_cropped_legs(contract: dict | None) -> bool:
+    """True when only the upper body + trunk/hips must be visible to screen a video."""
+    if not contract:
+        return False
+    regions = {r for r in (contract.get("primaryMovingRegions") or ()) if r}
+    if regions:
+        return regions <= UPPER_ONLY_REGIONS
+    label = f"{contract.get('exerciseKey') or ''} {contract.get('exerciseName') or ''}".lower()
+    if any(t in label for t in _LOWER_BODY_TERMS):
+        return False
+    support = (contract.get("startPoseConstraints") or {}).get("supportMode")
+    if support in ("seated", "hanging"):
+        return True
+    return any(t in label for t in _UPPER_BODY_TERMS)
+
+
+def required_pairs(moving_regions: Sequence[str] = (), cropped_legs_ok: bool = False) -> tuple[str, ...]:
+    """Full body by default; upper-body-only exercises only require trunk/hips + arms inside the frame."""
+    if cropped_legs_ok:
+        return UPPER_PAIRS
+    regions = {r for r in moving_regions if r}
+    if regions and regions <= UPPER_ONLY_REGIONS:
+        return UPPER_PAIRS
+    return tuple(PAIRS.keys())
+
+
+def _whole(person: np.ndarray, width: int, height: int,
+           pairs: Sequence[str] = tuple(PAIRS.keys())) -> bool:
+    """Every required body part is seen inside the picture on at least one side (a side view hides the far one)."""
     margin = 0.01 * min(width, height)
 
     def inside(k):
         x, y, score = person[k]
         return score >= SEEN and margin <= x <= width - margin and margin <= y <= height - margin
 
-    return all(inside(left) or inside(right) for left, right in PAIRS.values())
+    return all(inside(left) or inside(right) for part in pairs for left, right in (PAIRS[part],))
 
 
 def _moving(subject: list, torso: float, limbs: Sequence) -> dict[tuple, float]:
@@ -165,13 +207,15 @@ def _camera_drift(frames: list, subject: list) -> float | None:
     return float(np.linalg.norm(drift) / np.hypot(width, height))
 
 
-def measure(bursts: list, detections: list, moving_regions: Sequence[str] = ()) -> dict:
+def measure(bursts: list, detections: list, moving_regions: Sequence[str] = (),
+            cropped_legs_ok: bool = False) -> dict:
     """``detections``: per burst, per frame, the people found. None means nothing could be measured.
 
     Bursts without a subject (titles, talking heads cut off at the chest) only count against ``usable_share``.
     """
     limbs = tuple(dict.fromkeys(limb for region in moving_regions for limb in REGION_LIMBS.get(region, ()))) \
         or ARMS + LEGS
+    pairs = required_pairs(moving_regions, cropped_legs_ok=cropped_legs_ok)
     height, width = bursts[0][0].shape[:2]
     rows, views, sizes, scores = [], [], [], []
     swapped = eligible = 0
@@ -197,7 +241,7 @@ def measure(bursts: list, detections: list, moving_regions: Sequence[str] = ()) 
             sizes.append(float(max(box[2:] - box[:2])) / height)
         a, b = _swaps(subject, torso)
         swapped, eligible = swapped + a, eligible + b
-        rows.append({"whole": float(np.mean([_whole(p, width, height) for p in people])),
+        rows.append({"whole": float(np.mean([_whole(p, width, height, pairs) for p in people])),
                      "limbs": float((limb_scores >= SEEN).mean()),
                      "travel": top,
                      "others": float(np.mean(others)),
@@ -220,7 +264,7 @@ def measure(bursts: list, detections: list, moving_regions: Sequence[str] = ()) 
 
 
 def screen_video(path: Path, motion_view: str, moving_regions: Sequence[str] = (),
-                 detect: Detector = fast_people) -> ScreenResult:
+                 detect: Detector = fast_people, cropped_legs_ok: bool = False) -> ScreenResult:
     """Whether ``path`` is worth reconstructing. ``motion_view``: the view the movement needs, "side", "front"
     or "either". ``moving_regions``: the definition's ``primaryMovingRegions``, to read the right limbs.
 
@@ -234,13 +278,17 @@ def screen_video(path: Path, motion_view: str, moving_regions: Sequence[str] = (
     bursts = sample_bursts(Path(path))
     flat = detect([frame for burst in bursts for frame in burst])
     ends = np.cumsum([0] + [len(burst) for burst in bursts])
-    values = measure(bursts, [flat[a:b] for a, b in zip(ends, ends[1:])], moving_regions)
+    values = measure(bursts, [flat[a:b] for a, b in zip(ends, ends[1:])], moving_regions,
+                     cropped_legs_ok=cropped_legs_ok)
     if values["usable_share"] < MIN_USABLE_SHARE:
         return ScreenResult(False, 0.0, ("no_person",), values)
     ratio = values["view_ratio"]
     front = ratio is not None and ratio >= FRONT_VIEW_RATIO
+    # Track-stable background people (e.g. spin class or mirror reflection) only demote score via other_people;
+    # keep rejecting when swaps occur or swap_rate could not be measured reliably.
+    swapped = values["swap_rate"] is None or values["swap_rate"] > 0.0
     checks = {"body_not_in_frame": values["whole_body"] < MIN_WHOLE_BODY,
-              "second_person": values["other_people"] > MAX_OTHER_PEOPLE}
+              "second_person": values["other_people"] > MAX_OTHER_PEOPLE and swapped}
     # Three-quarter views overlap both front and side ratios (0.10-0.76), so view mismatch demotes ``score`` via
     # ``fit`` below instead of hard-rejecting usable candidates before reconstruction.
     reasons = tuple(name for name, bad in checks.items() if bad)

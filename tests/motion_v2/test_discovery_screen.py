@@ -49,3 +49,41 @@ def test_cropped_feet_and_no_person_fail(monkeypatch):
     bursts, detections = _video(35)
     empty = [[[] for _ in burst] for burst in detections]
     assert _screen(monkeypatch, "either", (bursts, empty)).reasons == ("no_person",)
+
+
+def test_upper_body_allows_cropped_ankles(monkeypatch):
+    def cut_legs(person, _):
+        person[list(screen.PAIRS["ankle"]) + list(screen.PAIRS["knee"]), 2] = 0.1
+        return person
+
+    bursts, detections = _video(35, cut_legs)
+    monkeypatch.setattr(screen, "sample_bursts", lambda path: bursts)
+    flat = [frame for burst in detections for frame in burst]
+    assert screen.screen_video("unused.mp4", "either", moving_regions=("upper_limb",),
+                               detect=lambda images: flat).ok
+    assert screen.screen_video("unused.mp4", "either", cropped_legs_ok=True,
+                               detect=lambda images: flat).ok
+    assert "body_not_in_frame" in screen.screen_video("unused.mp4", "either", moving_regions=("lower_limb",),
+                                                      detect=lambda images: flat).reasons
+    assert screen.allow_cropped_legs({"exerciseName": "Barbell Seated French Press", "primaryMovingRegions": []})
+    assert screen.allow_cropped_legs({"exerciseName": "Cable Rope Scapular Retraction", "primaryMovingRegions": []})
+    assert not screen.allow_cropped_legs({"exerciseName": "Barbell Back Squat", "primaryMovingRegions": []})
+    assert not screen.allow_cropped_legs({"exerciseName": "Dumbbell Split Squat to Overhead Press", "primaryMovingRegions": []})
+
+
+def test_second_person_respects_swap_rate(monkeypatch):
+    base_values = {
+        "usable_share": 1.0, "whole_body": 1.0, "limb_visibility": 1.0, "limb_score": 0.9,
+        "limb_travel": 0.5, "swap_rate": 0.0, "view_ratio": 0.5, "body_size": 0.7,
+        "camera_drift": 0.0, "other_people": 0.9,
+    }
+    monkeypatch.setattr(screen, "sample_bursts", lambda path: [np.zeros((10, 10, 3), np.uint8)])
+    monkeypatch.setattr(screen, "measure", lambda *args, **kwargs: dict(base_values))
+    stable = screen.screen_video("unused.mp4", "either", detect=lambda images: [[]])
+    assert stable.ok and stable.score < 0.2  # demoted but not hard-rejected when swap_rate == 0.0
+
+    monkeypatch.setattr(screen, "measure", lambda *args, **kwargs: {**base_values, "swap_rate": 0.05})
+    assert "second_person" in screen.screen_video("unused.mp4", "either", detect=lambda images: [[]]).reasons
+
+    monkeypatch.setattr(screen, "measure", lambda *args, **kwargs: {**base_values, "swap_rate": None})
+    assert "second_person" in screen.screen_video("unused.mp4", "either", detect=lambda images: [[]]).reasons
