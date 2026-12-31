@@ -22,6 +22,7 @@ from typing import Sequence
 import numpy as np
 
 from ..discovery import edge, equipment, movement
+from ..discovery.review import posture_is_named
 from ..discovery.llama_server import LlamaCppClient, default_url
 from ..discovery.model import ClientError, ModelClient, Window
 from ..discovery.reply import extract_json
@@ -44,6 +45,13 @@ SOURCE_CRITERIA = {
 # A hold or carry has no start-and-return repetition: asking for one made the model reject clips it described as correct.
 HOLD_WORDING = {"completeRepetition": "The defined position is held still in every frame; no repetition is expected."}
 CARRY_WORDING = {"completeRepetition": "The person actively carries the load across the frames; no start-to-floor lift or return is expected."}
+POSTURE_VARIANT_WORDING = {
+    "sameExercise": (
+        "The person performs the target movement with the right equipment and single/two-arm execution. "
+        "Because the exercise name does not lock a specific setup posture (e.g. standing vs kneeling, "
+        "or toes vs knees), accept a different setup posture."
+    ),
+}
 # Everything that can reject is measured: against the definition (intent.py) and against the movement seen
 # from the source camera. The model's view of the figure is recorded as a warning only.
 OUTPUT_CRITERIA = {
@@ -273,7 +281,8 @@ def review_source(video: Path, window: Window, contract: dict, client: ModelClie
     except ClientError as exc:
         return Review("source", subject_digest("source", "", [], identity), "unavailable", {}, str(exc)[:REASON_LIMIT], 0)
     question = f"These are frames in time order from one video clip. {_definition_text(contract)}"
-    wording = None
+    wording: dict[str, str] = {}
+    ex_key = str(contract.get("exerciseKey") or "")
     ex_label = " ".join(
         str(v or "") for v in (contract.get("exerciseKey"), contract.get("exerciseName"),
                                (contract.get("motionContext") or {}).get("exerciseName"))
@@ -281,10 +290,17 @@ def review_source(video: Path, window: Window, contract: dict, client: ModelClie
     if contract.get("completionMode") == "stable_hold" or any(
         tok in ex_label for tok in ("l-sit", "isometric", "plank")
     ):
-        question, wording = question + " This is a static hold, not a repetition.", HOLD_WORDING
+        question = question + " This is a static hold, not a repetition."
+        wording.update(HOLD_WORDING)
     elif contract.get("completionMode") == "active_travel" or "carry" in ex_label:
-        question, wording = question + " This is a loaded carry, not a stationary repetition.", CARRY_WORDING
-    review = _ask("source", question, frames, identity, client, wording)
+        question = question + " This is a loaded carry, not a stationary repetition."
+        wording.update(CARRY_WORDING)
+    if not posture_is_named(ex_key, contract):
+        question = (question + " Setup posture note: the exercise name does not require a specific setup posture "
+                    "(e.g. standing vs kneeling, or toes vs knees); accept a different setup posture if the movement, "
+                    "equipment, and single/two-arm execution match.")
+        wording.update(POSTURE_VARIANT_WORDING)
+    review = _ask("source", question, frames, identity, client, wording or None)
     if contract.get("motionContext") and review.status == "reviewed":  # seen by the model, judged by code
         try:
             seen = equipment.observe(client, frames)
