@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..vectors import unit_strict
+
 EPS = 1e-8
 
 
@@ -14,13 +16,6 @@ def unit(v: np.ndarray, fallback: np.ndarray) -> np.ndarray:
     """Normalize along the last axis; where the length vanishes use ``fallback``."""
     n2 = np.sum(v * v, axis=-1, keepdims=True)
     return np.where(n2 > EPS, v / np.sqrt(np.maximum(n2, 1e-30)), fallback)
-
-
-def unit_strict(v: np.ndarray) -> np.ndarray:
-    n = np.linalg.norm(v)
-    if not np.isfinite(n) or n < 1e-6:
-        raise ValueError("indeterminate direction")
-    return v / n
 
 
 def joint_index(names: tuple[str, ...] | list[str]) -> dict[str, int]:

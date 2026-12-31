@@ -9,11 +9,11 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from ..contacts import out_of_the_chest
-from ..physics.clearance import place_rack
-from ..physics.geometry import unit_strict
 from ..implements import (equipment_kinds, grip_rotations, held_implement, square_to_axis,
                           HANDLE_HALF_M as GRIP_HALF, HANDLE_RADIUS_M as GRIP_RADIUS,
                           DUMBBELL_HEAD_M)
+from ..rack import place_rack
+from ..vectors import unit_strict
 from .payload import center_xz
 
 POST_RADIUS = .022
