@@ -15,7 +15,7 @@ from exercise_motion_v2.discovery.contract import query_aliases
 from exercise_motion_v2.discovery.equipment import motion_view
 from exercise_motion_v2.discovery.model import (
     Budget, ClientError, ModelClient, Outcome, Source, Window, prefilter)
-from exercise_motion_v2.discovery.prefilter import score_window
+from exercise_motion_v2.discovery.prefilter import is_micro_rom, score_window
 from exercise_motion_v2.discovery.queries import build_queries
 from exercise_motion_v2.discovery.review import search_sources
 from exercise_motion_v2.discovery.segments import candidate_windows, motion_intervals
@@ -181,7 +181,13 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
 
     def score(s: Source, w: Window):
         samples, width, height = detector.samples(video(s), w)
-        return score_window(samples, width, height, needs_motion)
+        try:
+            from exercise_motion_v2.discovery.screen import allow_cropped_legs
+            cropped_ok = allow_cropped_legs(contract)
+        except ModuleNotFoundError:
+            cropped_ok = False
+        return score_window(samples, width, height, needs_motion,
+                            cropped_legs_ok=cropped_ok, allow_micro_rom=is_micro_rom(contract))
 
     def windows(s: Source) -> Iterator[Window]:
         result = screen(video(s))
@@ -190,7 +196,11 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
         times, scores = edge.motion_scores(video(s))
         picks = candidate_windows(motion_intervals(times, scores, s.duration_s), s.duration_s, budget.window_attempts * 2)
         scored = [(score(s, w), w) for w in picks]
-        for _, w in sorted((row for row in scored if not row[0].blocking), key=lambda row: -row[0].score):
+        kept_wins = sorted((row for row in scored if not row[0].blocking), key=lambda row: -row[0].score)
+        if not kept_wins and scored:
+            reasons = sorted({r for res, _ in scored for r in res.blocking})
+            raise ClientError(f"no_candidate_windows: {', '.join(reasons)}")
+        for _, w in kept_wins:
             yield w
 
     kept: str | None = None

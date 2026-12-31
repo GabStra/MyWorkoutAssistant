@@ -24,7 +24,7 @@ def stripped_aliases(name: str) -> list[str]:
 def build_queries(name: str, aliases: tuple[str, ...] = (), completion_mode: str | None = None,
                   motion_view: str | None = None) -> list[str]:
     """Ordered, deduplicated queries: name templates, stripped aliases, contract aliases, mode suffixes."""
-    quote = lambda t: f'"{" ".join(t.replace(chr(34), "").split())}"'  # noqa: E731
+    quote = lambda t: " ".join(t.replace(chr(34), "").split())  # noqa: E731  natural unquoted YouTube search
     raw = [t.format(quote(name)) for t in policy.QUERY_TEMPLATES]
     for alias in (*stripped_aliases(name), *aliases):
         raw += [t.format(quote(alias)) for t in policy.ALIAS_TEMPLATES]
