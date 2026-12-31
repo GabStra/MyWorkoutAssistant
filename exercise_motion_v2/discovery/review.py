@@ -36,14 +36,34 @@ class Context:
     contract: dict = field(default_factory=dict)
 
 
+_NAMED_POSTURE_TERMS = (
+    "standing", "seated", "sitting", "half-kneeling", "half kneeling", "kneeling",
+    "side-lying", "side lying", "lying", "floor", "incline", "decline",
+    "chest-supported", "chest supported", "prone", "supine", "bent-over", "bent over",
+)
+
+
+def posture_is_named(exercise_key: str, contract: dict | None = None) -> bool:
+    """True when the exercise title/key explicitly names a required body posture or bench angle."""
+    label = f"{exercise_key.replace('_', ' ')} {(contract or {}).get('exerciseName') or ''}".lower()
+    return any(term in label for term in _NAMED_POSTURE_TERMS)
+
+
 def build_prompt(exercise_key: str, source: Source, window: Window, movement: str = "",
-                 cropped_legs_ok: bool = False) -> str:
+                 cropped_legs_ok: bool = False, posture_strict: bool = True) -> str:
     framing = "upper body and hips in frame" if cropped_legs_ok else "full body in frame"
+    posture_note = (
+        "" if posture_strict else
+        "Setup posture note: the target exercise name does not lock a specific setup posture "
+        "(e.g. standing vs kneeling, or toes vs knees). Accept a different setup posture as long as "
+        "the primary movement, equipment, and single/two-arm execution match.\n"
+    )
     return (f"Frames come from '{source.title}' between {window.start_s:.1f}s and {window.end_s:.1f}s.\n"
             f"Target exercise: {exercise_key.replace('_', ' ')}.\n"
             + (f"The movement: {movement}\nThese frames themselves must show that movement being carried out: "
                "frames that only show standing, setting up, talking or another movement are next_window.\n"
-               if movement else "") +
+               if movement else "")
+            + posture_note +
             "Reply with JSON {\"decision\", \"reason\"}. decision is one of:\n"
             f"accept: one visible person performs the target exercise, {framing}, steady camera.\n"
             "next_window: this window is unusable (cut, occlusion, rest) but the video may still fit.\n"
@@ -77,7 +97,8 @@ def review_source(source: Source, ctx: Context) -> tuple[Accepted | None, str, l
                 cropped_ok = False
             raw = ctx.client.ask(
                 build_prompt(ctx.exercise_key, source, w, ctx.contract.get("definingAction", ""),
-                             cropped_legs_ok=cropped_ok),
+                             cropped_legs_ok=cropped_ok,
+                             posture_strict=posture_is_named(ctx.exercise_key, ctx.contract)),
                 images, min(ctx.budget.request_timeout_s, left))
             reply = parse_reply(raw)
         except (ClientError, ReplyError) as exc:

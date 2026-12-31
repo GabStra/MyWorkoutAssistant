@@ -58,6 +58,29 @@ def test_unavailable_source_is_excluded():
     assert out.exclusions["a"].startswith("source_unavailable")
 
 
+def test_posture_is_named_and_prompt_splits_identity_from_setup():
+    from exercise_motion_v2.contracts import contract_sanity_warnings
+    from exercise_motion_v2.discovery.review import build_prompt, posture_is_named
+
+    assert not posture_is_named("ab_wheel_plank")
+    assert not posture_is_named("cable_rope_scapular_retraction")
+    assert posture_is_named("seated_dumbbell_curl")
+    assert posture_is_named("half_kneeling_cable_pulldown")
+    assert posture_is_named("incline_bench_press")
+
+    soft = build_prompt("ab_wheel_plank", S[0], Window(0, 4), "Kneel and hold.", posture_strict=False)
+    strict = build_prompt("seated_dumbbell_curl", S[0], Window(0, 4), "Sit and curl.", posture_strict=True)
+    assert "Setup posture note:" in soft
+    assert "Setup posture note:" not in strict
+
+    bad = {"definingAction": "Lie on your side on a flat bench and lower to touch the floor.",
+           "motionContext": {"requiredAccessories": [{"name": "Adjustable Bench"}]}}
+    good = {"definingAction": "Lie supine on an incline bench with feet planted on the floor.",
+            "motionContext": {"requiredAccessories": [{"name": "Adjustable Bench"}]}}
+    assert contract_sanity_warnings(bad)
+    assert not contract_sanity_warnings(good)
+
+
 def test_accept_does_not_prepare_another_window():
     def windows(source):
         yield Window(0, 4)

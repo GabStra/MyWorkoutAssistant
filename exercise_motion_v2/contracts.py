@@ -140,6 +140,18 @@ def normalize_pose_constraints(pose: Mapping[str, Any] | None, contract: Mapping
     return out
 
 
+def contract_sanity_warnings(contract: Mapping[str, Any]) -> list[str]:
+    """Flag contradictory accessory/action combinations before discovery wastes GPU time."""
+    warnings: list[str] = []
+    mc = contract.get("motionContext") or {}
+    accs = [str(a.get("name") or "").lower() for a in (mc.get("requiredAccessories") or [])]
+    has_bench = any("bench" in a or "box" in a for a in accs)
+    desc = str(contract.get("definingAction") or (mc.get("exerciseDefinition") or {}).get("definingAction") or "").lower()
+    if has_bench and ("on your side" in desc or "side-lying" in desc) and ("floor" in desc or "ground" in desc):
+        warnings.append("contradictory bench accessory on side-lying floor exercise")
+    return warnings
+
+
 def preflight_contract(contract: Mapping[str, Any], exercise_key: str = "") -> dict[str, Any]:
     """Return a normalized shallow copy enforcing all shared contract invariants."""
     out = dict(contract)

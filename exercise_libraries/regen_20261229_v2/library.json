@@ -297,7 +297,7 @@
         "sourced": {},
         "inferred": {
           "family": "bench press",
-          "setupCue": "Lie supine on a flat bench with feet planted, grip the barbell close—about shoulder width—and unrack to a stable start position.",
+          "setupCue": "Lie supine on a flat bench with feet planted, grip the barbell close\u2014about shoulder width\u2014and unrack to a stable start position.",
           "executionCue": "Lower the bar under control to the lower chest, keep elbows tucked, then press upward until arms are extended without losing shoulder stability.",
           "commonMistake": "Flaring elbows excessively or bouncing the bar off the chest rather than controlling the descent.",
           "progression": [
@@ -17677,9 +17677,7 @@
       "exerciseType": "WEIGHT",
       "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
       "bodyWeightPercentage": null,
-      "requiredAccessoryEquipmentIds": [
-        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
-      ],
+      "requiredAccessoryEquipmentIds": [],
       "muscleGroups": [
         "BACK_GLUTEAL"
       ],
@@ -17705,9 +17703,7 @@
             ]
           },
           "implement": "Dumbbell",
-          "accessories": [
-            "Adjustable Bench"
-          ],
+          "accessories": [],
           "selectableLoad": {
             "minKg": 2.5,
             "maxKg": 25.0,
@@ -17719,8 +17715,8 @@
         "inferred": {
           "family": "hip_abduction",
           "laterality": "unilateral",
-          "setupCue": "Lie on one side on a bench with knees bent, hips stacked, dumbbell resting on the top hip with a hand holding it",
-          "support": "bench",
+          "setupCue": "Lie on your side on the floor with knees bent and hips stacked, holding a dumbbell on your top hip with one hand.",
+          "support": "floor",
           "patterns": [
             "isolation"
           ],
@@ -17932,9 +17928,7 @@
       "exerciseType": "WEIGHT",
       "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
       "bodyWeightPercentage": null,
-      "requiredAccessoryEquipmentIds": [
-        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
-      ],
+      "requiredAccessoryEquipmentIds": [],
       "muscleGroups": [
         "BACK_DELTOIDS",
         "BACK_UPPER_BACK"
@@ -17964,9 +17958,7 @@
             ]
           },
           "implement": "Barbell",
-          "accessories": [
-            "Adjustable Bench"
-          ],
+          "accessories": [],
           "selectableLoad": {
             "minKg": 10.0,
             "maxKg": 111.0,
@@ -17978,8 +17970,8 @@
         "inferred": {
           "family": "Horizontal Pull",
           "laterality": "bilateral",
-          "setupCue": "Lie face down on an incline bench with the chest unsupported just past the pad edge, letting the arms hang clear and taking a wide overhand grip on the bar.",
-          "support": "bench",
+          "setupCue": "Stand bent over with a flat back and soft knees, holding a barbell with a wide overhand grip letting the arms hang clear.",
+          "support": "standing",
           "patterns": [
             "row"
           ],
