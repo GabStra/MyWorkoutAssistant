@@ -63,7 +63,7 @@ def screener(contract: dict | None, seen: dict | None = None) -> Callable[[Path]
     """video -> its ``screen_video`` result, or None when it could not be screened; ``seen`` memoizes by path."""
     context = (contract or {}).get("motionContext") or {}
     raw_view = (context.get("exerciseDefinition") or {}).get("motionView") or (contract or {}).get("motionView")
-    view = equipment.motion_view(contract) if raw_view is not None else None
+    view = motion_view(contract) if raw_view is not None else None
     moving_regions = tuple((contract or {}).get("primaryMovingRegions") or ())
     seen = {} if seen is None else seen
     try:

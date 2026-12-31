@@ -87,3 +87,25 @@ def test_second_person_respects_swap_rate(monkeypatch):
 
     monkeypatch.setattr(screen, "measure", lambda *args, **kwargs: {**base_values, "swap_rate": None})
     assert "second_person" in screen.screen_video("unused.mp4", "either", detect=lambda images: [[]]).reasons
+
+
+def test_run_screener_uses_normalized_view_and_cropped_legs(monkeypatch):
+    from pathlib import Path
+    from exercise_motion_v2.discovery import run
+
+    seen = {}
+
+    def fake_screen(video, view, moving_regions=(), cropped_legs_ok=False):
+        seen.update(view=view, moving_regions=moving_regions, cropped_legs_ok=cropped_legs_ok)
+        return screen.ScreenResult(True, 0.9, (), {})
+
+    monkeypatch.setattr(screen, "screen_video", fake_screen)
+    contract = {
+        "exerciseName": "Seated Dumbbell Shoulder Press",
+        "primaryMovingRegions": [],
+        "startPoseConstraints": {"supportMode": "seated"},
+        "motionContext": {"exerciseDefinition": {"motionView": "side"}},
+    }
+    fn = run.screener(contract)
+    assert fn(Path("dummy.mp4")).ok
+    assert seen == {"view": "either", "moving_regions": (), "cropped_legs_ok": True}
