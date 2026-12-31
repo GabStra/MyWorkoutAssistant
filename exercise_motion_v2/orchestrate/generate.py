@@ -290,7 +290,8 @@ def _local_rows(a, contract: dict) -> list[dict]:
     screen = run.screener(contract)
     screened = [screen(video) for video in a.video]
     rows = []
-    for i in sorted(suitability.rank(measures), key=lambda i: run.screen_order(screened[i])):
+    for i in sorted(suitability.rank(measures),
+                    key=lambda i: (run.screen_order(screened[i]), run.suitability_tier(measures[i]))):
         video, warnings = a.video[i], (measures[i] or {}).get("warnings", [])
         if screened[i] is not None and not screened[i].ok:
             warnings = [*warnings, *screened[i].reasons]

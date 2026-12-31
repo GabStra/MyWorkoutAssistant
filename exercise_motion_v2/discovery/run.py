@@ -94,6 +94,27 @@ def screen_order(result) -> tuple[int, float]:
     return (1, 0.0) if result is None else (0 if result.ok else 2, -result.score)
 
 
+MAJOR_SUITABILITY_WARNINGS = frozenset({
+    "multiple_people", "cropped_body", "camera_or_track_instability",
+    "low_required_joint_visibility", "no_person_detected",
+})
+
+
+def suitability_tier(measure: dict | None) -> int:
+    """Caller-side tier over cached suitability output without invalidating v2-cache/suitability."""
+    if measure is None:
+        return 3
+    values = measure.get("values") or {}
+    warnings = set(measure.get("warnings") or ())
+    usable = float(values.get("usable_windows") or 0.0) > 0.0
+    reps = float(values.get("repetitions") or 0.0) >= 1.0
+    if usable and reps and not (warnings & MAJOR_SUITABILITY_WARNINGS):
+        return 0
+    if usable:
+        return 1
+    return 2
+
+
 def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, contract: dict | None = None,
              budget: Budget = Budget(), excluded: dict[str, str] | None = None,
              sources: Sequence[Source] | None = None, screened: dict | None = None) -> Outcome:
@@ -142,7 +163,12 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
             except ClientError:
                 return None  # reported when the review reaches it
 
-        ok_ranked = [ok_items[i] for i in suitability.rank([measured(s) for s in ok_items])] if ok_items else []
+        if ok_items:
+            ok_measures = [measured(s) for s in ok_items]
+            ok_order = sorted(suitability.rank(ok_measures), key=lambda i: suitability_tier(ok_measures[i]))
+            ok_ranked = [ok_items[i] for i in ok_order]
+        else:
+            ok_ranked = []
         sk_map = {s.video_id: sk for s, sk in screened_pool}
         best = sorted(ok_ranked + bad_items, key=lambda s: sk_map[s.video_id]) + ranked[SUITABILITY_POOL:]
         order[:] = [s.video_id for s in best]
