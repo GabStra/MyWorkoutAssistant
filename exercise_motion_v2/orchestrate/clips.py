@@ -20,7 +20,7 @@ from ..contracts import (
 )
 from ..discovery.contract import is_trusted_definition
 from ..discovery.definition import BAR_POSITIONS, NO_BAR_POSITION
-from ..implements import equipment_kinds, primary_kind
+from ..implements import equipment_kinds, held_implement, primary_kind
 from ..publish.library import sha
 from ..source import build_source, closest_repetition, covering_cycles, find_clean_side, matched_repetition, propose_alternating_cycles, propose_cycles
 from ..source.stepping import settled_step
@@ -194,7 +194,7 @@ def _bind_contract(entry: dict) -> None:
         entry["acting_side"] = "both"  # the approved definition's grip, not a choice per run
     elif "DUMBBELL" in kinds and entry.get("acting_side") not in ("left", "right", "auto"):
         raise ValueError("a single dumbbell requires an acting side")
-    elif "CABLE" in kinds and path and hand_rel == "single" and not entry.get("acting_side"):
+    elif held_implement(kinds) == "CABLE" and path and hand_rel == "single" and not entry.get("acting_side"):
         entry["acting_side"] = "auto"
 
 
