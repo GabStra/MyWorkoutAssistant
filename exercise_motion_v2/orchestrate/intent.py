@@ -10,6 +10,7 @@ from typing import Mapping
 
 import numpy as np
 
+from ..contracts import normalize_execution
 from ..implements import FREE_WEIGHTS, HELD_KINDS
 
 SIDES = ("left", "right")
@@ -108,8 +109,9 @@ def _movement(figure: _Figure, contract: Mapping, held: list[str]) -> list[str]:
     for region in contract.get("referenceRegions") or []:
         if region in REGIONS and not covered & set(REGIONS[region]) and figure.region(region) > most:
             problems.append(f"{region} should stay still but moves more than anything that should move")
+    exec_cfg = normalize_execution(contract.get("bilateralExecution"), contract)
     for limbs, kinds in MIRRORED.items():
-        if mode != "alternating_pair" and (contract.get("bilateralExecution") or {}).get(limbs) == "mirrored":
+        if mode != "alternating_pair" and exec_cfg.get(limbs) == "mirrored":
             apart = max(float(np.median(np.abs(figure.signals[(k, "left")] - figure.signals[(k, "right")])))
                         for k in kinds)
             if apart > SAME_SIDE_DEG:
@@ -117,7 +119,7 @@ def _movement(figure: _Figure, contract: Mapping, held: list[str]) -> list[str]:
     if mode == "alternating_pair" and primary:
         # a limb declared mirrored moves both sides together by definition: it cannot be the one that alternates
         together = {k for limbs, kinds in MIRRORED.items()
-                    if (contract.get("bilateralExecution") or {}).get(limbs) == "mirrored" for k in kinds}
+                    if exec_cfg.get(limbs) == "mirrored" for k in kinds}
         kind = max((k for r in primary for k in REGIONS[r] if k != "trunk" and k not in together),
                    key=lambda k: figure.excursion(k), default=None)
         if kind:

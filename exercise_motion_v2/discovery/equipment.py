@@ -82,9 +82,10 @@ MOTION_VIEWS = ("side", "front", "either")  # the camera that shows a definition
 
 def motion_view(contract: Mapping | None) -> str:
     """The definition's ``motionView``; 'either' (no restriction) until it has been filled."""
+    from exercise_motion_v2.discovery.definition import normalize_motion_view
     context = (contract or {}).get("motionContext") or {}
     view = (context.get("exerciseDefinition") or {}).get("motionView") or (contract or {}).get("motionView")
-    return view if view in MOTION_VIEWS else "either"
+    return normalize_motion_view(view, contract) if view in MOTION_VIEWS else "either"
 
 
 # Accessory names, contact targets and postures that already give the body something besides the floor to rest on.

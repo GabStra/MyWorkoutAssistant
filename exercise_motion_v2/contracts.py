@@ -76,6 +76,33 @@ class Execution:
             raise ValueError("unsupported bilateral execution policy")
 
 
+_SINGLE_ARM_TOKENS = ("single-arm", "single arm", "single_arm", "one-arm", "one arm", "one_arm")
+_LOCOMOTION_TOKENS = ("carry", "walk", "walking")
+
+
+def normalize_execution(execution: Mapping[str, Any] | None, contract: Mapping[str, Any] | None = None,
+                        exercise_key: str = "") -> dict[str, Any]:
+    """Repair contradictory bilateral execution flags from approved contracts in one shared place."""
+    exec_cfg = dict(execution or {})
+    contract = contract or {}
+    label = f"{exercise_key} {contract.get('exerciseKey') or ''} {contract.get('exerciseName') or ''}".lower()
+    if any(tok in label for tok in _SINGLE_ARM_TOKENS) and exec_cfg.get("arms") == "mirrored":
+        exec_cfg["arms"] = "unconstrained"
+    if any(tok in label for tok in _LOCOMOTION_TOKENS):
+        if exec_cfg.get("legs") == "mirrored":
+            exec_cfg["legs"] = "unconstrained"
+        if exec_cfg.get("stance") == "stationary_bilateral":
+            exec_cfg["stance"] = "unconstrained"
+    definition = (contract.get("motionContext") or {}).get("exerciseDefinition") or {}
+    declared = definition.get("contacts") or ()
+    poses = (contract.get("startPoseConstraints") or {}, contract.get("endPoseConstraints") or {})
+    if (any(p.get("supportMode") in ("lying", "hanging") for p in poses)
+            and exec_cfg.get("stance") == "stationary_bilateral"
+            and not any(c.get("part") == "foot" and c.get("on") == "floor" for c in declared)):
+        exec_cfg["stance"] = "unconstrained"
+    return exec_cfg
+
+
 # Lines a definition may declare the body holds throughout: no video can be trusted to show a hip is not bent.
 BODY_LINES = ("knees_to_shoulders",)
 

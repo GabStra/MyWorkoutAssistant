@@ -103,7 +103,8 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     if not set(pose.equipment) & {"PULLUP_BAR", "BIKE"}:  # there the floor is the machine's: nothing stands on it
         floor = fit_floor(smooth["joints"], names, holding_rows(clip.contacts, pose.raised_feet), inp.floor,
                           {joint: pose.observed_contact[joint] for joint in pose.stepping})
-    spec["floor_y"] += floor - inp.floor
+    if spec["floor_y"] is not None:
+        spec["floor_y"] += floor - inp.floor
     spec["hands_apart"] = pose.hands_apart
     spec["idle_legs"] = smooth["info"]["idle_legs"]
     spec["stepping"] = pose.stepping

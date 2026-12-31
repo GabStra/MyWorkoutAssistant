@@ -59,7 +59,7 @@ CABLE_CHOICES = {"cableFrom": ("front", "behind", "side"), "cableHeight": ("high
                  "cableHandle": ("bar", "single")}
 GRIP_CHOICES = {"grip": ("neutral", "pronated", "supinated")}
 # Which camera shows the movement. The model says which way the limbs travel; the view follows from that.
-TRAVEL_VIEWS = {"sideways": "front", "forward_backward": "side", "none": "either"}
+TRAVEL_VIEWS = {"sideways": "front", "forward_backward": "side", "both": "either", "none": "either"}
 REGIONS = ("upper_limb", "lower_limb", "torso", "hips")
 MAX_CONTACTS = 8
 SENTENCES = ("definingAction", "validStartState", "validEndState")
@@ -400,12 +400,30 @@ def build_contract(exercise: Mapping, reply: Mapping) -> dict:
 TRAVEL_PROMPT = (
     "travel is the direction in which the working joints move the limbs, described in the body's own frame whatever "
     "the body position: 'sideways' when arms or legs move out away from the body's midline to the left and right "
-    "(abduction, adduction, side bending); 'forward_backward' when they flex or extend ahead of or behind the trunk "
-    "(hinging, squatting, curling, pressing, rowing); 'none' for a motionless hold.\n"
+    "(abduction, adduction, side bending, lateral squats); 'forward_backward' only when the movement is strictly "
+    "in the sagittal plane ahead of or behind the trunk (hinging, lunges, hip raises, rows); 'both' when the "
+    "movement is primarily vertical, multi-plane, diagonal, or locomotion (overhead/shoulder presses, curls, shrugs, "
+    "carries, walking, compound lifts) so either front or side view shows it; 'none' for a motionless hold.\n"
     "Judge only the path of the limbs that move. Using one side of the body, or a supporting hand, does not make a "
     "movement sideways.\nReply with JSON matching the schema.\n")
 TRAVEL_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["travel"],
                  "properties": {"travel": {"type": "string", "enum": list(TRAVEL_VIEWS)}}}
+
+_EITHER_VIEW_TERMS = ("carry", "walk", "overhead press", "shoulder press", "z press", "push press",
+                      "split jerk", "shrug", "curl to ", "squat to ", "diagonal")
+_FRONT_VIEW_TERMS = ("lateral squat", "side lunge")
+
+
+def normalize_motion_view(view: str, contract: Mapping | None) -> str:
+    """Correct over-strict ``side`` views on multi-plane, vertical, carrying or lateral exercises."""
+    if view != "side" or not contract:
+        return view
+    label = f"{contract.get('exerciseKey') or ''} {contract.get('exerciseName') or ''}".lower()
+    if any(term in label for term in _FRONT_VIEW_TERMS):
+        return "front"
+    if any(term in label for term in _EITHER_VIEW_TERMS):
+        return "either"
+    return view
 
 
 def ensure_motion_view(contract: dict, client, timeout_s: float = REQUEST_TIMEOUT_S) -> str:
@@ -417,6 +435,8 @@ def ensure_motion_view(contract: dict, client, timeout_s: float = REQUEST_TIMEOU
     context = contract.get("motionContext") or {}
     definition = context.get("exerciseDefinition")
     if not definition or definition.get("motionView") in MOTION_VIEWS:
+        if definition and definition.get("motionView") in MOTION_VIEWS:
+            definition["motionView"] = normalize_motion_view(definition["motionView"], contract)
         return motion_view(contract)
     if contract.get("completionMode") == "stable_hold":  # nothing travels, any camera shows a hold
         definition["motionView"] = "either"
@@ -433,7 +453,7 @@ def ensure_motion_view(contract: dict, client, timeout_s: float = REQUEST_TIMEOU
     travel = data.get("travel") if isinstance(data, dict) else None
     if travel not in TRAVEL_VIEWS:
         raise DefinitionError(f"travel must be one of {tuple(TRAVEL_VIEWS)}, got {travel!r}")
-    definition["motionView"] = TRAVEL_VIEWS[travel]
+    definition["motionView"] = normalize_motion_view(TRAVEL_VIEWS[travel], contract)
     return definition["motionView"]
 
 

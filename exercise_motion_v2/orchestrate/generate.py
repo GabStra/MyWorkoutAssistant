@@ -24,6 +24,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from .. import resources
+from ..contracts import normalize_execution
 from . import offload
 from ..discovery import movement
 from ..discovery.llama_server import LlamaCppClient, default_url, serving
@@ -418,7 +419,7 @@ def _cut_and_detect(a, row: dict) -> tuple[Path, Path, float, Path, bool, Path]:
             if span is None:
                 raise ValueError("no still stretch long enough for a hold")
         else:
-            mirrored = mirrored_parts(contract.get("bilateralExecution"))
+            mirrored = mirrored_parts(normalize_execution(contract.get("bilateralExecution"), contract))
             alternating = mode == "alternating_pair"
             regions = tuple(contract.get("primaryMovingRegions") or ())
             span = offload.call(repetition_span, frames, aspect, mirrored, alternating=alternating, regions=regions)

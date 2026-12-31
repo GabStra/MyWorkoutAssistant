@@ -15,7 +15,7 @@ from typing import Callable, Mapping
 import numpy as np
 
 from ..contacts import CONTACT_FIELDS
-from ..contracts import BODY_LINES, Execution, SourceClip
+from ..contracts import BODY_LINES, Execution, SourceClip, normalize_execution
 from ..discovery.contract import is_trusted_definition
 from ..discovery.definition import BAR_POSITIONS, NO_BAR_POSITION
 from ..implements import equipment_kinds, primary_kind
@@ -119,19 +119,10 @@ def _bind_contract(entry: dict) -> None:
         if (Execution(**contract["bilateralExecution"]) != policy
                 or ("execution" in entry and Execution(**entry["execution"]) != policy)):
             raise ValueError("execution conflicts with approved definition")
-        ex_label = f"{entry.get('exercise_key') or ''} {contract.get('exerciseName') or ''}".lower()
-        exec_cfg = dict(definition["bilateralExecution"])
-        if any(tok in ex_label for tok in ("single-arm", "single arm", "single_arm", "one-arm", "one arm", "one_arm")) \
-                and exec_cfg.get("arms") == "mirrored":
-            exec_cfg["arms"] = "unconstrained"
+        exec_cfg = normalize_execution(definition["bilateralExecution"], contract, entry.get("exercise_key") or "")
         declared = list(definition.get("contacts") or [])
         start_pose = contract.get("startPoseConstraints") or {}
         end_pose = contract.get("endPoseConstraints") or {}
-        # A lying/hanging exercise with no floor foot contact cannot require a standing stationary stance.
-        if (any(p.get("supportMode") in ("lying", "hanging") for p in (start_pose, end_pose))
-                and exec_cfg.get("stance") == "stationary_bilateral"
-                and not any(c.get("part") == "foot" and c.get("on") == "floor" for c in declared)):
-            exec_cfg["stance"] = "unconstrained"
         entry["execution"] = exec_cfg
         supine_flexed = any(p.get("supportMode") == "lying" and p.get("kneeState") == "flexed" for p in (start_pose, end_pose))
         if supine_flexed and any(c.get("part") == "foot" and c.get("on") == "floor" and c.get("role") == "bears" for c in declared):

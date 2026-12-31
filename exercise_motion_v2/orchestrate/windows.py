@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from typing import Iterator
 
+from ..contracts import normalize_execution
 from .. import cache as shared
 from ..reconstruct import observe
 from ..source import alternating_spans, mirrored_parts, repetition_spans
@@ -104,7 +105,8 @@ def _unseen(a, state: dict, contract: dict, mode: str, number: int, video: str) 
         regions = tuple(contract.get("primaryMovingRegions") or ())
         closing = offload.call(repetition_spans, frames, aspect, limit=limit, closing_only=True, regions=regions)
         spans = offload.call(repetition_spans, frames, aspect, limit=limit,
-                             mirrored=mirrored_parts(contract.get("bilateralExecution")), regions=regions)
+                             mirrored=mirrored_parts(normalize_execution(contract.get("bilateralExecution"), contract)),
+                             regions=regions)
     replays = offload.call(slow_motion.slowed_spans, Path(video)) if spans else []
     for start, end in spans:
         start, end = round(start, 3), round(end, 3)
