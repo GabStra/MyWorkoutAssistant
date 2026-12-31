@@ -194,8 +194,8 @@ def _bind_contract(entry: dict) -> None:
         entry["acting_side"] = "both"  # the approved definition's grip, not a choice per run
     elif "DUMBBELL" in kinds and entry.get("acting_side") not in ("left", "right", "auto"):
         raise ValueError("a single dumbbell requires an acting side")
-    elif "CABLE" in kinds and path and hand_rel == "single":
-        entry.setdefault("acting_side", "auto")
+    elif "CABLE" in kinds and path and hand_rel == "single" and not entry.get("acting_side"):
+        entry["acting_side"] = "auto"
 
 
 def load_clips(manifest: Path, cycles: int = 0,
