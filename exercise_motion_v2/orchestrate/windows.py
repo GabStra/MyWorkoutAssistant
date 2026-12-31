@@ -19,7 +19,7 @@ from .emit import slugify
 
 SEARCH_FPS = 10.0
 MAX_ALTERNATIVES = 4
-ALIKE_REFUSALS = 3  # windows of one video turned down for the same thing end that video's search
+ALIKE_REFUSALS = 2  # windows of one video turned down for the same thing end that video's search
 
 
 def _refused_alike(state: dict, video: str) -> bool:
