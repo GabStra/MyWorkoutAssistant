@@ -119,8 +119,18 @@ def _bind_contract(entry: dict) -> None:
         if (Execution(**contract["bilateralExecution"]) != policy
                 or ("execution" in entry and Execution(**entry["execution"]) != policy)):
             raise ValueError("execution conflicts with approved definition")
-        entry["execution"] = definition["bilateralExecution"]
-        declared = definition.get("contacts") or []
+        ex_label = f"{entry.get('exercise_key') or ''} {contract.get('exerciseName') or ''}".lower()
+        exec_cfg = dict(definition["bilateralExecution"])
+        if any(tok in ex_label for tok in ("single-arm", "single arm", "single_arm", "one-arm", "one arm", "one_arm")) \
+                and exec_cfg.get("arms") == "mirrored":
+            exec_cfg["arms"] = "unconstrained"
+        entry["execution"] = exec_cfg
+        declared = list(definition.get("contacts") or [])
+        start_pose = contract.get("startPoseConstraints") or {}
+        end_pose = contract.get("endPoseConstraints") or {}
+        supine_flexed = any(p.get("supportMode") == "lying" and p.get("kneeState") == "flexed" for p in (start_pose, end_pose))
+        if supine_flexed and any(c.get("part") == "foot" and c.get("on") == "floor" and c.get("role") == "bears" for c in declared):
+            declared = [c for c in declared if not (c.get("part") == "knee" and c.get("on") == "floor" and c.get("role") == "bears")]
         if definition.get("feetSupport") == "planted_on_floor":  # approved before contacts were listed
             declared = [*declared, {"part": "foot", "count": "both", "on": "floor", "onBodyPart": "none",
                                     "role": "bears", "when": "throughout"}]
@@ -159,6 +169,15 @@ def _bind_contract(entry: dict) -> None:
             position = definition.get("barPosition")
             if position not in BAR_POSITIONS:
                 raise ValueError(f"{entry['exercise_key']}: {NO_BAR_POSITION}")
+            posture = (definition.get("posture")
+                       or (contract.get("startPoseConstraints") or {}).get("supportMode")
+                       or (contract.get("endPoseConstraints") or {}).get("supportMode"))
+            lying_contact = any(
+                c.get("part") in ("upper_back", "back") and c.get("on") in ("floor", "bench_or_box")
+                for c in (definition.get("contacts") or [])
+            )
+            if position == "other" and (posture in ("lying_on_back", "lying_inclined") or lying_contact):
+                position = "in_hands"  # matches definition.py: stale contracts written before normalization
             if position == "other":
                 raise ValueError(f"{entry['exercise_key']}: barPosition 'other' is not supported")
             # A resting place holds the bar for the whole clip: arms that move carry it away (an overhead press).

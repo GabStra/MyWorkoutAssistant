@@ -15,7 +15,7 @@ from PIL import Image
 from exercise_motion_v2.discovery.reply import extract_json
 from exercise_motion_v2.resources import carried
 
-HELD = ("nothing", "dumbbell", "kettlebell", "bar", "cable_handle", "rings_or_straps", "other")
+HELD = ("nothing", "dumbbell", "kettlebell", "bar", "cable_handle", "rings_or_straps", "ab_wheel", "other")
 # Shapes that load nothing when mounted: a bike's handlebar is also read as a cable handle.
 GRIPS = ("bar", "cable_handle", "other")
 COUNTS = ("dumbbells", "handsSeen", "emptyHandsSeen")
@@ -30,7 +30,8 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": list(FIEL
 ASK = ("Count only what is visible in the picture. sideView: the person is seen from the side, so one side "
        "of the body largely covers the other. held: the shape of what the person's hands hold (a bar or grip "
        "attached to a cable is cable_handle; rings or straps hanging from above are rings_or_straps; a bar is a long "
-       "bar, a handlebar or a rail, lifted or mounted; a short handle with removable weight plates on both ends is a "
+       "bar, a handlebar or a rail, lifted or mounted; a small wheel or roller gripped by handles on the floor is "
+       "ab_wheel; a short handle with removable weight plates on both ends is a "
        "dumbbell, not a bar). dumbbells: how many "
        "separate dumbbells are there in the person's hands. A dumbbell has a weight at each end; one that both "
        "hands hold together counts once. handsSeen: how many of the person's hands can you actually "
@@ -124,7 +125,17 @@ def mismatch(contract: Mapping, seen: Mapping, still: bool | None = None) -> lis
     same = shared and clear
     bar = held == "bar"
     grip = {True: " (hands stay still)", False: " (hands move)", None: ""}[still] if held in GRIPS else ""
-    unloaded = held == "nothing" or (still is True and held in GRIPS) or (still is None and bar)
+    definition = contract["motionContext"].get("exerciseDefinition") or {}
+    contacts = definition.get("contacts") or []
+    ex_label = f"{contract.get('exerciseName') or ''} {contract.get('exerciseKey') or ''}".lower()
+    mounted_bar = (any(c.get("part") == "hand" and c.get("on") == "bar" for c in contacts)
+                   or any(w in ex_label for w in ("pull-up", "pull up", "chin-up", "chin up", "muscle-up", "dead hang"))
+                   or any((contract.get(p) or {}).get("supportMode") == "hanging"
+                          for p in ("startPoseConstraints", "endPoseConstraints")))
+    unloaded = (held == "nothing"
+                or (still is True and held in GRIPS)
+                or (still is None and bar)
+                or (mounted_bar and bar))
     shown = f"seen: {held}{grip}, {dumbbells} dumbbell(s), {empty} of {seen['handsSeen']} visible hand(s) empty"
     rings = any("ring" in name for name in names)
     ab_wheel = any(w in name for name in names for w in ("ab wheel", "core roller", "ab_wheel"))

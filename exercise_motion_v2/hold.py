@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import numpy as np
 
-STILL = 0.04            # joint travel from the stretch's first frame, in image heights
-MIN_HOLD_S, MAX_HOLD_S = 2.0, 4.0
+STILL = 0.06            # joint travel from the stretch's first frame, in image heights (tolerates breathing/micro-drift)
+MIN_HOLD_S, MAX_HOLD_S = 1.5, 4.0
 KEEP_HZ = 1.0
 MAX_LOOP_TRAVEL_M = 0.12    # a reconstructed window moving more than this is not a hold
 ELBOW_REST_M = 0.12         # elbow this close to the lowest foot carries weight on the forearm

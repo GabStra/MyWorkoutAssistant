@@ -321,8 +321,8 @@ def _select(a, contract: dict, state: dict, save) -> None:
     sources = run.list_sources(a.name or a.exercise_key, contract)
     taken = {row["id"] for row in state["selected"]}
     screened: dict = {}
-    # Cap cumulative exclusions across retries so niche exercises fail fast instead of downloading 60+ videos.
-    max_total_exclusions = 36
+    # Cap cumulative exclusions across retries so hopeless exercises fail fast instead of burning 36+ videos.
+    max_total_exclusions = 10
     while len(state["selected"]) < a.candidates:
         if len(state["excluded"]) >= max_total_exclusions:
             print(f"{a.exercise_key}: stopping discovery at {len(state['excluded'])} cumulative exclusions",

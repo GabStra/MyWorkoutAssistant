@@ -41,8 +41,9 @@ SOURCE_CRITERIA = {
     "completeRepetition": "The frames contain a full repetition that returns to its start.",
     "equipmentMatches": "The equipment and support match the definition.",
 }
-# A hold has no repetition: asking for one made the model reject clips it described as correct.
+# A hold or carry has no start-and-return repetition: asking for one made the model reject clips it described as correct.
 HOLD_WORDING = {"completeRepetition": "The defined position is held still in every frame; no repetition is expected."}
+CARRY_WORDING = {"completeRepetition": "The person actively carries the load across the frames; no start-to-floor lift or return is expected."}
 # Everything that can reject is measured: against the definition (intent.py) and against the movement seen
 # from the source camera. The model's view of the figure is recorded as a warning only.
 OUTPUT_CRITERIA = {
@@ -275,6 +276,12 @@ def review_source(video: Path, window: Window, contract: dict, client: ModelClie
     wording = None
     if contract.get("completionMode") == "stable_hold":
         question, wording = question + " This is a static hold, not a repetition.", HOLD_WORDING
+    elif contract.get("completionMode") == "active_travel" or any(
+        "carry" in str(v or "").lower()
+        for v in (contract.get("exerciseKey"), contract.get("exerciseName"),
+                  (contract.get("motionContext") or {}).get("exerciseName"))
+    ):
+        question, wording = question + " This is a loaded carry, not a stationary repetition.", CARRY_WORDING
     review = _ask("source", question, frames, identity, client, wording)
     if contract.get("motionContext") and review.status == "reviewed":  # seen by the model, judged by code
         try:
