@@ -28,11 +28,12 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": list(FIEL
 # reported a second one in an empty hand. It counts only hands it sees: in a side view the far hand hides
 # behind the near one, and "how many hands are empty" then came back as 1.
 ASK = ("Count only what is visible in the picture. sideView: the person is seen from the side, so one side "
-       "of the body largely covers the other. held: the shape of what the person's hands hold (a bar or grip "
-       "attached to a cable is cable_handle; rings or straps hanging from above are rings_or_straps; a bar is a long "
-       "bar, a handlebar or a rail, lifted or mounted; a small wheel or roller gripped by handles on the floor is "
-       "ab_wheel; a short handle with removable weight plates on both ends is a "
-       "dumbbell, not a bar). dumbbells: how many "
+       "of the body largely covers the other. held: the shape of what the person's hands hold — choose 'nothing' "
+       "if hands are empty; 'dumbbell' for a short handle with weights on both ends (not a bar); 'bar' for a long "
+       "bar, pull-up bar, handlebar or rail, lifted or mounted; 'rings_or_straps' for gymnastic rings or straps "
+       "hanging from above; 'ab_wheel' for a small wheel or roller gripped by handles on the floor; 'kettlebell' "
+       "for a ball-shaped weight with a handle; 'cable_handle' ONLY when a visible cable or wire connects the "
+       "grip to a pulley machine or weight stack. dumbbells: how many "
        "separate dumbbells are there in the person's hands. A dumbbell has a weight at each end; one that both "
        "hands hold together counts once. handsSeen: how many of the person's hands can you actually "
        "see. emptyHandsSeen: how many of those hold nothing. sharedWeight: true only if both "
@@ -72,6 +73,9 @@ def observe(client, frames: Sequence[bytes]) -> dict:
             seen[key] = int(sorted(values)[len(values) // 2])
         elif key == "benchUsed":  # half the looks is enough: a bench seen from the front is easy to miss
             seen[key] = 2 * sum(map(bool, values)) >= len(values)
+        elif key == "held":
+            # Avoid silently breaking 2-2 ties toward cable_handle/other when frames disagree.
+            seen[key] = max(set(values), key=lambda v: (values.count(v), v not in ("cable_handle", "other"), v == "nothing"))
         else:
             seen[key] = max(values, key=values.count)
     return seen

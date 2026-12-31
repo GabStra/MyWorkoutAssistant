@@ -414,17 +414,23 @@ TRAVEL_PROMPT = (
 TRAVEL_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["travel"],
                  "properties": {"travel": {"type": "string", "enum": list(TRAVEL_VIEWS)}}}
 
-_EITHER_VIEW_TERMS = ("carry", "walk", "overhead press", "shoulder press", "z press", "push press",
-                      "split jerk", "shrug", "curl to ", "squat to ", "diagonal")
+_EITHER_VIEW_TERMS = (
+    "carry", "walk", "overhead press", "shoulder press", "z press", "push press",
+    "split jerk", "shrug", "curl to ", "squat to ", "diagonal",
+    "chin-up", "chin up", "pull-up", "pull up", "thruster", "goblet squat",
+    "calf raise", "knee raise", "skull crusher", "pin press", "floor press",
+    "floor triceps press", "front raise", "flat bench fly", "rear delt fly",
+    "reverse fly", "clamshell", "lateral lunge",
+)
 _FRONT_VIEW_TERMS = ("lateral squat", "side lunge")
 
 
 def normalize_motion_view(view: str, contract: Mapping | None) -> str:
-    """Correct over-strict ``side`` views on multi-plane, vertical, carrying or lateral exercises."""
-    if view != "side" or not contract:
+    """Correct over-strict ``side`` or ``front`` views on vertical, multi-plane, carrying or fly exercises."""
+    if not contract or view not in ("side", "front"):
         return view
     label = f"{contract.get('exerciseKey') or ''} {contract.get('exerciseName') or ''}".lower()
-    if any(term in label for term in _FRONT_VIEW_TERMS):
+    if view == "side" and any(term in label for term in _FRONT_VIEW_TERMS):
         return "front"
     if any(term in label for term in _EITHER_VIEW_TERMS):
         return "either"

@@ -67,6 +67,22 @@ def test_a_bench_in_half_the_looks_counts():
     assert equipment.observe(Looker(), [b"0", b"1", b"2", b"3"])["benchUsed"] is True
 
 
+def test_held_tie_does_not_default_to_cable_handle():
+    class Looker:
+        def ask(self, prompt, images, timeout):
+            held = "cable_handle" if images[0] in (b"0", b"2") else "dumbbell"
+            return json.dumps(seen(held, 1 if held == "dumbbell" else 0))
+    assert equipment.observe(Looker(), [b"0", b"1", b"2", b"3"])["held"] == "dumbbell"
+
+
+def test_normalize_motion_view_preserves_sagittal_and_relaxes_multi_plane():
+    assert definition.normalize_motion_view("side", {"exerciseName": "Barbell Deadlift"}) == "side"
+    assert definition.normalize_motion_view("side", {"exerciseName": "Barbell Bent-Over Row"}) == "side"
+    assert definition.normalize_motion_view("side", {"exerciseName": "Goblet Squat"}) == "either"
+    assert definition.normalize_motion_view("side", {"exerciseName": "Chin-Up"}) == "either"
+    assert definition.normalize_motion_view("front", {"exerciseName": "Incline Bench Dumbbell Rear Delt Fly"}) == "either"
+
+
 def test_search_rejects_an_accepted_video_with_other_equipment():
     class Client:
         def ask(self, prompt, images, timeout):
