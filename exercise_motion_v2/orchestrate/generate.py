@@ -229,7 +229,7 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--out-dir", required=True, type=Path)
 
 
-EXCLUSION_RULES_VERSION = 2
+EXCLUSION_RULES_VERSION = 3
 
 
 def _is_stale_exclusion(reason: str, exercise_key: str) -> bool:
@@ -237,8 +237,14 @@ def _is_stale_exclusion(reason: str, exercise_key: str) -> bool:
     low = (reason or "").lower().strip()
     if low == "source_unavailable: screened out: wrong_view":
         return True
-    if low == "source_unavailable: screened out: body_not_in_frame":
-        return True  # re-evaluated once under MIN_WHOLE_BODY=0.6
+    if low in (
+        "source_unavailable: screened out: body_not_in_frame",
+        "source_unavailable: screened out: second_person",
+        "source_unavailable: screened out: no_person",
+    ):
+        return True
+    if low.startswith("no_candidate_windows") or "which a front view cannot show" in low:
+        return True
     if ("ab-wheel" in exercise_key or "ab_wheel" in exercise_key or "core-roller" in exercise_key) \
             and "needs empty hands" in low:
         return True
