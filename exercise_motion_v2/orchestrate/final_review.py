@@ -274,13 +274,15 @@ def review_source(video: Path, window: Window, contract: dict, client: ModelClie
         return Review("source", subject_digest("source", "", [], identity), "unavailable", {}, str(exc)[:REASON_LIMIT], 0)
     question = f"These are frames in time order from one video clip. {_definition_text(contract)}"
     wording = None
-    if contract.get("completionMode") == "stable_hold":
-        question, wording = question + " This is a static hold, not a repetition.", HOLD_WORDING
-    elif contract.get("completionMode") == "active_travel" or any(
-        "carry" in str(v or "").lower()
-        for v in (contract.get("exerciseKey"), contract.get("exerciseName"),
-                  (contract.get("motionContext") or {}).get("exerciseName"))
+    ex_label = " ".join(
+        str(v or "") for v in (contract.get("exerciseKey"), contract.get("exerciseName"),
+                               (contract.get("motionContext") or {}).get("exerciseName"))
+    ).lower()
+    if contract.get("completionMode") == "stable_hold" or any(
+        tok in ex_label for tok in ("l-sit", "isometric", "plank")
     ):
+        question, wording = question + " This is a static hold, not a repetition.", HOLD_WORDING
+    elif contract.get("completionMode") == "active_travel" or "carry" in ex_label:
         question, wording = question + " This is a loaded carry, not a stationary repetition.", CARRY_WORDING
     review = _ask("source", question, frames, identity, client, wording)
     if contract.get("motionContext") and review.status == "reviewed":  # seen by the model, judged by code

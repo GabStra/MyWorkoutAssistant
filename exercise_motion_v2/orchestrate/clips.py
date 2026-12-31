@@ -124,10 +124,15 @@ def _bind_contract(entry: dict) -> None:
         if any(tok in ex_label for tok in ("single-arm", "single arm", "single_arm", "one-arm", "one arm", "one_arm")) \
                 and exec_cfg.get("arms") == "mirrored":
             exec_cfg["arms"] = "unconstrained"
-        entry["execution"] = exec_cfg
         declared = list(definition.get("contacts") or [])
         start_pose = contract.get("startPoseConstraints") or {}
         end_pose = contract.get("endPoseConstraints") or {}
+        # A lying/hanging exercise with no floor foot contact cannot require a standing stationary stance.
+        if (any(p.get("supportMode") in ("lying", "hanging") for p in (start_pose, end_pose))
+                and exec_cfg.get("stance") == "stationary_bilateral"
+                and not any(c.get("part") == "foot" and c.get("on") == "floor" for c in declared)):
+            exec_cfg["stance"] = "unconstrained"
+        entry["execution"] = exec_cfg
         supine_flexed = any(p.get("supportMode") == "lying" and p.get("kneeState") == "flexed" for p in (start_pose, end_pose))
         if supine_flexed and any(c.get("part") == "foot" and c.get("on") == "floor" and c.get("role") == "bears" for c in declared):
             declared = [c for c in declared if not (c.get("part") == "knee" and c.get("on") == "floor" and c.get("role") == "bears")]
