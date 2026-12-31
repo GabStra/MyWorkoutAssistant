@@ -142,7 +142,12 @@ def mismatch(contract: Mapping, seen: Mapping, still: bool | None = None) -> lis
     ab_wheel = any(w in name for name in names for w in ("ab wheel", "core roller", "ab_wheel"))
     wrong = []
     if kind == "DUMBBELLS":
-        if held != "dumbbell" or empty or (same and dumbbells < 2):  # two seen weights are not one
+        # Lower-body passive-ballast exercises (calf raise, lunge, step-up, squat) may validly use 1 shared dumbbell.
+        ballast = any(t in ex_label for t in ("calf raise", "lunge", "step-up", "step up", "split squat", "squat"))
+        if ballast:
+            if held != "dumbbell" or dumbbells < 1:
+                wrong.append(f"needs a dumbbell in each hand; {shown}")
+        elif held != "dumbbell" or empty or (same and dumbbells < 2):  # two seen weights are not one
             wrong.append(f"needs a dumbbell in each hand; {shown}" + (", one shared weight" if same else ""))
     elif kind == "DUMBBELL":
         if held != "dumbbell" or (dumbbells > 1 and not empty and not shared):
