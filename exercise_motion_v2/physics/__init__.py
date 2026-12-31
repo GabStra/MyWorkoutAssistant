@@ -60,7 +60,7 @@ def evaluate(points: np.ndarray, names, fps: float, *, times_s: np.ndarray | Non
              loop: bool = True, dense: bool = True, dumbbell_sides: tuple[str, ...] = (),
              held: str | None = None, anchor_side: str | None = None,
              anchor_level: str | None = None, grip_stated: str | None = None,
-             hands_apart: float | None = None) -> PhysicsReport:
+             hands_apart: float | None = None, single_hand: bool = False) -> PhysicsReport:
     """Measure contacts, bench support, shoe clearance, articulation and the native physics gates.
 
     ``observed_contact`` (PoseTrack.observed_contact) decides floor contact when given; the geometric
@@ -90,7 +90,7 @@ def evaluate(points: np.ndarray, names, fps: float, *, times_s: np.ndarray | Non
                                       observed=observed_contact, reference=reference,
                                       rigid_pair=rigid_pair, loop=loop, grip=grip) if dense else ((), {})
     if held:
-        grip = select_held(points, names, held, anchor_side, anchor_level)
+        grip = select_held(points, names, held, anchor_side, anchor_level, single_hand=single_hand)
         if dense:
             measures = _with_held(grip, points, names, loop, measures, margins, rigid_pair)
     return PhysicsReport(contacts, floor_y, tuple(feet), gaps, art, dense_gaps, shoes,

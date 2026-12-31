@@ -207,7 +207,7 @@ def equipment_constraints(points, names, *, equipment, handles, pads, floor_y, v
     count = 2 if "DUMBBELLS" in kinds else int("DUMBBELL" in kinds)
     if family:
         expected = ({"bar"},) if family == "BARBELL" else (
-            ({"left", "right"},) if family == "RINGS" else ({"bar"}, {"left", "right"}))
+            ({"left", "right"},) if family == "RINGS" else ({"bar"}, {"left", "right"}, {"left"}, {"right"}))
         matched = set(handles) in expected
     else:
         matched = len(handles) == count and not set(handles) - ({"left", "right", "both"} if count == 1 else {"left", "right"})

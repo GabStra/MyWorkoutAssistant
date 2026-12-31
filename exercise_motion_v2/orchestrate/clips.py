@@ -105,8 +105,9 @@ def _bind_contract(entry: dict) -> None:
         raise ValueError("contract identity is derived from contract_path")
     if path:
         contract = json.loads(Path(path).read_text())
-        two_handed = normalize_hand_relationship(contract.get("handRelationship"), contract,
-                                                 entry.get("exercise_key") or "") == "rigid_pair"
+        hand_rel = normalize_hand_relationship(contract.get("handRelationship"), contract,
+                                               entry.get("exercise_key") or "")
+        two_handed = hand_rel == "rigid_pair"
         context = contract["motionContext"]
         definition = context["exerciseDefinition"]
         mode = definition["completionMode"]
@@ -191,6 +192,8 @@ def _bind_contract(entry: dict) -> None:
         entry["acting_side"] = "both"  # the approved definition's grip, not a choice per run
     elif "DUMBBELL" in kinds and entry.get("acting_side") not in ("left", "right", "auto"):
         raise ValueError("a single dumbbell requires an acting side")
+    elif "CABLE" in kinds and path and hand_rel == "single":
+        entry.setdefault("acting_side", "auto")
 
 
 def load_clips(manifest: Path, cycles: int = 0,

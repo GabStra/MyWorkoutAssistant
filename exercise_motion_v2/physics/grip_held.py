@@ -117,8 +117,18 @@ def _anchor(points, names, center, side: str | None, level: str | None = None) -
     return max(options, key=lambda option: option[0])[1]
 
 
-def _cable(points, names, palms, anchor_side, anchor_level=None):
+def _cable(points, names, palms, anchor_side, anchor_level=None, single_hand: bool = False):
     left, right = palms
+    if single_hand:
+        # Attach a single cable handle only to the more active hand; leave the idle hand free.
+        travel = {side: float(np.sum(np.linalg.norm(np.diff(center, axis=0), axis=1)))
+                  for side, center in zip(("left", "right"), palms)}
+        active = max(travel, key=travel.get)
+        center = left if active == "left" else right
+        return max(({active: _handle(center, grip_axis(points, names, active, angle), HANDLE_HALF_M, HANDLE_RADIUS_M,
+                                     _anchor(points, names, center, anchor_side, anchor_level))}
+                    for angle in ("neutral", "pronated")),
+                   key=lambda handles: _clearance(points, names, handles, False).min())
     spacing = np.linalg.norm(right - left, axis=1)
     # Hands that stay a fixed distance apart hold one attachment; two cables let that distance change.
     rigid = np.median(spacing) <= ATTACHMENT_MAX_M and np.ptp(np.percentile(spacing, (10, 90))) <= ATTACHMENT_DRIFT_M
@@ -137,14 +147,14 @@ def _cable(points, names, palms, anchor_side, anchor_level=None):
 
 
 def select_held(points, names, kind: str, anchor_side: str | None = None,
-                anchor_level: str | None = None) -> HeldChoice:
+                anchor_level: str | None = None, single_hand: bool = False) -> HeldChoice:
     points = require_finite(points, names)
     palms = [palm_center(points, names, side) for side in ("left", "right")]
     if kind == "BARBELL":
         center, delta = (palms[0] + palms[1]) * .5, palms[1] - palms[0]
         handles = {"bar": _handle(center, delta, float(np.median(np.linalg.norm(delta, axis=1))) * .5, BAR_RADIUS_M)}
     elif kind == "CABLE":
-        handles = _cable(points, names, palms, anchor_side, anchor_level)
+        handles = _cable(points, names, palms, anchor_side, anchor_level, single_hand=single_hand)
     elif kind == "RINGS":
         handles = {side: _handle(center, grip_axis(points, names, side, "neutral"), HANDLE_HALF_M, HANDLE_RADIUS_M,
                                  np.median(center, axis=0) + UP * RING_ANCHOR_RISE_M)

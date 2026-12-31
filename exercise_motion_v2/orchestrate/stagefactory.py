@@ -605,12 +605,14 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             if pose.acting_side not in ("left", "right", physics_pkg.SHARED):
                 raise ValueError("a single dumbbell requires acting_side left or right, or both hands")
             sides = (pose.acting_side,)
+        held_kind = held_implement(pose.equipment)
         return physics_pkg.evaluate(fit_result.joints, pose.joint_names, fps_of(pose), times_s=pose.times_s,
                                     pads=pads_for(pose), observed_contact=pose.observed_contact,
                                     reference=pose.joints, loop=cyclic, dumbbell_sides=sides,
-                                    held=held_implement(pose.equipment),
+                                    held=held_kind,
                                     anchor_side=pose.anchor[0], anchor_level=pose.anchor[1],
-                                    grip_stated=pose.grip, hands_apart=pose.hands_apart)
+                                    grip_stated=pose.grip, hands_apart=pose.hands_apart,
+                                    single_hand=(held_kind == "CABLE" and pose.acting_side in ("left", "right", "auto")))
 
     def assess(pose, fit_result, report, playback, endpoints):
         art = to_artifact(pose, fit_result, cyclic, report.floor_y)
