@@ -10,6 +10,7 @@ from functools import lru_cache
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
+from scipy.signal import find_peaks
 
 from ..alternation import analyse, loop_problem
 from .skeleton import ROOT, index_of
@@ -148,6 +149,99 @@ def whole_clip_cycle(points, names, fps) -> Cycle:
     scale = body_scale(points, names)
     return Cycle(0, len(points), float(_score(points, smoothed_velocity(points, fps), 0, len(points), fps, scale)),
                  _endpoint_gap(points, 0, len(points)))
+
+
+def _estimate_period(signal: np.ndarray, min_frames: int) -> int | None:
+    """Dominant repetition period (in frames) via FFT autocorrelation, or None when non-periodic."""
+    centered = signal - float(np.mean(signal))
+    energy = float(np.dot(centered, centered))
+    if energy <= 1e-12 or len(centered) < 2 * min_frames:
+        return None
+    nfft = 1 << (2 * len(centered) - 1).bit_length()
+    spec = np.fft.rfft(centered, n=nfft)
+    acf = np.fft.irfft(spec * np.conj(spec), n=nfft)[:len(centered)] / energy
+    high = len(acf) // 2 + 1
+    if high <= min_frames:
+        return None
+    lag = int(np.argmax(acf[min_frames:high])) + min_frames
+    return lag if acf[lag] >= 0.25 else None
+
+
+def _resample_cycle(values: np.ndarray, samples: int = 32) -> np.ndarray:
+    if len(values) < 2:
+        return np.zeros(samples, float)
+    src = np.linspace(0.0, 1.0, len(values))
+    dst = np.linspace(0.0, 1.0, samples)
+    out = np.interp(dst, src, values)
+    std = float(np.std(out))
+    return (out - float(np.mean(out))) / std if std > 1e-8 else np.zeros(samples, float)
+
+
+def propose_periodic_cycles(points, names, fps, *, active_joints: tuple[str, ...] | None = None,
+                            max_candidates: int = 5) -> list[Cycle]:
+    """O(T log T) full-rep detector: FFT autocorrelation + prominence peak/valley triplets + median consensus.
+
+    Robust to single-joint jitter/occlusion (uses p90 endpoint gap on active joints instead of worst-joint max),
+    camera zoom/pan (centroid-subtracted phase), and setup/rerack outliers (ranks by median-rep consensus).
+    """
+    count = len(points)
+    min_frames = max(6, round(fps * MIN_CYCLE_SECONDS))
+    if count <= min_frames or not np.isfinite(points).all():
+        return []
+    scale = body_scale(points, names)
+    idx = index_of(names)
+    if active_joints:
+        cols = [idx[n] for n in active_joints if n in idx]
+    else:
+        cols = list(range(len(names)))
+    if not cols:
+        return []
+    sub = points[:, cols]
+    root = points[:, idx[ROOT]:idx[ROOT] + 1] if ROOT in idx else points.mean(axis=1, keepdims=True)
+    features = sub - root
+    if not (np.linalg.norm(np.ptp(features, axis=0), axis=-1) > 0.03 * scale).any():
+        return []
+    flat = features.reshape(count, -1)
+    centred = flat - flat.mean(axis=0)
+    principal = np.linalg.svd(centred, full_matrices=False)[2][0]
+    track = gaussian_filter1d(centred @ principal, max(0.5, fps * 0.04))
+    span = float(np.percentile(track, 98) - np.percentile(track, 2))
+    if span <= 1e-8:
+        return []
+
+    period = _estimate_period(track, min_frames)
+    min_dist = max(min_frames // 2, int(0.45 * period)) if period else min_frames // 2
+    prom = 0.35 * span
+    peaks, _ = find_peaks(track, prominence=prom, distance=min_dist)
+    valleys, _ = find_peaks(-track, prominence=prom, distance=min_dist)
+
+    spans: list[tuple[int, int]] = []
+    for seq in (valleys, peaks):
+        for a, b in zip(seq, seq[1:]):
+            if b - a >= min_frames:
+                spans.append((int(a), int(b)))
+
+    # Fallback for single-rep Shorts: one prominent peak or valley returning near baseline.
+    if not spans and (len(peaks) == 1 or len(valleys) == 1):
+        base_end = abs(float(track[-1] - track[0]))
+        if base_end <= 0.25 * span:
+            spans.append((0, count))
+
+    if not spans:
+        return []
+
+    templates = np.stack([_resample_cycle(track[a:b]) for a, b in spans])
+    consensus = np.median(templates, axis=0)
+    scored: list[Cycle] = []
+    for (a, b), tmpl in zip(spans, templates):
+        end = min(b, count - 1)
+        dists = np.linalg.norm(sub[a] - sub[end], axis=-1)
+        p90_gap = float(np.percentile(dists, 90))
+        consensus_err = float(np.sqrt(np.mean((tmpl - consensus) ** 2)))
+        score = consensus_err + 0.5 * (p90_gap / scale)
+        scored.append(Cycle(a, b, score, p90_gap))
+    scored.sort(key=lambda c: c.score)
+    return scored[:max_candidates]
 
 
 def propose_cycles(points, names, fps, *, phase=None, max_candidates=5):

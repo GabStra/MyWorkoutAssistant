@@ -13,7 +13,7 @@ from scipy.ndimage import gaussian_filter1d
 from ..alternation import LIMBS, MOVING_LIMB_RATIO, _episodes, _from_rest
 from ..track2d import clean, jump_cuts, median_step, torso_jumped, torso_segment
 from .cycle import (DOMINANT, MIN_CYCLE_SECONDS, RANGE_RETENTION, closest_repetition, phase_bands,
-                    propose_cycles)
+                    propose_cycles, propose_periodic_cycles)
 from .stepping import Steps, _runs as _stretches, steps_of
 
 MARGIN_S = 0.25     # room for the 3D cut to settle the exact endpoints
@@ -310,7 +310,11 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
             travel = _excursion(points)
             defining = _defining(names, regions)
             moving = _moving(travel, defining)
-            complete = _complete(points, seen, moving, travel, propose_cycles(points, names, fps))
+            active_names = tuple(n for n, flag in zip(names, moving) if flag)
+            proposed = propose_periodic_cycles(points, names, fps, active_joints=active_names)
+            complete = _complete(points, seen, moving, travel, proposed)
+            if not complete:
+                complete = _complete(points, seen, moving, travel, propose_cycles(points, names, fps))
             best_effort = not complete
             if best_effort and not closing_only:  # noisy tracks may never close; the fit and its gates then own the seam
                 closest = closest_repetition(points, names, fps, defining=defining)
