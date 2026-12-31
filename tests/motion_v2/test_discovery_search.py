@@ -38,8 +38,9 @@ def test_ranking_exclusion_and_accept():
 
 def test_window_attempts_bounded_and_errors_consume_attempts():
     c = Script(ClientError("t"), "junk", '{"decision":"next_window","reason":""}', '{"decision":"next_window"}')
-    out = run(c, S[:1])
-    assert out.accepted is None and len(c.calls) == Budget().window_attempts
+    budget = Budget(window_attempts=4)
+    out = run(c, S[:1], budget=budget)
+    assert out.accepted is None and len(c.calls) == budget.window_attempts
     assert out.exclusions["a"] == "window_attempts_exhausted"
 
 

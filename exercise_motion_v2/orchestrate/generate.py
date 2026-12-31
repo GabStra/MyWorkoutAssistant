@@ -229,7 +229,7 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--out-dir", required=True, type=Path)
 
 
-EXCLUSION_RULES_VERSION = 3
+EXCLUSION_RULES_VERSION = 4
 
 
 def _is_stale_exclusion(reason: str, exercise_key: str) -> bool:
@@ -243,7 +243,12 @@ def _is_stale_exclusion(reason: str, exercise_key: str) -> bool:
         "source_unavailable: screened out: no_person",
     ):
         return True
-    if low.startswith("no_candidate_windows") or "which a front view cannot show" in low:
+    if (low.startswith("no_candidate_windows")
+            or "which a front view cannot show" in low
+            or "which a side view cannot show" in low
+            or "seen: cable_handle" in low
+            or "has no bench or box; one is used" in low
+            or "needs a dumbbell in each hand; seen: dumbbell, 1 dumbbell" in low):
         return True
     if ("ab-wheel" in exercise_key or "ab_wheel" in exercise_key or "core-roller" in exercise_key) \
             and "needs empty hands" in low:

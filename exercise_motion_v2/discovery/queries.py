@@ -15,10 +15,34 @@ def clean_query(query: str) -> str:
     return q if len(q) <= policy.QUERY_MAX_CHARS else q[:policy.QUERY_MAX_CHARS].rsplit(" ", 1)[0]
 
 
+_FALLBACK_MODIFIERS = (
+    "weighted vest", "half-kneeling", "half kneeling", "right-arm", "left-arm",
+    "right arm", "left arm", "single-arm", "single arm", "one-arm", "one arm",
+    "two-handed", "two handed",
+)
+
+
 def stripped_aliases(name: str) -> list[str]:
-    """The exercise name without a leading equipment/load qualifier (``Dumbbell Curl`` -> ``Curl``)."""
+    """The exercise name without leading equipment/load/side qualifiers for broader fallback search."""
     low = " ".join(name.lower().split())
-    return [low[len(q) + 1:].title() for q in policy.QUALIFIERS if low.startswith(q + " ") and low[len(q) + 1:]]
+    out: list[str] = []
+    # Strip multi-word/side modifiers first (e.g. 'Weighted Vest Hook-Lying Chin-Up' -> 'Hook-Lying Chin-Up').
+    reduced = low
+    for mod in _FALLBACK_MODIFIERS:
+        reduced = re.sub(rf"\b{re.escape(mod)}\b", " ", reduced)
+    reduced = " ".join(reduced.split())
+    if reduced and reduced != low:
+        out.append(reduced.title())
+    for q in policy.QUALIFIERS:
+        if low.startswith(q + " ") and low[len(q) + 1:]:
+            alias = low[len(q) + 1:].title()
+            if alias not in out:
+                out.append(alias)
+        if reduced.startswith(q + " ") and reduced[len(q) + 1:]:
+            alias = reduced[len(q) + 1:].title()
+            if alias not in out:
+                out.append(alias)
+    return out
 
 
 def build_queries(name: str, aliases: tuple[str, ...] = (), completion_mode: str | None = None,
