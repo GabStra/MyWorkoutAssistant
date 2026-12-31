@@ -15,7 +15,9 @@ from typing import Callable, Mapping
 import numpy as np
 
 from ..contacts import CONTACT_FIELDS
-from ..contracts import BODY_LINES, Execution, SourceClip, normalize_execution, normalize_hand_relationship
+from ..contracts import (
+    BODY_LINES, Execution, SourceClip, normalize_execution, normalize_hand_relationship, normalize_pose_constraints,
+)
 from ..discovery.contract import is_trusted_definition
 from ..discovery.definition import BAR_POSITIONS, NO_BAR_POSITION
 from ..implements import equipment_kinds, primary_kind
@@ -123,8 +125,8 @@ def _bind_contract(entry: dict) -> None:
             raise ValueError("execution conflicts with approved definition")
         exec_cfg = normalize_execution(definition["bilateralExecution"], contract, entry.get("exercise_key") or "")
         declared = list(definition.get("contacts") or [])
-        start_pose = contract.get("startPoseConstraints") or {}
-        end_pose = contract.get("endPoseConstraints") or {}
+        start_pose = normalize_pose_constraints(contract.get("startPoseConstraints"), contract, entry.get("exercise_key") or "")
+        end_pose = normalize_pose_constraints(contract.get("endPoseConstraints"), contract, entry.get("exercise_key") or "")
         entry["execution"] = exec_cfg
         supine_flexed = any(p.get("supportMode") == "lying" and p.get("kneeState") == "flexed" for p in (start_pose, end_pose))
         if supine_flexed and any(c.get("part") == "foot" and c.get("on") == "floor" and c.get("role") == "bears" for c in declared):

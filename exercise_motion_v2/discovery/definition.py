@@ -393,10 +393,13 @@ def build_contract(exercise: Mapping, reply: Mapping) -> dict:
                "secondaryMuscleGroups": exercise["secondaryMuscleGroups"]}
     if exercise["primaryEquipment"] is None:
         del context["equipmentId"]
-    return {"schemaVersion": 1, "enabled": True, "status": "proposed", "source": "llm",
-            "contractPolicyVersion": POLICY_VERSION, "exerciseName": exercise["name"], "motionContext": context,
-            "requiresReturnToStart": returns, "bilateralExecution": execution,
-            "observableMotionSpec": observable, **choice}
+    from ..contracts import preflight_contract
+    return preflight_contract({
+        "schemaVersion": 1, "enabled": True, "status": "proposed", "source": "llm",
+        "contractPolicyVersion": POLICY_VERSION, "exerciseName": exercise["name"], "motionContext": context,
+        "requiresReturnToStart": returns, "bilateralExecution": execution,
+        "observableMotionSpec": observable, **choice,
+    })
 
 
 TRAVEL_PROMPT = (

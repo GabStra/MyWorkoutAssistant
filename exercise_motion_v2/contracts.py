@@ -115,6 +115,43 @@ def normalize_hand_relationship(value: str | None, contract: Mapping[str, Any] |
     return value
 
 
+_HANG_SUPPORT_TOKENS = ("pull-up", "pull up", "chin-up", "chin up", "ring dip", "dead hang", "l-sit")
+_PLANK_PUSHUP_TOKENS = ("plank", "push-up", "push up", "rollout")
+
+
+def normalize_pose_constraints(pose: Mapping[str, Any] | None, contract: Mapping[str, Any] | None = None,
+                               exercise_key: str = "") -> dict[str, Any]:
+    """Repair contradictory ``supportMode`` / ``torsoOrientation`` values in approved contracts."""
+    out = dict(pose or {})
+    if not out:
+        return out
+    contract = contract or {}
+    label = f"{exercise_key} {contract.get('exerciseKey') or ''} {contract.get('exerciseName') or ''}".lower()
+    sup = out.get("supportMode")
+    if any(tok in label for tok in _HANG_SUPPORT_TOKENS) and sup not in ("hanging", "any", None):
+        out["supportMode"] = "hanging"
+        if out.get("torsoOrientation") == "hinged":
+            out["torsoOrientation"] = "upright"
+    elif any(tok in label for tok in _PLANK_PUSHUP_TOKENS) and sup in ("standing", "seated"):
+        out["supportMode"] = "any"
+        out["torsoOrientation"] = "horizontal"
+    elif ("kneeling " in label or label.startswith("kneeling")) and sup not in ("kneeling", "any", None):
+        out["supportMode"] = "kneeling"
+    return out
+
+
+def preflight_contract(contract: Mapping[str, Any], exercise_key: str = "") -> dict[str, Any]:
+    """Return a normalized shallow copy enforcing all shared contract invariants."""
+    out = dict(contract)
+    out["bilateralExecution"] = normalize_execution(contract.get("bilateralExecution"), contract, exercise_key)
+    if "handRelationship" in contract:
+        out["handRelationship"] = normalize_hand_relationship(contract.get("handRelationship"), contract, exercise_key)
+    for key in ("startPoseConstraints", "endPoseConstraints"):
+        if contract.get(key):
+            out[key] = normalize_pose_constraints(contract.get(key), contract, exercise_key)
+    return out
+
+
 # Lines a definition may declare the body holds throughout: no video can be trusted to show a hip is not bent.
 BODY_LINES = ("knees_to_shoulders",)
 
