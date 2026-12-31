@@ -36,14 +36,16 @@ class Context:
     contract: dict = field(default_factory=dict)
 
 
-def build_prompt(exercise_key: str, source: Source, window: Window, movement: str = "") -> str:
+def build_prompt(exercise_key: str, source: Source, window: Window, movement: str = "",
+                 cropped_legs_ok: bool = False) -> str:
+    framing = "upper body and hips in frame" if cropped_legs_ok else "full body in frame"
     return (f"Frames come from '{source.title}' between {window.start_s:.1f}s and {window.end_s:.1f}s.\n"
             f"Target exercise: {exercise_key.replace('_', ' ')}.\n"
             + (f"The movement: {movement}\nThese frames themselves must show that movement being carried out: "
                "frames that only show standing, setting up, talking or another movement are next_window.\n"
                if movement else "") +
             "Reply with JSON {\"decision\", \"reason\"}. decision is one of:\n"
-            "accept: one visible person performs the target exercise, full body in frame, steady camera.\n"
+            f"accept: one visible person performs the target exercise, {framing}, steady camera.\n"
             "next_window: this window is unusable (cut, occlusion, rest) but the video may still fit.\n"
             "reject: wrong exercise, wrong person count, heavy edits or unusable camera for the whole video.")
 
@@ -68,8 +70,15 @@ def review_source(source: Source, ctx: Context) -> tuple[Accepted | None, str, l
             left = ctx.deadline - ctx.now()
             if left <= 0:
                 return None, TIME_UP, log
-            raw = ctx.client.ask(build_prompt(ctx.exercise_key, source, w, ctx.contract.get("definingAction", "")), images,
-                                 min(ctx.budget.request_timeout_s, left))
+            try:
+                from exercise_motion_v2.discovery.screen import allow_cropped_legs
+                cropped_ok = allow_cropped_legs(ctx.contract)
+            except ModuleNotFoundError:
+                cropped_ok = False
+            raw = ctx.client.ask(
+                build_prompt(ctx.exercise_key, source, w, ctx.contract.get("definingAction", ""),
+                             cropped_legs_ok=cropped_ok),
+                images, min(ctx.budget.request_timeout_s, left))
             reply = parse_reply(raw)
         except (ClientError, ReplyError) as exc:
             log.append((source.video_id, w, f"error: {exc}"))

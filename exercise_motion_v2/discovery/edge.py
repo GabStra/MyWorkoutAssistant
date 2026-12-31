@@ -72,12 +72,12 @@ def fetch(video_id: str) -> Path:
         with tempfile.TemporaryDirectory(dir=kept.parent, prefix="partial-") as partial:
             done = Path(partial) / f"{video_id}.mp4"
             # Nothing reads audio. ``-N`` fetches the pieces of a fragmented stream side by side.
-            # Cap downloads to the first 120s so long videos do not bloat network or cache disk usage.
+            # Cap downloads to the first 60s (matches short high-yield demos) and fail fast on throttled streams.
             with resources.timed("download"):
-                _run(["yt-dlp", *_js_runtime_args(), "-f", VIDEO_FORMAT, "--download-sections", "*0-120",
+                _run(["yt-dlp", *_js_runtime_args(), "-f", VIDEO_FORMAT, "--download-sections", "*0-60",
                       "--remux-video", "mp4", "-N", str(DOWNLOAD_FRAGMENTS),
                       "-o", str(Path(partial) / f"{video_id}.%(ext)s"),
-                      f"https://www.youtube.com/watch?v={video_id}"], 600)
+                      f"https://www.youtube.com/watch?v={video_id}"], 180)
             if not done.is_file() or not done.stat().st_size:
                 raise ClientError(f"yt-dlp wrote no video: {video_id}")
             done.replace(kept)
