@@ -27,14 +27,14 @@ def list_sources(name: str, contract: dict | None = None) -> list[Source]:
     aliases = query_aliases(contract)
     mode = (contract or {}).get("completionMode")
     view = motion_view(contract or {})
-    stored = cache.entry("sources", "sources.json", name, aliases, mode, view)
+    queries = build_queries(name, aliases, mode, view)
+    stored = cache.entry("sources", "sources.json", name, aliases, mode, view, queries)
     if stored.is_file():
         try:
             rows = json.loads(stored.read_text(encoding="utf-8"))
             return [Source(r["video_id"], r["title"], float(r["duration_s"]), int(r["query_rank"])) for r in rows]
         except (OSError, ValueError, KeyError):
             pass
-    queries = build_queries(name, aliases, mode, view)
     def _search(q: str) -> list[Source]:
         try:
             return edge.search_youtube(q)
