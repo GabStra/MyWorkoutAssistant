@@ -28,6 +28,9 @@ from ..stages import Stage, StageRunner
 from .policy import Policy, RetryableError, StageError
 from .resources import CPU, GPU, ResourceGate
 
+# Failures fixed by the rendered support geometry rather than the fit iteration: retrying burns CPU identically.
+INVARIANT_FAILURES = frozenset({"physics_bench_tip_margin_m", "physics_bench_wrench"})
+
 
 @dataclass(frozen=True)
 class StageSet:
@@ -183,6 +186,10 @@ class Pipeline:
             best = Candidate(clip, pose, fit, verdict, score,
                              {**extra, "attempt": attempt, "budget_s": budget, "label": label, "physics": report})
             if verdict.accepted:
+                break
+            failed_names = {c.name for c in verdict.checks if not c.passed}
+            if failed_names and failed_names <= INVARIANT_FAILURES:
+                notes.append(f"{label}: stopped retries on invariant failure ({', '.join(sorted(failed_names))})")
                 break
             if fit_s > budget + p.overrun_grace_s:
                 notes.append(f"{label}: fit overran budget ({fit_s:.0f}s > {budget:.0f}s); no retry")

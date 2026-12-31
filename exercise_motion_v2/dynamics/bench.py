@@ -24,15 +24,17 @@ def floor_contacts(objects, floor_y, shift):
 
 
 def spread_feet(objects, floor_y, shift, loads):
-    """Splay a single pad's legs to its ends if the moving load reaches beyond the inset feet.
+    """Splay a bench's legs along its pad axis if the moving load reaches beyond the inset feet.
 
     Only floor junctions move. The pad, upper mounts and all simulated contacts stay fixed.
     The final footprint must independently pass the full force and moment checks.
     """
     benches = [obj for obj in objects if obj["kind"] == "BENCH"]
-    if len(benches) != 1 or benches[0].get("surfaceId") != "block" or loads is None:
+    if len(benches) != 1 or loads is None:
         return
     bench, = benches
+    if bench.get("surfaceId") not in ("block", "seat", "backrest", None):
+        return
     pose, = bench["poses"]
     rotation = Rotation.from_quat(pose["quaternionXYZW"])
     along = rotation.apply([1., 0., 0.])
@@ -44,17 +46,23 @@ def spread_feet(objects, floor_y, shift, loads):
         return
     cop = loaded[:, [5, 3]] * [1., -1.] / loaded[:, 1, None]
     feet = floor_contacts(benches, floor_y, shift)
-    if not len(feet) or np.max(np.abs((cop - center[[0, 2]]) @ along[[0, 2]])) < np.max(
-            np.abs((feet - center[[0, 2]]) @ along[[0, 2]])):
+    if not len(feet):
         return
-    half = next(p["end"][0] for p in bench["parts"] if p["role"] == "pad")
+    cop_along = (cop - center[[0, 2]]) @ along[[0, 2]]
+    feet_along = (feet - center[[0, 2]]) @ along[[0, 2]]
+    need = float(np.max(np.abs(cop_along)))
+    have = float(np.max(np.abs(feet_along)))
+    if need < have:
+        return
+    pad_half = max((abs(p["end"][0]) for p in bench["parts"] if p.get("role") == "pad"), default=have)
+    target_half = max(pad_half, need + 0.05)  # 5 cm margin beyond observed CoP, still checked by stability()
     for part in bench["parts"]:
         if part["shape"] != "cylinder":
             continue
         for key in ("start", "end"):
             point = part[key]
             if abs((rotation.apply(point) + center)[1] - part["radius"] - floor_y) < 1e-6:
-                point[0] = float(np.copysign(half, point[0]))
+                point[0] = float(np.copysign(target_half, point[0]))
 
 
 def stability(feet, loads):
