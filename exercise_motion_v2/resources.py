@@ -206,11 +206,13 @@ def available_gib() -> float:
 
 
 def batch_jobs() -> tuple[int, int]:
-    """(exercises prepared, exercises fitting) side by side, bounded by cores and free memory."""
+    """(exercises prepared, exercises fitting) side by side, bounded by cores and free memory.
+
+    One preparation owner avoids card_wait/memory_wait contention on GPU 0; fitting is CPU-only so
+    each worker gets ~4 threads on this host (cores // 4).
+    """
     cores, gib = os.cpu_count() or 4, available_gib()
-    # An exercise measured 0.3 GiB fitting; its review renders in a headless browser. A preparation holds a video.
-    # Preparations mostly wait on the card and the vision server, and their searches run in worker processes.
-    return max(1, min(cores // 2, int(gib // 4))), max(1, min(cores // 2, int(gib // 3)))
+    return 1, max(1, min(cores // 4, int(gib // 3)))
 
 
 def current_card() -> int:
