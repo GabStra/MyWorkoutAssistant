@@ -163,7 +163,14 @@ def mismatch(contract: Mapping, seen: Mapping, still: bool | None = None) -> lis
     bench = any("bench" in name or "box" in name for name in names)
     if bench and not seen["benchUsed"]:
         wrong.append("needs a bench or box; none is used")
-    if seen["benchUsed"] and not supported:  # nothing would be drawn under the body
+    # Only reject an undeclared bench when the body's trunk support is seated/lying (nothing would be drawn under it).
+    # For standing, hanging, kneeling, or horizontal-floor exercises, a visible bench/box is often incidental
+    # (step-up box, ankle pad, forearm rest, or foot elevation) and does not invalidate the movement.
+    poses = (contract.get("startPoseConstraints") or {}, contract.get("endPoseConstraints") or {})
+    trunk_needs_surface = any(p.get("supportMode") in ("seated", "lying") for p in poses) or not any(
+        p.get("supportMode") for p in poses
+    )
+    if seen["benchUsed"] and not supported and trunk_needs_surface:
         wrong.append("has no bench or box; one is used")
     view = motion_view(contract)
     if view == "front" and seen["sideView"]:
