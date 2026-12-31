@@ -103,6 +103,18 @@ def normalize_execution(execution: Mapping[str, Any] | None, contract: Mapping[s
     return exec_cfg
 
 
+def normalize_hand_relationship(value: str | None, contract: Mapping[str, Any] | None = None,
+                                exercise_key: str = "") -> str | None:
+    """Prevent single-arm/one-arm exercises from being welded as a two-handed ``rigid_pair``."""
+    if value != "rigid_pair":
+        return value
+    contract = contract or {}
+    label = f"{exercise_key} {contract.get('exerciseKey') or ''} {contract.get('exerciseName') or ''}".lower()
+    if any(tok in label for tok in _SINGLE_ARM_TOKENS):
+        return "single"
+    return value
+
+
 # Lines a definition may declare the body holds throughout: no video can be trusted to show a hip is not bent.
 BODY_LINES = ("knees_to_shoulders",)
 

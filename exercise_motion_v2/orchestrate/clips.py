@@ -15,7 +15,7 @@ from typing import Callable, Mapping
 import numpy as np
 
 from ..contacts import CONTACT_FIELDS
-from ..contracts import BODY_LINES, Execution, SourceClip, normalize_execution
+from ..contracts import BODY_LINES, Execution, SourceClip, normalize_execution, normalize_hand_relationship
 from ..discovery.contract import is_trusted_definition
 from ..discovery.definition import BAR_POSITIONS, NO_BAR_POSITION
 from ..implements import equipment_kinds, primary_kind
@@ -105,7 +105,8 @@ def _bind_contract(entry: dict) -> None:
         raise ValueError("contract identity is derived from contract_path")
     if path:
         contract = json.loads(Path(path).read_text())
-        two_handed = contract.get("handRelationship") == "rigid_pair"
+        two_handed = normalize_hand_relationship(contract.get("handRelationship"), contract,
+                                                 entry.get("exercise_key") or "") == "rigid_pair"
         context = contract["motionContext"]
         definition = context["exerciseDefinition"]
         mode = definition["completionMode"]

@@ -366,6 +366,8 @@ def build_contract(exercise: Mapping, reply: Mapping) -> dict:
     if (exercise.get("planCues") or {}).get("limbMode") == "unilateral":  # reviewed by the plan: one side works
         execution.update(arms="unconstrained", legs="unconstrained", torso="unconstrained", stance="unconstrained")
     primary = exercise["primaryEquipment"]
+    from ..contracts import normalize_execution
+    execution = normalize_execution(execution, {"exerciseName": exercise.get("name")})
     if primary and primary["type"] == "DUMBBELL" and execution["arms"] == "mirrored":
         choice["handRelationship"] = "rigid_pair"  # both arms move alike and there is one weight: they share it
     if primary and primary_kind(primary) == "BIKE":  # the pedals carry the feet round: nothing stands planted

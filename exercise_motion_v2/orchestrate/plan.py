@@ -159,7 +159,8 @@ def preflight(definition: dict, contract: dict | None, a, maps: dict) -> tuple[s
     except ValueError:
         return "unsupported", "equipment " + ", ".join(kinds), []
     arguments = [f"--accessory-kind={key}={value}" for key, value in accessories.items()]
-    if "DUMBBELL" in kinds and contract.get("handRelationship") != "rigid_pair":
+    from ..contracts import normalize_hand_relationship
+    if "DUMBBELL" in kinds and normalize_hand_relationship(contract.get("handRelationship"), contract) != "rigid_pair":
         side = maps["side"].get(name) or "auto"
         if side not in ("left", "right", "auto"):
             return "needs_input", "acting side", []
