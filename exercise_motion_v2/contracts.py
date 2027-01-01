@@ -117,6 +117,15 @@ def normalize_hand_relationship(value: str | None, contract: Mapping[str, Any] |
 
 _HANG_SUPPORT_TOKENS = ("pull-up", "pull up", "chin-up", "chin up", "ring dip", "dead hang", "l-sit")
 _PLANK_PUSHUP_TOKENS = ("plank", "push-up", "push up", "rollout")
+_UPRIGHT_STANDING_TOKENS = (
+    "calf raise", "reverse fly", "chest fly", "side bend", "wrist curl", "wrist extension",
+    "bulgarian split squat", "split squat", "front raise", "lateral raise", "overhead press",
+    "shrug", "pallof",
+)
+_HINGE_EXEMPT_TOKENS = (
+    "deadlift", "good morning", "bent-over", "bent over", "back extension",
+    "kickback", "swing", "hinge", "row",
+)
 
 
 def normalize_pose_constraints(pose: Mapping[str, Any] | None, contract: Mapping[str, Any] | None = None,
@@ -137,6 +146,15 @@ def normalize_pose_constraints(pose: Mapping[str, Any] | None, contract: Mapping
         out["torsoOrientation"] = "horizontal"
     elif ("kneeling " in label or label.startswith("kneeling")) and sup not in ("kneeling", "any", None):
         out["supportMode"] = "kneeling"
+    elif "back extension" in label and sup == "hanging":
+        out["supportMode"] = "any"
+        out["torsoOrientation"] = "any"
+    elif "wrist extension" in label and "standing" not in label and out.get("torsoOrientation") == "upright":
+        out["torsoOrientation"] = "any"
+    elif (out.get("torsoOrientation") == "hinged"
+          and any(tok in label for tok in _UPRIGHT_STANDING_TOKENS)
+          and not any(tok in label for tok in _HINGE_EXEMPT_TOKENS)):
+        out["torsoOrientation"] = "upright"
     return out
 
 
