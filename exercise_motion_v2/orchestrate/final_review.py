@@ -353,6 +353,8 @@ def _paired(front: Path, side: Path) -> bytes:
 def _output_request(payload_path: Path, source_video: Path, window: Window, views: Sequence[Path],
                     contract: dict):
     """(question, images, identity, verdicts measured from the figure, video warnings)."""
+    from ..contracts import preflight_contract
+    contract = preflight_contract(contract)
     payload = json.loads(Path(payload_path).read_text())
     rows = payload["frames"]
     front = sorted(p for p in views if Path(p).name.startswith("front"))
