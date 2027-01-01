@@ -230,9 +230,58 @@ def _outcome(folder: Path, key: str, code: int, contract: dict, skip_review: boo
 
 def _still_complete(row: dict, identity: str, skip_review: bool) -> bool:
     path = Path(row.get("skeleton", ""))
+    if (row.get("status") == "completed" and str(row.get("source") or "").startswith("derived:")
+            and path.is_file() and _sha(path.read_bytes()) == row.get("skeletonSha256")):
+        return True
     return (row.get("status") == "completed" and row.get("identity") == identity and path.is_file()
             and (skip_review or row.get("visualReview") == "passed")
             and _sha(path.read_bytes()) == row.get("skeletonSha256"))
+
+
+def _apply_variants(plan: dict, rows: dict, a) -> int:
+    """Derive any incomplete exercise declaring ``motionVariant`` whose completed base(s) exist."""
+    from . import variants
+
+    def load_base(base_id: str) -> tuple[dict, str]:
+        row = rows.get(base_id) or {}
+        if row.get("status") != "completed":
+            raise KeyError(base_id)
+        raw = Path(row["skeleton"]).read_bytes()
+        return json.loads(raw), variants.sha256_bytes(raw)
+
+    derived_total = 0
+    while True:
+        made = 0
+        for definition in plan.get("exerciseDefinitions") or []:
+            spec = definition.get("motionVariant")
+            if not isinstance(spec, dict):
+                continue
+            eid = definition["id"]
+            cur = rows.get(eid) or {}
+            if cur.get("status") == "completed":
+                continue
+            try:
+                payload, metrics = variants.derive_variant(spec, load_base)
+            except (KeyError, OSError, ValueError):
+                continue
+            slug = generate.slugify(definition["name"])
+            dest = a.out_dir / slug / "output" / slug / "wear" / "skeleton.preview.json"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            raw = (json.dumps(payload, indent=2) + "\n").encode("utf-8")
+            dest.write_bytes(raw)
+            prov = payload["provenance"]
+            receipt = variants.build_variant_receipt(
+                prov["kind"], prov["baseIds"], prov["baseSha256s"], dest, raw, metrics
+            )
+            rows[eid] = {**cur, "name": definition["name"], **receipt}
+            made += 1
+            derived_total += 1
+            print(f"{definition['name']}: derived ({prov['kind']})", flush=True)
+        if not made:
+            break
+    if derived_total:
+        _write(a.out_dir / STATUS, rows)
+    return derived_total
 
 
 def _arguments(definition: dict, data: bytes, arguments: list[str], a) -> list[str]:
@@ -689,6 +738,7 @@ def command(a: argparse.Namespace) -> int:
                     with model_server(a) if drafting else contextlib.nullcontext():
                         maps["draft_errors"] = draft_missing(plan, definitions, contracts, a)
                     _run_all(definitions, contracts, maps, rows, a, phased, progress, running)
+            _apply_variants(plan, rows, a)
         except KeyboardInterrupt:
             progress("stopped")
             return EXIT_INTERRUPTED

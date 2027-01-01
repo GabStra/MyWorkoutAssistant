@@ -297,7 +297,7 @@
         "sourced": {},
         "inferred": {
           "family": "bench press",
-          "setupCue": "Lie supine on a flat bench with feet planted, grip the barbell close\u2014about shoulder width\u2014and unrack to a stable start position.",
+          "setupCue": "Lie supine on a flat bench with feet planted, grip the barbell close—about shoulder width—and unrack to a stable start position.",
           "executionCue": "Lower the bar under control to the lower chest, keep elbows tucked, then press upward until arms are extended without losing shoulder stability.",
           "commonMistake": "Flaring elbows excessively or bouncing the bar off the chest rather than controlling the descent.",
           "progression": [
@@ -2675,6 +2675,12 @@
           "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c": []
         },
         "revision": "6b556010a3da79109cfdd5782ae5e46a11ac12c982bc14465510a39c43c56d47"
+      },
+      "motionVariant": {
+        "kind": "combo",
+        "partAId": "293b0c9f-6d9b-5807-a0fa-3ab3bb768b89",
+        "partBId": "8600a516-939d-553b-8af2-19ee6d9ca23f",
+        "transitionFrames": 8
       }
     },
     {
@@ -5766,6 +5772,11 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "110384c9a2262d88d5a71370e1f8df90e48e308d22a994240d3257baa34bde2d"
+      },
+      "motionVariant": {
+        "kind": "single_arm",
+        "baseId": "7d17ea69-484c-5e1a-8951-7628051f028a",
+        "activeSide": "right"
       }
     },
     {
@@ -5924,6 +5935,11 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "00b8be54b0c6f1c31d3f7ea75a85ea637a384ceb838b49d0e7895e71aca6889d"
+      },
+      "motionVariant": {
+        "kind": "single_arm",
+        "baseId": "293b0c9f-6d9b-5807-a0fa-3ab3bb768b89",
+        "activeSide": "right"
       }
     },
     {
@@ -6265,6 +6281,11 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "8bc16cd161baac3b96bedcf5a5359a4c868f59efb6543980af9d85472200120e"
+      },
+      "motionVariant": {
+        "kind": "single_arm",
+        "baseId": "8600a516-939d-553b-8af2-19ee6d9ca23f",
+        "activeSide": "right"
       }
     },
     {
@@ -6342,6 +6363,11 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "f88347c10ccbabcfac06fb930fae2d74782121705fe5dc49e4a16aaea058cd4f"
+      },
+      "motionVariant": {
+        "kind": "single_arm",
+        "baseId": "26641c20-3c79-5245-9fe9-a18d66ef59eb",
+        "activeSide": "right"
       }
     },
     {
@@ -6495,6 +6521,11 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "6d258ac3de3b02a4d8921e8adcba0a3ba7a78c2cbb0ffa088451a6f8d5db4dfe"
+      },
+      "motionVariant": {
+        "kind": "single_arm",
+        "baseId": "2998f5b3-9f08-56a5-b7ed-1dcd5df33f2b",
+        "activeSide": "right"
       }
     },
     {
@@ -8003,6 +8034,10 @@
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         },
         "revision": "3101b0ff659c90859457f89c5abfd27a1a80b8201e56cb63b0370f4db5cd8dc6"
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "8f3774f8-b14b-585a-a4cd-920525380030"
       }
     },
     {
@@ -8328,6 +8363,10 @@
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         },
         "revision": "6b86cc5b700a53edc0cf16a9a6e0d79ca1fd000b680059140cd567ed20c0d834"
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "ad9a550d-081c-5cf1-a9ca-c6d63bd0c75e"
       }
     },
     {
@@ -8405,6 +8444,10 @@
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         },
         "revision": "fabdd3e2a03fb90e4bdf1b36020b52ad5534ae2586a5f50ab3cceeb549de6d91"
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "7fad1963-47c4-5dd5-a7ef-59de5825d9f4"
       }
     },
     {
@@ -11044,6 +11087,11 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "13351a810bdd9efd4962fcb2269e5567d8632a7b2187c45b47504fcd9ebc3f8a"
+      },
+      "motionVariant": {
+        "kind": "single_arm",
+        "baseId": "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+        "activeSide": "right"
       }
     },
     {
@@ -11612,6 +11660,10 @@
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         },
         "revision": "4cfc20f961a0172d70e8b5c27f99509fcd8a898b37411196c7ce06947e121ccf"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "7d40e02e-595f-5bab-a603-191ea85cf7b2"
       }
     },
     {
@@ -13460,6 +13512,11 @@
           ],
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         }
+      },
+      "motionVariant": {
+        "kind": "single_arm",
+        "baseId": "dd9ad448-63e6-5a56-8441-2b8fa8473afd",
+        "activeSide": "right"
       }
     },
     {
@@ -16065,6 +16122,10 @@
             "NORDIC_CURL_SUPPORT"
           ]
         }
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "65fc3bf7-7fb3-5896-ba23-1c9606e03ab6"
       }
     },
     {
@@ -16158,6 +16219,10 @@
           ],
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         }
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "726acc10-d68d-5c01-b5a6-6b4cef7e1cf0"
       }
     },
     {
@@ -16353,6 +16418,10 @@
           ],
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         }
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "f91a3eaf-6813-56a8-916c-b9d2cfed16ab"
       }
     },
     {
@@ -16450,6 +16519,10 @@
           ],
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         }
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "ffcbb3db-982b-5dc9-bad0-154c10559b37"
       }
     },
     {
@@ -16644,6 +16717,10 @@
           ],
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         }
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "1e53db1f-fb0c-5826-a27e-fcdc1c5fbd37"
       }
     },
     {
@@ -16844,6 +16921,10 @@
           ],
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         }
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "bb9d2e65-26e9-5385-bb60-7bc307018f38"
       }
     },
     {
@@ -16942,6 +17023,10 @@
           ],
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         }
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "b886c226-6dde-5164-922a-d974ac9cadf4"
       }
     },
     {
@@ -17039,6 +17124,10 @@
           ],
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         }
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "c4ec5a7d-2fee-5283-8eae-efe11f63262b"
       }
     },
     {
@@ -17133,6 +17222,10 @@
           ],
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         }
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "22d617dc-4e37-510a-b356-6f0017b880c0"
       }
     },
     {
@@ -18062,7 +18155,7 @@
         "sourced": {},
         "inferred": {
           "family": "squat",
-          "laterality": "bilateral",
+          "laterality": "unilateral",
           "setupCue": "Stand tall, feet hip-width, cradle one dumbbell horizontally against the chest with a single arm, elbow down and forearm under the load",
           "support": "unsupported",
           "patterns": [
