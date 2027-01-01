@@ -163,7 +163,7 @@ def resting_block(points: np.ndarray, names) -> list[Pad]:
     # A planted hand or foot still drifts in a reconstruction, by more the less the camera sees of it: still is
     # judged against how far the exercise moves, not only the trunk, which barely moves in a supported row.
     working = max(travel(f"{side}_{end}") for side in ("left", "right") for end in ("wrist", "ankle"))
-    limit = max(.1, .5 * travel("pelvis"), .25 * working)
+    limit = max(.12, .5 * travel("pelvis"), .25 * working)
 
     def raised(joint):
         return float(np.median(points[:, ix[joint], 1])) - floor > .2 and travel(joint) <= limit

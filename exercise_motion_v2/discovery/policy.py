@@ -53,9 +53,9 @@ SCORE_WEIGHTS = {"single": 0.13, "coverage": 0.08, "visibility": 0.17, "scale": 
                  "camera": 0.08, "motion": 0.09, "active": 0.27}
 
 # --- queries (L youtube_queries) ----------------------------------------------------------------
-QUERY_TEMPLATES = ("{} shorts", "{} #shorts", "{} full rep shorts", "{} exercise demonstration",
-                   "{} exercise demo full rep", "{} proper form", "{} three quarter view exercise",
-                   "{} side view exercise", "{} single person exercise demo")
+QUERY_TEMPLATES = ("{} demo", "{} exercise library", "{} shorts", "{} #shorts", "{} full rep shorts",
+                   "{} exercise demonstration", "{} exercise demo full rep", "{} proper form",
+                   "{} three quarter view exercise", "{} side view exercise", "{} single person exercise demo")
 ALIAS_TEMPLATES = ("{} exercise demonstration", "{} exercise demo full rep", "{} side view exercise")
 QUALIFIERS = ("barbell", "dumbbell", "kettlebell", "cable", "machine", "smith machine",
               "weighted", "loaded", "bodyweight", "body weight")
