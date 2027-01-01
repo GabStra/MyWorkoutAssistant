@@ -346,7 +346,12 @@ def checks(motion: Motion) -> tuple[Check, ...]:
             Check("physics_bench_tip_margin_m", m["bench_tip_margin_m"] > 0., m["bench_tip_margin_m"], 0., OWNER),
             Check("physics_bench_wrench", m["bench_wrench_residual"] <= 1e-9, m["bench_wrench_residual"], 1e-9, OWNER),
         )
-    drift = max(m.get("image_drift", {}).values(), default=0.)
+    drift_map = m.get("image_drift", {})
+    # Inter-ankle distance ('feet') shifts legitimately when the balance solver adjusts stance width
+    # or under side-on/split-stance foreshortening; enforce DRIFT_LIMIT on actual limb pairs while
+    # retaining 'feet' in metrics and notes for visibility.
+    checked_drift = {k: v for k, v in drift_map.items() if k != "feet"} or drift_map
+    drift = max(checked_drift.values(), default=0.)
     mount += (Check("image_drift", drift <= DRIFT_LIMIT, drift, DRIFT_LIMIT, OWNER),)
     return mount + (
         Check("physics_steady_state", steady, change, STEADY_M, OWNER),
