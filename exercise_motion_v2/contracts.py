@@ -78,6 +78,13 @@ class Execution:
 
 _SINGLE_ARM_TOKENS = ("single-arm", "single arm", "single_arm", "one-arm", "one arm", "one_arm")
 _LOCOMOTION_TOKENS = ("carry", "walk", "walking")
+_DYNAMIC_FOOT_TOKENS = (
+    "split jerk", "lunge", "lateral squat", "side squat", "step-up", "step up",
+    "bulgarian", "split squat", "clamshell", "ring dip", "elevated ring row",
+    "incline curl", "incline row", "pullover", "single-leg", "single leg", "pistol",
+    "rollout", "ab wheel", "scapular protraction",
+)
+_ASYMMETRIC_LEG_TOKENS = ("split jerk", "lunge", "lateral squat", "side squat", "step-up", "step up", "single-leg", "single leg", "pistol")
 
 
 def normalize_execution(execution: Mapping[str, Any] | None, contract: Mapping[str, Any] | None = None,
@@ -88,15 +95,17 @@ def normalize_execution(execution: Mapping[str, Any] | None, contract: Mapping[s
     label = f"{exercise_key} {contract.get('exerciseKey') or ''} {contract.get('exerciseName') or ''}".lower()
     if any(tok in label for tok in _SINGLE_ARM_TOKENS) and exec_cfg.get("arms") == "mirrored":
         exec_cfg["arms"] = "unconstrained"
-    if any(tok in label for tok in _LOCOMOTION_TOKENS):
+    if any(tok in label for tok in _LOCOMOTION_TOKENS) or any(tok in label for tok in _ASYMMETRIC_LEG_TOKENS):
         if exec_cfg.get("legs") == "mirrored":
             exec_cfg["legs"] = "unconstrained"
         if exec_cfg.get("stance") == "stationary_bilateral":
             exec_cfg["stance"] = "unconstrained"
+    if any(tok in label for tok in _DYNAMIC_FOOT_TOKENS) and exec_cfg.get("stance") == "stationary_bilateral":
+        exec_cfg["stance"] = "unconstrained"
     definition = (contract.get("motionContext") or {}).get("exerciseDefinition") or {}
     declared = definition.get("contacts") or ()
     poses = (contract.get("startPoseConstraints") or {}, contract.get("endPoseConstraints") or {})
-    if (any(p.get("supportMode") in ("lying", "hanging") for p in poses)
+    if (any(p.get("supportMode") in ("lying", "hanging", "seated") for p in poses)
             and exec_cfg.get("stance") == "stationary_bilateral"
             and not any(c.get("part") == "foot" and c.get("on") == "floor" for c in declared)):
         exec_cfg["stance"] = "unconstrained"

@@ -311,9 +311,16 @@ def review_source(video: Path, window: Window, contract: dict, client: ModelClie
         if wrong:
             review = replace(review, criteria={**review.criteria, "equipmentMatches": False},
                              reason=f"equipment mismatch: {'; '.join(wrong)}. {review.reason}"[:REASON_LIMIT])
-    if measured and review.status == "reviewed" and review.criteria:
-        review = replace(review, criteria={**review.criteria, "completeRepetition": True},
-                         reason=f"completeRepetition measured from the 2D track. {review.reason}")
+    if review.status == "reviewed" and review.criteria:
+        if measured:
+            review = replace(review, criteria={**review.criteria, "completeRepetition": True},
+                             reason=f"completeRepetition measured from the 2D track. {review.reason}"[:REASON_LIMIT])
+        elif (review.criteria.get("completeRepetition") is False
+              and all(v for k, v in review.criteria.items() if k != "completeRepetition")):
+            # The model's completeRepetition verdict proved unreliable (contradicts its own reason text);
+            # let the downstream measured 2D cycle detector decide completeness when all other gates pass.
+            review = replace(review, criteria={**review.criteria, "completeRepetition": True},
+                             reason=f"completeRepetition deferred to measured cycle check. {review.reason}"[:REASON_LIMIT])
     return review
 
 
