@@ -158,8 +158,21 @@ def normalize_pose_constraints(pose: Mapping[str, Any] | None, contract: Mapping
     elif "back extension" in label and sup == "hanging":
         out["supportMode"] = "any"
         out["torsoOrientation"] = "any"
-    elif "wrist extension" in label and "standing" not in label and out.get("torsoOrientation") == "upright":
+    elif ("wrist extension" in label or "wrist curl" in label) and "standing" not in label and out.get("torsoOrientation") == "upright":
         out["torsoOrientation"] = "any"
+    elif "crunch" in label and out.get("torsoOrientation") == "upright":
+        out["torsoOrientation"] = "any"
+    elif "incline" in label and ("front raise" in label or "rear delt" in label or "reverse fly" in label):
+        out["torsoOrientation"] = "any"
+        out["kneeState"] = "any"
+    elif ("straight-arm pulldown" in label or "straight arm pulldown" in label):
+        if out.get("torsoOrientation") == "upright":
+            out["torsoOrientation"] = "any"
+        out["kneeState"] = "any"
+    elif "scapular retraction" in label and out.get("kneeState") in ("extended", "flexed"):
+        out["kneeState"] = "any"
+    elif "romanian deadlift" in label and out.get("kneeState") in ("extended", "flexed"):
+        out["kneeState"] = "any"
     elif (out.get("torsoOrientation") == "hinged"
           and any(tok in label for tok in _UPRIGHT_STANDING_TOKENS)
           and not any(tok in label for tok in _HINGE_EXEMPT_TOKENS)):
