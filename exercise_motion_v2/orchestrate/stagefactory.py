@@ -547,9 +547,10 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if family is None:
             return joints
         rest = pose.bar_position if family == "BARBELL" and pose.bar_position != "in_hands" else None
+        single_hand = pose.acting_side in ("left", "right", "auto")
         held = physics_pkg.hold_bar(joints, tuple(pose.joint_names), fps_of(pose), loop=cyclic, kind=family,
                                     anchor=pose.anchor if family == "CABLE" else (),
-                                    rest=rest, clasped=pose.cable_handle == "single")
+                                    rest=rest, clasped=(pose.cable_handle == "single" and not single_hand))
         return remirrored(pose, held) if rest else held
 
     def remirrored(pose, held):
