@@ -315,8 +315,19 @@ def _local_rows(a, contract: dict) -> list[dict]:
     return rows
 
 
+def _failed_video_ids(state: dict) -> set[str]:
+    """Video IDs whose selected cuts have already failed review/fit/preparation."""
+    dead: set[str] = set()
+    for bucket in (state.get("failures") or {}, state.get("fitRejected") or {}):
+        for key in bucket:
+            vid = str(key).split("@", 1)[0]
+            if vid:
+                dead.add(vid)
+    return dead
+
+
 def _select(a, contract: dict, state: dict, save) -> None:
-    """Fill ``state['selected']`` with up to ``--candidates`` accepted sources, keeping exclusions."""
+    """Fill ``state['selected']`` with up to ``--candidates`` live (non-failed) sources, keeping exclusions."""
     from ..discovery.definition import DefinitionError, ensure_motion_view
     from ..discovery.model import ClientError
     try:
@@ -326,24 +337,34 @@ def _select(a, contract: dict, state: dict, save) -> None:
     if a.video:
         state["selected"] = _local_rows(a, contract)
         return save()
-    if len(state["selected"]) >= a.candidates:
+    dead_ids = _failed_video_ids(state)
+    taken = {row["id"] for row in state["selected"]}
+    live_ids = {row["id"] for row in state["selected"] if row["id"] not in dead_ids and row["id"] not in state["excluded"]}
+    if len(live_ids) >= a.candidates:
+        return
+    # Never re-stop forever on the same 3 failed videos: allow up to 3 fresh rounds (9 videos) per exercise.
+    max_selected_total = max(a.candidates * 3, 9)
+    if len(taken) >= max_selected_total:
+        print(f"{a.exercise_key}: stopping discovery at {len(taken)} unique selected video(s)", file=sys.stderr)
         return
     from ..discovery import edge, run
     client = LlamaCppClient(reply_schema(), a.llama_url)
     budget = Budget(exercise_budget_s=a.discovery_budget_s) if a.discovery_budget_s else Budget()
     sources = run.list_sources(a.name or a.exercise_key, contract)
-    taken = {row["id"] for row in state["selected"]}
     screened: dict = {}
     # Cap cumulative exclusions across retries so hopeless exercises fail fast while leaving room to
     # advance past videos whose windows failed review or fit.
     max_total_exclusions = 16
-    while len(state["selected"]) < a.candidates:
+    while len(live_ids) < a.candidates and len(taken) < max_selected_total:
         if len(state["excluded"]) >= max_total_exclusions:
             print(f"{a.exercise_key}: stopping discovery at {len(state['excluded'])} cumulative exclusions",
                   file=sys.stderr)
             save()
             return
-        remaining = [s for s in sources if s.video_id not in taken]
+        remaining = [s for s in sources if s.video_id not in taken and s.video_id not in dead_ids]
+        if not remaining:
+            save()
+            return
         outcome = run.discover(a.exercise_key, a.name or a.exercise_key, client, a.out_dir / "discovery", contract,
                                budget, excluded=state["excluded"], sources=remaining, screened=screened)
         # A time-out is not a verdict on the source, so only real exclusions persist.
@@ -356,6 +377,7 @@ def _select(a, contract: dict, state: dict, save) -> None:
         state["selected"].append({"id": source.video_id, "video": str(video), "start": window.start_s,
                                   "end": window.end_s, "reason": outcome.accepted.reason})
         taken.add(source.video_id)
+        live_ids.add(source.video_id)
         save()
 
 
