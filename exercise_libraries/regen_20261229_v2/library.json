@@ -6611,6 +6611,10 @@
           ]
         },
         "revision": "d3b6e7616153de071a38ee06d7d99f6c8b25515bc203ca32ea54b19f0ce86f69"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "16608df1-1a48-5491-82e6-d7d6a5ad5fb9"
       }
     },
     {
@@ -6834,6 +6838,10 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "9fa326085b25014e0965f6dfcbbe9e08a33f43063d08465e6dc7e5669742b2e9"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "1469c32c-f7dc-5210-9084-9611e19e6095"
       }
     },
     {
@@ -10693,6 +10701,10 @@
           ]
         },
         "revision": "7f1da4ad534f4f529720f076c92c5533f6c274f81040e358a77033c735837049"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "ad9a550d-081c-5cf1-a9ca-c6d63bd0c75e"
       }
     },
     {
