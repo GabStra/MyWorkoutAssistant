@@ -251,6 +251,17 @@ def _apply_variants(plan: dict, rows: dict, a) -> int:
         raw = Path(row["skeleton"]).read_bytes()
         return json.loads(raw), variants.sha256_bytes(raw)
 
+    static_cache: dict[str, bool] = {}
+
+    def is_static_base(base_id: str) -> bool:
+        if base_id not in static_cache:
+            try:
+                pay, _ = load_base(base_id)
+                static_cache[base_id] = variants.motion_span_m(pay) < 0.05
+            except (KeyError, OSError, ValueError):
+                static_cache[base_id] = False
+        return static_cache[base_id]
+
     derived_total = 0
     while True:
         made = 0
@@ -265,7 +276,7 @@ def _apply_variants(plan: dict, rows: dict, a) -> int:
                 continue
             spec = definition.get("motionVariant")
             if not isinstance(spec, dict) and getattr(a, "auto_variants", False):
-                spec = variants.infer_motion_variant(definition, completed_defs)
+                spec = variants.infer_motion_variant(definition, completed_defs, is_static_base=is_static_base)
             if not isinstance(spec, dict):
                 continue
             try:

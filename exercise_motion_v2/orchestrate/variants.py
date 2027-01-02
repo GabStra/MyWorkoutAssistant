@@ -285,11 +285,29 @@ def _is_hold_name(name: str) -> bool:
     return any(w in low for w in _HOLD_WORDS)
 
 
+def motion_span_m(payload: Mapping[str, Any]) -> float:
+    """Maximum per-joint axis excursion across the sequence (meters)."""
+    _, pts = _extract(payload)
+    return float(np.max(np.ptp(pts, axis=0))) if len(pts) > 1 else 0.0
+
+
+def _is_hold_definition(definition: Mapping[str, Any]) -> bool:
+    mode = str(definition.get("completionMode") or "").lower()
+    if mode:
+        return mode == "stable_hold"
+    return _is_hold_name(str(definition.get("name") or ""))
+
+
 def _best_base_match(target: Mapping[str, Any], candidates: list[Mapping[str, Any]],
-                     query_text: str | None = None) -> Mapping[str, Any] | None:
-    """Select the closest completed canonical base using core movement tokens + muscle overlap."""
+                     query_text: str | None = None,
+                     is_static_base=None) -> Mapping[str, Any] | None:
+    """Select the closest completed canonical base using core movement tokens + muscle overlap.
+
+    When ``is_static_base(cand_id)`` is provided, rejects bases whose measured skeleton motion
+    is static/frozen when deriving a dynamic (non-hold) target.
+    """
     target_name = query_text if query_text is not None else str(target.get("name") or "")
-    t_is_hold = _is_hold_name(target_name)
+    t_is_hold = _is_hold_definition(target) if query_text is None else _is_hold_name(target_name)
     t_core = _core_tokens(target_name)
     t_muscles = {str(m) for m in (target.get("muscleGroups") or [])}
     t_eq = str(target.get("equipmentId") or "")
@@ -298,8 +316,11 @@ def _best_base_match(target: Mapping[str, Any], candidates: list[Mapping[str, An
     for cand in candidates:
         if cand.get("id") == target.get("id"):
             continue
-        if not t_is_hold and _is_hold_name(str(cand.get("name") or "")):
-            continue  # never derive a dynamic repetition from a static hold/plank
+        if not t_is_hold:
+            if _is_hold_definition(cand):
+                continue
+            if is_static_base is not None and is_static_base(str(cand.get("id") or "")):
+                continue  # measured skeleton is static/frozen (catches mis-cut dynamic names too)
         c_core = _core_tokens(str(cand.get("name") or ""))
         if not t_core or not c_core:
             continue
@@ -319,11 +340,12 @@ def _best_base_match(target: Mapping[str, Any], candidates: list[Mapping[str, An
 
 
 def infer_motion_variant(definition: Mapping[str, Any],
-                         completed: list[Mapping[str, Any]]) -> dict[str, Any] | None:
+                         completed: list[Mapping[str, Any]],
+                         is_static_base=None) -> dict[str, Any] | None:
     """Automatically infer a ``motionVariant`` spec from completed canonical bases.
 
     Handles ``weighted_vest``, ``combo`` ('X to Y'), ``single_arm``, and closest canonical ``assisted``
-    match using core movement tokens and primary muscle overlap.
+    match using core movement tokens, primary muscle overlap, and optional measured motion checks.
     """
     import re
     name = str(definition.get("name") or "")
@@ -331,21 +353,21 @@ def infer_motion_variant(definition: Mapping[str, Any],
     if not name or not completed:
         return None
     if name.startswith("Weighted Vest "):
-        base = _best_base_match(definition, completed, name.removeprefix("Weighted Vest "))
+        base = _best_base_match(definition, completed, name.removeprefix("Weighted Vest "), is_static_base)
         if base:
             return {"kind": "weighted_vest", "baseId": base["id"]}
     if " to " in nl and "to the " not in nl:
         part_a, part_b = [p.strip() for p in re.split(r"\s+to\s+", name, maxsplit=1, flags=re.I)]
-        ma = _best_base_match(definition, completed, part_a)
-        mb = _best_base_match(definition, completed, part_b)
+        ma = _best_base_match(definition, completed, part_a, is_static_base)
+        mb = _best_base_match(definition, completed, part_b, is_static_base)
         if ma and mb and ma["id"] != mb["id"]:
             return {"kind": "combo", "partAId": ma["id"], "partBId": mb["id"], "transitionFrames": 8}
     if any(k in nl for k in ("single-arm", "one-arm", "right-arm", "left-arm")):
         stripped = " ".join(re.sub(r"\b(single-arm|one-arm|right-arm|left-arm)\s+", "", name, flags=re.I).split())
-        base = _best_base_match(definition, completed, stripped)
+        base = _best_base_match(definition, completed, stripped, is_static_base)
         if base:
             return {"kind": "single_arm", "baseId": base["id"], "activeSide": "left" if "left-arm" in nl else "right"}
-    base = _best_base_match(definition, completed)
+    base = _best_base_match(definition, completed, is_static_base=is_static_base)
     if base:
         return {"kind": "assisted", "baseId": base["id"]}
     return None

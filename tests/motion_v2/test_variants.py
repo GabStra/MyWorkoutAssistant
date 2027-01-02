@@ -162,3 +162,15 @@ def test_dynamic_target_never_matches_static_hold_base():
         {"id": "k1", "name": "Hanging Knee Raise", "muscleGroups": ["FRONT_ABS"], "equipmentId": "eq_ring"},
         completed,
     ) is None
+
+
+def test_measured_static_base_rejected_even_with_dynamic_name():
+    completed = [
+        {"id": "er", "name": "Elevated Ring Row", "muscleGroups": ["BACK_UPPER_BACK"], "equipmentId": "eq_ring"},
+    ]
+    assert variants.infer_motion_variant(
+        {"id": "ir", "name": "Dumbbell Incline Row", "muscleGroups": ["BACK_UPPER_BACK"], "equipmentId": "eq_db"},
+        completed,
+        is_static_base=lambda cid: cid == "er",
+    ) is None
+    assert variants.motion_span_m(_make_skeleton()) > 0.05
