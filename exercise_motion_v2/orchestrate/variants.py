@@ -99,9 +99,33 @@ def derive_single_arm(payload: Mapping[str, Any], active_side: str = "right") ->
     return out
 
 
+_LIMB_CHAINS = (
+    ("left_shoulder", "left_elbow", "left_wrist"),
+    ("right_shoulder", "right_elbow", "right_wrist"),
+    ("left_hip", "left_knee", "left_ankle"),
+    ("right_hip", "right_knee", "right_ankle"),
+)
+
+
+def _retarget_chain_lengths(pts: np.ndarray, names: list[str], ref_pts: np.ndarray) -> np.ndarray:
+    """Re-project limb segments onto ``ref_pts``'s median bone lengths while preserving bone directions."""
+    out = pts.copy()
+    for chain in _LIMB_CHAINS:
+        if not all(j in names for j in chain):
+            continue
+        for parent, child in zip(chain[:-1], chain[1:]):
+            pi, ci = names.index(parent), names.index(child)
+            ref_len = float(np.median(np.linalg.norm(ref_pts[:, ci] - ref_pts[:, pi], axis=1)))
+            vec = out[:, ci] - out[:, pi]
+            norms = np.linalg.norm(vec, axis=1, keepdims=True)
+            safe = np.where(norms > 1e-8, vec / np.maximum(norms, 1e-8), np.array([0.0, -1.0, 0.0]))
+            out[:, ci] = out[:, pi] + safe * ref_len
+    return out
+
+
 def compose_combo(payload_a: Mapping[str, Any], payload_b: Mapping[str, Any],
                   transition_frames: int = 8) -> dict[str, Any]:
-    """Chain two completed base movements with pelvis-aligned horizontal continuity and cosine blend."""
+    """Chain two completed base movements with pelvis-aligned continuity and bone-length retargeting."""
     if transition_frames < 0:
         raise ValueError(f"transition_frames must be >= 0, got {transition_frames}")
     names_a, pts_a = _extract(payload_a)
@@ -109,15 +133,19 @@ def compose_combo(payload_a: Mapping[str, Any], payload_b: Mapping[str, Any],
     if names_a != names_b:
         raise ValueError("joint lists differ between part A and part B")
 
+    # Retarget Part B onto Part A's median bone lengths so differently scaled lifters never stretch limbs.
+    pts_b_ret = _retarget_chain_lengths(pts_b, names_a, pts_a)
+
     pelvis_idx = names_a.index("pelvis") if "pelvis" in names_a else 0
-    offset = pts_a[-1, pelvis_idx].copy() - pts_b[0, pelvis_idx].copy()
+    offset = pts_a[-1, pelvis_idx].copy() - pts_b_ret[0, pelvis_idx].copy()
     offset[1] = 0.0  # preserve ground height
-    pts_b_aligned = pts_b + offset[None, None, :]
+    pts_b_aligned = pts_b_ret + offset[None, None, :]
 
     parts = [pts_a]
     if transition_frames > 0:
         t = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, transition_frames + 2)[1:-1]))
         mid = (1.0 - t[:, None, None]) * pts_a[-1][None] + t[:, None, None] * pts_b_aligned[0][None]
+        mid = _retarget_chain_lengths(mid, names_a, pts_a)
         parts.append(mid)
     parts.append(pts_b_aligned)
     combined = np.concatenate(parts, axis=0)

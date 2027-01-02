@@ -135,3 +135,15 @@ def test_infer_motion_variant_handles_vest_combo_single_arm_and_canonical():
         completed,
     )
     assert unrelated is None
+
+
+def test_compose_combo_retargets_different_scale_skeletons():
+    a = _make_skeleton(frames=14, x_shift=0.0)
+    b = _make_skeleton(frames=14, x_shift=1.5)
+    # Scale Part B up by 15% to simulate a taller lifter.
+    for f in b["frames"]:
+        f["joints"] = {k: [v[0] * 1.15, v[1] * 1.15, v[2] * 1.15] for k, v in f["joints"].items()}
+    out = variants.compose_combo(a, b, transition_frames=6)
+    ok, metrics, reasons = variants.check_kinematics(out)
+    assert ok, reasons
+    assert metrics["maxBoneDriftM"] <= 0.002
