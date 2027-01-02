@@ -91,12 +91,15 @@ def selected_definitions(plan: dict, only: list[str]) -> list[dict]:
     if len(set(map(slugify, names))) != len(names):
         raise ValueError("exercise definition names must use distinct output slugs")
     if not only:
-        return definitions
-    keys = {d["id"]: {d["id"], d["name"], definition_slug(d["name"])} for d in definitions}
-    unknown = set(only) - set().union(*keys.values()) if keys else set(only)
-    if unknown:
-        raise ValueError(f"not in the plan: {', '.join(sorted(unknown))}")
-    return [d for d in definitions if keys[d["id"]] & set(only)]
+        chosen = definitions
+    else:
+        keys = {d["id"]: {d["id"], d["name"], definition_slug(d["name"])} for d in definitions}
+        unknown = set(only) - set().union(*keys.values()) if keys else set(only)
+        if unknown:
+            raise ValueError(f"not in the plan: {', '.join(sorted(unknown))}")
+        chosen = [d for d in definitions if keys[d["id"]] & set(only)]
+    # Run base/core movements before declared motionVariant exercises so variants derive topologically.
+    return sorted(chosen, key=lambda d: 1 if isinstance(d.get("motionVariant"), dict) else 0)
 
 
 def _read(path: Path | None) -> dict:
