@@ -147,3 +147,18 @@ def test_compose_combo_retargets_different_scale_skeletons():
     ok, metrics, reasons = variants.check_kinematics(out)
     assert ok, reasons
     assert metrics["maxBoneDriftM"] <= 0.002
+
+
+def test_dynamic_target_never_matches_static_hold_base():
+    completed = [
+        {"id": "h1", "name": "Ab Wheel Plank", "muscleGroups": ["FRONT_ABS"], "equipmentId": "eq_aw"},
+        {"id": "h2", "name": "Hanging Ring Bent-Knee Hold", "muscleGroups": ["FRONT_ABS"], "equipmentId": "eq_ring"},
+    ]
+    assert variants.infer_motion_variant(
+        {"id": "r1", "name": "Ab Wheel Rollout", "muscleGroups": ["FRONT_ABS"], "equipmentId": "eq_aw"},
+        completed,
+    ) is None
+    assert variants.infer_motion_variant(
+        {"id": "k1", "name": "Hanging Knee Raise", "muscleGroups": ["FRONT_ABS"], "equipmentId": "eq_ring"},
+        completed,
+    ) is None

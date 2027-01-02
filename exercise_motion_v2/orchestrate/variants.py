@@ -143,9 +143,17 @@ def compose_combo(payload_a: Mapping[str, Any], payload_b: Mapping[str, Any],
 
     parts = [pts_a]
     if transition_frames > 0:
-        t = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, transition_frames + 2)[1:-1]))
-        mid = (1.0 - t[:, None, None]) * pts_a[-1][None] + t[:, None, None] * pts_b_aligned[0][None]
-        mid = _retarget_chain_lengths(mid, names_a, pts_a)
+        steps = transition_frames
+        # Auto-widen transition length when joining distant end/start poses so steps stay smooth.
+        while True:
+            t = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, steps + 2)[1:-1]))
+            mid = (1.0 - t[:, None, None]) * pts_a[-1][None] + t[:, None, None] * pts_b_aligned[0][None]
+            mid = _retarget_chain_lengths(mid, names_a, pts_a)
+            seq = np.concatenate([pts_a[-1:], mid, pts_b_aligned[:1]], axis=0)
+            peak = float(np.max(np.linalg.norm(np.diff(seq, axis=0), axis=2)))
+            if peak <= 0.12 or steps >= 40:
+                break
+            steps += 8
         parts.append(mid)
     parts.append(pts_b_aligned)
     combined = np.concatenate(parts, axis=0)
@@ -269,10 +277,20 @@ def _core_tokens(text: str) -> set[str]:
     return {tok for tok in s.split() if len(tok) >= 3}
 
 
+_HOLD_WORDS = ("hold", "plank", "l-sit", "isometric", "static")
+
+
+def _is_hold_name(name: str) -> bool:
+    low = (name or "").lower()
+    return any(w in low for w in _HOLD_WORDS)
+
+
 def _best_base_match(target: Mapping[str, Any], candidates: list[Mapping[str, Any]],
                      query_text: str | None = None) -> Mapping[str, Any] | None:
     """Select the closest completed canonical base using core movement tokens + muscle overlap."""
-    t_core = _core_tokens(query_text if query_text is not None else str(target.get("name") or ""))
+    target_name = query_text if query_text is not None else str(target.get("name") or "")
+    t_is_hold = _is_hold_name(target_name)
+    t_core = _core_tokens(target_name)
     t_muscles = {str(m) for m in (target.get("muscleGroups") or [])}
     t_eq = str(target.get("equipmentId") or "")
     best_score = 0.0
@@ -280,6 +298,8 @@ def _best_base_match(target: Mapping[str, Any], candidates: list[Mapping[str, An
     for cand in candidates:
         if cand.get("id") == target.get("id"):
             continue
+        if not t_is_hold and _is_hold_name(str(cand.get("name") or "")):
+            continue  # never derive a dynamic repetition from a static hold/plank
         c_core = _core_tokens(str(cand.get("name") or ""))
         if not t_core or not c_core:
             continue
