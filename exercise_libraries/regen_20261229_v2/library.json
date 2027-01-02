@@ -6232,6 +6232,11 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "73f396556c0e19ad6100bd19038a42c5a16f41d50f25f9a26a3567bfe292f77d"
+      },
+      "motionVariant": {
+        "kind": "single_arm",
+        "baseId": "4aec45a2-6f41-5352-ab1d-636859d9b7fe",
+        "activeSide": "right"
       }
     },
     {
