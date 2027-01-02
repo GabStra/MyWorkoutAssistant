@@ -108,8 +108,18 @@ _LIMB_CHAINS = (
 
 
 def _retarget_chain_lengths(pts: np.ndarray, names: list[str], ref_pts: np.ndarray) -> np.ndarray:
-    """Re-project limb segments onto ``ref_pts``'s median bone lengths while preserving bone directions."""
+    """Match overall trunk scale (pelvis-anchored) and limb segment lengths to ``ref_pts``."""
     out = pts.copy()
+    if all(j in names for j in ("pelvis", "left_shoulder", "right_shoulder")):
+        pi = names.index("pelvis")
+        sl, sr = names.index("left_shoulder"), names.index("right_shoulder")
+        ref_trunk = float(np.median(np.linalg.norm(0.5 * (ref_pts[:, sl] + ref_pts[:, sr]) - ref_pts[:, pi], axis=1)))
+        cur_trunk = float(np.median(np.linalg.norm(0.5 * (out[:, sl] + out[:, sr]) - out[:, pi], axis=1)))
+        if cur_trunk > 1e-4 and ref_trunk > 1e-4:
+            scale = float(np.clip(ref_trunk / cur_trunk, 0.75, 1.35))
+            if abs(scale - 1.0) > 0.01:
+                anchor = out[:, pi:pi + 1, :]
+                out = anchor + (out - anchor) * scale
     for chain in _LIMB_CHAINS:
         if not all(j in names for j in chain):
             continue
