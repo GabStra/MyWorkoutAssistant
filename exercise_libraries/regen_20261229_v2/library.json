@@ -4095,6 +4095,10 @@
           ]
         },
         "revision": "7cf365debf6ccf98ea33f57e933fe5357ce8d2fa00372693d0b52b8aedb9e6c6"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "bc095e45-b949-57d3-aa8d-b3235a575ff1"
       }
     },
     {
@@ -4174,6 +4178,10 @@
           ]
         },
         "revision": "38013ae6aeac616400a4632699ac65e450338795d92fef66487b66391e5654cc"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "f0c3410e-a83b-5282-959b-d2598be32659"
       }
     },
     {
@@ -4654,6 +4662,10 @@
           ]
         },
         "revision": "fdeb7799ac07da9417dcf6bcf32d9d76353a66f7d77f4eff25f25f98cf7ac440"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "cd60b39f-0d82-5d3f-8899-5f171d5b81d7"
       }
     },
     {
@@ -5060,6 +5072,10 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "3c75e11fe929237ccc48822cedce3e538da2900436490b38c2b843fa8a29392d"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "efa72a97-f7aa-5b2c-9232-3d966ecee67e"
       }
     },
     {
@@ -6114,6 +6130,11 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "3a18f9851d4ab05c099201402fe12169cc669ee2699c9776994fd12773dd7413"
+      },
+      "motionVariant": {
+        "kind": "single_arm",
+        "baseId": "853602ed-f15b-5bb8-8743-3d48f8382516",
+        "activeSide": "right"
       }
     },
     {
@@ -6984,6 +7005,10 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "086576ee2b8e854e1d1c2f169b9a2dab1deda7414bcd0f6c44bba0955990b05d"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "f0c3410e-a83b-5282-959b-d2598be32659"
       }
     },
     {
@@ -7129,6 +7154,10 @@
           ]
         },
         "revision": "0e91d9f4e2f60f89e55cb48899674ed1d541ad7e6a6982f95e6e2900acd5f816"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "bc095e45-b949-57d3-aa8d-b3235a575ff1"
       }
     },
     {
@@ -7195,6 +7224,10 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "b30cc36b7a302d4b523859ee4fe92ed8720e457fa26214dd9b067dd8f7536653"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "bc095e45-b949-57d3-aa8d-b3235a575ff1"
       }
     },
     {
@@ -8537,6 +8570,10 @@
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         },
         "revision": "81c93e4dede001547781440ecef2f68314d8b6ae4c5a6536b9158b48452b80ca"
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "f0c3410e-a83b-5282-959b-d2598be32659"
       }
     },
     {
@@ -8687,6 +8724,10 @@
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         },
         "revision": "2fe1671c52b3f873201fe20216d4606efe4039913a56e786234e8702daf28bc4"
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "bc095e45-b949-57d3-aa8d-b3235a575ff1"
       }
     },
     {
@@ -9775,6 +9816,10 @@
           "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c": []
         },
         "revision": "407416f0ebed643467db4a1b1dfdd5cc33a30a13c90585cfaedfd554a7097d17"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "bc095e45-b949-57d3-aa8d-b3235a575ff1"
       }
     },
     {
@@ -11332,6 +11377,10 @@
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         },
         "revision": "999ada1595a364c90b13d54e9590a2c78ef10ccfedeceb24353353809383eeab"
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "b140665d-0372-54e2-b77d-98df6efcabfd"
       }
     },
     {
@@ -11753,6 +11802,10 @@
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         },
         "revision": "3decb0721e3fa28c591d40bf468d977edeca87156b10f01ea6899d8b2ddd0c0a"
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "bc095e45-b949-57d3-aa8d-b3235a575ff1"
       }
     },
     {
@@ -12253,6 +12306,10 @@
         "requiredCapabilities": {
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         }
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "f029d4dc-7dd4-5dc9-b43f-bce3f25a6e0d"
       }
     },
     {
@@ -13009,6 +13066,10 @@
             "LOADABLE_PLATES"
           ]
         }
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "efa72a97-f7aa-5b2c-9232-3d966ecee67e"
       }
     },
     {
@@ -13349,6 +13410,10 @@
           ],
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         }
+      },
+      "motionVariant": {
+        "kind": "assisted",
+        "baseId": "8de092d3-b561-5728-9d0f-08dabb7a2717"
       }
     },
     {
@@ -14310,6 +14375,10 @@
         "requiredCapabilities": {
           "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0": []
         }
+      },
+      "motionVariant": {
+        "kind": "weighted_vest",
+        "baseId": "f0c3410e-a83b-5282-959b-d2598be32659"
       }
     },
     {
@@ -18208,6 +18277,11 @@
         "requiredCapabilities": {
           "f145a180-eaae-4fe1-b7b4-5527ec8adb04": []
         }
+      },
+      "motionVariant": {
+        "kind": "single_arm",
+        "baseId": "e058a87a-91cd-5df6-b139-ce1e1abd2f18",
+        "activeSide": "right"
       }
     },
     {
