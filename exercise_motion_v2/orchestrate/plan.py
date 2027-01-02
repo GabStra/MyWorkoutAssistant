@@ -79,6 +79,8 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--run-id", default="", help="runId of the progress files")
     parser.add_argument("--incremental-package", type=Path, help="package rewritten after each completed exercise")
     parser.add_argument("--retained-only", action="store_true", help="generate nothing; package what already passed")
+    parser.add_argument("--auto-variants", action="store_true",
+                        help="automatically infer motionVariant specs for remaining incomplete exercises from completed bases")
     parser.add_argument("--out-dir", required=True, type=Path)
 
 
@@ -252,13 +254,19 @@ def _apply_variants(plan: dict, rows: dict, a) -> int:
     derived_total = 0
     while True:
         made = 0
+        completed_defs = [
+            d for d in (plan.get("exerciseDefinitions") or [])
+            if (rows.get(d["id"]) or {}).get("status") == "completed"
+        ]
         for definition in plan.get("exerciseDefinitions") or []:
-            spec = definition.get("motionVariant")
-            if not isinstance(spec, dict):
-                continue
             eid = definition["id"]
             cur = rows.get(eid) or {}
             if cur.get("status") == "completed":
+                continue
+            spec = definition.get("motionVariant")
+            if not isinstance(spec, dict) and getattr(a, "auto_variants", False):
+                spec = variants.infer_motion_variant(definition, completed_defs)
+            if not isinstance(spec, dict):
                 continue
             try:
                 payload, metrics = variants.derive_variant(spec, load_base)

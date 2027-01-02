@@ -220,3 +220,84 @@ def derive_variant(spec: Mapping[str, Any], load_base) -> tuple[dict[str, Any], 
 
     payload["provenance"] = {"kind": kind, "baseIds": base_ids, "baseSha256s": base_shas, "metrics": metrics}
     return payload, metrics
+
+
+_STRIP_MODIFIERS = (
+    "weighted vest", "single-arm", "single arm", "one-arm", "one arm", "two-handed",
+    "two handed", "right-arm", "left-arm", "ring-assisted", "rack-assisted",
+    "with one-hand ring support", "with lateral step", "with feet in rings",
+    "standing", "seated", "kneeling", "half-kneeling", "incline bench", "flat bench",
+    "elevated", "bent-over", "hook-lying", "under bar", "palms-up", "ipsilateral",
+    "single-dumbbell", "single-leg", "dumbbell", "barbell", "cable", "rope", "ring", "rings",
+    "incline", "decline", "flat", "roman chair", "spin bike", "high", "low", "wide",
+)
+
+
+def _core_tokens(text: str) -> set[str]:
+    import re
+    s = re.sub(r"[^a-z0-9]+", " ", (text or "").lower())
+    for mod in _STRIP_MODIFIERS:
+        s = re.sub(rf"\b{re.escape(mod)}\b", " ", s)
+    return {tok for tok in s.split() if len(tok) >= 3}
+
+
+def _best_base_match(target: Mapping[str, Any], candidates: list[Mapping[str, Any]],
+                     query_text: str | None = None) -> Mapping[str, Any] | None:
+    """Select the closest completed canonical base using core movement tokens + muscle overlap."""
+    t_core = _core_tokens(query_text if query_text is not None else str(target.get("name") or ""))
+    t_muscles = {str(m) for m in (target.get("muscleGroups") or [])}
+    t_eq = str(target.get("equipmentId") or "")
+    best_score = 0.0
+    best: Mapping[str, Any] | None = None
+    for cand in candidates:
+        if cand.get("id") == target.get("id"):
+            continue
+        c_core = _core_tokens(str(cand.get("name") or ""))
+        if not t_core or not c_core:
+            continue
+        inter = len(t_core & c_core)
+        if inter == 0:
+            continue
+        union = len(t_core | c_core)
+        token_sim = inter / union
+        c_muscles = {str(m) for m in (cand.get("muscleGroups") or [])}
+        m_sim = (len(t_muscles & c_muscles) / len(t_muscles | c_muscles)) if (t_muscles and c_muscles) else 0.0
+        eq_bonus = 0.15 if (t_eq and t_eq == str(cand.get("equipmentId") or "")) else 0.0
+        score = 0.65 * token_sim + 0.20 * m_sim + eq_bonus
+        if score > best_score:
+            best_score = score
+            best = cand
+    return best if best_score >= 0.35 else None
+
+
+def infer_motion_variant(definition: Mapping[str, Any],
+                         completed: list[Mapping[str, Any]]) -> dict[str, Any] | None:
+    """Automatically infer a ``motionVariant`` spec from completed canonical bases.
+
+    Handles ``weighted_vest``, ``combo`` ('X to Y'), ``single_arm``, and closest canonical ``assisted``
+    match using core movement tokens and primary muscle overlap.
+    """
+    import re
+    name = str(definition.get("name") or "")
+    nl = name.lower()
+    if not name or not completed:
+        return None
+    if name.startswith("Weighted Vest "):
+        base = _best_base_match(definition, completed, name.removeprefix("Weighted Vest "))
+        if base:
+            return {"kind": "weighted_vest", "baseId": base["id"]}
+    if " to " in nl and "to the " not in nl:
+        part_a, part_b = [p.strip() for p in re.split(r"\s+to\s+", name, maxsplit=1, flags=re.I)]
+        ma = _best_base_match(definition, completed, part_a)
+        mb = _best_base_match(definition, completed, part_b)
+        if ma and mb and ma["id"] != mb["id"]:
+            return {"kind": "combo", "partAId": ma["id"], "partBId": mb["id"], "transitionFrames": 8}
+    if any(k in nl for k in ("single-arm", "one-arm", "right-arm", "left-arm")):
+        stripped = " ".join(re.sub(r"\b(single-arm|one-arm|right-arm|left-arm)\s+", "", name, flags=re.I).split())
+        base = _best_base_match(definition, completed, stripped)
+        if base:
+            return {"kind": "single_arm", "baseId": base["id"], "activeSide": "left" if "left-arm" in nl else "right"}
+    base = _best_base_match(definition, completed)
+    if base:
+        return {"kind": "assisted", "baseId": base["id"]}
+    return None

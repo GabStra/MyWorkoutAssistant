@@ -104,3 +104,34 @@ def test_derive_variant_dispatch_and_receipt():
 
     with pytest.raises(ValueError):
         variants.derive_variant({"kind": "unknown", "baseId": "b1"}, load)
+
+
+def test_infer_motion_variant_handles_vest_combo_single_arm_and_canonical():
+    completed = [
+        {"id": "d_squat", "name": "Barbell Back Squat", "muscleGroups": ["FRONT_QUADRICEPS"], "equipmentId": "eq_bb"},
+        {"id": "d_shrug", "name": "Dumbbell Shrug", "muscleGroups": ["BACK_TRAPEZIUS"], "equipmentId": "eq_db"},
+        {"id": "d_rdl", "name": "Dumbbell Romanian Deadlift", "muscleGroups": ["BACK_HAMSTRING"], "equipmentId": "eq_db"},
+    ]
+    vest = variants.infer_motion_variant(
+        {"id": "v1", "name": "Weighted Vest Back Squat", "muscleGroups": ["FRONT_QUADRICEPS"], "equipmentId": "eq_bb"},
+        completed,
+    )
+    assert vest == {"kind": "weighted_vest", "baseId": "d_squat"}
+
+    combo = variants.infer_motion_variant(
+        {"id": "c1", "name": "Dumbbell Romanian Deadlift to Shrug", "muscleGroups": ["BACK_HAMSTRING"], "equipmentId": "eq_db"},
+        completed,
+    )
+    assert combo and combo["kind"] == "combo" and combo["partAId"] == "d_rdl" and combo["partBId"] == "d_shrug"
+
+    single = variants.infer_motion_variant(
+        {"id": "s1", "name": "Single-Arm Dumbbell Shrug", "muscleGroups": ["BACK_TRAPEZIUS"], "equipmentId": "eq_db"},
+        completed,
+    )
+    assert single == {"kind": "single_arm", "baseId": "d_shrug", "activeSide": "right"}
+
+    unrelated = variants.infer_motion_variant(
+        {"id": "u1", "name": "Spin Bike Climbing", "muscleGroups": ["CARDIO"], "equipmentId": "eq_bike"},
+        completed,
+    )
+    assert unrelated is None
