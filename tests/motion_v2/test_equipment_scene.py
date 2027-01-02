@@ -83,6 +83,8 @@ def test_bench_stands_on_four_spread_legs_joined_at_floor_level(single):
         pose = obj["poses"][0]
         rotation = Rotation.from_quat(pose["quaternionXYZW"])
         for part in obj["parts"][1:]:
+            if part.get("role") == "hinge":
+                continue
             a, b = rotation.apply([part["start"], part["end"]]) + pose["translation"]
             assert b[1] - part["radius"] == pytest.approx(.1)
             if np.isclose(a[1], b[1]):

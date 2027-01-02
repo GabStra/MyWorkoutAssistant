@@ -195,6 +195,18 @@ def _bench(points, names, pads, floor_y, shift):
     # Connect the two floor bars in a single pad's local frame.
     ends = [pads[0].axes.T @ (base - pads[0].center) for base in bases]
     objects[0]["parts"].append(_cylinder(*ends, POST_RADIUS))
+    # On a two-pad bench (incline or flat), join the backrest's lower edge to the seat's rear edge so
+    # the two cushions never appear detached from the side view.
+    if len(pads) == 2:
+        by_surface = {p.surface: p for p in pads}
+        back, seat = by_surface["backrest"], by_surface["seat"]
+        # Pick the closest pair of longitudinal underside endpoints between backrest and seat.
+        b_pts = [back.center + back.axes @ np.array([s * back.half_x * .85, -back.thickness, 0.]) for s in (-1, 1)]
+        s_pts = [seat.center + seat.axes @ np.array([s * seat.half_x * .85, -seat.thickness, 0.]) for s in (-1, 1)]
+        best_b, best_s = min(((bp, sp) for bp in b_pts for sp in s_pts), key=lambda pair: np.linalg.norm(pair[0] - pair[1]))
+        local_b = pads[0].axes.T @ (best_b - pads[0].center)
+        local_s = pads[0].axes.T @ (best_s - pads[0].center)
+        objects[0]["parts"].append({**_cylinder(local_b, local_s, POST_RADIUS), "role": "hinge"})
     return objects
 
 
