@@ -127,11 +127,13 @@ def camera_motion(video: Path, frames: Sequence[dict]) -> list[np.ndarray]:
             corners = cv2.goodFeaturesToTrack(before[0], 300, 0.01, 8, mask=before[1])
             if corners is not None and len(corners) >= 10:
                 moved, found, _ = cv2.calcOpticalFlowPyrLK(before[0], gray, corners, None)
-                step, inliers = cv2.estimateAffinePartial2D(moved[found == 1], corners[found == 1],
-                                                            method=cv2.RANSAC, ransacReprojThreshold=1.0)
-                if step is not None and inliers.sum() >= 10:
-                    normalize = np.diag([*(1 / size), 1.0])
-                    total = total @ normalize @ np.vstack([step, [0, 0, 1]]) @ np.linalg.inv(normalize)
+                kept = (found.ravel() == 1) if found is not None else np.zeros(0, dtype=bool)
+                if kept.sum() >= 10:
+                    step, inliers = cv2.estimateAffinePartial2D(moved[kept], corners[kept],
+                                                                method=cv2.RANSAC, ransacReprojThreshold=1.0)
+                    if step is not None and inliers is not None and inliers.sum() >= 10:
+                        normalize = np.diag([*(1 / size), 1.0])
+                        total = total @ normalize @ np.vstack([step, [0, 0, 1]]) @ np.linalg.inv(normalize)
         maps.append(total)
         before = gray, background
     capture.release()
